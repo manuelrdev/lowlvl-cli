@@ -244,7 +244,7 @@ jobs:
           fi
           if [[ -n "$release_ref" ]]; then
             gh release upload "$release_ref" --clobber "${assets[@]}"
-            gh release edit "$release_ref" --tag "$tag" --target "$tag" --verify-tag \
+            gh release edit "$release_ref" --tag "$tag" --target "$GITHUB_SHA" --verify-tag \
               --title "lowlvl-cli $VERSION" --notes-file notes.md --draft=false $prerelease
           else
             gh release create "$tag" --verify-tag --title "lowlvl-cli $VERSION" \
