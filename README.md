@@ -4,18 +4,24 @@
 It's a single static binary written in 100% safe Rust. It runs in Windows Terminal / PowerShell,
 macOS terminals and Linux consoles. It doesn't need Electron, a JVM or a runtime.
 
-[Website & playground](https://manuelrdev.github.io/lowlvl-cli/) ·
+**[Website](https://manuelrdev.github.io/lowlvl-cli/)** ·
+**[Try it in your browser](https://manuelrdev.github.io/lowlvl-cli/#playground)** ·
+**[Wiki](https://manuelrdev.github.io/lowlvl-cli/wiki/)** ·
 [Download](https://github.com/manuelrdev/lowlvl-cli/releases/latest) ·
-[Install guide](docs/INSTALL.md) ·
-[Keybindings](docs/KEYBINDINGS.md) ·
-[Troubleshooting](docs/TROUBLESHOOTING.md)
+[Quick Start](https://manuelrdev.github.io/lowlvl-cli/wiki/getting-started/quick-start/) ·
+[Keybindings](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/) ·
+[Troubleshooting](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/doctor/)
 
 ![lowlvl-cli Home window](docs/assets/home.svg)
 
 | | |
 |---|---|
 | ![Editor with the error banner](docs/assets/editor-error.svg) | ![First-run theme picker with live preview](docs/assets/theme-picker.svg) |
-| ![Preferences, including the update checks](docs/assets/preferences.svg) | Want to try the workflow first? The [website](https://manuelrdev.github.io/lowlvl-cli/#playground) has an in-browser playground: edit a sketch, run it on a virtual board, watch the Serial Monitor and plotter. |
+| ![Preferences, including the update checks](docs/assets/preferences.svg) | ![lowlvl-cli --doctor on a fresh install](docs/assets/doctor.svg) |
+
+Want to try it first? The [website's studio](https://manuelrdev.github.io/lowlvl-cli/#playground)
+runs in your browser: edit a sketch, switch themes and error styles, inject a
+bug, upload to a virtual board, and watch the Serial Monitor and Braille plotter.
 
 ## Why
 
@@ -36,8 +42,13 @@ Measured on an Apple Silicon laptop (release build, 110×34 terminal):
 
 - **Windows and workspace.** Window 1 is a pinned Home page. Sketches, projects,
   managers and tools open as numbered windows 2–9, switched with `Ctrl+1..9`
-  (`Alt+1..9` in terminals that can't send `Ctrl+digit`). `F1` opens a command
-  palette with every action.
+  (`Alt+1..9` in terminals that can't send `Ctrl+digit`; on macOS also
+  `Cmd+1..9` where the terminal passes Cmd through). `Ctrl+W` / `Cmd+W` closes a
+  window and returns Home. `F1` opens a command palette with every action. A
+  small ASCII robot on Home tells you what's going on.
+- **Clean shutdown.** Quitting, closing the terminal or a SIGTERM stops every
+  process lowlvl-cli started (clangd, compilers, uploaders, programs you ran and
+  their children), so nothing keeps running or holding a serial port.
 - **Editor.** Rope-backed, with C/C++/Arduino syntax highlighting, line numbers,
   an error gutter, auto-indent, undo/redo, find & replace, `Ctrl+T` Auto Format
   (clang-format), and an optional `$EDITOR` hand-off.
@@ -117,12 +128,13 @@ The installers keep everything in one **Developer folder**:
 
 ```text
 <Developer>/lowlvl-cli/
-├── bin/           lowlvl-cli, and optionally arduino-cli and arduino-fwuploader
+├── bin/           lowlvl-cli, arduino-cli, arduino-fwuploader (+ clang-format/-tidy if fetched)
 ├── config/        config.toml
 ├── themes/        custom and downloaded themes
 ├── arduino-data/  arduino-cli cores, packages, downloads
 ├── sketches/      default sketchbook and C/C++ projects
-└── logs/          crash and serial logs
+├── logs/          crash and serial logs
+└── tools/         larger tools: WinLibs GCC/LLVM on Windows, OpenOCD, PlatformIO
 ```
 
 - **Windows:** `C:\Developer\lowlvl-cli` if `C:\Developer` exists; otherwise the
@@ -133,12 +145,18 @@ The installers keep everything in one **Developer folder**:
 - **macOS:** the startup disk's root is read-only (System Integrity Protection),
   so it is `~/Developer/lowlvl-cli` unless `/Developer` already exists.
 
-Pass `-Yes` / `--yes` to accept the defaults, `-InstallDir` / `--install-dir`
-to choose the folder, and `--with-arduino-cli` / `--with-fwuploader` to fetch
-those tools into `bin/` (checked against their releases' SHA-256 lists).
-lowlvl-cli notices this layout by itself (its executable sits in `<root>/bin`
-next to `<root>/config`) and points arduino-cli at `arduino-data/` and
-`sketches/`. Existing settings and themes are copied over on first install.
+Every install gets the **required** tools: arduino-cli, arduino-fwuploader, a
+C/C++ compiler, clangd, clang-format and clang-tidy (on Windows the portable
+WinLibs GCC + LLVM bundle, no admin rights; on macOS Apple's Command Line Tools;
+on Linux your package manager, after you approve the one `sudo` step). Every
+download is checked against a SHA-256. An **optional** menu adds cppcheck,
+gdb/OpenOCD, PlatformIO Core and starter board cores. Pass `-Yes` / `--yes` to
+accept the defaults and `-InstallDir` / `--install-dir` to choose the folder;
+re-running the installer repairs an install and adds only what's missing.
+lowlvl-cli notices this layout by itself and points arduino-cli at
+`arduino-data/` and `sketches/`. Existing settings and themes are copied over
+on first install. The [wiki](https://manuelrdev.github.io/lowlvl-cli/wiki/installation/install/)
+walks through every step.
 
 Then:
 
@@ -148,14 +166,17 @@ lowlvl-cli                 # Home window
 lowlvl-cli path/to/Blink   # open a sketch or project directly
 ```
 
-lowlvl-cli drives tools you install separately:
-[arduino-cli](https://arduino.github.io/arduino-cli/latest/installation/) for
-boards, and optionally clangd / clang-format (LLVM), a host compiler, cppcheck
-or PlatformIO Core. The Doctor tells you which are missing and how to get them on
-your OS. Driver and permission setup for every OS is in
+Installed some other way (Homebrew, AUR, cargo)? lowlvl-cli drives tools you
+install separately: [arduino-cli](https://arduino.github.io/arduino-cli/latest/installation/)
+for boards, plus clangd / clang-format (LLVM), a host compiler and optionally
+cppcheck or PlatformIO Core. The Doctor tells you which are missing and how to
+get them on your OS. Driver and permission setup for every OS is in
 [DRIVERS.md](docs/DRIVERS.md).
 
 ## Documentation
+
+The **[wiki](https://manuelrdev.github.io/lowlvl-cli/wiki/)** is the friendly
+guide (searchable, with OS tabs). The files below are the complete reference.
 
 | | |
 |---|---|
@@ -183,7 +204,11 @@ your OS. Driver and permission setup for every OS is in
   installed or flashed without your confirmation.
 - Themes are data-only TOML: at most 64 KiB, with sanitized file names and every
   value validated.
-- No feature needs Administrator or `sudo`.
+- lowlvl-cli itself never needs Administrator or `sudo`. The installers don't
+  either, except one optional Linux step (packages, serial group, udev rules),
+  which shows the exact command and runs only after you say yes.
+- Everything lowlvl-cli starts is stopped when you quit, the terminal closes or
+  it receives SIGTERM/SIGHUP.
 
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 

@@ -230,6 +230,18 @@ impl Os {
     }
 }
 
+/// Arduino's tools answer `arduino-cli  Version: 1.6.1 Commit: 5c6e1a4 Date: …`;
+/// keep `arduino-cli 1.6.1` so the line fits. Other version lines are unchanged.
+fn tidy_version(line: &str) -> String {
+    match line.split_once(" Version: ") {
+        Some((name, rest)) => {
+            let ver = rest.split_whitespace().next().unwrap_or("");
+            format!("{} {ver}", name.trim()).trim().to_string()
+        }
+        None => line.to_string(),
+    }
+}
+
 /// Inputs for [`run`]. Everything has a sensible default.
 #[derive(Debug, Clone, Default)]
 pub struct DoctorOptions {
@@ -358,7 +370,9 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
                 Status::Ok,
                 format!(
                     "{} ({})",
-                    t.version.as_deref().unwrap_or("version unknown"),
+                    t.version
+                        .as_deref()
+                        .map_or_else(|| "version unknown".into(), tidy_version),
                     t.path.display()
                 ),
                 None,
@@ -666,6 +680,18 @@ fn process_running(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arduino_version_lines_are_shortened() {
+        assert_eq!(
+            tidy_version("arduino-cli  Version: 1.6.1 Commit: 5c6e1a4 Date: 2026-01-01"),
+            "arduino-cli 1.6.1"
+        );
+        assert_eq!(
+            tidy_version("Apple clang version 21.0.0 (clang-2100.5.3.3)"),
+            "Apple clang version 21.0.0 (clang-2100.5.3.3)"
+        );
+    }
 
     #[test]
     fn os_release_parsing() {

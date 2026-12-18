@@ -9,11 +9,14 @@ Runs the real binary in a pseudo-terminal (macOS/Linux), drives it with key
 presses, reads the screen through the `pyte` terminal emulator and writes one
 SVG per scene. No network access; config and projects live in a temp folder.
 
-So the pictures show a normally set-up machine rather than a bare CI box, the
-capture answers the terminal's keyboard-enhancement query the way kitty,
-WezTerm, foot and Ghostty do, and puts a small stand-in `arduino-cli` on PATH
-that answers `version` like the real 1.x release (nothing else is faked: host
-compilers and clangd are whatever this machine has).
+So the pictures show a machine set up by the installer rather than a bare CI
+box, every scene runs from a Developer folder (`~/Developer/lowlvl-cli` under a
+temporary HOME), the capture answers the terminal's keyboard-enhancement query
+the way kitty, WezTerm, foot and Ghostty do, and that folder's `bin/` holds
+small stand-ins for the tools the installer puts there (arduino-cli,
+arduino-fwuploader, clang-format, clang-tidy). They only answer the version
+query, with the versions the installer pins. Host compilers and clangd are
+whatever this machine has, and the doctor scene checks them for real.
 """
 import argparse
 import fcntl
@@ -100,9 +103,18 @@ class Term:
         self.pump(wait)
 
     def close(self):
+        # lowlvl-cli handles SIGTERM by stopping its tasks and restoring the
+        # terminal, which writes to the pty: keep reading until it has exited.
         try:
             os.kill(self.pid, signal.SIGTERM)
-            os.waitpid(self.pid, 0)
+            end = time.time() + 5
+            while time.time() < end:
+                if os.waitpid(self.pid, os.WNOHANG) != (0, 0):
+                    break
+                self.pump(0.1)
+            else:
+                os.kill(self.pid, signal.SIGKILL)
+                os.waitpid(self.pid, 0)
         except (ProcessLookupError, ChildProcessError):
             pass
         os.close(self.fd)
@@ -163,6 +175,34 @@ class Term:
         return "\n".join(out) + "\n"
 
 
+# Stand-ins for the tools the installer puts in <root>/bin: version answers only.
+STUBS = {
+    "arduino-cli": (
+        'case "$1" in\n'
+        '  version) echo "arduino-cli  Version: 1.6.1 Commit: docs Date: 2026-01-01" ;;\n'
+        '  board) echo \'{"detected_ports":[]}\' ;;\n'
+        '  core) echo \'{"platforms":[]}\' ;;\n'
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    ),
+    "arduino-fwuploader": 'echo "arduino-fwuploader  Version: 2.4.1 Commit: docs Date: 2026-01-01"\n',
+    "clang-format": 'echo "clang-format version 23.1.8"\n',
+    "clang-tidy": 'printf "LLVM (http://llvm.org/):\\n  LLVM version 23.1.7\\n"\n',
+}
+
+
+def developer_folder(home: pathlib.Path) -> pathlib.Path:
+    """A Developer folder as the installer lays it out, with stand-in tools."""
+    root = home / "Developer" / "lowlvl-cli"
+    for d in ("bin", "config", "themes", "arduino-data", "sketches", "logs"):
+        (root / d).mkdir(parents=True, exist_ok=True)
+    for name, body in STUBS.items():
+        stub = root / "bin" / name
+        stub.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        stub.chmod(0o755)
+    return root
+
+
 def config(dir_: pathlib.Path, theme: str, first_run_done: bool, version: str):
     dir_.mkdir(parents=True, exist_ok=True)
     # Update checks stay at their defaults (on), but a fresh cached answer
@@ -216,28 +256,20 @@ def main() -> int:
     # Short path: it appears in compiler messages on screen.
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ll-", dir="/tmp" if os.path.isdir("/tmp") else None))
     base_env = {"TERM": "xterm-256color", "COLORTERM": "truecolor",
-                "LINES": str(ROWS), "COLUMNS": str(COLS), "HOME": str(tmp / "home")}
-    (tmp / "home").mkdir()
-    stub = tmp / "bin" / "arduino-cli"
-    stub.parent.mkdir()
-    stub.write_text(
-        "#!/bin/sh\n"
-        'case "$1" in\n'
-        '  version) echo "arduino-cli  Version: 1.6.1 Commit: docs Date: 2026-01-01" ;;\n'
-        '  board) echo \'{"detected_ports":[]}\' ;;\n'
-        '  core) echo \'{"platforms":[]}\' ;;\n'
-        "  *) exit 0 ;;\n"
-        "esac\n",
-        encoding="utf-8",
-    )
-    stub.chmod(0o755)
-    base_env["PATH"] = f"{stub.parent}:{os.environ.get('PATH', '/usr/bin:/bin')}"
+                "LINES": str(ROWS), "COLUMNS": str(COLS)}
+    # Only system folders on PATH, so nothing from this machine's own installs
+    # (Homebrew, an earlier lowlvl-cli) shows up; the Developer folder's bin/ is
+    # found through LOWLVL_HOME, as after a real install.
+    system_path = "/usr/bin:/bin:/usr/sbin:/sbin"
 
-    def scene(name, title, cfg_theme, first_run_done, steps, argv=()):
-        cfg = tmp / f"cfg-{name}"
-        config(cfg, cfg_theme, first_run_done, version)
-        t = Term(binary, list(argv), {**base_env, "LOWLVL_CONFIG_DIR": str(cfg)})
-        t.pump(1.5)
+    def scene(name, title, cfg_theme, first_run_done, steps, argv=(), wait=1.5):
+        home = tmp / f"home-{name}"
+        root = developer_folder(home)
+        config(root / "config", cfg_theme, first_run_done, version)
+        env = {**base_env, "HOME": str(home), "LOWLVL_HOME": str(root),
+               "PATH": f"{root / 'bin'}:{system_path}"}
+        t = Term(binary, list(argv), env)
+        t.pump(wait)
         for keys, wait in steps:
             t.keys(keys, wait)
         (out / f"{name}.svg").write_text(t.svg(title), encoding="utf-8")
@@ -253,6 +285,8 @@ def main() -> int:
         proj = tmp / "blink-host"
         proj.mkdir()
         (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
+        scene("doctor", "lowlvl-cli --doctor on a fresh install: no warnings, no failures",
+              "Lowlvl Dark", True, [], argv=["--doctor"], wait=6.0)
         scene("editor-error", "lowlvl-cli editor with the error banner after Verify",
               "Lowlvl Dark", True, [(F5, 4.0), (ALT_2, 0.8)], argv=[str(proj / "main.cpp")])
     finally:
