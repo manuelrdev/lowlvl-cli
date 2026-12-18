@@ -238,6 +238,43 @@ try {
     $ApiH = $H.Clone()
     if ($env:GITHUB_TOKEN) { $ApiH['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
     $Tools = Join-Path $Root 'tools'
+    function ConvertTo-TomlArray([string[]]$Values) {
+        if (-not $Values -or $Values.Count -eq 0) { return '[]' }
+        $items = foreach ($value in $Values) {
+            '"' + $value.Replace('\', '\\').Replace('"', '\"') + '"'
+        }
+        return '[' + ($items -join ', ') + ']'
+    }
+    function Record-Installed {
+        param(
+            [string]$Id,
+            [string[]]$Files,
+            [string[]]$DependsOn = @(),
+            [string[]]$SharedGroups = @()
+        )
+        if (-not $Files -or $Files.Count -eq 0) { return }
+        $manifest = Join-Path $Root 'config\installed-manifest.toml'
+        $existing = if (Test-Path $manifest) { [IO.File]::ReadAllText($manifest) } else { '' }
+        $header = "[dependencies.`"$Id`"]"
+        $unquotedHeader = "[dependencies.$Id]"
+        if ($existing -match "(?m)^$([regex]::Escape($header))\s*$" -or
+            $existing -match "(?m)^$([regex]::Escape($unquotedHeader))\s*$") { return }
+        $block = @(
+            $header
+            "files = $(ConvertTo-TomlArray $Files)"
+            "depends_on = $(ConvertTo-TomlArray $DependsOn)"
+            "shared_groups = $(ConvertTo-TomlArray $SharedGroups)"
+        ) -join "`r`n"
+        $temp = "$manifest.tmp.$PID"
+        $content = $existing.TrimEnd() + "`r`n`r`n" + $block + "`r`n"
+        [IO.File]::WriteAllText($temp, $content, [System.Text.UTF8Encoding]::new($false))
+        Move-Item -LiteralPath $temp -Destination $manifest -Force
+    }
+    function Register-WinLibs {
+        foreach ($id in @('clang', 'clang++', 'gcc', 'g++', 'clangd', 'clang-format', 'clang-tidy', 'gdb')) {
+            Record-Installed -Id $id -Files @('tools/mingw64') -SharedGroups @('winlibs')
+        }
+    }
     function Get-Sha([string]$file) { (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant() }
     # curl.exe (Windows 10 1803+) shows progress and is fast; IWR is the fallback
     function Get-File([string]$url, [string]$out, [switch]$Big) {
@@ -270,7 +307,15 @@ try {
 
     # ---- arduino-cli / arduino-fwuploader into bin\ ---------------------------
     function Get-Tool([string]$name, [string]$repo, [string]$plat) {
-        if (Test-Path (Join-Path $Bin "$name.exe")) { Say "${name}: already in $Bin"; return }
+        if (Test-Path (Join-Path $Bin "$name.exe")) {
+            if ($name -eq 'arduino-fwuploader') {
+                Record-Installed -Id $name -Files @("bin/$name.exe") -DependsOn @('arduino-cli')
+            } else {
+                Record-Installed -Id $name -Files @("bin/$name.exe")
+            }
+            Say "${name}: already in $Bin"
+            return
+        }
         try {
             $rel = Invoke-RestMethod -UseBasicParsing -Headers $ApiH -Uri "https://api.github.com/repos/$repo/releases/latest"
             $tag = [string]$rel.tag_name
@@ -292,6 +337,11 @@ try {
             $found = Get-ChildItem $x -Recurse -Filter "$name.exe" | Select-Object -First 1
             if (-not $found) { Say "$zip has no $name.exe; skipping"; return }
             Install-Exe $found.FullName $Bin "$name.exe"
+            if ($name -eq 'arduino-fwuploader') {
+                Record-Installed -Id $name -Files @("bin/$name.exe") -DependsOn @('arduino-cli')
+            } else {
+                Record-Installed -Id $name -Files @("bin/$name.exe")
+            }
             Say "installed $name $tv (sha256 ok)"
         } catch {
             Say "could not install ${name}: $($_.Exception.Message)"
@@ -305,7 +355,11 @@ try {
     $WinLibsSha = '1f04e482797dc5f71fe2875cf2b743bfb9f5fd1de0955fdd3118438c0432ba5f'
     function Get-WinLibs {
         $mingw = Join-Path $Tools 'mingw64'
-        if (Test-Path (Join-Path $mingw 'bin\clang-format.exe')) { Say "C/C++ toolchain: already in $mingw"; return }
+        if (Test-Path (Join-Path $mingw 'bin\clang-format.exe')) {
+            Register-WinLibs
+            Say "C/C++ toolchain: already in $mingw"
+            return
+        }
         Say "downloading WinLibs GCC 16.2 + LLVM 23.1 (424 MB, one-time; gcc, g++, clang, clangd, clang-format, clang-tidy, gdb)"
         $zip = Join-Path $tmp $WinLibsZip
         Get-File "https://github.com/brechtsanders/winlibs_mingw/releases/download/$WinLibsTag/$WinLibsZip" $zip -Big
@@ -316,6 +370,7 @@ try {
         if (Test-Path $mingw) { Remove-Item -Recurse -Force $mingw }
         New-Dir $Tools
         Move-Item (Join-Path $x 'mingw64') $mingw
+        Register-WinLibs
         Say "installed the C/C++ toolchain into $mingw"
     }
 
@@ -355,7 +410,11 @@ try {
         # ---- optional add-ons ---------------------------------------------------
         function Get-OpenOcd {
             $v = '0.12.0-7'
-            if (Test-Path (Join-Path $Tools 'openocd\bin\openocd.exe')) { Say 'openocd: already installed'; return }
+            if (Test-Path (Join-Path $Tools 'openocd\bin\openocd.exe')) {
+                Record-Installed -Id openocd -Files @('tools/openocd')
+                Say 'openocd: already installed'
+                return
+            }
             $zip = "xpack-openocd-$v-win32-x64.zip"
             $base = "https://github.com/xpack-dev-tools/openocd-xpack/releases/download/v$v"
             Say "downloading $zip (xPack OpenOCD)"
@@ -368,6 +427,7 @@ try {
             $dest = Join-Path $Tools 'openocd'
             if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
             Move-Item (Join-Path $x "xpack-openocd-$v") $dest
+            Record-Installed -Id openocd -Files @('tools/openocd')
             Say "installed OpenOCD $v into $dest (sha256 ok)"
         }
         function Get-Pio {
@@ -375,11 +435,18 @@ try {
             if (-not $py) { $py = Get-Command python.exe -ErrorAction SilentlyContinue }
             if (-not $py) { Say 'PlatformIO needs Python 3 (python.org or: winget install Python.Python.3.13)'; return }
             $venv = Join-Path $Tools 'platformio'
-            if (Test-Path (Join-Path $venv 'Scripts\pio.exe')) { Say 'pio: already installed'; return }
+            if (Test-Path (Join-Path $venv 'Scripts\pio.exe')) {
+                Record-Installed -Id pio -Files @('tools/platformio')
+                Say 'pio: already installed'
+                return
+            }
             Say "installing PlatformIO Core into $venv"
             & $py.Source -m venv $venv
             & (Join-Path $venv 'Scripts\python.exe') -m pip install -q --disable-pip-version-check platformio
-            if ($LASTEXITCODE -eq 0) { Say 'installed PlatformIO Core' } else { Say 'PlatformIO install failed' }
+            if ($LASTEXITCODE -eq 0) {
+                Record-Installed -Id pio -Files @('tools/platformio')
+                Say 'installed PlatformIO Core'
+            } else { Say 'PlatformIO install failed' }
         }
         function Get-Cores([string]$letters) {
             if (-not (Test-Path $cli)) { Say 'starter cores need arduino-cli'; return }
@@ -458,6 +525,24 @@ try {
         Say "LOWLVL_HOME and your user PATH now point at $Root (open a new terminal to pick them up)"
     }
     Say "settings: $Root\config   sketches: $Root\sketches   Arduino cores: $Root\arduino-data"
+    if (Test-Path (Join-Path $Bin 'arduino-cli.exe')) {
+        Record-Installed -Id arduino-cli -Files @('bin/arduino-cli.exe')
+    }
+    if (Test-Path (Join-Path $Bin 'arduino-fwuploader.exe')) {
+        Record-Installed -Id arduino-fwuploader -Files @('bin/arduino-fwuploader.exe') -DependsOn @('arduino-cli')
+    }
+    foreach ($t in @('clang', 'clang++', 'gcc', 'g++', 'clangd', 'clang-format', 'clang-tidy', 'gdb')) {
+        if (Test-Path (Join-Path $Tools "mingw64\bin\$t.exe")) {
+            Register-WinLibs
+            break
+        }
+    }
+    if (Test-Path (Join-Path $Tools 'openocd\bin\openocd.exe')) {
+        Record-Installed -Id openocd -Files @('tools/openocd')
+    }
+    if (Test-Path (Join-Path $Tools 'platformio\Scripts\pio.exe')) {
+        Record-Installed -Id pio -Files @('tools/platformio')
+    }
     Say '-- environment doctor --'
     $env:LOWLVL_HOME = $Root
     & $dest --doctor | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }

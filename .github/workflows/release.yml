@@ -149,14 +149,61 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
+          set -euo pipefail
           src=()
+          source_sha=
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             sum=$(curl -fsSL --proto '=https' "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v$VERSION.tar.gz" | sha256sum | cut -d' ' -f1)
+            [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::could not calculate the tagged source archive SHA-256"; exit 1; }
+            source_sha=$sum
             src=(--source-sha256 "$sum")
           fi
           python3 scripts/render-packaging.py --version "$VERSION" \
             --checksums dist/checksums.txt "${src[@]}" --out packaging-out
           ls -l packaging-out
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            SOURCE_SHA256="$source_sha" python3 - "$VERSION" <<'PY'
+          import os
+          import pathlib
+          import re
+          import sys
+
+          version = sys.argv[1]
+          sums = {}
+          for line in pathlib.Path("dist/checksums.txt").read_text().splitlines():
+              parts = line.split()
+              if len(parts) == 2 and re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+                  sums[parts[1].lstrip("*")] = parts[0]
+
+          expected = {
+              "lowlvl-cli.rb": [
+                  f"lowlvl-cli-{version}-aarch64-apple-darwin.tar.gz",
+                  f"lowlvl-cli-{version}-x86_64-apple-darwin.tar.gz",
+                  f"lowlvl-cli-{version}-aarch64-unknown-linux-musl.tar.gz",
+                  f"lowlvl-cli-{version}-x86_64-unknown-linux-musl.tar.gz",
+              ],
+              "PKGBUILD-bin": [
+                  f"lowlvl-cli-{version}-aarch64-unknown-linux-musl.tar.gz",
+                  f"lowlvl-cli-{version}-x86_64-unknown-linux-musl.tar.gz",
+              ],
+          }
+          outputs = {name: pathlib.Path("packaging-out", name) for name in
+                     ("lowlvl-cli.rb", "PKGBUILD", "PKGBUILD-bin", "lowlvl-cli.spec")}
+          source_sha = os.environ["SOURCE_SHA256"]
+          for name, path in outputs.items():
+              text = path.read_text()
+              if "0" * 64 in text or re.search(r"@[A-Z0-9_:-]+@", text):
+                  raise SystemExit(f"{path}: placeholder remains in release package")
+              if name in ("PKGBUILD", "lowlvl-cli.spec") and source_sha not in text:
+                  raise SystemExit(f"{path}: missing tagged source SHA-256")
+          for name, assets in expected.items():
+              text = outputs[name].read_text()
+              for asset in assets:
+                  digest = sums.get(asset)
+                  if digest is None or digest not in text:
+                      raise SystemExit(f"{outputs[name]}: missing checksums.txt hash for {asset}")
+          PY
+          fi
       - name: Release notes
         env:
           VERSION: ${{ needs.version.outputs.version }}

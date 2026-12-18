@@ -317,6 +317,59 @@ sys=$(uname -s)
 # where installed tools are found: our own bin/ and tools/*/bin first
 export PATH="$root/bin:$PATH"
 
+record_installed() { # <tool> <depends-on-id-or-empty> <shared-group-or-empty> <relative-file-or-dir>...
+    _manifest_tool=$1
+    _manifest_dep=$2
+    _manifest_group=$3
+    shift 3
+    [ "$#" -gt 0 ] || return 0
+    _manifest_file="$root/config/installed-manifest.toml"
+    mkdir -p "$root/config" || { say "could not create $root/config for the install manifest"; return 1; }
+    _manifest_header="[dependencies.\"$_manifest_tool\"]"
+    if [ -f "$_manifest_file" ] &&
+        { grep -Fqx "$_manifest_header" "$_manifest_file" ||
+            grep -Fqx "[dependencies.$_manifest_tool]" "$_manifest_file"; }; then
+        return 0
+    fi
+    _manifest_tmp="$_manifest_file.tmp.$$"
+    if [ -f "$_manifest_file" ]; then
+        cp "$_manifest_file" "$_manifest_tmp" || {
+            say "could not preserve the existing install manifest"
+            rm -f "$_manifest_tmp"
+            return 1
+        }
+    else
+        : >"$_manifest_tmp" || {
+            say "could not create a temporary install manifest"
+            return 1
+        }
+    fi
+    _manifest_files='['
+    for _manifest_path do
+        _manifest_files="$_manifest_files\"$_manifest_path\", "
+    done
+    _manifest_files="${_manifest_files%, }]"
+    _manifest_deps='[]'
+    [ -n "$_manifest_dep" ] && _manifest_deps="[\"$_manifest_dep\"]"
+    _manifest_groups='[]'
+    [ -n "$_manifest_group" ] && _manifest_groups="[\"$_manifest_group\"]"
+    {
+        printf '\n[dependencies."%s"]\n' "$_manifest_tool"
+        printf 'files = %s\n' "$_manifest_files"
+        printf 'depends_on = %s\n' "$_manifest_deps"
+        printf 'shared_groups = %s\n' "$_manifest_groups"
+    } >>"$_manifest_tmp" || {
+        say "could not write dependency $_manifest_tool to the install manifest"
+        rm -f "$_manifest_tmp"
+        return 1
+    }
+    mv "$_manifest_tmp" "$_manifest_file" || {
+        say "could not save the install manifest at $_manifest_file"
+        rm -f "$_manifest_tmp"
+        return 1
+    }
+}
+
 finish() { # PATH, profile and summary; also used by --no-deps
     profile_block
     case ":$ORIG_PATH:" in
@@ -364,6 +417,13 @@ profile_block() {
 }
 
 if [ -z "$deps" ]; then
+    [ -x "$root/bin/arduino-cli" ] && record_installed arduino-cli "" "" bin/arduino-cli
+    [ -x "$root/bin/arduino-fwuploader" ] && record_installed arduino-fwuploader arduino-cli "" bin/arduino-fwuploader
+    for t in clang-format clang-tidy; do
+        [ -x "$root/bin/$t" ] && record_installed "$t" "" "" "bin/$t"
+    done
+    [ -x "$root/bin/pio" ] && record_installed pio "" "" tools/platformio bin/pio
+    [ -x "$root/tools/openocd/bin/openocd" ] && record_installed openocd "" "" tools/openocd
     finish
     say "--no-deps: skipped arduino-cli, the C/C++ tools and add-ons; run 'lowlvl-cli --doctor' to see what is missing"
     exit 0
@@ -377,6 +437,11 @@ verify_sha() { # verify_sha <file> <expected>
 gh_tool() { # gh_tool <name> <owner/repo>: arduino-cli style release into bin/
     name=$1
     if [ -x "$root/bin/$name" ]; then
+        if [ "$name" = arduino-fwuploader ]; then
+            record_installed "$name" arduino-cli "" "bin/$name"
+        else
+            record_installed "$name" "" "" "bin/$name"
+        fi
         say "$name: already in $root/bin"
         return 0
     fi
@@ -401,6 +466,11 @@ gh_tool() { # gh_tool <name> <owner/repo>: arduino-cli style release into bin/
     found=$(find "$tmp/$name.x" -type f -name "$name" | head -n1)
     [ -n "$found" ] || { say "$a has no $name binary"; return 1; }
     install_file "$found" "$root/bin" "$name"
+    if [ "$name" = arduino-fwuploader ]; then
+        record_installed "$name" arduino-cli "" "bin/$name"
+    else
+        record_installed "$name" "" "" "bin/$name"
+    fi
     say "installed $name $tv (sha256 ok)"
 }
 
@@ -421,7 +491,10 @@ CLANG_FORMAT_VERSION=23.1.8
 CLANG_TIDY_VERSION=23.1.7
 wheel_tool() { # wheel_tool <clang-format|clang-tidy> <version>
     name=$1
-    if [ -x "$root/bin/$name" ]; then return 0; fi
+    if [ -x "$root/bin/$name" ]; then
+        record_installed "$name" "" "" "bin/$name"
+        return 0
+    fi
     case "$sys-$arch" in
         Darwin-aarch64) tag=macosx_11_0_arm64 ;;
         Darwin-x86_64) tag=macosx_10_9_x86_64 ;;
@@ -444,6 +517,7 @@ wheel_tool() { # wheel_tool <clang-format|clang-tidy> <version>
     found=$(find "$tmp/$py.x" -type f -name "$name" | head -n1)
     [ -n "$found" ] || return 1
     install_file "$found" "$root/bin" "$name"
+    record_installed "$name" "" "" "bin/$name"
     say "installed $name $2 into $root/bin (sha256 ok)"
 }
 
@@ -619,7 +693,11 @@ xpack_openocd() {
         Linux-x86_64) p=linux-x64 ;;
         *) return 1 ;;
     esac
-    [ -x "$root/tools/openocd/bin/openocd" ] && { say "openocd: already installed"; return 0; }
+    [ -x "$root/tools/openocd/bin/openocd" ] && {
+        record_installed openocd "" "" tools/openocd
+        say "openocd: already installed"
+        return 0
+    }
     a="xpack-openocd-$v-$p.tar.gz"
     base="https://github.com/xpack-dev-tools/openocd-xpack/releases/download/v$v"
     say "downloading $a (xPack OpenOCD)"
@@ -627,16 +705,22 @@ xpack_openocd() {
     verify_sha "$tmp/$a" "$(awk '{ print $1; exit }' "$tmp/$a.sha")" || { say "SHA-256 mismatch for $a"; return 1; }
     mkdir -p "$root/tools" && rm -rf "$root/tools/openocd" "$root/tools/xpack-openocd-$v"
     tar -xzf "$tmp/$a" -C "$root/tools" && mv "$root/tools/xpack-openocd-$v" "$root/tools/openocd"
+    record_installed openocd "" "" tools/openocd
     say "installed OpenOCD $v into $root/tools/openocd (sha256 ok)"
 }
 
 pio_venv() {
     have python3 || { say "PlatformIO needs python3"; return 1; }
-    [ -x "$root/bin/pio" ] && { say "pio: already installed"; return 0; }
+    [ -x "$root/bin/pio" ] && {
+        record_installed pio "" "" tools/platformio bin/pio
+        say "pio: already installed"
+        return 0
+    }
     say "installing PlatformIO Core into $root/tools/platformio"
     python3 -m venv "$root/tools/platformio" &&
         "$root/tools/platformio/bin/python" -m pip install -q --disable-pip-version-check platformio &&
         ln -sf "$root/tools/platformio/bin/pio" "$root/bin/pio" &&
+        record_installed pio "" "" tools/platformio bin/pio &&
         say "installed $("$root/bin/pio" --version 2>/dev/null)"
 }
 
@@ -710,6 +794,12 @@ esac
 for n in $picks; do
     case $n in [1-4]) addon "$n" ;; *) say "ignoring '$n'" ;; esac
 done
+
+for t in clang-format clang-tidy; do
+    [ -x "$root/bin/$t" ] && record_installed "$t" "" "" "bin/$t"
+done
+[ -x "$root/bin/pio" ] && record_installed pio "" "" tools/platformio bin/pio
+[ -x "$root/tools/openocd/bin/openocd" ] && record_installed openocd "" "" tools/openocd
 
 finish
 say "-- environment doctor --"

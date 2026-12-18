@@ -916,9 +916,8 @@ pub fn uninstall_managed(
         }
         match std::fs::symlink_metadata(&path) {
             Ok(meta) if meta.file_type().is_dir() => {
-                if std::fs::remove_dir(&path).is_ok() {
-                    report.removed.push(relative.clone());
-                }
+                std::fs::remove_dir_all(&path)?;
+                report.removed.push(relative.clone());
             }
             Ok(_) => {
                 std::fs::remove_file(&path)?;
@@ -1073,6 +1072,48 @@ mod tests {
     }
 
     #[test]
+    fn installer_manifest_schema_deserializes_and_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        let manifest_path = install_manifest_path(root);
+        std::fs::write(
+            &manifest_path,
+            r#"
+[dependencies."arduino-cli"]
+files = ["bin/arduino-cli.exe"]
+depends_on = []
+shared_groups = []
+
+[dependencies."arduino-fwuploader"]
+files = ["bin/arduino-fwuploader.exe"]
+depends_on = ["arduino-cli"]
+shared_groups = []
+
+[dependencies."clang++"]
+files = ["tools/mingw64"]
+depends_on = []
+shared_groups = ["winlibs"]
+"#,
+        )
+        .unwrap();
+
+        let manifest = load_install_manifest(root).unwrap();
+        assert_eq!(
+            manifest.dependencies["arduino-cli"].files,
+            vec![PathBuf::from("bin/arduino-cli.exe")]
+        );
+        assert_eq!(
+            manifest.dependencies["arduino-fwuploader"].depends_on,
+            vec!["arduino-cli"]
+        );
+        assert_eq!(
+            manifest.dependencies["clang++"].shared_groups,
+            vec!["winlibs"]
+        );
+    }
+
+    #[test]
     fn uninstall_removes_only_owned_files_and_preserves_user_data() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -1090,7 +1131,7 @@ mod tests {
                 "old-tool".into(),
                 InstallRecord {
                     files: vec![
-                        "tools/old/bin/tool".into(),
+                        "tools/old".into(),
                         "config/config.toml".into(),
                         "themes/custom.toml".into(),
                         "sketches/project/main.cpp".into(),
@@ -1103,7 +1144,7 @@ mod tests {
         std::fs::write(&manifest_path, toml::to_string(&manifest).unwrap()).unwrap();
         let report =
             uninstall_managed(root, &manifest_path, &mut manifest, "old-tool", false).unwrap();
-        assert_eq!(report.removed, vec![PathBuf::from("tools/old/bin/tool")]);
+        assert_eq!(report.removed, vec![PathBuf::from("tools/old")]);
         assert!(!root.join("tools/old/bin/tool").exists());
         assert!(root.join("config/config.toml").exists());
         assert!(root.join("themes/custom.toml").exists());
