@@ -73,6 +73,7 @@ pub enum Overlay {
         sel: usize,
         first_run: bool,
         previous: String,
+        custom: Option<Box<CustomColors>>,
     },
     Prompt {
         title: String,
@@ -109,17 +110,17 @@ pub enum Overlay {
 }
 
 const SAMPLE: &[&str] = &[
-    "#include <Wire.h>",
-    "// Blink with a sensor check",
-    "const int LED = 13;",
+    "#include <Arduino.h>",
+    "// XIAO sensor telemetry",
     "void setup() {",
     "  Serial.begin(115200);",
-    "  pinMode(LED, OUTPUT);",
     "}",
+    "",
     "void loop() {",
-    "  float t = readTemp(0x48) * 1.5f;",
-    "  digitalWrite(LED, t > 30 ? HIGH : LOW)",
-    "  delay(250);",
+    "  float temp = readSensor(42);",
+    "  Serial.println(temp);",
+    "  digitalWrite(LED_BUILTIN, temp > 30);",
+    "  delay(100);",
     "}",
 ];
 
@@ -158,176 +159,302 @@ pub fn render_code_sample(pal: &Palette, width: usize) -> Vec<Line<'static>> {
         .collect()
 }
 
-/// Full-screen first-run / theme picker with a live preview of every UI part.
+#[derive(Default)]
+pub struct CustomColors {
+    pub row: usize,
+    pub fields: [LineInput; 3],
+    pub error: Option<String>,
+}
+impl CustomColors {
+    pub const SLOTS: [Slot; 3] = [Slot::UiBg, Slot::UiAccent, Slot::UiAccent2];
+    pub fn from_theme(theme: &Theme) -> Self {
+        Self {
+            fields: Self::SLOTS.map(|s| {
+                LineInput::new(
+                    theme
+                        .style(s)
+                        .color
+                        .unwrap_or(lowlvl_core::theme::Color::Reset)
+                        .to_string()
+                        .trim_matches('"')
+                        .to_owned(),
+                )
+            }),
+            ..Self::default()
+        }
+    }
+    pub fn generate(&self, base: &Theme) -> Result<Theme, String> {
+        let mut theme = base.clone();
+        theme.name = "Custom".into();
+        for (field, slot) in self.fields.iter().zip(Self::SLOTS) {
+            use lowlvl_core::theme::Color;
+            let color = Color::parse_str(&field.text).or_else(|_| {
+                field
+                    .text
+                    .parse::<i64>()
+                    .map_err(|e| e.to_string())
+                    .and_then(Color::from_index)
+            })?;
+            let mut style = theme.style(slot);
+            style.color = Some(color);
+            theme.set_style(slot, style);
+        }
+        Ok(theme)
+    }
+}
+
 pub fn render_theme_picker(
     f: &mut Frame,
-    area: Rect,
     pal: &Palette,
-    names: &[String],
+    app: &crate::app::App,
     sel: usize,
     first_run: bool,
+    custom: Option<&CustomColors>,
 ) {
-    f.render_widget(Clear, area);
-    let base = pal.base();
-    f.render_widget(Block::default().style(base), area);
-    let left_w = 30.min(area.width / 2);
-    let left = Rect {
-        width: left_w,
-        ..area
-    };
-    let right = Rect {
-        x: area.x + left_w + 1,
-        width: area.width.saturating_sub(left_w + 1),
-        ..area
-    };
-
-    // Every line fits the 30-column list pane (clipped on very narrow terminals).
-    let fit = |s: &str| clip(s, left_w as usize);
-    let mut lines = Vec::new();
-    if first_run {
-        lines.push(Line::from(Span::styled(
-            fit(" Welcome to lowlvl-cli"),
-            pal.fg(Slot::UiAccent),
-        )));
-        lines.push(Line::from(Span::styled(
-            fit(" Pick a theme"),
-            pal.fg(Slot::UiFg),
-        )));
-    } else {
-        lines.push(Line::from(Span::styled(
-            fit(" Theme Picker"),
-            pal.fg(Slot::UiAccent),
-        )));
-    }
-    lines.push(Line::from(""));
-    let hints: &[&str] = if first_run {
-        &[
-            " ↑/↓ j/k  live preview",
-            " Enter    keep this theme",
-            " Esc      Terminal Native",
-            " c        duplicate / edit",
-            " d        download",
-        ]
-    } else {
-        &[
-            " ↑/↓ j/k  live preview",
-            " Enter    apply",
-            " Esc      cancel",
-            " c        duplicate / edit",
-            " d        download",
-        ]
-    };
-    lines.extend(
-        hints
-            .iter()
-            .map(|h| Line::from(Span::styled(fit(h), pal.fg(Slot::UiMuted)))),
+    use ratatui::style::Modifier;
+    let area = f.area();
+    let r = centered(
+        area,
+        area.width.saturating_sub(6).min(136),
+        area.height.saturating_sub(4).min(44),
     );
-    lines.push(Line::from(""));
-    for (i, n) in names.iter().enumerate() {
-        let st = if i == sel {
+    if r.width < 25 || r.height < 9 {
+        f.render_widget(
+            Paragraph::new("Choose Your Theme • ↑↓ Enter Esc").style(pal.base()),
+            area,
+        );
+        return;
+    }
+    let alt = pal.bg(Slot::UiBgAlt).patch(pal.fg(Slot::UiFg));
+    let elev = pal.bg(Slot::UiBgElev).patch(pal.fg(Slot::UiFg));
+    let accent = pal.fg(Slot::UiAccent).add_modifier(Modifier::BOLD);
+    let primary = pal
+        .bg(Slot::UiAccent)
+        .fg(pal.bg_color(Slot::UiBg))
+        .add_modifier(Modifier::BOLD);
+    f.render_widget(Clear, r);
+    let block = Block::bordered().style(alt).border_style(pal.border(true));
+    let a = block.inner(r);
+    f.render_widget(block, r);
+    let line = |y| Rect::new(a.x, y, a.width, 1);
+    let title = if first_run {
+        " Welcome to lowlvl-cli — Choose Your Theme (First-Run Setup)"
+    } else {
+        " Choose Your Theme"
+    };
+    let mode = if custom.is_some() {
+        " [ Presets (9) ]   [● Customize / Export .toml ] "
+    } else {
+        " [● Presets (9) ]   [ Customize / Export .toml ] "
+    };
+    let split = a.width >= 107;
+    f.render_widget(Paragraph::new(title).style(elev.patch(accent)), line(a.y));
+    let mode_y = a.y + u16::from(!split);
+    let width = (display_width(mode) as u16).min(a.width);
+    f.render_widget(
+        Paragraph::new(mode).style(elev.patch(pal.fg(Slot::UiAccent2))),
+        Rect::new(a.right() - width, mode_y, width, 1),
+    );
+    let subtitle = if custom.is_some() {
+        " ↑/↓ Select field  •  Type #RRGGBB  •  Enter exports themes/custom.toml  •  Tab returns to presets"
+    } else {
+        " Use ↑/↓ Arrow keys (or j/k) to preview themes in real time across the entire TUI.   Tab / ← →  Switch mode"
+    };
+    f.render_widget(
+        Paragraph::new(subtitle).style(elev.patch(pal.fg(Slot::UiMuted))),
+        line(mode_y + 1),
+    );
+    let footer = a.bottom() - 1;
+    let back = if first_run {
+        "Terminal Native"
+    } else {
+        "Cancel"
+    };
+    let save = if custom.is_some() {
+        "Export & Apply"
+    } else {
+        "Save & Continue"
+    };
+    let hint = format!(" [↑/↓] Preview • [Enter] {save} • [Esc] {back}");
+    f.render_widget(Paragraph::new(hint).style(elev), line(footer));
+    if a.width >= 108 {
+        let buttons = Line::from(vec![
+            Span::styled(format!(" [ Esc: {back} ]  "), elev),
+            Span::styled(format!(" [ Enter: {save} ] "), primary),
+        ]);
+        let w = buttons.width() as u16;
+        f.render_widget(
+            Paragraph::new(buttons),
+            Rect::new(a.right() - w, footer, w, 1),
+        );
+    }
+    let top = mode_y + 2;
+    let h = footer.saturating_sub(top);
+    let w = if a.width < 68 {
+        a.width
+    } else {
+        a.width * 42 / 100
+    };
+    let left = Rect::new(a.x, top, w, h);
+    let right = Rect::new(a.x + w, top, a.width - w, h);
+    if let Some(d) = custom {
+        let mut lines = vec![Line::styled(" COLOR OVERRIDES", accent)];
+        for (i, field) in d.fields.iter().enumerate() {
+            lines.push(Line::styled(
+                format!(
+                    " {} {:<10} {}",
+                    if i == d.row { "▸" } else { " " },
+                    CustomColors::SLOTS[i].key(),
+                    field.text
+                ),
+                if i == d.row { primary } else { alt },
+            ));
+        }
+        if let Some(error) = &d.error {
+            lines.push(Line::styled(error.clone(), pal.fg(Slot::DiagError)));
+        }
+        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), left);
+        if right.width > 0 {
+            let block = Block::bordered()
+                .title(" themes/custom.toml ")
+                .style(pal.base())
+                .border_style(pal.border(true));
+            f.render_widget(Paragraph::new(pal.theme.to_toml()).block(block), right);
+        }
+        return;
+    }
+    let themes = app.registry.themes();
+    let descriptions = [
+        "Inherit your terminal palette",
+        "Cyan on deep midnight blue",
+        "Arduino teal and warm gold",
+        "Warm amber on charcoal",
+        "Soft lavender and rose",
+        "Electric purple and pink",
+        "Cool Arctic blues",
+        "Warm paper for daylight",
+        "Crisp grayscale and bold type",
+    ];
+    let step = if h >= 26 {
+        3
+    } else if h >= 18 {
+        2
+    } else {
+        1
+    };
+    let count = (h.saturating_sub(u16::from(step == 3)) / step).max(1) as usize;
+    let start = (sel + 1).saturating_sub(count);
+    for (j, (i, theme)) in themes
+        .iter()
+        .enumerate()
+        .skip(start)
+        .take(count)
+        .enumerate()
+    {
+        let active = i == sel;
+        let y = top + j as u16 * step;
+        let fill = if active {
             pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
         } else {
-            pal.fg(Slot::UiFg)
+            alt
         };
-        lines.push(Line::from(Span::styled(
+        let row = Rect::new(left.x, y, left.width - 1, step + u16::from(step == 3));
+        if active {
+            let mut b = Block::default().style(fill);
+            if step == 3 {
+                b = b.borders(Borders::ALL).border_style(pal.border(true));
+            }
+            f.render_widget(b, row);
+        }
+        let y = y + u16::from(step == 3);
+        let name = Rect::new(left.x + 2, y, left.width - 5, 1);
+        let mut parts = vec![Span::styled(
             format!(
-                " {} {}",
-                if i == sel { "▸" } else { " " },
-                clip(n, left_w as usize - 4)
+                "{} {}",
+                if active { "▸" } else { " " },
+                clip(&theme.name, (name.width - 2) as usize)
             ),
-            st,
-        )));
+            if active {
+                accent
+            } else {
+                pal.fg(Slot::UiFg).add_modifier(Modifier::BOLD)
+            },
+        )];
+        let used = parts[0].width() + 9;
+        if used <= name.width as usize {
+            parts.push(Span::raw(" ".repeat(name.width as usize - used)));
+            for slot in CustomColors::SLOTS {
+                parts.push(Span::styled(
+                    "██ ",
+                    Style::default().fg(theme
+                        .style(slot)
+                        .color
+                        .map_or(ratatui::style::Color::Reset, crate::style::color)),
+                ));
+            }
+        }
+        f.render_widget(Paragraph::new(Line::from(parts)), name);
+        if step > 1 {
+            f.render_widget(
+                Paragraph::new(format!(
+                    "  {}",
+                    descriptions.get(i).unwrap_or(&"Local theme")
+                ))
+                .style(pal.fg(Slot::UiMuted)),
+                Rect { y: y + 1, ..name },
+            );
+        }
     }
-    f.render_widget(Paragraph::new(lines).style(base), left);
-
-    // preview: tabs, code, banner, plotter, status
-    let w = right.width as usize;
-    let tabs = Line::from(vec![
-        Span::styled(" 1: Home ", pal.fg(Slot::UiTabInactiveFg)),
-        Span::styled(
-            " 2: blink.ino ",
-            pal.bg(Slot::UiTabActiveBg)
-                .patch(pal.fg(Slot::UiTabActiveFg)),
-        ),
-        Span::styled(" 3: sensor.cpp ", pal.fg(Slot::UiTabInactiveFg)),
-        Span::styled(" 4: Serial ", pal.fg(Slot::UiTabInactiveFg)),
-    ]);
-    let mut p = vec![tabs];
-    p.extend(render_code_sample(pal, w));
-    let banner = clip(
-        " ✖ ERROR [blink.ino:10:41] expected ';' before 'delay' · Enter jump · F8 next",
-        w,
-    );
-    let pad = w.saturating_sub(display_width(&banner));
-    p.push(Line::from(Span::styled(
-        format!("{banner}{}", " ".repeat(pad)),
-        pal.bg(Slot::DiagBannerErrorBg)
-            .patch(pal.fg(Slot::DiagBannerErrorFg)),
-    )));
-    let code_rows = p.len() as u16;
+    if right.width == 0 {
+        return;
+    }
+    let preview = Block::bordered()
+        .style(elev)
+        .title(Span::styled(" LIVE PREVIEW — XIAO_SENSOR.INO ", accent))
+        .border_style(pal.border(false));
+    let rect = preview.inner(right);
+    f.render_widget(preview, right);
+    let code = render_code_sample(pal, rect.width as usize);
+    let ch = (code.len() as u16).min(rect.height);
     f.render_widget(
-        Paragraph::new(p).style(base),
-        Rect {
-            height: code_rows.min(right.height),
-            ..right
-        },
+        Paragraph::new(code).style(pal.base()),
+        Rect { height: ch, ..rect },
     );
-
-    let plot_h = right.height.saturating_sub(code_rows + 1).min(8);
-    if plot_h >= 3 {
-        let plot = Rect {
-            y: right.y + code_rows,
-            height: plot_h,
-            ..right
-        };
-        let a: Vec<(f64, f64)> = (0..400)
-            .map(|i| (f64::from(i) / 4.0, (f64::from(i) / 12.0).sin()))
-            .collect();
-        let b: Vec<(f64, f64)> = (0..400)
-            .map(|i| (f64::from(i) / 4.0, 0.5 * (f64::from(i) / 7.0).cos()))
-            .collect();
-        let (ca, cb) = (pal.series(0), pal.series(1));
-        let canvas = Canvas::default()
-            .block(
-                Block::default()
-                    .borders(Borders::TOP)
-                    .border_style(pal.border(false))
-                    .title(Span::styled(
-                        " Serial Plotter · temp · humidity ",
-                        pal.fg(Slot::PlotLabel),
-                    )),
-            )
+    if rect.height < ch + 3 {
+        return;
+    }
+    let error = pal.fg(Slot::DiagError);
+    f.render_widget(
+        Paragraph::new(" ✖ ERROR [xiao_sensor.ino:18:5] expected ';' before 'digitalWrite'")
+            .style(error)
+            .block(Block::bordered().border_style(error)),
+        Rect::new(rect.x, rect.y + ch, rect.width, 3),
+    );
+    let wave = Rect::new(rect.x, rect.y + ch + 3, rect.width, rect.height - ch - 3);
+    if wave.height < 2 {
+        return;
+    }
+    let phase = app.frame as f64 * 0.14;
+    let samples: Vec<_> = (0..wave.width * 2)
+        .map(|i| {
+            let x = f64::from(i);
+            (x, (x * 0.105 + phase).sin() * 0.8)
+        })
+        .collect();
+    f.render_widget(
+        Canvas::default()
+            .block(Block::default().title(Span::styled(" Braille Plotter Preview:", accent)))
             .marker(Marker::Braille)
-            .background_color(pal.bg_color(Slot::UiBg))
-            .x_bounds([0.0, 100.0])
-            .y_bounds([-1.1, 1.1])
-            .paint(move |ctx| {
+            .background_color(pal.bg_color(Slot::UiBgElev))
+            .x_bounds([0., f64::from(wave.width) * 2.])
+            .y_bounds([-1., 1.])
+            .paint(|ctx| {
                 ctx.draw(&Points {
-                    coords: &a,
-                    color: ca,
-                });
-                ctx.draw(&Points {
-                    coords: &b,
-                    color: cb,
-                });
-            });
-        f.render_widget(canvas, plot);
-    }
-    let status = clip(
-        " lowlvl-cli │ XIAO_ESP32S3 │ ttyACM0 │ Ln 10, Col 41 │ ✖1 ⚠0 │ clangd ●",
-        w,
-    );
-    let pad = w.saturating_sub(display_width(&status));
-    f.render_widget(
-        Paragraph::new(Line::from(Span::styled(
-            format!("{status}{}", " ".repeat(pad)),
-            pal.bg(Slot::UiStatusBg).patch(pal.fg(Slot::UiStatusFg)),
-        ))),
-        Rect {
-            y: right.y + right.height.saturating_sub(1),
-            height: 1,
-            ..right
-        },
+                    coords: &samples,
+                    color: pal.series(0),
+                })
+            }),
+        wave,
     );
 }
 
@@ -478,8 +605,6 @@ pub fn render_completion(
     }
     .render(f, area, pal);
 }
-
-pub const PREF_ROWS: usize = 12;
 
 pub fn render_prefs(
     f: &mut Frame,

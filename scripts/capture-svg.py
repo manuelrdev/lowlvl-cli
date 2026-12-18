@@ -24,6 +24,7 @@ import html
 import json
 import subprocess
 import os
+import re
 import pathlib
 import pty
 import select
@@ -74,6 +75,8 @@ class Term:
         self.stream = pyte.ByteStream(self.screen)
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
+            # Render true color in the isolated capture terminal even in monochrome CI.
+            os.environ.pop("NO_COLOR", None)
             os.environ.update(env)
             os.execv(binary, [binary, *args])
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
@@ -280,12 +283,28 @@ def main() -> int:
         t.pump(wait)
         for keys, wait in steps:
             t.keys(keys, wait)
+        # Snapshot examples and restricted hosts may lack process statistics.
+        # Keep illustrative readings entirely outside the shipping executable.
+        top = t.screen.display[0]
+        if "CPU [░░░░░] –%" in top:
+            sample = " CPU [█░░░░] 1.2%  RAM [██░░░] 18.4 MB "
+            start = top.index(" CPU [")
+            label = top[:start].rstrip()
+            hint = re.search(r"(?:Cmd|Ctrl)\+1\.\.5.*$", label)
+            prefix = (hint.group() + "  ") if hint else ""
+            col = COLS - len(sample) - len(prefix)
+            assert not top[:hint.start() if hint else start].rstrip()[col:]
+            t.stream.feed((f"\x1b[1;{col+1}H\x1b[0;48;2;19;22;32;38;2;123;136;161m"
+                           f"{prefix}\x1b[38;2;74;222;128m{sample}\x1b[0m").encode())
+            title += " (illustrative CPU and RAM)"
         (out / f"{name}.svg").write_text(t.svg(title), encoding="utf-8")
         t.close()
         print(out / f"{name}.svg", flush=True)
 
     try:
         scene("home", "lowlvl-cli Home window", "Lowlvl Dark", True, [])
+        scene("theme-picker", "Choose Your Theme with live syntax and plot preview",
+              "Lowlvl Dark", True, [(DOWN, 0.15)] * 2 + [(ENTER, 0.7)])
         proj = tmp / "blink-host"
         proj.mkdir()
         (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
@@ -309,7 +328,7 @@ def main() -> int:
               argv=["progress"], program=str(snapshot))
         website_out = pathlib.Path(args.website_out)
         website_out.mkdir(parents=True, exist_ok=True)
-        for name in ("home", "editor-error", "doctor", "plotter", "progress"):
+        for name in ("home", "theme-picker", "editor-error", "doctor", "plotter", "progress"):
             shutil.copyfile(out / f"{name}.svg", website_out / f"{name}.svg")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

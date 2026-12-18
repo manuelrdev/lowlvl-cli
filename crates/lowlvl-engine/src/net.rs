@@ -103,6 +103,24 @@ pub fn save_theme(dir: &Path, file_name: &str, text: &str) -> Result<PathBuf, St
     Ok(path)
 }
 
+/// Atomically replace only our own custom preset, preserving unrelated themes.
+pub fn save_custom_theme(dir: &Path, theme: &Theme) -> Result<(), String> {
+    let src = theme.to_toml();
+    Theme::from_toml(&src).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let path = dir.join("custom.toml");
+    if path.try_exists().map_err(|e| e.to_string())? {
+        let old = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        if !matches!(Theme::from_toml(&old),Ok((t,_)) if t.name=="Custom") {
+            return Err("custom.toml already contains another theme".into());
+        }
+    }
+    let temp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+    std::fs::write(temp.path(), src).map_err(|e| e.to_string())?;
+    temp.persist(path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

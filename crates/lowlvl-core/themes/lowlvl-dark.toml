@@ -19,7 +19,7 @@ tab_active_fg = { color = "#38bdf8", bold = true }
 tab_inactive_fg = "#7b88a1"
 status_bg = "#1a1e2c"
 status_fg = "#e2e8f0"
-selection_bg = "#2a3340"
+selection_bg = "#243954"
 cursor_line_bg = "#141922"
 line_number = "#2a3142"
 line_number_active = "#e2e8f0"

@@ -79,6 +79,7 @@ pub struct Workspace {
     next_id: u64,
     /// Window ids, most recently focused last.
     mru: Vec<u64>,
+    history: std::collections::VecDeque<u64>,
 }
 
 impl Default for Workspace {
@@ -98,6 +99,7 @@ impl Workspace {
             active: 0,
             next_id: 1,
             mru: vec![0],
+            history: Default::default(),
         }
     }
 
@@ -143,6 +145,30 @@ impl Workspace {
         id
     }
 
+    fn remember(&mut self, next: usize) {
+        if next != self.active {
+            if self.history.len() == 64 {
+                self.history.pop_front();
+            }
+            self.history.push_back(self.active().id);
+        }
+    }
+    pub fn back(&mut self) {
+        if self.active == 0 {
+            return;
+        }
+        while let Some(id) = self.history.pop_back() {
+            if let Some(i) = self.windows.iter().position(|w| w.id == id)
+                && i != self.active
+            {
+                self.active = i;
+                self.touch();
+                return;
+            }
+        }
+        self.active = 0;
+        self.touch();
+    }
     fn touch(&mut self) {
         let id = self.windows[self.active].id;
         self.mru.retain(|x| *x != id);
@@ -152,6 +178,7 @@ impl Workspace {
     /// Focus window `n` (1-based). Returns false if it does not exist.
     pub fn focus(&mut self, n: usize) -> bool {
         if n >= 1 && n <= self.windows.len() {
+            self.remember(n - 1);
             self.active = n - 1;
             self.touch();
             true
@@ -161,26 +188,24 @@ impl Workspace {
     }
 
     pub fn next(&mut self) {
-        self.active = (self.active + 1) % self.windows.len();
-        self.touch();
+        self.focus((self.active + 1) % self.windows.len() + 1);
     }
 
     pub fn prev(&mut self) {
-        self.active = (self.active + self.windows.len() - 1) % self.windows.len();
-        self.touch();
+        self.focus((self.active + self.windows.len() - 1) % self.windows.len() + 1);
     }
 
     /// Open (or focus) a window. When all 9 slots are used, the least recently
     /// used window without unsaved changes is replaced.
     pub fn open(&mut self, key: WindowKey, content: Content) -> Result<usize, OpenError> {
         if let Some(i) = self.index_of(&key) {
-            self.active = i;
-            self.touch();
+            self.focus(i + 1);
             return Ok(i);
         }
         let id = self.fresh_id();
         let win = Window { id, key, content };
         if self.windows.len() < MAX_WINDOWS {
+            self.remember(self.windows.len());
             self.windows.push(win);
             self.active = self.windows.len() - 1;
         } else {
@@ -190,6 +215,7 @@ impl Workspace {
                 .filter_map(|wid| self.windows.iter().position(|w| w.id == *wid))
                 .find(|&i| i != 0 && !self.windows[i].content.is_dirty())
                 .ok_or(OpenError::Full)?;
+            self.remember(victim);
             let old = self.windows[victim].id;
             self.mru.retain(|x| *x != old);
             self.windows[victim] = win;

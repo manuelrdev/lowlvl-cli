@@ -15,7 +15,7 @@ pub fn parse_line(line: &str) -> Option<Vec<(Option<String>, f64)>> {
         .map(str::trim)
         .filter(|f| !f.is_empty())
     {
-        let (label, value) = match field.rsplit_once(':') {
+        let (label, value) = match field.rsplit_once([':', '=']) {
             Some((l, v)) => (Some(l.trim().to_string()), v.trim()),
             None => (None, field),
         };
@@ -105,10 +105,15 @@ impl PlotData {
 
     /// (min, max) over all visible finite values, padded so flat lines show.
     pub fn bounds(&self) -> Option<(f64, f64)> {
+        self.visible_bounds(0)
+    }
+    pub fn visible_bounds(&self, hidden: u16) -> Option<(f64, f64)> {
         let mut it = self
             .series
             .iter()
-            .flat_map(|s| s.values.iter().copied())
+            .enumerate()
+            .filter(|(i, _)| hidden & (1 << i) == 0)
+            .flat_map(|(_, s)| s.values.iter().copied())
             .filter(|v| v.is_finite());
         let first = it.next()?;
         let (mut lo, mut hi) = it.fold((first, first), |(lo, hi), v| (lo.min(v), hi.max(v)));
@@ -143,6 +148,7 @@ mod tests {
 
     #[test]
     fn parsing_formats() {
+        assert_eq!(parse_line("x=1.5"), Some(vec![(Some("x".into()), 1.5)]));
         assert_eq!(
             parse_line("1 2.5\t-3"),
             Some(vec![(None, 1.0), (None, 2.5), (None, -3.0)])

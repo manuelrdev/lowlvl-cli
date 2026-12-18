@@ -102,7 +102,12 @@ pub struct App {
     pub overlays: Vec<Overlay>,
     pub diags: DiagStore,
     pub banner_armed: bool,
+    pub(crate) reading: crate::telemetry::Reading,
+    meter_start: u16,
+    picker_tile: Rect,
     pub home_sel: usize,
+    tool_column: usize,
+    pub(crate) host_plot: Option<Box<crate::views::serial::PlotView>>,
     pub status: Option<(String, bool, Instant)>,
     pub toolchains: Option<Toolchains>,
     pub ports: Vec<PortInfo>,
@@ -167,7 +172,10 @@ impl App {
         let registry =
             ThemeRegistry::load(opts.paths.as_ref().map(AppPaths::themes_dir).as_deref());
         warnings.extend(registry.warnings.iter().cloned());
-        let depth = ColorDepth::detect(|k| std::env::var(k).ok());
+        let depth = std::env::var("LOWLVL_COLORS")
+            .ok()
+            .and_then(|v| ColorDepth::parse(&v))
+            .unwrap_or(ColorDepth::TrueColor);
         let wanted = opts.theme.clone().unwrap_or_else(|| config.theme.clone());
         let (theme, missing) = registry.resolve(&wanted);
         warnings.extend(missing);
@@ -191,7 +199,12 @@ impl App {
             overlays: Vec::new(),
             diags: DiagStore::default(),
             banner_armed: false,
+            reading: Default::default(),
+            meter_start: u16::MAX,
+            picker_tile: Rect::default(),
             home_sel: 0,
+            tool_column: 0,
+            host_plot: None,
             status: None,
             toolchains: None,
             ports: Vec::new(),
@@ -239,6 +252,7 @@ impl App {
             app.overlays.push(Overlay::ThemePicker {
                 sel,
                 first_run: true,
+                custom: None,
                 previous: app.pal.theme.name.clone(),
             });
         }
@@ -262,21 +276,23 @@ impl App {
     }
 
     /// How long the loop may sleep before it needs to wake for timers.
-    pub fn tick_interval(&self) -> Duration {
-        let plotter_visible = matches!(self.ws.active().content, Content::Plot(_))
+    pub fn live_plot(&self) -> bool {
+        matches!(&self.ws.active().content, Content::Plot(p) if !p.paused)
             && self.overlays.is_empty()
-            && !self.diags.drawer_open;
-        if self.job.is_some()
-            || self
-                .ws
-                .windows()
-                .iter()
-                .any(|w| matches!(&w.content,Content::Manager(m) if m.busy))
+            && !self.diags.drawer_open
+    }
+
+    pub fn tick_interval(&self) -> Duration {
+        if self.live_plot() {
+            return Duration::from_millis(50);
+        }
+        if matches!(
+            self.overlays.last(),
+            Some(Overlay::ThemePicker { custom: None, .. })
+        ) || matches!(&self.ws.active().content, Content::Output(o) if o.busy)
+            || matches!(&self.ws.active().content, Content::Manager(m) if m.busy)
         {
             return Duration::from_millis(80);
-        }
-        if plotter_visible {
-            return Duration::from_millis(50);
         }
         let needs_timer = self.restart_trigger.pending()
             || self.diags.toast_until.is_some()
@@ -292,12 +308,6 @@ impl App {
     pub fn on_tick(&mut self) {
         self.frame = self.frame.wrapping_add(1);
         if self.tick_interval() <= Duration::from_millis(80) {
-            self.dirty = true;
-        }
-        if matches!(self.ws.active().content, Content::Plot(_))
-            && self.overlays.is_empty()
-            && !self.diags.drawer_open
-        {
             self.dirty = true;
         }
         if self.diags.tick() {
@@ -368,6 +378,25 @@ impl App {
     pub fn handle_event(&mut self, ev: AppEvent) {
         self.dirty = true;
         match ev {
+            AppEvent::Term(Event::Mouse(m))
+                if self.config.mouse_enabled
+                    && self.overlays.is_empty()
+                    && matches!(
+                        m.kind,
+                        ratatui::crossterm::event::MouseEventKind::Down(
+                            ratatui::crossterm::event::MouseButton::Left
+                        )
+                    ) =>
+            {
+                if m.row == 0 && m.column >= self.meter_start {
+                    self.dispatch(Action::CycleTelemetry);
+                } else if matches!(self.ws.active().content, Content::Home)
+                    && self.picker_tile.contains((m.column, m.row).into())
+                {
+                    self.home_sel = 2;
+                    self.dispatch(Action::ThemePicker);
+                }
+            }
             AppEvent::Term(Event::Key(k)) => self.handle_key(k),
             AppEvent::Term(Event::Paste(text)) => self.handle_paste(&text),
             AppEvent::Term(_) => {}
@@ -418,6 +447,58 @@ impl App {
             if let Some(keep) = self.overlay_key(ov, &k) {
                 self.overlays.insert(depth, keep);
             }
+            return;
+        }
+        if k.code == KeyCode::Esc {
+            if self.diags.toast_expanded {
+                self.diags.toast_expanded = false;
+                return;
+            }
+            if self.diags.drawer_open && self.diags.drawer_focused {
+                self.drawer_key(&k);
+                return;
+            }
+            match &mut self.ws.active_mut().content {
+                Content::Home => {
+                    self.cli_banner_key(k.code);
+                }
+                Content::Editor(e) if e.find.is_some() => e.find = None,
+                Content::Manager(m) if !m.query.text.is_empty() || !m.last_query.is_empty() => {
+                    m.query.set("");
+                    m.last_query.clear();
+                    m.show_installed();
+                }
+                Content::Memory(m) if !m.filter.text.is_empty() => {
+                    m.filter.set("");
+                    m.sel = 0;
+                }
+                Content::Serial(v) if !v.input.text.is_empty() => v.input.set(""),
+                Content::Output(o) if !o.input.text.is_empty() => o.input.set(""),
+                _ => {
+                    self.banner_armed = false;
+                    self.diags.banner_dismissed = true;
+                    self.diags.toast_until = None;
+                    self.ws.back();
+                }
+            }
+            return;
+        }
+        if (crate::input::has_command(&k) || has_control(&k))
+            && matches!(
+                self.ws.active().content,
+                Content::Editor(_) | Content::Output(_)
+            )
+            && (k.code == KeyCode::Char('4')
+                || has_shift(&k) && matches!(k.code, KeyCode::Char('l' | 'L')))
+            && (self.host_plot.is_some()
+                || self
+                    .ws
+                    .index_of(&WindowKey::Plot(crate::views::serial::HOST.into()))
+                    .is_some()
+                || self.selected_port.is_some()
+                || !self.ports.is_empty())
+        {
+            self.open_serial(true);
             return;
         }
         // 2. right after a failed build, Enter jumps and Esc dismisses
@@ -514,40 +595,19 @@ impl App {
         let items = self.home_items();
         let n = items.len();
         match k.code {
-            KeyCode::Left | KeyCode::Right => {
-                let range = |section: &str| {
-                    items
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(i, it)| (it.section == section).then_some(i))
-                        .collect::<Vec<_>>()
-                };
-                let quick = range("Quick Actions");
-                let tools = range("Tools");
-                let recent = range("Recent");
-                let groups = [quick, recent, tools];
-                let columns: Vec<_> = groups.iter().filter(|v| !v.is_empty()).collect();
-                let col = columns
-                    .iter()
-                    .position(|v| v.contains(&self.home_sel))
-                    .unwrap_or_default();
-                let row = columns[col]
-                    .iter()
-                    .position(|i| *i == self.home_sel)
-                    .unwrap_or_default();
-                let delta = if k.code == KeyCode::Right {
-                    1
-                } else {
-                    columns.len() - 1
-                };
-                let target = columns[(col + delta) % columns.len()];
-                self.home_sel = target[row.min(target.len() - 1)];
+            KeyCode::Tab => self.home_sel = (self.home_sel + 1) % n,
+            KeyCode::BackTab => self.home_sel = (self.home_sel + n - 1) % n,
+            KeyCode::Left | KeyCode::Char('h') => {
+                self.home_sel = home::navigate(&items, self.home_sel, &mut self.tool_column, 0)
             }
-            KeyCode::BackTab | KeyCode::Up | KeyCode::Char('k') => {
-                self.home_sel = self.home_sel.saturating_sub(1)
+            KeyCode::Right | KeyCode::Char('l') => {
+                self.home_sel = home::navigate(&items, self.home_sel, &mut self.tool_column, 1)
             }
-            KeyCode::Tab | KeyCode::Down | KeyCode::Char('j') => {
-                self.home_sel = (self.home_sel + 1).min(n.saturating_sub(1))
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.home_sel = home::navigate(&items, self.home_sel, &mut self.tool_column, 2)
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.home_sel = home::navigate(&items, self.home_sel, &mut self.tool_column, 3)
             }
             KeyCode::Home => self.home_sel = 0,
             KeyCode::End => self.home_sel = n.saturating_sub(1),
@@ -790,12 +850,6 @@ impl App {
             f.render_widget(Paragraph::new("terminal too small").style(base), area);
             return;
         }
-        // full-screen overlays
-        if let Some(Overlay::ThemePicker { sel, first_run, .. }) = self.overlays.last() {
-            let names = self.theme_names();
-            overlays::render_theme_picker(f, area, &self.pal, &names, *sel, *first_run);
-            return;
-        }
         if let Some(Overlay::Creator(st)) = self.overlays.last() {
             overlays::render_creator(f, area, &self.pal, st);
             return;
@@ -853,9 +907,18 @@ impl App {
             diag::render_toast(&self.diags, f, area, &self.pal);
         }
         self.render_overlay(f, area);
+        // Clear widgets reset terminal colors. Restore the active surface behind them.
+        if self.pal.theme.name != lowlvl_core::theme::NATIVE_THEME {
+            let bg = self.pal.bg_color(Slot::UiBg);
+            for cell in f.buffer_mut().content.iter_mut() {
+                if cell.bg == ratatui::style::Color::Reset {
+                    cell.set_bg(bg);
+                }
+            }
+        }
     }
 
-    fn render_tabs(&self, f: &mut Frame, area: Rect) {
+    fn render_tabs(&mut self, f: &mut Frame, area: Rect) {
         let mut spans = Vec::new();
         let narrow = area.width < 60;
         // Full titles when they all fit on the row; otherwise 22 columns each.
@@ -910,13 +973,19 @@ impl App {
         } else {
             "Ctrl+1..5 / Alt+1..5  "
         };
-        let used = spans.iter().map(Span::width).sum::<usize>() + hint.len();
-        if used < area.width as usize {
-            spans.push(Span::styled(
-                format!("{}{hint}", " ".repeat(area.width as usize - used)),
-                self.pal.fg(Slot::UiMuted),
-            ));
-        }
+        let room =
+            (area.width as usize).saturating_sub(spans.iter().map(Span::width).sum::<usize>());
+        let meter = self
+            .reading
+            .spans(self.config.telemetry_style, room, &self.pal);
+        let width = meter.iter().map(Span::width).sum::<usize>();
+        self.meter_start = area.right() - width as u16;
+        let hint = if hint.len() + width < room { hint } else { "" };
+        spans.push(Span::styled(
+            format!("{}{hint}", " ".repeat(room - width - hint.len())),
+            self.pal.fg(Slot::UiMuted),
+        ));
+        spans.extend(meter);
         f.render_widget(
             Paragraph::new(Line::from(spans)).style(self.pal.bg(Slot::UiBgAlt)),
             area,
@@ -939,6 +1008,9 @@ impl App {
         let status = home_items.as_ref().map(|_| self.home_status());
         let pal = self.pal.clone();
         let plot_connected = match &self.ws.windows()[idx].content {
+            Content::Plot(p) if p.port == crate::views::serial::HOST => {
+                self.job.as_ref().is_some_and(|j| j.stdin.is_some())
+            }
             Content::Plot(p) => self.serial.contains_key(&p.port),
             _ => false,
         };
@@ -946,7 +1018,8 @@ impl App {
             Content::Home => {
                 if let (Some(items), Some(st)) = (home_items, status) {
                     self.home_sel = self.home_sel.min(items.len().saturating_sub(1));
-                    home::render(f, area, &pal, &items, self.home_sel, &self.keymap, &st);
+                    self.picker_tile =
+                        home::render(f, area, &pal, &items, self.home_sel, &self.keymap, &st);
                 }
             }
             Content::Editor(e) => {
@@ -1382,7 +1455,13 @@ impl App {
                 text,
                 scroll,
             } => overlays::render_info(f, area, pal, title, text, *scroll),
-            Overlay::ThemePicker { .. } | Overlay::Creator(_) => {}
+            Overlay::ThemePicker {
+                sel,
+                first_run,
+                custom,
+                ..
+            } => overlays::render_theme_picker(f, pal, self, *sel, *first_run, custom.as_deref()),
+            Overlay::Creator(_) => {}
         }
     }
 
@@ -1498,6 +1577,96 @@ mod window_tests {
         a.handle_key(KeyEvent::new(code, m));
     }
 
+    #[test]
+    fn theme_preview_cancel_export_and_persist() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        let previous = a.pal.theme.name.clone();
+        a.dispatch(Action::ThemePicker);
+        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+        assert_ne!(a.pal.theme.name, previous);
+        assert_eq!(a.ws.len(), 1);
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert_eq!(a.pal.theme.name, previous);
+        a.dispatch(Action::ThemePicker);
+        press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+        for ch in "#123456".chars() {
+            press(&mut a, KeyCode::Char(ch), KeyModifiers::NONE);
+        }
+        press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+        let paths = a.paths.as_ref().unwrap();
+        assert_eq!(Config::load(&paths.config_file()).config.theme, "Custom");
+        assert!(
+            std::fs::read_to_string(paths.themes_dir().join("custom.toml"))
+                .unwrap()
+                .contains("#123456")
+        );
+        assert_eq!(
+            a.pal.bg_color(Slot::UiBg),
+            ratatui::style::Color::Rgb(18, 52, 86)
+        );
+    }
+    #[test]
+    fn telemetry_cycle_persists() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        use lowlvl_core::config::TelemetryStyle::*;
+        for expected in [Numbers, Off, Bar] {
+            a.dispatch(Action::CycleTelemetry);
+            assert_eq!(
+                Config::load(&a.paths.as_ref().unwrap().config_file())
+                    .config
+                    .telemetry_style,
+                expected
+            );
+        }
+    }
+    #[test]
+    fn back_stack_preserves_views_and_home_focus() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.home_sel = 3;
+        a.open_window(WindowKey::Doctor, Content::Doctor(Default::default()));
+        a.open_window(
+            WindowKey::Manager("boards"),
+            Content::Manager(Box::new(ManagerView::new(
+                crate::views::manager::ManagerKind::Boards,
+            ))),
+        );
+        a.open_window(
+            WindowKey::Untitled(1),
+            Content::Editor(Box::new(Editor::from_text(None, "int n;"))),
+        );
+        a.dispatch(Action::ThemePicker);
+        for idx in [3, 2, 1, 0, 0] {
+            press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+            assert_eq!(a.ws.active_index(), idx);
+        }
+        assert_eq!(a.home_sel, 3);
+        assert_eq!(a.ws.len(), 4);
+    }
+    #[tokio::test]
+    async fn host_plot_follows_stdout_and_back_keeps_running() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        let job = a.start_job("Run", "Run".into()).unwrap();
+        for (text, error) in [("x=2 y:3", false), ("oops:4", true)] {
+            a.job_message(crate::msg::JobMsg::Line {
+                job: job.id,
+                text: text.into(),
+                error,
+            });
+        }
+        press(&mut a, KeyCode::Char('4'), KeyModifiers::CONTROL);
+        let Content::Plot(p) = &a.ws.active().content else {
+            panic!("plot expected");
+        };
+        assert_eq!(a.tick_interval(), Duration::from_millis(50));
+        assert_eq!(p.data.latest(), vec![("x", Some(2.)), ("y", Some(3.))]);
+        press(&mut a, KeyCode::Char('1'), KeyModifiers::NONE);
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert!(a.job.is_some() && matches!(a.ws.active().content, Content::Output(_)));
+    }
     #[test]
     fn close_on_home_is_a_strict_no_op() {
         let dir = tempfile::tempdir().unwrap();

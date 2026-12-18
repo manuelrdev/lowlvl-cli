@@ -5,6 +5,8 @@ description: Talk to your board, log what it says, decode ESP32 crashes, and plo
 ---
 ![Filter serial messages in the monitor or plot named values as separate Braille traces.](screenshots/plotter.svg)
 
+The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.
+
 ## Serial Monitor
 
 Open it with [[Ctrl+Shift+M]] or [[Alt+M]]. It connects to the port chosen for the current sketch (*Select Board & Port*, [[Alt+P]]) at the sketch's speed.

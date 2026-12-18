@@ -89,6 +89,7 @@
 <h1>Serial Monitor &amp; Braille Plotter</h1>
 <p class="lead">Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.</p>
 <figure class="screen"><img src="../../../assets/screenshots/plotter.svg" alt="Filter serial messages in the monitor or plot named values as separate Braille traces."><figcaption>Filter serial messages in the monitor or plot named values as separate Braille traces.</figcaption></figure>
+<p>The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.</p>
 <h2 id="serial-monitor">Serial Monitor<a class="anchor" href="#serial-monitor" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Open it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> or <kbd>Alt</kbd>+<kbd>M</kbd>. It connects to the port chosen for the current sketch (<em>Select Board &amp; Port</em>, <kbd>Alt</kbd>+<kbd>P</kbd>) at the sketch's speed.</p>
 <div class="code out"><div class="code-head"><span>Serial Monitor</span></div><pre translate="no"><code translate="no">╭─ 3: Serial Monitor · /dev/cu.usbmodem1101 · 115200 ──────────────────╮

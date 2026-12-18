@@ -2,53 +2,53 @@
 # Black and white only; meaning is carried by bold, underline and reverse.
 name = "High Contrast Mono"
 schema_version = 1
-min_colors = "16"
+min_colors = "truecolor"
 
 [ui]
-bg_alt = "black"
-bg_elev = "black"
-accent2 = { color = "bright_white", underline = true }
-ok = "white"
-bg = "black"
-fg = "bright_white"
-border = "bright_white"
-border_focused = { color = "bright_white", bold = true }
-accent = { color = "bright_white", bold = true }
-muted = "white"
-tab_active_bg = "bright_white"
-tab_active_fg = { color = "black", bold = true }
-tab_inactive_fg = "white"
-status_bg = "bright_white"
-status_fg = "black"
-selection_bg = { color = "bright_white", reverse = true }
-cursor_line_bg = "black"
-line_number = "white"
-line_number_active = { color = "bright_white", bold = true }
+bg_alt = "#111111"
+bg_elev = "#222222"
+accent2 = { color = "#ffffff", underline = true }
+ok = "#dedede"
+bg = "#000000"
+fg = "#ffffff"
+border = "#adadad"
+border_focused = { color = "#ffffff", bold = true }
+accent = { color = "#ffffff", bold = true }
+muted = "#d8d8d8"
+tab_active_bg = "#ffffff"
+tab_active_fg = { color = "#000000", bold = true }
+tab_inactive_fg = "#d8d8d8"
+status_bg = "#222222"
+status_fg = "#ffffff"
+selection_bg = "#444444"
+cursor_line_bg = "#000000"
+line_number = "#dedede"
+line_number_active = { color = "#ffffff", bold = true }
 
 [diagnostics]
-error = { color = "bright_white", bold = true, underline = true }
-warning = { color = "bright_white", underline = true }
-info = "bright_white"
-banner_error_bg = "bright_white"
-banner_error_fg = { color = "black", bold = true }
-banner_warning_bg = "white"
-banner_warning_fg = { color = "black", bold = true }
-inline_text = { color = "bright_white", italic = true }
+error = { color = "#ffffff", bold = true, underline = true }
+warning = { color = "#ffffff", underline = true }
+info = "#ffffff"
+banner_error_bg = "#ffffff"
+banner_error_fg = { color = "#000000", bold = true }
+banner_warning_bg = "#dedede"
+banner_warning_fg = { color = "#000000", bold = true }
+inline_text = { color = "#ffffff", italic = true }
 
 [syntax]
-keyword = { color = "bright_white", bold = true }
-type = { color = "bright_white", bold = true }
-function = { color = "bright_white", underline = true }
-string = "white"
-number = "bright_white"
-comment = { color = "white", italic = true }
-preprocessor = { color = "bright_white", bold = true }
-arduino_builtin = { color = "bright_white", bold = true, underline = true }
-operator = "bright_white"
-punctuation = "bright_white"
-identifier = "bright_white"
+keyword = { color = "#ffffff", bold = true }
+type = { color = "#ffffff", bold = true }
+function = { color = "#ffffff", underline = true }
+string = "#dedede"
+number = "#ffffff"
+comment = { color = "#dedede", italic = true }
+preprocessor = { color = "#ffffff", bold = true }
+arduino_builtin = { color = "#ffffff", bold = true, underline = true }
+operator = "#ffffff"
+punctuation = "#ffffff"
+identifier = "#ffffff"
 
 [plotter]
-axis = "bright_white"
-label = "bright_white"
-series = ["bright_white", "white"]
+axis = "#ffffff"
+label = "#ffffff"
+series = ["#ffffff", "#dedede"]

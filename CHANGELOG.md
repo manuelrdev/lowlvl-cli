@@ -7,6 +7,15 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.3.3]
+
+### Changed
+
+- Preview nine themes over your current screen and export custom colors without leaving the workspace.
+- Plot live Arduino serial data or host C/C++ output. Return with Esc while the program keeps running.
+- Move through Home tools by row and column. Esc retraces your steps without closing tabs.
+- Choose bars, numbers or no CPU and RAM display. Process measurements stay local.
+
 ## [0.3.2]
 
 ### Changed

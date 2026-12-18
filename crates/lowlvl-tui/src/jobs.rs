@@ -577,6 +577,14 @@ impl App {
         let current = self.job.as_ref().map(|j| (j.id, j.window.clone()));
         match msg {
             JobMsg::Line { job, text, error } => {
+                if !error
+                    && matches!(&current,Some((id,WindowKey::Output(name))) if *id==job&&name=="Run")
+                {
+                    let p = self.host_view();
+                    if !p.paused {
+                        p.data.push_line(&text);
+                    }
+                }
                 if let Some((id, key)) = current
                     && id == job
                     && let Some(o) = self.output_mut(&key)
@@ -794,6 +802,16 @@ impl App {
         self.set_job_task(task.abort_handle());
     }
 
+    fn host_view(&mut self) -> &mut crate::views::serial::PlotView {
+        use crate::views::serial::{HOST, PlotView};
+        if let Some(i) = self.ws.index_of(&WindowKey::Plot(HOST.into()))
+            && let Content::Plot(view) = &mut self.ws.windows_mut()[i].content
+        {
+            return view;
+        }
+        self.host_plot
+            .get_or_insert_with(|| Box::new(PlotView::new(HOST)))
+    }
     fn run_program(&mut self, exe: PathBuf) {
         let Some(jt) = self.start_job("Run", format!("Run · {}", exe.display())) else {
             return;
@@ -803,6 +821,7 @@ impl App {
         let cwd = self.project.as_ref().map(|p| p.root.clone()).unwrap_or(cwd);
         match ToolCommand::new(&exe).cwd(&cwd).spawn_interactive(tx) {
             Ok(inter) => {
+                *self.host_view() = crate::views::serial::PlotView::new(crate::views::serial::HOST);
                 let (in_tx, mut in_rx) = mpsc::unbounded_channel::<Vec<u8>>();
                 if let Some(mut stdin) = inter.stdin {
                     tokio::spawn(async move {

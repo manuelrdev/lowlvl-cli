@@ -8,6 +8,23 @@ use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::Path;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TelemetryStyle {
+    #[default]
+    Bar,
+    Numbers,
+    Off,
+}
+impl TelemetryStyle {
+    pub fn cycle(self, reverse: bool) -> Self {
+        match (self, reverse) {
+            (Self::Bar, false) | (Self::Off, true) => Self::Numbers,
+            (Self::Numbers, false) | (Self::Bar, true) => Self::Off,
+            _ => Self::Bar,
+        }
+    }
+}
 pub const CONFIG_SCHEMA_VERSION: u32 = 1;
 const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
@@ -158,6 +175,8 @@ pub struct Config {
     pub schema_version: u32,
     pub first_run_completed: bool,
     pub theme: String,
+    pub telemetry_style: TelemetryStyle,
+    pub mouse_enabled: bool,
     pub recent_projects: Vec<String>,
     pub editor: EditorConfig,
     pub diagnostics: DiagnosticsConfig,
@@ -173,6 +192,8 @@ impl Default for Config {
         Self {
             schema_version: CONFIG_SCHEMA_VERSION,
             first_run_completed: false,
+            telemetry_style: Default::default(),
+            mouse_enabled: false,
             theme: crate::theme::NATIVE_THEME.to_string(),
             recent_projects: Vec::new(),
             editor: EditorConfig::default(),

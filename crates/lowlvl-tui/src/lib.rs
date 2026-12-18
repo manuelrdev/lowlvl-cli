@@ -14,6 +14,7 @@ pub mod msg;
 pub mod overlays;
 mod serialglue;
 pub mod style;
+mod telemetry;
 pub mod term;
 pub mod views;
 pub mod widgets;
@@ -115,9 +116,20 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
         input::spawn_reader(tx.clone(), ctl.clone())?;
         let mut app = App::new(opts, tx, serial_tx, tui.enhanced_keys);
         spawn_background(&app);
+        if app.config.mouse_enabled {
+            term::enable_mouse()?;
+        }
+        let (meter_tx, mut meter_rx) = tokio::sync::watch::channel(telemetry::Reading::default());
+        let mut meter: Option<tokio::task::JoinHandle<()>> = None;
         let mut stop_signal = std::pin::pin!(stop_signal());
+        let mut next_plot = std::time::Instant::now();
         loop {
-            if app.dirty {
+            // Drain bursty input immediately but draw at most one plot frame per 50 ms.
+            let now = std::time::Instant::now();
+            if app.dirty && (!app.live_plot() || now >= next_plot) {
+                if app.live_plot() {
+                    next_plot = now + Duration::from_millis(50);
+                }
                 tui.terminal.draw(|f| app.render(f))?;
                 app.dirty = false;
                 if !app.started {
@@ -125,8 +137,23 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
                     app.after_first_frame();
                 }
             }
-            let timeout = app.tick_interval();
+            let enabled = app.config.telemetry_style != lowlvl_core::config::TelemetryStyle::Off;
+            if enabled && meter.is_none() {
+                meter = Some(tokio::spawn(telemetry::monitor(meter_tx.clone())));
+            }
+            if !enabled && let Some(task) = meter.take() {
+                task.abort();
+            }
+            let timeout = if app.live_plot() {
+                next_plot.saturating_duration_since(std::time::Instant::now())
+            } else {
+                app.tick_interval()
+            };
             tokio::select! {
+                Ok(()) = meter_rx.changed(), if enabled => {
+                    app.reading = *meter_rx.borrow_and_update();
+                    app.dirty = true;
+                }
                 ev = rx.recv() => {
                     if let Some(ev) = ev {
                         app.handle_event(ev);

@@ -75,6 +75,74 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
     v
 }
 
+/// Direction indices are Left, Right, Up and Down. Preserve the horizontal
+/// position across the full-width memory inspector.
+pub fn navigate(items: &[HomeItem], selected: usize, preferred: &mut usize, dir: usize) -> usize {
+    let mut columns: [Vec<usize>; 3] = Default::default();
+    for (i, it) in items.iter().enumerate() {
+        columns[match it.section {
+            "Quick Actions" => 0,
+            "Recent" => 1,
+            _ => 2,
+        }]
+        .push(i);
+    }
+    let Some(col) = columns.iter().position(|v| v.contains(&selected)) else {
+        return 0;
+    };
+    let index = columns[col]
+        .iter()
+        .position(|i| *i == selected)
+        .unwrap_or(0);
+    let at = |c: usize, r: usize| columns[c][r.min(columns[c].len() - 1)];
+    let rows: [&[usize]; 4] = [&[0, 1], &[2, 3], &[4], &[5, 6, 7]];
+    let mut row = index;
+    if col == 2 && index < 8 {
+        row = rows.iter().position(|v| v.contains(&index)).unwrap_or(0);
+        let x = index - rows[row][0];
+        if rows[row].len() > 1 {
+            *preferred = if rows[row].len() == 2 { x * 2 } else { x };
+        }
+        match dir {
+            0 if x > 0 => return at(2, index - 1),
+            1 => return at(2, (index + 1).min(*rows[row].last().unwrap())),
+            2 | 3 => {
+                let next = if dir == 2 {
+                    row.saturating_sub(1)
+                } else {
+                    (row + 1).min(3)
+                };
+                let tile = rows[next];
+                let x = match tile.len() {
+                    1 => 0,
+                    2 => usize::from(*preferred > 0),
+                    _ => *preferred,
+                };
+                return at(2, tile[x]);
+            }
+            _ => {}
+        }
+    }
+    match dir {
+        0 if col > 0 => at(
+            if col == 2 && !columns[1].is_empty() {
+                1
+            } else {
+                0
+            },
+            row,
+        ),
+        1 if col == 0 && !columns[1].is_empty() => at(1, row),
+        1 if col < 2 => {
+            *preferred = 0;
+            at(2, rows[row.min(3)][0])
+        }
+        2 => at(col, index.saturating_sub(1)),
+        3 => at(col, index + 1),
+        _ => selected,
+    }
+}
+
 /// How a status line is drawn: ● fine, ○ needs attention, · just information.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Health {
@@ -247,7 +315,7 @@ pub fn render(
     sel: usize,
     km: &Keymap,
     status: &HomeStatus,
-) {
+) -> Rect {
     let base = pal.base();
     f.render_widget(Block::default().style(base), area);
     let area = match &status.banner {
@@ -281,11 +349,10 @@ pub fn render(
         _ => area,
     };
     if area.width < 24 || area.height < 6 {
-        return;
+        return Rect::default();
     }
     if area.width >= NARROW && area.height >= 30 {
-        dashboard(f, area, pal, list, sel, km, status);
-        return;
+        return dashboard(f, area, pal, list, sel, km, status);
     }
     // The pinned hero keeps the brand and environment summary visible.
     let hero_h = if area.height >= 16 { 6 } else { 0 };
@@ -391,6 +458,7 @@ pub fn render(
             );
         }
     }
+    Rect::default()
 }
 
 fn dashboard(
@@ -401,7 +469,8 @@ fn dashboard(
     sel: usize,
     km: &Keymap,
     st: &HomeStatus,
-) {
+) -> Rect {
+    let mut picker = Rect::default();
     use ratatui::style::Modifier;
     let alt = p.bg(Slot::UiBgAlt).patch(p.fg(Slot::UiFg));
     let elev = p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiFg));
@@ -528,7 +597,19 @@ fn dashboard(
             };
             let mut lines = vec![Line::styled(
                 clip(label, inner.width as usize),
-                if hot { accent } else { p.fg(Slot::UiFg) },
+                if hot {
+                    accent
+                } else {
+                    match list.get(i).map(|v| &v.action) {
+                        Some(HomeAction::Act(Action::BoardsManager | Action::LibraryManager)) => {
+                            accent
+                        }
+                        Some(HomeAction::Act(Action::SerialMonitor)) => p.fg(Slot::UiOk),
+                        Some(HomeAction::Act(Action::SerialPlotter)) => p.fg(Slot::UiAccent2),
+                        Some(HomeAction::Act(Action::MemoryInspector)) => p.fg(Slot::SynKeyword),
+                        _ => p.fg(Slot::UiFg),
+                    }
+                },
             )];
             if inner.height > 1 {
                 lines.push(Line::styled(
@@ -613,6 +694,9 @@ fn dashboard(
                 ..a
             };
             if n == 0 {
+                if i == 2 {
+                    picker = b;
+                }
                 let hint = match i {
                     0 => chord(km, Action::NewSketch),
                     1 => "C++20".into(),
@@ -652,6 +736,7 @@ fn dashboard(
             }
         }
     }
+    picker
 }
 
 fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
@@ -915,8 +1000,10 @@ mod tests {
             "Arduino".into(),
         )]);
         let mut t = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
-        t.draw(|f| render(f, f.area(), &pal, &list, sel, km, status))
-            .unwrap();
+        t.draw(|f| {
+            render(f, f.area(), &pal, &list, sel, km, status);
+        })
+        .unwrap();
         let buf = t.backend().buffer().clone();
         let text = (0..h)
             .map(|y| {
@@ -1008,6 +1095,50 @@ mod tests {
         }
     }
 
+    #[test]
+    fn spatial_grid_and_columns() {
+        let list = items(&[
+            ("foo".into(), "C++".into()),
+            ("bar".into(), "Arduino".into()),
+        ]);
+        let start = list.iter().position(|i| i.section == "Tools").unwrap();
+        let recent = list.len() - 2;
+        let expected = [
+            [recent, 7, 6, 8],
+            [6, 7, 7, 9],
+            [recent + 1, 9, 6, 10],
+            [8, 9, 7, 10],
+            [recent + 1, 10, 8, 11],
+            [recent + 1, 12, 10, 11],
+            [11, 13, 10, 12],
+            [12, 13, 10, 13],
+        ];
+        for (i, row) in expected.iter().enumerate() {
+            for (dir, &target) in row.iter().enumerate() {
+                assert_eq!(
+                    navigate(&list, start + i, &mut 0, dir),
+                    target,
+                    "tile {i} direction {dir}"
+                );
+            }
+        }
+        let mut col = 0;
+        let mut i = 7;
+        for (dir, next) in [(3, 9), (3, 10), (3, 13), (2, 10), (2, 9), (2, 7)] {
+            i = navigate(&list, i, &mut col, dir);
+            assert_eq!(i, next);
+        }
+        for (i, d, next) in [
+            (0, 0, 0),
+            (0, 1, recent),
+            (recent, 1, 6),
+            (recent, 0, 0),
+            (recent, 3, recent + 1),
+            (recent + 1, 2, recent),
+        ] {
+            assert_eq!(navigate(&list, i, &mut col, d), next);
+        }
+    }
     #[test]
     fn dashboard_keeps_update_and_port_visible() {
         for width in [90, 110, 152] {

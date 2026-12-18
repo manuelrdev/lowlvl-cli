@@ -7,7 +7,7 @@ use crate::diag::{Origin, canon};
 use crate::editor::{Editor, FindState};
 use crate::input::{has_alt, has_control};
 use crate::msg::{AppEvent, FollowUp, JobOutcome, ManagerMsg};
-use crate::overlays::{ConfirmKind, CreatorState, Overlay, PREF_ROWS, PickerKind, PromptKind};
+use crate::overlays::{ConfirmKind, CreatorState, Overlay, PickerKind, PromptKind};
 use crate::style::Palette;
 use crate::views::manager::{ItemAction, ManagerKind, ManagerView};
 use crate::views::output::{LineKind, OutputView};
@@ -217,6 +217,13 @@ impl App {
                     self.set_status("open a project first", true);
                 }
             }
+            CycleTelemetry => {
+                self.pref_change(13, 1);
+                self.set_status(
+                    format!("CPU / RAM: {:?}", self.config.telemetry_style),
+                    false,
+                );
+            }
             Preferences => self.overlays.push(Overlay::Prefs { sel: 0 }),
             Quit => self.request_quit(),
             Undo | Redo => {
@@ -296,6 +303,7 @@ impl App {
                 self.overlays.push(Overlay::ThemePicker {
                     sel,
                     first_run: false,
+                    custom: None,
                     previous: self.pal.theme.name.clone(),
                 });
             }
@@ -1364,6 +1372,10 @@ impl App {
                 "Default serial baud".into(),
                 c.serial.default_baud.to_string(),
             ),
+            (
+                "CPU / RAM telemetry".into(),
+                format!("{:?}", c.telemetry_style).to_lowercase(),
+            ),
             ("Keyboard shortcuts…".into(), String::new()),
         ]
     }
@@ -1428,6 +1440,7 @@ impl App {
                 c.serial.default_baud = BAUDS
                     [(i + if dir < 0 { -1 } else { 1 }).rem_euclid(BAUDS.len() as i32) as usize];
             }
+            13 => c.telemetry_style = c.telemetry_style.cycle(dir < 0),
             _ => {
                 self.dispatch(Action::KeyHelp);
                 return;
@@ -1479,56 +1492,111 @@ impl App {
                 mut sel,
                 first_run,
                 previous,
+                mut custom,
             } => {
                 let names = self.theme_names();
+                let name = &names[sel];
+                let base = self.registry.resolve(name).0;
                 match k.code {
-                    _ if up => sel = sel.saturating_sub(1),
-                    _ if down => sel = (sel + 1).min(names.len().saturating_sub(1)),
-                    KeyCode::Enter => {
-                        self.config.theme = names.get(sel).cloned().unwrap_or_default();
-                        self.config.first_run_completed = true;
-                        self.save_config();
-                        self.set_status(format!("theme: {}", self.config.theme), false);
-                        return None;
-                    }
                     KeyCode::Esc => {
                         if first_run {
                             self.config.theme = lowlvl_core::theme::NATIVE_THEME.into();
                             self.config.first_run_completed = true;
                             self.save_config();
                         }
-                        let t = if first_run {
-                            lowlvl_core::theme::NATIVE_THEME.to_string()
+                        self.apply_theme_name(if first_run {
+                            lowlvl_core::theme::NATIVE_THEME
                         } else {
-                            previous
-                        };
-                        self.apply_theme_name(&t);
+                            &previous
+                        });
                         return None;
+                    }
+                    KeyCode::Tab | KeyCode::BackTab | KeyCode::Left | KeyCode::Right => {
+                        if custom.take().is_some() {
+                            self.apply_theme(&base);
+                        } else {
+                            let draft = crate::overlays::CustomColors::from_theme(&base);
+                            if let Ok(t) = draft.generate(&base) {
+                                self.apply_theme(&t);
+                            }
+                            custom = Some(Box::new(draft));
+                        }
+                    }
+                    KeyCode::Enter => {
+                        let result = if let Some(draft) = custom.as_mut() {
+                            draft.generate(&base).and_then(|theme| {
+                                let dir = self
+                                    .paths
+                                    .as_ref()
+                                    .ok_or("No configuration folder")?
+                                    .themes_dir();
+                                lowlvl_engine::net::save_custom_theme(&dir, &theme)?;
+                                self.registry = lowlvl_core::theme::ThemeRegistry::load(Some(&dir));
+                                Ok(theme.name)
+                            })
+                        } else {
+                            Ok(name.clone())
+                        };
+                        match result {
+                            Ok(chosen) => {
+                                self.apply_theme_name(&chosen);
+                                self.config.theme = chosen;
+                                self.config.first_run_completed = true;
+                                self.save_config();
+                                return None;
+                            }
+                            Err(e) => {
+                                if let Some(d) = custom.as_mut() {
+                                    d.error = Some(e);
+                                }
+                            }
+                        }
+                    }
+                    _ if custom.is_some() => {
+                        if let Some(d) = custom.as_mut() {
+                            match k.code {
+                                KeyCode::Up => d.row = d.row.saturating_sub(1),
+                                KeyCode::Down => d.row = (d.row + 1).min(2),
+                                KeyCode::Char('u') if has_control(k) => d.fields[d.row].set(""),
+                                _ => {
+                                    let input = &mut d.fields[d.row];
+                                    if let KeyCode::Char('#') = k.code {
+                                        input.set("");
+                                    }
+                                    if input.text.len() < 32 || !matches!(k.code, KeyCode::Char(_))
+                                    {
+                                        input.handle(k);
+                                    }
+                                }
+                            }
+                            match d.generate(&base) {
+                                Ok(theme) => {
+                                    d.error = None;
+                                    self.apply_theme(&theme);
+                                }
+                                Err(e) => d.error = Some(e),
+                            }
+                        }
                     }
                     KeyCode::Char('c') => {
-                        let (t, _) = self
-                            .registry
-                            .resolve(names.get(sel).map_or("", String::as_str));
-                        self.open_creator(t);
+                        self.open_creator(base);
                         return None;
                     }
-                    KeyCode::Char('d') => {
-                        self.dispatch(Action::ThemeDownload);
-                        return Some(Overlay::ThemePicker {
-                            sel,
-                            first_run,
-                            previous,
-                        });
+                    KeyCode::Char('d') => self.dispatch(Action::ThemeDownload),
+                    _ => {
+                        if up {
+                            sel = sel.saturating_sub(1);
+                        } else if down {
+                            sel = (sel + 1).min(names.len() - 1);
+                        }
+                        self.apply_theme_name(&names[sel]);
                     }
-                    _ => {}
-                }
-                if let Some(n) = names.get(sel) {
-                    self.apply_theme_name(n);
                 }
                 Some(Overlay::ThemePicker {
                     sel,
                     first_run,
                     previous,
+                    custom,
                 })
             }
             Overlay::Prompt {
@@ -1629,7 +1697,7 @@ impl App {
                 match k.code {
                     KeyCode::Esc => return None,
                     _ if up => sel = sel.saturating_sub(1),
-                    _ if down => sel = (sel + 1).min(PREF_ROWS - 1),
+                    _ if down => sel = (sel + 1).min(self.pref_rows().len() - 1),
                     KeyCode::Enter | KeyCode::Char(' ') | KeyCode::Right => {
                         self.pref_change(sel, 1)
                     }
@@ -2126,6 +2194,7 @@ impl App {
                                 self.overlays.push(Overlay::ThemePicker {
                                     sel,
                                     first_run: false,
+                                    custom: None,
                                     previous: self.config.theme.clone(),
                                 });
                             }

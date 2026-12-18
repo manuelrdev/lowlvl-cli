@@ -144,6 +144,7 @@ async function verifyWikiCoverage(browser, origin, prefix, route) {
     await page.goto(`${url}?lang=${lang}`);
     await page.waitForFunction((code) => document.documentElement.lang === code, lang);
     await page.waitForFunction((h1) => document.querySelector("#content h1").innerText.trim() !== h1, h1Before);
+    await checkImages(page);
     assert.equal(await page.title(), bundle.strings[titleBefore], `${route}: ${lang} title not translated`);
     assert.deepEqual(await codeText(), codeBefore, `${route}: ${lang} changed a code block`);
   }
@@ -253,7 +254,7 @@ async function main() {
       await verifyTranslationPage(browser, origin, prefix, "main");
       await verifyTranslationPage(browser, origin, prefix, "wiki");
       await verifyCrossNavigation(browser, origin, prefix);
-      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/"]) {
+      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/themes/", "/wiki/using/serial/", "/wiki/using/home-screen/"]) {
         await verifyWikiCoverage(browser, origin, prefix, route);
       }
     }

@@ -12,7 +12,7 @@ description: How lowlvl-cli updates itself safely, and how it offers core and fi
 A little after start-up, lowlvl-cli checks whether a newer version exists (at most every 6 hours, giving up after 4 seconds if the network is slow). If there is one, a `⬆` badge appears in the status bar and the Home screen shows:
 
 ```output title="Home"
-⬆ Update available: lowlvl-cli v0.3.2 (current v0.3.1) — [U] Update Now  [S] Skip Version  [Esc] Later
+⬆ Update available: lowlvl-cli v0.3.3 (current v0.3.2) — [U] Update Now  [S] Skip Version  [Esc] Later
 ```
 
 | Key | Does |

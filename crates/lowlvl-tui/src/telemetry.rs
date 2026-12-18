@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Sample only this process. A single watch slot drops stale readings.
+use crate::style::Palette;
+use lowlvl_core::{config::TelemetryStyle, theme::Slot};
+use ratatui::text::Span;
+use std::time::Instant;
+use tokio::sync::watch;
+
+#[derive(Default, Clone, Copy)]
+pub struct Reading {
+    cpu: Option<f64>,
+    mb: Option<f64>,
+}
+
+#[cfg(target_os = "linux")]
+async fn sample() -> Option<(f64, f64)> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let rss = status
+        .lines()
+        .find_map(|s| s.strip_prefix("VmRSS:"))?
+        .split_whitespace()
+        .next()?
+        .parse::<f64>()
+        .ok()?;
+    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+    let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
+    let ticks = fields.next()?.parse::<f64>().ok()? + fields.next()?.parse::<f64>().ok()?;
+    // Linux exports /proc process times in USER_HZ (100 on x86_64 and arm64).
+    Some((ticks / 100., rss * 1024. / 1e6))
+}
+#[cfg(all(unix, not(target_os = "linux")))]
+async fn sample() -> Option<(f64, f64)> {
+    let out = tokio::process::Command::new("/bin/ps")
+        .args([
+            "-p",
+            &std::process::id().to_string(),
+            "-o",
+            "rss=",
+            "-o",
+            "time=",
+        ])
+        .env("LC_ALL", "C")
+        .kill_on_drop(true)
+        .output()
+        .await
+        .ok()?;
+    let mut fields = std::str::from_utf8(&out.stdout).ok()?.split_whitespace();
+    let rss = fields.next()?.parse::<f64>().ok()?;
+    let time = fields
+        .next()?
+        .split(':')
+        .try_fold(0., |acc, x| Some(acc * 60. + x.parse::<f64>().ok()?))?;
+    Some((time, rss * 1024. / 1e6))
+}
+#[cfg(windows)]
+async fn windows_reader() -> Option<(
+    tokio::process::Child,
+    tokio::io::Lines<tokio::io::BufReader<tokio::process::ChildStdout>>,
+)> {
+    use tokio::io::AsyncBufReadExt;
+    let shell = std::path::PathBuf::from(std::env::var_os("SystemRoot")?)
+        .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    if !shell.is_absolute() {
+        return None;
+    }
+    // Fixed script. The PID is data, never interpolated into script text.
+    let mut child=tokio::process::Command::new(shell).env("LOWLVL_METER_PID",std::process::id().to_string())
+ .args(["-NoProfile","-NonInteractive","-Command",r#"$p=[Diagnostics.Process]::GetProcessById([int]$env:LOWLVL_METER_PID); while(!$p.HasExited){$p.Refresh(); [Console]::WriteLine("{0} {1}",$p.TotalProcessorTime.Ticks,$p.WorkingSet64); Start-Sleep -Milliseconds 1000}"#])
+ .stdout(std::process::Stdio::piped()).kill_on_drop(true).spawn().ok()?;
+    let lines = tokio::io::BufReader::new(child.stdout.take()?).lines();
+    Some((child, lines))
+}
+pub async fn monitor(tx: watch::Sender<Reading>) {
+    let mut last: Option<(Instant, f64)> = None;
+    #[cfg(windows)]
+    let Some((_child, mut lines)) = windows_reader().await else {
+        return;
+    };
+    loop {
+        #[cfg(unix)]
+        let value = sample().await;
+        #[cfg(windows)]
+        let value = {
+            let Ok(Some(line)) = lines.next_line().await else {
+                return;
+            };
+            line.split_once(' ').and_then(|(a, b)| {
+                Some((a.parse::<f64>().ok()? / 1e7, b.parse::<f64>().ok()? / 1e6))
+            })
+        };
+        #[cfg(not(any(unix, windows)))]
+        let value: Option<(f64, f64)> = None;
+        let mut reading = Reading::default();
+        if let Some((total, mb)) = value {
+            let now = Instant::now();
+            reading.mb = Some(mb);
+            reading.cpu = last.replace((now, total)).map(|(at, prev)| {
+                100. * (total - prev).max(0.) / now.duration_since(at).as_secs_f64().max(0.001)
+            });
+        }
+        if tx.send(reading).is_err() {
+            break;
+        }
+        #[cfg(not(windows))]
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    }
+}
+impl Reading {
+    pub fn spans(self, mode: TelemetryStyle, available: usize, p: &Palette) -> Vec<Span<'static>> {
+        if mode == TelemetryStyle::Off {
+            return vec![];
+        }
+        for bars in [true, false] {
+            if bars && mode != TelemetryStyle::Bar {
+                continue;
+            }
+            let spans: Vec<_> = [("CPU", self.cpu, 100., "%"), ("RAM", self.mb, 64., " MB")]
+                .into_iter()
+                .map(|(name, value, max, unit)| {
+                    let ratio = value.unwrap_or_default() / max;
+                    let slot = if value.is_none() {
+                        Slot::UiMuted
+                    } else if ratio >= 0.85 {
+                        Slot::DiagError
+                    } else if ratio >= 0.5 {
+                        Slot::DiagWarning
+                    } else {
+                        Slot::UiOk
+                    };
+                    let n = (ratio * 5.).ceil().clamp(0., 5.) as usize;
+                    let bar = if bars {
+                        format!("[{}{}] ", "█".repeat(n), "░".repeat(5 - n))
+                    } else {
+                        String::new()
+                    };
+                    let number = value.map_or_else(|| "–".to_owned(), |v| format!("{v:.1}"));
+                    Span::styled(format!(" {name} {bar}{number}{unit} "), p.fg(slot))
+                })
+                .collect();
+            if spans.iter().map(Span::width).sum::<usize>() <= available {
+                return spans;
+            }
+        }
+        vec![]
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn widths() {
+        let pal = Palette::new(lowlvl_core::theme::Theme::terminal_native());
+        let reading = Reading {
+            cpu: Some(1.2),
+            mb: Some(18.4),
+        };
+        for (style, width, expected) in [
+            (TelemetryStyle::Off, 100, ""),
+            (TelemetryStyle::Bar, 100, "[█░░░░] 1.2%"),
+            (TelemetryStyle::Numbers, 100, "CPU 1.2%"),
+            (TelemetryStyle::Bar, 30, "CPU 1.2%"),
+            (TelemetryStyle::Numbers, 10, ""),
+        ] {
+            let spans = reading.spans(style, width, &pal);
+            assert_eq!(spans.is_empty(), expected.is_empty());
+            assert!(spans.iter().map(Span::width).sum::<usize>() <= width);
+            assert!(
+                spans
+                    .iter()
+                    .map(|s| s.content.as_ref())
+                    .collect::<String>()
+                    .contains(expected)
+            );
+        }
+    }
+}

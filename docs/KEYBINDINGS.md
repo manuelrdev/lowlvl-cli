@@ -124,6 +124,7 @@ drifts).
 | Save As… | `Ctrl+Shift+S` / `Alt+Shift+S` | `file.save_as` |
 | Archive Sketch (.zip) | palette (`F1`) | `file.archive` |
 | Show Sketch Folder | `Ctrl+Alt+K` | `file.show_folder` |
+| Cycle CPU / RAM telemetry (bar, numbers, off) | palette (`F1`) | `app.telemetry` |
 | Preferences | `Ctrl+,` / `F10` | `app.preferences` |
 | Quit | `Ctrl+Q` | `app.quit` |
 

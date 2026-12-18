@@ -262,7 +262,7 @@
         "c": "#4ade80"
       },
       "ui.selection_bg": {
-        "c": "#2a3340"
+        "c": "#243954"
       },
       "ui.status_bg": {
         "c": "#1a1e2c"
@@ -371,16 +371,16 @@
         "c": "#f1c40f"
       },
       "ui.bg": {
-        "c": "#1b2326"
+        "c": "#132025"
       },
       "ui.bg_alt": {
-        "c": "#202a2e"
+        "c": "#1b2c31"
       },
       "ui.bg_elev": {
-        "c": "#232d31"
+        "c": "#243b40"
       },
       "ui.border": {
-        "c": "#434f54"
+        "c": "#54757b"
       },
       "ui.border_focused": {
         "c": "#00979d"
@@ -398,16 +398,16 @@
         "c": "#dae3e3"
       },
       "ui.muted": {
-        "c": "#7f8c8d"
+        "c": "#abc2c5"
       },
       "ui.ok": {
         "c": "#7fcbcd"
       },
       "ui.selection_bg": {
-        "c": "#2f4248"
+        "c": "#35565d"
       },
       "ui.status_bg": {
-        "c": "#232d31"
+        "c": "#243b40"
       },
       "ui.status_fg": {
         "c": "#dae3e3"
@@ -420,7 +420,7 @@
         "c": "#00979d"
       },
       "ui.tab_inactive_fg": {
-        "c": "#7f8c8d"
+        "c": "#abc2c5"
       }
     },
     "source": "built-in"
@@ -513,16 +513,16 @@
         "c": "#fabd2f"
       },
       "ui.bg": {
-        "c": "#282828"
+        "c": "#201f1e"
       },
       "ui.bg_alt": {
-        "c": "#32302f"
+        "c": "#2d2b29"
       },
       "ui.bg_elev": {
         "c": "#3c3836"
       },
       "ui.border": {
-        "c": "#504945"
+        "c": "#74675d"
       },
       "ui.border_focused": {
         "c": "#fabd2f"
@@ -540,13 +540,13 @@
         "c": "#ebdbb2"
       },
       "ui.muted": {
-        "c": "#a89984"
+        "c": "#c2b39c"
       },
       "ui.ok": {
         "c": "#b8bb26"
       },
       "ui.selection_bg": {
-        "c": "#504945"
+        "c": "#564e46"
       },
       "ui.status_bg": {
         "c": "#3c3836"
@@ -562,7 +562,7 @@
         "c": "#fabd2f"
       },
       "ui.tab_inactive_fg": {
-        "c": "#a89984"
+        "c": "#c2b39c"
       }
     },
     "source": "built-in"
@@ -655,16 +655,16 @@
         "c": "#f9e2af"
       },
       "ui.bg": {
-        "c": "#1e1e2e"
+        "c": "#181825"
       },
       "ui.bg_alt": {
-        "c": "#181825"
+        "c": "#242438"
       },
       "ui.bg_elev": {
         "c": "#313244"
       },
       "ui.border": {
-        "c": "#45475a"
+        "c": "#626580"
       },
       "ui.border_focused": {
         "c": "#cba6f7"
@@ -682,7 +682,7 @@
         "c": "#cdd6f4"
       },
       "ui.muted": {
-        "c": "#a6adc8"
+        "c": "#b6bdd8"
       },
       "ui.ok": {
         "c": "#a6e3a1"
@@ -704,7 +704,7 @@
         "c": "#cba6f7"
       },
       "ui.tab_inactive_fg": {
-        "c": "#a6adc8"
+        "c": "#b6bdd8"
       }
     },
     "source": "built-in"
@@ -797,16 +797,16 @@
         "c": "#f1fa8c"
       },
       "ui.bg": {
-        "c": "#282a36"
+        "c": "#1e1f29"
       },
       "ui.bg_alt": {
-        "c": "#21222c"
+        "c": "#282a36"
       },
       "ui.bg_elev": {
         "c": "#343746"
       },
       "ui.border": {
-        "c": "#44475a"
+        "c": "#69759d"
       },
       "ui.border_focused": {
         "c": "#bd93f9"
@@ -824,13 +824,13 @@
         "c": "#f8f8f2"
       },
       "ui.muted": {
-        "c": "#6272a4"
+        "c": "#b0b9de"
       },
       "ui.ok": {
         "c": "#f1fa8c"
       },
       "ui.selection_bg": {
-        "c": "#44475a"
+        "c": "#454965"
       },
       "ui.status_bg": {
         "c": "#343746"
@@ -846,7 +846,7 @@
         "c": "#bd93f9"
       },
       "ui.tab_inactive_fg": {
-        "c": "#6272a4"
+        "c": "#b0b9de"
       }
     },
     "source": "built-in"
@@ -942,13 +942,13 @@
         "c": "#2e3440"
       },
       "ui.bg_alt": {
-        "c": "#3b4252"
+        "c": "#394252"
       },
       "ui.bg_elev": {
         "c": "#434c5e"
       },
       "ui.border": {
-        "c": "#4c566a"
+        "c": "#6d809a"
       },
       "ui.border_focused": {
         "c": "#88c0d0"
@@ -966,16 +966,16 @@
         "c": "#d8dee9"
       },
       "ui.muted": {
-        "c": "#81a1c1"
+        "c": "#b6cde6"
       },
       "ui.ok": {
         "c": "#a3be8c"
       },
       "ui.selection_bg": {
-        "c": "#434c5e"
+        "c": "#505e75"
       },
       "ui.status_bg": {
-        "c": "#3b4252"
+        "c": "#434c5e"
       },
       "ui.status_fg": {
         "c": "#d8dee9"
@@ -988,7 +988,7 @@
         "c": "#88c0d0"
       },
       "ui.tab_inactive_fg": {
-        "c": "#81a1c1"
+        "c": "#b6cde6"
       }
     },
     "source": "built-in"
@@ -1084,13 +1084,13 @@
         "c": "#fdf6e3"
       },
       "ui.bg_alt": {
-        "c": "#eee8d5"
+        "c": "#eae2ca"
       },
       "ui.bg_elev": {
-        "c": "#fffaf0"
+        "c": "#fffdf5"
       },
       "ui.border": {
-        "c": "#93a1a1"
+        "c": "#778e91"
       },
       "ui.border_focused": {
         "c": "#268bd2"
@@ -1108,16 +1108,16 @@
         "c": "#586e75"
       },
       "ui.muted": {
-        "c": "#93a1a1"
+        "c": "#536d73"
       },
       "ui.ok": {
         "c": "#2aa198"
       },
       "ui.selection_bg": {
-        "c": "#e4ddc8"
+        "c": "#d1e7e4"
       },
       "ui.status_bg": {
-        "c": "#eee8d5"
+        "c": "#fffdf5"
       },
       "ui.status_fg": {
         "c": "#586e75"
@@ -1130,157 +1130,156 @@
         "c": "#268bd2"
       },
       "ui.tab_inactive_fg": {
-        "c": "#93a1a1"
+        "c": "#536d73"
       }
     },
     "source": "built-in"
   },
   {
-    "min_colors": "16",
+    "min_colors": "truecolor",
     "name": "High Contrast Mono",
     "series": [
-      "ansi:15",
-      "ansi:7"
+      "#ffffff",
+      "#dedede"
     ],
     "slots": {
       "diagnostics.banner_error_bg": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "diagnostics.banner_error_fg": {
         "b": true,
-        "c": "ansi:0"
+        "c": "#000000"
       },
       "diagnostics.banner_warning_bg": {
-        "c": "ansi:7"
+        "c": "#dedede"
       },
       "diagnostics.banner_warning_fg": {
         "b": true,
-        "c": "ansi:0"
+        "c": "#000000"
       },
       "diagnostics.error": {
         "b": true,
-        "c": "ansi:15",
+        "c": "#ffffff",
         "u": true
       },
       "diagnostics.info": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "diagnostics.inline_text": {
-        "c": "ansi:15",
+        "c": "#ffffff",
         "i": true
       },
       "diagnostics.warning": {
-        "c": "ansi:15",
+        "c": "#ffffff",
         "u": true
       },
       "plotter.axis": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "plotter.label": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.arduino_builtin": {
         "b": true,
-        "c": "ansi:15",
+        "c": "#ffffff",
         "u": true
       },
       "syntax.comment": {
-        "c": "ansi:7",
+        "c": "#dedede",
         "i": true
       },
       "syntax.function": {
-        "c": "ansi:15",
+        "c": "#ffffff",
         "u": true
       },
       "syntax.identifier": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.keyword": {
         "b": true,
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.number": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.operator": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.preprocessor": {
         "b": true,
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.punctuation": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "syntax.string": {
-        "c": "ansi:7"
+        "c": "#dedede"
       },
       "syntax.type": {
         "b": true,
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "ui.accent": {
         "b": true,
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "ui.accent2": {
-        "c": "ansi:15",
+        "c": "#ffffff",
         "u": true
       },
       "ui.bg": {
-        "c": "ansi:0"
+        "c": "#000000"
       },
       "ui.bg_alt": {
-        "c": "ansi:0"
+        "c": "#111111"
       },
       "ui.bg_elev": {
-        "c": "ansi:0"
+        "c": "#222222"
       },
       "ui.border": {
-        "c": "ansi:15"
+        "c": "#adadad"
       },
       "ui.border_focused": {
         "b": true,
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "ui.cursor_line_bg": {
-        "c": "ansi:0"
+        "c": "#000000"
       },
       "ui.fg": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "ui.line_number": {
-        "c": "ansi:7"
+        "c": "#dedede"
       },
       "ui.line_number_active": {
         "b": true,
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "ui.muted": {
-        "c": "ansi:7"
+        "c": "#d8d8d8"
       },
       "ui.ok": {
-        "c": "ansi:7"
+        "c": "#dedede"
       },
       "ui.selection_bg": {
-        "c": "ansi:15",
-        "r": true
+        "c": "#444444"
       },
       "ui.status_bg": {
-        "c": "ansi:15"
+        "c": "#222222"
       },
       "ui.status_fg": {
-        "c": "ansi:0"
+        "c": "#ffffff"
       },
       "ui.tab_active_bg": {
-        "c": "ansi:15"
+        "c": "#ffffff"
       },
       "ui.tab_active_fg": {
         "b": true,
-        "c": "ansi:0"
+        "c": "#000000"
       },
       "ui.tab_inactive_fg": {
-        "c": "ansi:7"
+        "c": "#d8d8d8"
       }
     },
     "source": "built-in"

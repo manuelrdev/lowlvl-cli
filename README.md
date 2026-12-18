@@ -24,7 +24,17 @@
 
 Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.
 
-![Home](docs/assets/home.svg)
+Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
+
+Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. Set `mouse_enabled = true` in `config.toml` to click the meter or the Home theme card. Screenshot readings are examples.
+
+![Home with CPU and RAM bars](docs/assets/home.svg)
+
+### Live Theme Picker
+
+Open Live Theme Picker from Home or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
+
+![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.svg)
 
 ### Editor and diagnostics
 
@@ -46,7 +56,7 @@ Board updates, installs and uploads show live output. The bar moves until the to
 
 ### Serial Plotter
 
-Filter serial messages in the monitor or plot named values as separate Braille traces.
+The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program. You can also use Ctrl+Shift+L or Cmd+Shift+L from the editor or build output.
 
 ![Serial Plotter](docs/assets/plotter.svg)
 
@@ -100,7 +110,14 @@ intercept Command. On Linux TTYs, `Alt+1..9` is also available when Control
 digit events are unavailable. See the full
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
-## Recent updates · v0.3.2
+## Recent updates · v0.3.3
+
+- Preview nine themes over your current screen and export custom colors without leaving the workspace.
+- Plot live Arduino serial data or host C/C++ output. Return with Esc while the program keeps running.
+- Move through Home tools by row and column. Esc retraces your steps without closing tabs.
+- Choose bars, numbers or no CPU and RAM display. Process measurements stay local.
+
+### v0.3.2
 
 - Home puts Check / Install Update alongside sketches, themes and Doctor. Wide terminals show recent projects and tool cards beside the actions.
 - Board updates, builds, uploads and package installs share a scrollable log with elapsed time, progress and a completion summary.

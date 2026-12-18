@@ -22,6 +22,10 @@ Think of the windows as one workspace: a sketch, its monitor and its plotter sid
 
 ![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
 
+Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
+
+Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.
+
 ## Opening things
 
 | You want to… | Do this |

@@ -431,7 +431,9 @@ impl SerialView {
     }
 }
 
+pub const HOST: &str = "Host stdout";
 pub struct PlotView {
+    pub hidden: u16,
     pub port: String,
     pub data: PlotData,
     pub paused: bool,
@@ -442,6 +444,7 @@ impl PlotView {
     pub fn new(port: &str) -> Self {
         Self {
             port: port.into(),
+            hidden: 0,
             data: PlotData::new(500),
             paused: false,
             assembler: LineAssembler::default(),
@@ -467,37 +470,107 @@ impl PlotView {
         if area.height < 5 || area.width < 20 {
             return;
         }
-        // legend row
-        let mut spans = vec![Span::styled(
-            format!(" {} {} ", if connected { "●" } else { "○" }, self.port),
-            pal.fg(Slot::PlotLabel),
-        )];
+        let toolbar = pal.bg(Slot::UiBgAlt).patch(pal.fg(Slot::UiAccent));
+        let pause = if self.paused {
+            "[Space: Resume]"
+        } else {
+            "[Space: Pause]"
+        };
+        let w = area.width as usize;
+        let title = clip(
+            " Unicode Braille Serial Plotter (2x4 Sub-Pixel)",
+            w.saturating_sub(pause.len() + 1),
+        );
+        f.render_widget(
+            Paragraph::new(format!(
+                "{title}{}{pause} ",
+                " ".repeat(w.saturating_sub(pause.len() + 1 + title.chars().count()))
+            ))
+            .style(toolbar.add_modifier(ratatui::style::Modifier::BOLD)),
+            Rect { height: 1, ..area },
+        );
+        let mut spans = vec![];
+        let bordered = area.height >= 12;
+        let mut x = area.x;
         for (i, (name, v)) in self.data.latest().into_iter().enumerate() {
-            spans.push(Span::styled("━ ", Style::default().fg(pal.series(i))));
-            let val = v.map_or("–".to_string(), |v| {
+            let style = if self.hidden & (1 << i) != 0 {
+                pal.fg(Slot::UiMuted)
+            } else {
+                Style::default().fg(pal.series(i))
+            };
+            let val = v.map_or("–".to_owned(), |v| {
                 format!("{v:.3}")
                     .trim_end_matches('0')
                     .trim_end_matches('.')
-                    .to_string()
+                    .to_owned()
             });
-            spans.push(Span::styled(format!("{name} {val}   "), pal.fg(Slot::UiFg)));
+            let pill = Span::styled(
+                format!(
+                    " [{}] {}: {} ",
+                    i + 1,
+                    clip(name, 18),
+                    if self.hidden & (1 << i) != 0 {
+                        "off"
+                    } else {
+                        &val
+                    }
+                ),
+                style,
+            );
+            if bordered {
+                let width = (pill.width() as u16 + 2).min(area.right().saturating_sub(x));
+                if width < 5 {
+                    break;
+                }
+                let border = Block::bordered()
+                    .border_type(ratatui::widgets::BorderType::Rounded)
+                    .border_style(style)
+                    .style(toolbar);
+                f.render_widget(
+                    Paragraph::new(pill).block(border),
+                    Rect::new(x, area.y + 1, width, 3),
+                );
+                x += width;
+            } else {
+                spans.push(pill);
+            }
         }
-        if self.paused {
-            spans.push(Span::styled(" ⏸ paused", pal.fg(Slot::DiagWarning)));
+        if !bordered {
+            f.render_widget(
+                Paragraph::new(Line::from(spans)).style(toolbar),
+                Rect {
+                    y: area.y + 1,
+                    height: 1,
+                    ..area
+                },
+            );
         }
-        f.render_widget(
-            Paragraph::new(Line::from(spans)).style(base),
-            Rect { height: 1, ..area },
-        );
-
-        let plot = Rect {
-            y: area.y + 1,
-            height: area.height - 2,
+        let header = if bordered { 4 } else { 2 };
+        let panel = Rect {
+            y: area.y + header,
+            height: area.height - header - 1,
             ..area
         };
+        let block = Block::bordered()
+            .title(format!(
+                " {} {} ",
+                if connected { "●" } else { "○" },
+                self.port
+            ))
+            .border_style(pal.border(true))
+            .style(base);
+        let plot = block.inner(panel);
+        f.render_widget(block, panel);
+        if plot.height == 0 {
+            return;
+        }
         let cap = self.data.capacity as f64;
-        let Some((lo, hi)) = self.data.bounds() else {
-            let msg = "Waiting for numbers… print lines like `temp:21.5,hum:40` or `1 2 3` (Serial.println)";
+        let Some((lo, hi)) = self.data.visible_bounds(self.hidden) else {
+            let msg = if !self.data.series.is_empty() {
+                "All traces hidden · press a channel number to show it"
+            } else {
+                "Waiting for numbers… print lines like `temp:21.5,hum:40` or `1 2 3` (Serial.println)"
+            };
             f.render_widget(
                 Paragraph::new(Span::styled(
                     clip(msg, plot.width as usize),
@@ -538,6 +611,7 @@ impl PlotView {
             .series
             .iter()
             .enumerate()
+            .filter(|(i, _)| self.hidden & (1 << i) == 0)
             .map(|(i, s)| (s.values.iter().copied().collect(), pal.series(i)))
             .collect();
         let canvas = Canvas::default()
@@ -572,10 +646,21 @@ impl PlotView {
     }
 
     fn footer(&self, f: &mut Frame, area: Rect, pal: &Palette) {
-        let hint = format!(
-            " {} samples · window {} · Space pause · +/- zoom · F3 baud · {PRIMARY_MODIFIER}+K (dis)connect · {PRIMARY_MODIFIER}+L clear",
-            self.data.samples, self.data.capacity
+        let left = format!(
+            " {} samples · Auto-scale Y-Axis • 20 FPS • Zero Canvas Bloat",
+            self.data.samples
         );
+        let right = "Keys: [1/2/3] Toggle Traces • [Space] Pause/Resume • +/- zoom ";
+        let pad =
+            (area.width as usize).saturating_sub(left.chars().count() + right.chars().count());
+        let hint = if pad > 0 {
+            format!("{left}{}{right}", " ".repeat(pad))
+        } else {
+            format!(
+                " {} samples • [1/2/3] Traces • Space Pause/Resume • +/- zoom • Esc Back",
+                self.data.samples
+            )
+        };
         f.render_widget(
             Paragraph::new(Span::styled(
                 clip(&hint, area.width as usize),
@@ -722,6 +807,13 @@ mod tests {
         assert!(s.contains("200 samples"));
     }
 
+    #[test]
+    fn hidden_channels_are_excluded_from_scaling() {
+        let mut p = PlotView::new("host");
+        p.feed(b"x=1 y=200\nx=2 y=300\n");
+        assert!(p.data.visible_bounds(2).unwrap().1 < 3.);
+        assert!(p.data.visible_bounds(3).is_none());
+    }
     #[test]
     fn plot_feed_and_pause() {
         let mut p = PlotView::new("COM3");

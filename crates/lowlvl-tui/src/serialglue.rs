@@ -82,6 +82,30 @@ impl App {
 
     /// Open (or focus) the Serial Monitor or Plotter and connect.
     pub fn open_serial(&mut self, plot: bool) {
+        let host = crate::views::serial::HOST;
+        let key = WindowKey::Plot(host.into());
+        let running = self
+            .job
+            .as_ref()
+            .is_some_and(|j| j.window == WindowKey::Output("Run".into()));
+        let run_view = matches!(&self.ws.active().key,WindowKey::Output(name) if name=="Run");
+        if plot
+            && (running
+                || run_view
+                || self.monitor_port().is_none()
+                    && (self.host_plot.is_some() || self.ws.index_of(&key).is_some()))
+        {
+            if let Some(i) = self.ws.index_of(&key) {
+                self.ws.focus(i + 1);
+            } else {
+                let view = self
+                    .host_plot
+                    .take()
+                    .unwrap_or_else(|| Box::new(PlotView::new(host)));
+                self.open_window(key, Content::Plot(view));
+            }
+            return;
+        }
         let Some(port) = self.monitor_port() else {
             if self.ports.is_empty() {
                 self.set_status("no serial ports found — connect the board (see Environment Doctor if it does not show up)", true);
@@ -524,10 +548,15 @@ impl App {
         };
         let port = p.port.clone();
         match k.code {
+            KeyCode::Char(n @ '1'..='9') if !ctrl => p.hidden ^= 1 << (n as u8 - b'1'),
             KeyCode::Char(' ') => p.paused = !p.paused,
             KeyCode::Char('+' | '=') => p.data.set_capacity(p.data.capacity / 2),
             KeyCode::Char('-' | '_') => p.data.set_capacity(p.data.capacity * 2),
-            KeyCode::Char('l') if ctrl => p.data.clear(),
+            KeyCode::Char('l') if ctrl => {
+                p.data.clear();
+                p.hidden = 0;
+            }
+            _ if port == crate::views::serial::HOST => {}
             KeyCode::Char('k') if ctrl => self.toggle_connection(&port),
             KeyCode::F(3) => self.open_baud_picker(&port),
             _ => {}

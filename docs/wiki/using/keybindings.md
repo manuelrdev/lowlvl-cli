@@ -5,6 +5,8 @@ description: Every important shortcut, why some keys have two versions, how to u
 ---
 ![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
 
+Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
+
 ## The short version
 
 | Action | Keys |

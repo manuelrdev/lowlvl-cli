@@ -2,8 +2,9 @@
 
 | File | How it's made |
 |---|---|
-| `home.svg`, `doctor.svg`, `editor-error.svg` | `scripts/capture-svg.py`: the real binary in a pseudo-terminal, rendered to SVG. Each scene runs from a Developer folder under a temporary HOME whose `bin/` holds stand-ins for the tools the installer puts there (arduino-cli, arduino-fwuploader, clang-format, clang-tidy; they only answer the version query). Update checks are answered from a seeded cache, so nothing goes online |
+| `theme-picker.svg`, `home.svg`, `doctor.svg`, `editor-error.svg` | `scripts/capture-svg.py`: the real binary in a pseudo-terminal, rendered to SVG. Each scene runs from a Developer folder under a temporary HOME whose `bin/` holds stand-ins for the tools the installer puts there (arduino-cli, arduino-fwuploader, clang-format, clang-tidy; they only answer the version query). Update checks are answered from a seeded cache, so nothing goes online |
 | `plotter.svg`, `progress.svg` | The snapshot example renders the real application with sample serial data and a simulated board download. |
+| CPU and RAM | Static sample readings for illustration when process data is unavailable. These are not benchmarks. |
 | `demo.gif`, `*.png` | `demo.tape` with [VHS](https://github.com/charmbracelet/vhs) |
 
 The README uses the SVGs. They're small, sharp at any zoom, and render on

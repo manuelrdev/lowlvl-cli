@@ -90,7 +90,8 @@
 <p class="lead">Pick a theme with a live preview, make your own in a few lines of TOML, and download more.</p>
 <h2 id="picking-a-theme">Picking a theme<a class="anchor" href="#picking-a-theme" aria-label="Link to this section" translate="no">#</a></h2>
 <p>The first time you start lowlvl-cli, the Welcome screen lists every theme. As you move with <kbd>↑</kbd> / <kbd>↓</kbd> (or <kbd>j</kbd> / <kbd>k</kbd>), the <strong>whole screen re-colors instantly</strong>: a sample sketch with syntax colors, an error banner, borders, the status bar and a plotter wave. <kbd>Enter</kbd> keeps the highlighted theme; <kbd>Esc</kbd> keeps <strong>Terminal Native</strong>.</p>
-<p>To change it later: Command Palette (<kbd>F1</kbd>) → <strong>Theme Picker</strong>, or Home → Tools → Theme Picker. Same live preview; <kbd>Esc</kbd> puts back the theme you had.</p>
+<p>Open Live Theme Picker from Home or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.</p>
+<figure class="screen"><img src="../../../assets/screenshots/theme-picker.svg" alt="Theme picker with live code, errors and plot"><figcaption>Theme picker with live code, errors and plot</figcaption></figure>
 <p>For one session only, start with <code translate="no">lowlvl-cli --theme gruvbox-dark</code>. <code translate="no">lowlvl-cli --list-themes</code> lists all of them.</p>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>You can try every built-in theme in the <a href="../../../#playground">browser studio</a> without installing anything.</p></aside>
 <h2 id="built-in-themes">Built-in themes<a class="anchor" href="#built-in-themes" aria-label="Link to this section" translate="no">#</a></h2>
@@ -99,7 +100,7 @@
 <h3 id="why-terminal-native-is-the-default">Why Terminal Native is the default<a class="anchor" href="#why-terminal-native-is-the-default" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Terminal Native only uses your terminal's 16 standard colors and its own background. lowlvl-cli then looks like the rest of your terminal, including transparency and background images, and works on every terminal, even very basic ones.</p>
 <h3 id="colors-on-older-terminals">Colors on older terminals<a class="anchor" href="#colors-on-older-terminals" aria-label="Link to this section" translate="no">#</a></h3>
-<p>lowlvl-cli detects how many colors your terminal can show and converts themes to fit: full color, 256 colors, or 16. If colors look wrong, force a level with the <code translate="no">LOWLVL_COLORS</code> environment variable (<code translate="no">16</code>, <code translate="no">256</code> or <code translate="no">truecolor</code>), or use Terminal Native. macOS's Terminal.app shows 256 colors; iTerm2, Ghostty, WezTerm, kitty, Windows Terminal and most Linux terminals show full color.</p>
+<p>Presets use true color by default. For older terminals set LOWLVL_COLORS to 256 or 16, or select Terminal Native.</p>
 <h2 id="making-your-own">Making your own<a class="anchor" href="#making-your-own" aria-label="Link to this section" translate="no">#</a></h2>
 <h3 id="with-the-theme-creator">With the Theme Creator<a class="anchor" href="#with-the-theme-creator" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Command Palette → <strong>Theme Creator / Duplicator</strong>, or <kbd>c</kbd> in the Theme Picker. Start from any theme, select a color, press <kbd>Enter</kbd> to change it and watch the preview update. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves it to your themes folder, and it appears in the picker right away.</p>

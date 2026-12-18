@@ -21,6 +21,12 @@ pub type Backend = CrosstermBackend<Stdout>;
 
 /// Whether keyboard enhancement flags were pushed (so restore pops them).
 static KITTY_PUSHED: AtomicBool = AtomicBool::new(false);
+static MOUSE: AtomicBool = AtomicBool::new(false);
+pub fn enable_mouse() -> io::Result<()> {
+    execute!(io::stdout(), ratatui::crossterm::event::EnableMouseCapture)?;
+    MOUSE.store(true, Ordering::SeqCst);
+    Ok(())
+}
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub struct Tui {
@@ -63,6 +69,9 @@ pub fn restore() {
         return;
     }
     let mut out = io::stdout();
+    if MOUSE.load(Ordering::SeqCst) {
+        let _ = execute!(out, ratatui::crossterm::event::DisableMouseCapture);
+    }
     if KITTY_PUSHED.swap(false, Ordering::SeqCst) {
         let _ = execute!(out, PopKeyboardEnhancementFlags);
     }
@@ -98,6 +107,9 @@ impl Tui {
         restore();
         let result = f();
         setup()?;
+        if MOUSE.load(Ordering::SeqCst) {
+            enable_mouse()?;
+        }
         self.terminal.clear()?;
         Ok(result)
     }

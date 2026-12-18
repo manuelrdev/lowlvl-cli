@@ -7,7 +7,9 @@ description: Pick a theme with a live preview, make your own in a few lines of T
 
 The first time you start lowlvl-cli, the Welcome screen lists every theme. As you move with [[↑]] / [[↓]] (or [[j]] / [[k]]), the **whole screen re-colors instantly**: a sample sketch with syntax colors, an error banner, borders, the status bar and a plotter wave. [[Enter]] keeps the highlighted theme; [[Esc]] keeps **Terminal Native**.
 
-To change it later: Command Palette ([[F1]]) → **Theme Picker**, or Home → Tools → Theme Picker. Same live preview; [[Esc]] puts back the theme you had.
+Open Live Theme Picker from Home or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
+
+![Theme picker with live code, errors and plot](screenshots/theme-picker.svg)
 
 For one session only, start with `lowlvl-cli --theme gruvbox-dark`. `lowlvl-cli --list-themes` lists all of them.
 
@@ -36,7 +38,7 @@ Terminal Native only uses your terminal's 16 standard colors and its own backgro
 
 ### Colors on older terminals
 
-lowlvl-cli detects how many colors your terminal can show and converts themes to fit: full color, 256 colors, or 16. If colors look wrong, force a level with the `LOWLVL_COLORS` environment variable (`16`, `256` or `truecolor`), or use Terminal Native. macOS's Terminal.app shows 256 colors; iTerm2, Ghostty, WezTerm, kitty, Windows Terminal and most Linux terminals show full color.
+Presets use true color by default. For older terminals set LOWLVL_COLORS to 256 or 16, or select Terminal Native.
 
 ## Making your own
 
