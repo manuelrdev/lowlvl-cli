@@ -537,6 +537,7 @@
     "Many USB cables, especially those that came with power banks and gadgets, only carry power. A board on a charge-only cable lights up but never shows a port. Also try a port directly on the computer, not on a hub.": "多くの USB ケーブル、特にモバイルバッテリーやガジェットに付属するものは電源しか通しません。充電専用ケーブルにつないだボードは点灯しますが、ポートは現れません。ハブではなく、コンピューター本体のポートも試してください。",
     "Mark": "印",
     "Meaning": "意味",
+    "Means": "意味",
     "Measured on an Apple Silicon laptop, release build. <0>How that compares</0>.": "Apple Silicon のノート PC、リリースビルドで計測。<0>他との比較</0>。",
     "Memory safety": "メモリー安全性",
     "Modern terminals (kitty, WezTerm, Ghostty, foot, recent Alacritty, iTerm2 with one setting) support an improved keyboard mode. lowlvl-cli turns it on automatically, and then the Arduino-IDE-style chords work too. The Home screen always shows the version that works in <0>your</0> terminal.": "最近のターミナル（kitty、WezTerm、Ghostty、foot、最近の Alacritty、設定を 1 つ変えた iTerm2）は拡張キーボードモードに対応しています。lowlvl-cli はこれを自動で有効にし、Arduino IDE 風のキーの組み合わせも使えるようになります。ホーム画面には常に<0>あなたの</0>ターミナルで使える表記が表示されます。",

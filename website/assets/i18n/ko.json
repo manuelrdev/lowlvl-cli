@@ -537,6 +537,7 @@
     "Many USB cables, especially those that came with power banks and gadgets, only carry power. A board on a charge-only cable lights up but never shows a port. Also try a port directly on the computer, not on a hub.": "많은 USB 케이블, 특히 보조 배터리나 소형 기기에 딸려 오는 케이블은 전원만 전달합니다. 충전 전용 케이블에 연결한 보드는 불은 켜지지만 포트가 나타나지 않습니다. 허브가 아닌 컴퓨터에 직접 있는 포트도 써 보세요.",
     "Mark": "표시",
     "Meaning": "의미",
+    "Means": "의미",
     "Measured on an Apple Silicon laptop, release build. <0>How that compares</0>.": "Apple Silicon 노트북에서 릴리스 빌드로 측정. <0>비교</0>.",
     "Memory safety": "메모리 안전성",
     "Modern terminals (kitty, WezTerm, Ghostty, foot, recent Alacritty, iTerm2 with one setting) support an improved keyboard mode. lowlvl-cli turns it on automatically, and then the Arduino-IDE-style chords work too. The Home screen always shows the version that works in <0>your</0> terminal.": "최신 터미널(kitty, WezTerm, Ghostty, foot, 최신 Alacritty, 설정 하나를 바꾼 iTerm2)은 향상된 키보드 모드를 지원합니다. lowlvl-cli가 이를 자동으로 켜면 Arduino IDE 스타일의 키 조합도 동작합니다. 홈 화면은 항상 <0>내</0> 터미널에서 동작하는 표기를 보여 줍니다.",

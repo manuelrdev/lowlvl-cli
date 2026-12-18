@@ -537,6 +537,7 @@
     "Many USB cables, especially those that came with power banks and gadgets, only carry power. A board on a charge-only cable lights up but never shows a port. Also try a port directly on the computer, not on a hub.": "Viele USB-Kabel, besonders die von Powerbanks und Gadgets, übertragen nur Strom. Ein Board an einem reinen Ladekabel leuchtet, zeigt aber nie einen Port. Probiere auch einen Port direkt am Computer, nicht an einem Hub.",
     "Mark": "Markierung",
     "Meaning": "Bedeutung",
+    "Means": "Bedeutet",
     "Measured on an Apple Silicon laptop, release build. <0>How that compares</0>.": "Gemessen auf einem Apple-Silicon-Laptop, Release-Build. <0>Wie es sich vergleicht</0>.",
     "Memory safety": "Speichersicherheit",
     "Modern terminals (kitty, WezTerm, Ghostty, foot, recent Alacritty, iTerm2 with one setting) support an improved keyboard mode. lowlvl-cli turns it on automatically, and then the Arduino-IDE-style chords work too. The Home screen always shows the version that works in <0>your</0> terminal.": "Moderne Terminals (kitty, WezTerm, Ghostty, foot, aktuelles Alacritty, iTerm2 mit einer Einstellung) unterstützen einen erweiterten Tastaturmodus. lowlvl-cli schaltet ihn automatisch ein, und dann funktionieren auch die Kombinationen im Stil der Arduino IDE. Der Startbildschirm zeigt immer die Version, die in <0>deinem</0> Terminal funktioniert.",
