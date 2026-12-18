@@ -11,8 +11,8 @@ License:        Apache-2.0 AND MIT AND (Apache-2.0 OR MIT) AND BSD-3-Clause AND 
 URL:            https://github.com/@REPO@
 Source0:        %{url}/archive/refs/tags/v%{version}/%{name}-%{version}.tar.gz
 
-BuildRequires:  cargo >= 1.88
-BuildRequires:  rust >= 1.88
+BuildRequires:  cargo >= 1.89
+BuildRequires:  rust >= 1.89
 BuildRequires:  gcc
 BuildRequires:  clang
 BuildRequires:  systemd-rpm-macros

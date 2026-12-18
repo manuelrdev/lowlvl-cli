@@ -27,7 +27,7 @@ cargo run -- --doctor
 cargo run                          # the TUI
 ```
 
-Rust 1.88+ is required (`rustup update`).
+Rust 1.89+ is required (`rustup update`).
 
 ## Before opening a pull request
 

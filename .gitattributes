@@ -1,0 +1,4 @@
+# Signed test fixtures must stay byte-exact on every OS (no CRLF conversion).
+crates/lowlvl-engine/src/testdata/* -text
+# Shell scripts run on Unix even when checked out on Windows.
+*.sh text eol=lf

@@ -123,7 +123,7 @@ Use the install script or the static musl archive. A `.deb` isn't provided yet.
 
 ## From source with cargo
 
-Needs Rust 1.88 or newer ([rustup](https://rustup.rs)) and a C compiler
+Needs Rust 1.89 or newer ([rustup](https://rustup.rs)) and a C compiler
 (rustls's crypto backend, aws-lc, is compiled from C): Xcode Command Line Tools
 on macOS, `build-essential`/`base-devel`/`gcc` on Linux, or Visual Studio Build
 Tools on Windows.

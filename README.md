@@ -94,7 +94,7 @@ Measured on an Apple Silicon laptop (release build, 110×34 terminal):
 | Homebrew | `brew tap manuelrdev/lowlvl-cli https://github.com/manuelrdev/lowlvl-cli && brew install lowlvl-cli` |
 | Arch / CachyOS | PKGBUILDs for `lowlvl-cli` (source) and `lowlvl-cli-bin` in [`packaging/`](packaging/), see [INSTALL.md](docs/INSTALL.md#arch-linux--cachyos) |
 | Fedora (COPR) | build `packaging/fedora/lowlvl-cli.spec`, see [INSTALL.md](docs/INSTALL.md#fedora) |
-| From source (Rust ≥ 1.88) | `cargo install --locked --git https://github.com/manuelrdev/lowlvl-cli lowlvl-cli` |
+| From source (Rust ≥ 1.89) | `cargo install --locked --git https://github.com/manuelrdev/lowlvl-cli lowlvl-cli` |
 
 Or download an archive from [GitHub Releases](https://github.com/manuelrdev/lowlvl-cli/releases/latest)
 and verify it yourself ([how](docs/INSTALL.md#verifying-a-download)). The installers
