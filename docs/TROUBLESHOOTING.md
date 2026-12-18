@@ -104,8 +104,8 @@ prints the fix for your OS.
 
 **The terminal is broken after lowlvl-cli exited**
 : That shouldn't happen: lowlvl-cli restores the terminal even after a panic. If
-  it does, run `reset` (macOS/Linux) or open a new tab, and please report it with
-  the crash log from the cache folder (see [REFERENCE.md](REFERENCE.md#files-and-folders)).
+  it does, run `reset` (macOS/Linux) or open a new tab. Keep raw logs private.
+  Use `lowlvl-cli --bug-report` and inspect the resulting file before sharing.
 
 ## Updates
 
@@ -149,12 +149,9 @@ errors in the editor without clangd. clangd adds live checking while you type,
 completion, hover and go-to-definition.
 
 **Does lowlvl-cli send telemetry?**
-No. The only automatic requests are the update checks: GitHub's release
-metadata for lowlvl-cli (at most every 6 hours) and, when you plug in a board,
-arduino-cli's package index (at most every 12 hours per board). They send
-nothing about you or your code; turn them off in Preferences or start with
-`--offline`. arduino-cli downloads indexes and cores on its own when you use the
-managers.
+No. Check for CLI updates manually. Board checks require your consent each
+session. Use `--offline` to skip both. External tools such as arduino-cli can
+download files when you use package managers.
 
 **The board update prompt says the firmware version is "unknown".**
 Reading the Wi-Fi/BLE module's firmware version requires uploading a checker

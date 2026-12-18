@@ -118,10 +118,8 @@ The line starting with `↳` under a problem is the fix. On a Developer-folder i
 : Force the color level with `LOWLVL_COLORS=256` (or `16`, `truecolor`), or switch to the **Terminal Native** theme.
 
 **The terminal looks broken after lowlvl-cli exits**
-: That shouldn't happen: the terminal is restored even after a crash. Run `reset` (macOS/Linux) or open a new tab, and please report it with the crash report from the `logs/` folder.
+: Run `reset` on macOS or Linux, or open a new tab. Keep raw logs private.
 
 ## Still stuck?
 
-1. Run `lowlvl-cli --doctor` and copy the output.
-2. Note your system, terminal and board.
-3. Open an issue on [GitHub](https://github.com/manuelrdev/lowlvl-cli/issues) with both. Crash reports from `logs/` help a lot.
+[Report a Bug](wiki:support/report)

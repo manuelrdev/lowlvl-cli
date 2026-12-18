@@ -66,5 +66,7 @@ TestBackend render tests passing; add one for new views.
 
 ## Reporting bugs
 
-Include `lowlvl-cli --version`, the output of `lowlvl-cli --doctor --json`, your
-terminal, and steps to reproduce. Security issues: see [SECURITY.md](SECURITY.md).
+Describe how to reproduce the problem and give your platform, app version and
+board model. Keep raw logs and Doctor output private. If you want to include
+diagnostics, run `lowlvl-cli --bug-report`, review the file and share only the
+parts you consent to publish. Security issues: see [SECURITY.md](SECURITY.md).

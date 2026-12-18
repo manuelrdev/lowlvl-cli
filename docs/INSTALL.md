@@ -307,12 +307,11 @@ Or use **Help → Check for Updates** on the Home window. The updater:
    running `lowlvl-cli.exe` on Windows is renamed aside first. Any failure rolls
    back.
 
-lowlvl-cli also checks by itself after start-up (at most every 6 hours, with
-a 4-second timeout, and never with `--offline`). A newer version shows a `⬆`
-badge in the status bar and a banner on the Home window:
-`[U] Update Now  [S] Skip Version  [Esc] Later`. **U** runs the verified update
-above and then offers to restart; **S** stores `updates.skipped_cli_version`.
-Turn the check off in Preferences (*Check for lowlvl-cli updates*). Package-manager installs
+Start a check from Home with **Check / Install Update**. No check runs at startup.
+The TUI restarts automatically after a verified update. Board checks require
+opt-in each session. Use `--offline` to disable update checks.
+
+Package-manager installs
 should be updated with the package manager instead (`brew upgrade`, `paru`,
 `dnf`).
 

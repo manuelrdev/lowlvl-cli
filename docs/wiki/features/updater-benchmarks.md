@@ -3,11 +3,21 @@ title: Self-Updater & Benchmarks
 description: Check the update manually. After verification and replacement, restart the app when prompted. Run --bench with a release build. Review both local files before sharing.
 ---
 
-```text
-lowlvl-cli --bench
+[Auto Updates & Board Firmware](wiki:hardware/updates)
 
+```sh
+lowlvl-cli --bench
+```
+
+```sh title="macOS"
 scripts/bench-macos.sh
+```
+
+```sh title="Linux"
 scripts/bench-linux.sh
+```
+
+```powershell title="Windows"
 pwsh -File scripts/bench-windows.ps1
 ```
 
