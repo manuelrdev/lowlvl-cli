@@ -5,231 +5,321 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lowlvl-cli: Arduino &amp; C/C++ IDE for your terminal</title>
-<meta name="description" content="A keyboard-driven terminal IDE for Arduino and C/C++. Single static binary, ~12 ms startup, ~9 MB RAM. Windows, macOS, Linux.">
+<meta name="description" content="A keyboard-driven terminal IDE for Arduino and C/C++. A ~4 MB download, ~12 ms to first frame, ~9 MB RAM. Windows, macOS, Linux. Try it in your browser.">
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta property="og:title" content="lowlvl-cli">
-<meta property="og:description" content="Arduino &amp; C/C++ IDE for your terminal: single binary, tiny footprint.">
+<meta property="og:description" content="Arduino &amp; C/C++ IDE for your terminal: one small binary, and a live in-browser studio to try it.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js" defer></script>
 <script src="assets/playground.js" defer></script>
+<script src="assets/studio.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <nav class="wrap nav" aria-label="Main">
-    <a class="brand" href="#"><span class="logo" aria-hidden="true">▍</span>lowlvl-cli</a>
-    <ul>
-      <li><a href="#features">Features</a></li>
+    <a class="brand" href="#"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli<span class="cursor" aria-hidden="true"></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">☰</button>
+    <ul id="nav-links">
       <li><a href="#playground">Playground</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#benchmarks">Benchmarks</a></li>
+      <li><a href="wiki/">Wiki</a></li>
       <li><a href="#install">Install</a></li>
-      <li><a href="#release">Release</a></li>
-      <li><a href="#docs">Docs</a></li>
-      <li><a class="gh" data-repo-link="" href="https://github.com/">GitHub</a></li>
+      <li><a class="gh" data-repo-link="" href="https://github.com/manuelrdev/lowlvl-cli">GitHub</a></li>
     </ul>
   </nav>
 </header>
 
 <main id="main">
+<!-- ============================== hero ============================== -->
 <section class="hero wrap">
   <div class="pitch">
+    <a class="pill" id="version-pill" data-repo-link="/releases/latest" href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">
+      <span class="dot" aria-hidden="true"></span><span id="version-text">Latest release</span>
+    </a>
     <h1>Arduino &amp; C/C++,<br><span class="accent">in your terminal.</span></h1>
-    <p class="lede">A keyboard-driven IDE in one static binary that starts in milliseconds:
-      edit, verify, upload, serial monitor and plotter, board and library managers.
-      Built for old laptops, Raspberry Pis and SSH sessions.</p>
-    <div class="dl-card" id="dl-card" aria-live="polite">
-      <div class="dl-head">
-        <span class="dl-os" id="dl-os">Detecting your system…</span>
-        <label class="dl-pick">Other system
-          <select id="dl-target" aria-label="Choose operating system and CPU">
-            <option value="x86_64-pc-windows-msvc">Windows (x64)</option>
-            <option value="aarch64-apple-darwin">macOS (Apple Silicon)</option>
-            <option value="x86_64-apple-darwin">macOS (Intel)</option>
-            <option value="x86_64-unknown-linux-musl">Linux (x86_64)</option>
-            <option value="aarch64-unknown-linux-musl">Linux (ARM64, Raspberry Pi)</option>
-          </select>
-        </label>
-      </div>
-      <p class="dl-label" id="dl-cmd-label">Install with one command:</p>
-      <div class="cmd" id="hero-cmd">
-        <code id="hero-cmd-text">curl -fsSL …/install.sh | sh</code>
-        <button class="copy" type="button" data-copy="hero-cmd-text" aria-label="Copy install command">Copy</button>
+    <p class="lede">A keyboard-driven IDE in one small binary: edit, verify, upload, Serial
+      Monitor and Plotter, board and library managers, live clangd errors.
+      Fast on old laptops, Raspberry Pis and over SSH.</p>
+    <ul class="stats" aria-label="Measured numbers">
+      <li><strong>~12 ms</strong><span>first frame</span></li>
+      <li><strong>~9 MB</strong><span>RAM, monitor open</span></li>
+      <li><strong>~4 MB</strong><span>download</span></li>
+      <li><strong>~8 MB</strong><span>binary</span></li>
+      <li><strong>No GPU</strong><span>needed</span></li>
+    </ul>
+    <p class="note">Measured on an Apple Silicon laptop, release build. <a href="#benchmarks">How that compares</a>.</p>
+  </div>
+
+  <div class="dl-card" id="install" aria-label="Download lowlvl-cli">
+    <div class="tabs" role="tablist" aria-label="Your system">
+      <button role="tab" id="os-macos" data-os="macos" aria-selected="false" aria-controls="dl-panel">macOS</button>
+      <button role="tab" id="os-windows" data-os="windows" aria-selected="false" aria-controls="dl-panel">Windows</button>
+      <button role="tab" id="os-linux" data-os="linux" aria-selected="false" aria-controls="dl-panel">Linux</button>
+      <button role="tab" id="os-cargo" data-os="cargo" aria-selected="false" aria-controls="dl-panel">Cargo</button>
+    </div>
+    <div class="dl-body" role="tabpanel" id="dl-panel" aria-live="polite">
+      <p class="dl-detected" id="dl-detected">Detecting your system…</p>
+      <p class="dl-label" id="dl-label">Install with one command:</p>
+      <div class="cmd">
+        <code id="dl-cmd">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code>
+        <button class="copy" type="button" data-copy="dl-cmd" aria-label="Copy install command">Copy</button>
       </div>
       <p class="dl-where" id="dl-where"></p>
+      <div class="dl-arch" id="dl-arch" hidden>
+        <span class="dl-arch-k">CPU</span>
+        <div class="seg" role="radiogroup" aria-label="CPU" id="dl-arch-seg"></div>
+      </div>
       <div class="cta">
-        <a id="dl-primary" class="btn primary" href="#release">Download archive</a>
-        <a class="btn" data-repo-link="/releases/latest" href="https://github.com/">All releases</a>
+        <a id="dl-primary" class="btn primary" href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">Download</a>
+        <a class="btn" data-repo-link="/releases" href="https://github.com/manuelrdev/lowlvl-cli/releases">All releases</a>
       </div>
-      <p id="dl-note" class="note dl-note">Loading the latest release…</p>
+      <button type="button" class="sha" id="dl-sha" hidden title="Click to copy the full SHA-256">
+        <span class="sha-k">SHA-256</span><span class="sha-v" id="dl-sha-v"></span><span class="sha-c" id="dl-sha-c">copy</span>
+      </button>
+      <p class="note dl-note" id="dl-note"></p>
     </div>
-    <ul class="stats" aria-label="Measured performance">
-      <li><strong>~12 ms</strong><span>to first frame</span></li>
-      <li><strong>~9 MB</strong><span>RAM with monitor open</span></li>
-      <li><strong>~8 MB</strong><span>single binary</span></li>
-    </ul>
   </div>
-
-  <figure class="demo" aria-label="Interactive preview of the lowlvl-cli interface">
-    <div class="demo-bar">
-      <label>Theme <select id="theme-select" aria-label="Preview theme"></select></label>
-      <label class="check"><input type="checkbox" id="banner-toggle" checked> Error banner</label>
-    </div>
-    <div class="term" id="term" tabindex="0" role="application" aria-roledescription="terminal preview"
-         aria-label="lowlvl-cli preview. Press 1 to 4, or Alt+1 to Alt+4, to switch windows.">
-      <pre id="screen" aria-hidden="true"></pre>
-    </div>
-    <figcaption>Click the preview, then press <kbd>1</kbd>–<kbd>4</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd>) to switch windows,
-      like <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd> in the app. Colors come from the real theme files.</figcaption>
-  </figure>
 </section>
 
-<section id="features" class="wrap features">
-  <h2>Everything you use daily, in any terminal</h2>
+<!-- ============================== studio ============================== -->
+<section id="playground" class="studio-section">
+  <div class="wrap">
+    <h2>Try it in your browser</h2>
+    <p class="sub">A working model of lowlvl-cli. Edit the sketch, press <kbd>Verify</kbd> or
+      <kbd>Upload / Run</kbd>, and switch windows with <kbd>1</kbd>–<kbd>4</kbd> (<kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd>
+      while typing). Arduino sketches really run, on a small interpreter with a virtual board;
+      nothing leaves the page.</p>
+  </div>
+  <div class="wrap studio" id="studio">
+    <div class="st-toolbar">
+      <label>Example <select id="st-example" aria-label="Example"></select></label>
+      <label>Theme <select id="st-theme" aria-label="Theme"></select></label>
+      <label>Errors
+        <select id="st-errstyle" aria-label="Error style">
+          <option value="banner">Bottom Alert Banner</option>
+          <option value="inline">Inline + Gutter</option>
+          <option value="toast">Floating Toast</option>
+          <option value="drawer">Split Diagnostics Drawer</option>
+        </select>
+      </label>
+      <span class="st-spacer"></span>
+      <button type="button" class="btn small" id="st-verify" title="Verify (Ctrl+R)">✓ Verify</button>
+      <button type="button" class="btn small" id="st-bug" title="Break the sketch on purpose">✗ Inject Bug</button>
+      <button type="button" class="btn small primary" id="st-run" title="Upload / Run (Ctrl+U)">▶ Upload / Run</button>
+      <button type="button" class="btn small" id="st-stop" disabled>■ Stop</button>
+    </div>
+
+    <div class="st-main">
+      <div class="term" id="st-term">
+        <div class="term-chrome" aria-hidden="true"><i></i><i></i><i></i><span id="st-title">lowlvl-cli</span></div>
+        <div class="t-tabs" role="tablist" aria-label="Windows" id="st-tabs">
+          <button role="tab" data-win="1" aria-selected="false">1: Home</button>
+          <button role="tab" data-win="2" aria-selected="true" id="st-tab-editor">2: Blink.ino</button>
+          <button role="tab" data-win="3" aria-selected="false">3: Serial Monitor</button>
+          <button role="tab" data-win="4" aria-selected="false">4: Serial Plotter</button>
+        </div>
+        <div class="t-body">
+          <div class="t-win" data-win="1" hidden><pre class="t-home" id="st-home" aria-label="Home window"></pre></div>
+          <div class="t-win" data-win="2">
+            <div class="t-editor">
+              <pre class="t-gutter" id="st-gutter" aria-hidden="true"></pre>
+              <div class="t-code">
+                <pre class="t-hl" id="st-hl" aria-hidden="true"></pre>
+                <textarea id="st-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch source"></textarea>
+              </div>
+            </div>
+            <div class="t-toast" id="st-toast" role="alert" hidden></div>
+            <div class="t-drawer" id="st-drawer" hidden></div>
+            <div class="t-banner" id="st-banner" role="alert" hidden></div>
+          </div>
+          <div class="t-win" data-win="3" hidden>
+            <div class="t-serial-head">
+              <span id="st-port">COM4 · 115200 baud</span>
+              <span class="t-actions">
+                <button type="button" id="st-panic">Decode ESP32 panic</button>
+                <button type="button" id="st-fw">Board update prompt</button>
+                <button type="button" id="st-clear">Clear</button>
+              </span>
+            </div>
+            <pre class="t-serial" id="st-serial" tabindex="0" aria-label="Serial output"></pre>
+          </div>
+          <div class="t-win" data-win="4" hidden><pre class="t-plot" id="st-plot" aria-label="Serial Plotter"></pre></div>
+          <div class="t-modal" id="st-modal" hidden></div>
+        </div>
+        <div class="t-status" id="st-status"></div>
+      </div>
+
+      <aside class="board" aria-label="Virtual board">
+        <h3 id="st-board-name">Arduino UNO R4 WiFi</h3>
+        <div class="board-pcb">
+          <div class="led-row" id="st-leds"></div>
+          <div class="board-io">
+            <button type="button" class="pin-btn" id="st-button" aria-label="Push button on pin 2 (hold)">pin 2</button>
+            <label class="pot">A0 <input type="range" id="st-pot" min="0" max="1023" value="600" aria-label="Potentiometer on A0"> <output id="st-pot-v">600</output></label>
+          </div>
+        </div>
+        <div class="build">
+          <div class="build-step" id="st-step">Ready. Press Upload / Run.</div>
+          <div class="bar"><span id="st-progress"></span></div>
+          <div class="mem"><span>Flash</span><div class="bar"><span id="st-flash"></span></div><em id="st-flash-v">–</em></div>
+          <div class="mem"><span>RAM</span><div class="bar"><span id="st-ram"></span></div><em id="st-ram-v">–</em></div>
+          <p class="note">Build sizes here are illustrative; the real IDE shows arduino-cli's numbers.</p>
+        </div>
+        <label class="speed">Speed
+          <select id="st-speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+        </label>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== features ============================== -->
+<section class="wrap features" aria-label="Features">
   <div class="grid">
-    <article><h3>Numbered windows</h3><p>A pinned Home window plus sketches, monitors and managers as windows 2–9. <kbd>Ctrl+1..9</kbd>, with <kbd>Alt+1..9</kbd> fallbacks, and a command palette on <kbd>F1</kbd>.</p></article>
-    <article><h3>Errors where you look</h3><p>GCC, Clang and arduino-cli output parsed into a bottom banner, inline messages, toasts or a problems drawer. clangd adds live diagnostics and completion.</p></article>
-    <article><h3>Arduino IDE parity</h3><p>Verify, Upload, Upload Using Programmer, Burn Bootloader, Export Binary, Board &amp; Port selector, Boards and Library Managers with presets for ESP32, XIAO, Uno R4, Pico, STM32 and Teensy.</p></article>
-    <article><h3>Serial Monitor &amp; Plotter</h3><p>Timestamps, hex view, command history, logging, and an ESP32/ESP8266 crash decoder. Braille plotter with 16 labelled series. Uploads hand the port over automatically.</p></article>
-    <article><h3>PlatformIO-friendly</h3><p>Multi-environment <code>lowlvl.toml</code> projects, a clean-room <code>platformio.ini</code> importer, or build with your own <code>pio</code>.</p></article>
-    <article><h3>Firmware Memory Inspector</h3><p>Flash and RAM bars, sections and the biggest symbols of your ELF, using the board's own binutils.</p></article>
-    <article><h3>Themes, live</h3><p><em>Terminal Native</em> inherits your terminal's palette and transparency. Eight more built in, a first-run live picker, a Theme Creator and a community registry.</p></article>
-    <article><h3>Updates, on your terms</h3><p>A background check after start-up shows <code>⬆ Update available</code> on Home: <kbd>U</kbd> update (signed and SHA-256 verified), <kbd>S</kbd> skip, <kbd>Esc</kbd> later. Plug in a board and it checks the board's core and Wi-Fi module firmware, and asks before touching anything.</p></article>
-    <article><h3>One Developer folder</h3><p>The installers put lowlvl-cli, its config, themes, Arduino cores and your sketches in <code>C:\Developer\lowlvl-cli</code> or <code>~/Developer/lowlvl-cli</code>, so everything is easy to find, back up or delete.</p></article>
-    <article><h3>Safe by construction</h3><p>100% safe Rust, no shell strings, HTTPS-only rustls, data-only themes, never needs admin rights. Updates are minisign-signed and SHA-256 verified.</p></article>
+    <article><h3>Windows, not menus</h3><p>Home is Window 1; sketches, Serial Monitor, Plotter and managers open as 2–9. <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>1..9</kbd> switches, <kbd>F1</kbd> lists every command.</p></article>
+    <article><h3>Errors you can act on</h3><p>GCC, Clang and arduino-cli output becomes clickable problems, shown your way: banner, inline, toast or a drawer. <kbd>F8</kbd> jumps to the next one.</p></article>
+    <article><h3>Serial that keeps up</h3><p>Timestamps, hex view, logging, a Braille plotter for <code>label:value</code> lines, and ESP32 crash backtraces decoded to file and line.</p></article>
+    <article><h3>Every board arduino-cli knows</h3><p>Board and library managers, upload, burn bootloader and export, through the official arduino-cli, run as a separate program.</p></article>
+    <article><h3>Updates that ask first</h3><p>A quiet check for new lowlvl-cli releases, plus core and Wi-Fi firmware updates for boards you plug in. You choose: update, skip, or later.</p></article>
+    <article><h3>Safe by construction</h3><p>Rust with <code>unsafe</code> forbidden, no shell strings, HTTPS only, SHA-256 and minisign-signed releases, and every child process stopped on quit.</p></article>
   </div>
 </section>
 
-<section id="playground" class="wrap playground">
-  <h2>Try it in your browser</h2>
-  <p class="lede pg-lede">Write a sketch and press <strong>Run</strong>. A small interpreter runs a subset of Arduino C++ right here,
-    with a virtual board, Serial Monitor and plotter. No compiler, no upload and nothing leaves this page:
-    for real boards, use lowlvl-cli.</p>
-  <div class="pg-toolbar">
-    <label>Example <select id="pg-example" aria-label="Example sketch"></select></label>
-    <button type="button" class="btn primary small" id="pg-run">▶ Run</button>
-    <button type="button" class="btn small" id="pg-stop" disabled>■ Stop</button>
-    <label>Speed <select id="pg-speed" aria-label="Simulation speed">
-      <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="4">4×</option></select></label>
-    <button type="button" class="btn small" id="pg-copy">Copy sketch</button>
-    <span class="pg-status note" id="pg-status" aria-live="polite"></span>
-  </div>
-  <p class="note pg-hint" id="pg-hint"></p>
-  <div class="pg-grid">
-    <div class="pg-editor-wrap">
-      <div class="pg-editor">
-        <pre class="pg-gutter" id="pg-gutter" aria-hidden="true"></pre>
-        <div class="pg-code">
-          <pre class="pg-hl" id="pg-hl" aria-hidden="true"></pre>
-          <textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off"
-            aria-label="Sketch source code. Ctrl+Enter runs it, Escape leaves the editor."></textarea>
-        </div>
-      </div>
-      <div class="pg-banner" id="pg-banner" role="alert" hidden></div>
-    </div>
-    <div class="pg-side">
-      <div class="pg-panel">
-        <h3>Board</h3>
-        <div class="pg-leds" id="pg-leds"></div>
-        <div class="pg-inputs">
-          <button type="button" class="pg-button" id="pg-button" aria-label="Push button on pin 2 (hold to press)">pin 2 button</button>
-          <label class="pg-pot">A0 <input type="range" id="pg-pot" min="0" max="1023" value="512" aria-label="Potentiometer on A0"> <output id="pg-pot-val">512</output></label>
-        </div>
-      </div>
-      <div class="pg-panel">
-        <div class="pg-panel-head"><h3>Serial Monitor</h3><button type="button" class="linkish" id="pg-clear">Clear</button></div>
-        <pre class="pg-serial" id="pg-serial" tabindex="0" aria-label="Serial output"></pre>
-      </div>
-      <div class="pg-panel">
-        <h3>Serial Plotter</h3>
-        <canvas class="pg-plot" id="pg-plot" aria-label="Plot of numbers printed to Serial"></canvas>
-      </div>
-    </div>
+<!-- ============================== examples ============================== -->
+<section id="examples" class="wrap examples">
+  <h2>Real-world examples</h2>
+  <p class="sub">Copy, paste, done. There's more in the <a href="wiki/">wiki</a>.</p>
+  <div class="ex-grid">
+    <article class="ex">
+      <header><h3>One project, three boards</h3><span class="file">lowlvl.toml</span></header>
+      <div class="code"><pre id="ex-toml"><code># one firmware, three boards: each [env] is an environment you pick in lowlvl-cli
+[project]
+name = "weather-node"
+default_env = "xiao"
+
+[env.xiao]
+fqbn = "esp32:esp32:XIAO_ESP32S3"
+libraries = ["Adafruit BME280 Library@2.2.4"]
+upload_port = "auto"
+monitor_baud = 115200
+monitor_filters = ["time", "esp_exception_decoder"]
+
+[env.uno-r4]
+fqbn = "arduino:renesas_uno:unor4wifi"
+libraries = ["Adafruit BME280 Library@2.2.4"]
+
+[env.nano]
+fqbn = "arduino:avr:nano"
+build_flags = ["-DLOW_MEMORY"]</code></pre><button class="copy" type="button" data-copy="ex-toml">Copy</button></div>
+    </article>
+    <article class="ex">
+      <header><h3>Coming from PlatformIO</h3><span class="file">terminal</span></header>
+      <div class="code"><pre id="ex-pio"><code>lowlvl-cli --import-pio ~/projects/weather-node
+lowlvl-cli ~/projects/weather-node</code></pre><button class="copy" type="button" data-copy="ex-pio">Copy</button></div>
+      <p class="note">Reads <code>platformio.ini</code> and writes an equivalent <code>lowlvl.toml</code> next to it, one environment per <code>[env:…]</code>. Your <code>platformio.ini</code> stays as it is, and anything without an equivalent can still build through <code>pio</code>.</p>
+    </article>
+    <article class="ex">
+      <header><h3>A healthy setup</h3><span class="file">lowlvl-cli --doctor</span></header>
+      <div class="code out"><pre><code><span class="ok">[ OK ]</span> Config file        ~/Developer/lowlvl-cli/config/config.toml — loaded
+<span class="ok">[ OK ]</span> arduino-cli        1.6.1 (~/Developer/lowlvl-cli/bin/arduino-cli)
+<span class="ok">[ OK ]</span> clang              Apple clang 17.0.0
+<span class="ok">[ OK ]</span> clangd             Apple clangd 17.0.0
+<span class="ok">[ OK ]</span> clang-format       23.1.8 (~/Developer/lowlvl-cli/bin/clang-format)
+<span class="ok">[ OK ]</span> clang-tidy         23.1.7 (~/Developer/lowlvl-cli/bin/clang-tidy)
+<span class="ok">[ OK ]</span> arduino-fwuploader 2.4.1
+<span class="info">[INFO]</span> Arduino cores      none installed yet (Boards Manager installs them)
+<span class="ok">[ OK ]</span> Serial ports       /dev/cu.usbmodem1101 — XIAO ESP32S3 (303a:1001)
+11 ok, 0 warnings, 0 failures</code></pre></div>
+      <p class="note">Output only. This is what the installer leaves you with.</p>
+    </article>
+    <article class="ex">
+      <header><h3>An ESP32 crash, decoded</h3><span class="file">Serial Monitor</span></header>
+      <div class="code out"><pre><code>Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+Backtrace: 0x400d1a2c:0x3ffb1f70 0x400d1b05:0x3ffb1f90 0x400e3a1d:0x3ffb1fb0
+<span class="muted">decoding crash backtrace…</span>
+<span class="muted">decoded backtrace:</span>
+<span class="err">  0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18</span>
+<span class="err">  0x400d1b05: loop() at xiao_esp32s3_temp.ino:27</span>
+<span class="err">  0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74</span></code></pre></div>
+      <p class="note">Output only. Decoding uses the board's <code>addr2line</code> and the firmware you just built.</p>
+    </article>
+    <article class="ex">
+      <header><h3>Your own theme</h3><span class="file">themes/my-theme.toml</span></header>
+      <div class="code"><pre id="ex-theme"><code># ~/Developer/lowlvl-cli/themes/my-theme.toml (data only, 64 KB max)
+name = "My Theme"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#101418"
+fg = "#d8dee9"
+accent = "#2ec4b6"
+selection_bg = "#24303a"
+tab_active_fg = { color = "#2ec4b6", bold = true }
+
+[syntax]
+keyword = { color = "#ff7a90", bold = true }
+string = "#a3d977"
+comment = { color = "#5c6773", italic = true }
+
+[diagnostics]
+error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type="button" data-copy="ex-theme">Copy</button></div>
+      <p class="note">Keys you leave out keep the terminal's own colors. Preview it live in the Theme Picker.</p>
+    </article>
   </div>
 </section>
 
-<section id="install" class="wrap install">
-  <h2>Install</h2>
-  <div class="tabs" role="tablist" aria-label="Operating system">
-    <button role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="true">Linux</button>
-    <button role="tab" id="tab-macos" aria-controls="pane-macos" aria-selected="false" tabindex="-1">macOS</button>
-    <button role="tab" id="tab-windows" aria-controls="pane-windows" aria-selected="false" tabindex="-1">Windows</button>
-    <button role="tab" id="tab-source" aria-controls="pane-source" aria-selected="false" tabindex="-1">From source</button>
+<!-- ============================== benchmarks ============================== -->
+<section id="benchmarks" class="wrap bench">
+  <h2>Small on purpose</h2>
+  <p class="sub">Download size for macOS on Apple Silicon, from each project's latest GitHub release (read live when this page loads).</p>
+  <div class="bars" aria-label="Download size comparison">
+    <div class="bar-row"><span class="who">lowlvl-cli</span><div class="track"><span class="fill ours" id="b-ours"></span></div><span class="val" id="b-ours-v">3.8 MB</span></div>
+    <div class="bar-row"><span class="who">Arduino IDE 2.x</span><div class="track"><span class="fill theirs" id="b-ide"></span></div><span class="val" id="b-ide-v">189 MB</span></div>
   </div>
-  <div class="pane" role="tabpanel" id="pane-linux" aria-labelledby="tab-linux">
-    <p>Static binary for any distro (x86_64 and ARM64). Installs into <code>/Developer/lowlvl-cli</code> if you have that folder,
-      otherwise asks: create <code>/Developer</code> (with sudo), use <code>~/Developer</code>, or a folder of your choice.
-      Add <code>-s -- --yes</code> to skip the questions.</p>
-    <div class="cmd"><code id="cmd-linux">curl -fsSL …/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-linux">Copy</button></div>
-    <p>Arch / CachyOS: <code>lowlvl-cli</code> and <code>lowlvl-cli-bin</code> PKGBUILDs. Fedora: RPM spec for COPR. Homebrew on Linux also works.
-      Then join the serial group: <code>sudo usermod -aG dialout "$USER"</code> (<code>uucp</code> on Arch).</p>
+  <p class="note" id="bench-src">Sources: the <code>…-aarch64-apple-darwin.tar.gz</code> asset of lowlvl-cli's latest release and the <code>…_macOS_arm64.dmg</code> asset of Arduino IDE's latest release (2.3.11 as of December 2026), as listed by GitHub.</p>
+  <div class="facts">
+    <div><h3>lowlvl-cli</h3>
+      <ul><li>One native binary (Rust), nothing else to install to run it</li>
+        <li>~12 ms to first frame and ~9 MB RAM with a sketch and the Serial Monitor open (our measurements)</li>
+        <li>Runs in any terminal: local, SSH, tmux, a Raspberry Pi console</li>
+        <li>No GPU needed: it draws text, not pixels</li></ul></div>
+    <div><h3>Arduino IDE 2.x</h3>
+      <ul><li>Desktop app built on Eclipse Theia and Electron (Chromium + Node.js)</li>
+        <li>Needs a graphical desktop session</li>
+        <li>Same engine underneath: it also uses arduino-cli</li>
+        <li>A great mouse-first choice, especially when starting out</li></ul></div>
   </div>
-  <div class="pane" role="tabpanel" id="pane-macos" aria-labelledby="tab-macos" hidden>
-    <div class="cmd"><code id="cmd-brew">brew tap OWNER/lowlvl-cli https://github.com/OWNER/lowlvl-cli &amp;&amp; brew install lowlvl-cli</code><button class="copy" type="button" data-copy="cmd-brew">Copy</button></div>
-    <p>or the install script (Apple Silicon and Intel):</p>
-    <div class="cmd"><code id="cmd-macos">curl -fsSL …/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-macos">Copy</button></div>
-    <p>The script installs into <code>~/Developer/lowlvl-cli</code> (macOS keeps the disk root read-only, so
-      <code>/Developer</code> is only used if you already have it). Boards appear as <code>/dev/cu.*</code>. CH340 and CP210x drivers are built into macOS 11 and later.</p>
-  </div>
-  <div class="pane" role="tabpanel" id="pane-windows" aria-labelledby="tab-windows" hidden>
-    <p>In PowerShell, no admin rights needed. Installs into <code>C:\Developer\lowlvl-cli</code>, and asks before creating
-      <code>C:\Developer</code>:</p>
-    <div class="cmd"><code id="cmd-windows">irm …/install.ps1 | iex</code><button class="copy" type="button" data-copy="cmd-windows">Copy</button></div>
-    <p>Best in Windows Terminal. Native-USB boards need no driver. CH340/CP210x clones may need the vendor driver.</p>
-  </div>
-  <div class="pane" role="tabpanel" id="pane-source" aria-labelledby="tab-source" hidden>
-    <p>Rust 1.89 or newer:</p>
-    <div class="cmd"><code id="cmd-source">cargo install --locked --git https://github.com/OWNER/lowlvl-cli lowlvl-cli</code><button class="copy" type="button" data-copy="cmd-source">Copy</button></div>
-  </div>
-  <p class="after">Everything lives in one folder: <code>bin</code> (lowlvl-cli, and optionally arduino-cli and arduino-fwuploader),
-    <code>config</code>, <code>themes</code>, <code>arduino-data</code>, <code>sketches</code> and <code>logs</code>.
-    Then run <code>lowlvl-cli --doctor</code>. It checks arduino-cli, compilers, clangd, drivers and permissions, and prints the exact fix for anything missing.</p>
-</section>
+  <p class="note">We only compare what each project publishes. We don't publish RAM or startup numbers for other tools: measure on your own machine if you need them.</p>
 
-<section id="release" class="wrap release" aria-live="polite">
-  <h2>Latest release <span id="rel-version" class="badge">…</span></h2>
-  <p id="rel-meta" class="note">Loading release information from GitHub…</p>
-  <div class="table-wrap">
-    <table id="rel-assets">
-      <thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-  <p class="note">Verify: <code>minisign -Vm checksums.txt -x checksums.txt.minisig -p minisign.pub</code> (minisign 2.0+), then <code>sha256sum -c checksums.txt --ignore-missing</code>.
-    <a data-repo-link="/blob/main/docs/INSTALL.md#verifying-a-download" href="https://github.com/">How verification works</a>.</p>
-  <details id="rel-notes-wrap">
-    <summary>Changelog for this release</summary>
-    <pre id="rel-notes"></pre>
-  </details>
-</section>
-
-<section id="docs" class="wrap docs">
-  <h2>Documentation</h2>
-  <ul class="doclist">
-    <li><a data-repo-link="/blob/main/docs/INSTALL.md" href="https://github.com/">Install, verify, update</a></li>
-    <li><a data-repo-link="/blob/main/docs/DRIVERS.md" href="https://github.com/">Drivers &amp; OS setup</a></li>
-    <li><a data-repo-link="/blob/main/docs/KEYBINDINGS.md" href="https://github.com/">Keybinding cheatsheet</a></li>
-    <li><a data-repo-link="/blob/main/docs/THEMES.md" href="https://github.com/">Theme authoring</a></li>
-    <li><a data-repo-link="/blob/main/docs/PLATFORMIO_MIGRATION.md" href="https://github.com/">PlatformIO migration</a></li>
-    <li><a data-repo-link="/blob/main/docs/REFERENCE.md" href="https://github.com/">Reference</a></li>
-    <li><a data-repo-link="/blob/main/docs/TROUBLESHOOTING.md" href="https://github.com/">Troubleshooting &amp; FAQ</a></li>
-    <li><a data-repo-link="/tree/main/themes" href="https://github.com/">Community themes</a></li>
+  <h3 class="boards-h">Boards people use it with</h3>
+  <ul class="badges" aria-label="Supported boards">
+    <li>Seeed XIAO ESP32S3 / C3 / C6</li><li>Seeed XIAO SAMD21 / RP2040</li>
+    <li>ESP32 / ESP32-S3 / ESP32-C6</li><li>Arduino UNO R4 WiFi</li><li>Arduino UNO R4 Minima</li>
+    <li>Arduino UNO / Nano / Mega (AVR)</li><li>Raspberry Pi Pico / Pico W</li>
+    <li>STM32 (Blue Pill, Nucleo)</li><li>Teensy 4.x</li><li class="more">any board with an arduino-cli core</li>
   </ul>
 </section>
 </main>
 
 <footer class="foot">
-  <div class="wrap">
-    <p><strong>lowlvl-cli</strong> is open source under the
-      <a data-repo-link="/blob/main/LICENSE" href="https://github.com/">Apache License 2.0</a>
-      (<a data-repo-link="/blob/main/NOTICE" href="https://github.com/">NOTICE</a>,
-      <a data-repo-link="/blob/main/THIRD_PARTY_LICENSES.md" href="https://github.com/">third-party licenses</a>).</p>
-    <p class="legal"><strong>Disclaimer:</strong> provided "AS IS", without warranty of any kind. The authors are not liable
-      for bricked microcontrollers, hardware damage, electrical hazards or data loss. For lawful educational, hobbyist,
-      research and engineering use only; the authors do not endorse or support illegal activity.
-      lowlvl-cli runs arduino-cli (GPL-3.0) and other tools only as separate programs and contains none of their code.
-      Arduino is a trademark of Arduino S.r.l. PlatformIO is a trademark of PlatformIO Labs. This project is not affiliated
-      with either.</p>
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="#"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli</a>
+      <p class="note">Apache-2.0. Provided "as is", without warranty of any kind. Arduino is a trademark of Arduino SA; lowlvl-cli is an independent project, not affiliated with or endorsed by Arduino.</p>
+    </div>
+    <ul>
+      <li><a data-repo-link="" href="https://github.com/manuelrdev/lowlvl-cli">GitHub</a></li>
+      <li><a data-repo-link="/releases" href="https://github.com/manuelrdev/lowlvl-cli/releases">Releases</a></li>
+      <li><a href="wiki/">Wiki</a></li>
+      <li><a id="foot-sums" data-repo-link="/releases/latest" href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">SHA-256 checksums</a></li>
+      <li><a data-repo-link="/blob/main/LICENSE" href="https://github.com/manuelrdev/lowlvl-cli/blob/main/LICENSE">License</a></li>
+      <li><a href="wiki/reference/security/">Security &amp; verification</a></li>
+    </ul>
   </div>
 </footer>
 </body>

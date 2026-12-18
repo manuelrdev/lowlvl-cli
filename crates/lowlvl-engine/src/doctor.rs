@@ -219,11 +219,8 @@ impl Os {
             (Os::Arch, "cppcheck") => "sudo pacman -S cppcheck".into(),
             (Os::Fedora, "cppcheck") => "sudo dnf install cppcheck".into(),
             (Os::Debian, "cppcheck") => "sudo apt install cppcheck".into(),
-            (Os::Windows, "arduino-fwuploader") => {
-                "re-run install.ps1 and answer yes to arduino-fwuploader (or $env:LOWLVL_WITH_FWUPLOADER=1)".into()
-            }
             (_, "arduino-fwuploader") => {
-                "re-run the installer with: sh -s -- --with-fwuploader  (or download it from https://github.com/arduino/arduino-fwuploader/releases)".into()
+                "download it from https://github.com/arduino/arduino-fwuploader/releases (the installer adds it too)".into()
             }
             (_, "pio") => {
                 "optional: https://docs.platformio.org/en/latest/core/installation/".into()
@@ -350,7 +347,8 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
     for spec in TOOLS {
         let (required, important) = match spec.id {
             "arduino-cli" => (true, true),
-            "clangd" | "clang-format" => (false, true),
+            // installed by the installers; without them their features are off
+            "clangd" | "clang-format" | "arduino-fwuploader" => (false, true),
             _ => (false, false),
         };
         match toolchains.get(spec.id) {

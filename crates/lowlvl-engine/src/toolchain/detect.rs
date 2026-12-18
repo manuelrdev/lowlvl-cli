@@ -89,7 +89,7 @@ pub const TOOLS: &[ToolSpec] = &[
         id: "arduino-fwuploader",
         bins: &["arduino-fwuploader"],
         version_args: &["version"],
-        purpose: "optional: Wi-Fi/BLE module firmware updates (Uno R4 WiFi, MKR, Nano 33 IoT…)",
+        purpose: "Wi-Fi/BLE module firmware updates (Uno R4 WiFi, MKR, Nano 33 IoT…)",
     },
     ToolSpec {
         id: "gdb",

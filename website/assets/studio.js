@@ -1,0 +1,1016 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The website's interactive model of lowlvl-cli: four windows (Home, Editor,
+   Serial Monitor, Serial Plotter), the real theme colors, a linter, four error
+   styles, and a virtual board driven by playground.js. Text only goes into the
+   page through textContent or escaped HTML; no eval, no network. */
+"use strict";
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const root = $("studio");
+  if (!root) return;
+  const E = window.lowlvlPlayground;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ======================= examples ======================= */
+  const BLINK_R4 = `// Blink.ino: Arduino UNO R4 WiFi
+// The built-in LED blinks; the plotter shows its state.
+const int LED = LED_BUILTIN;
+int state = LOW;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("UNO R4 WiFi ready");
+}
+
+void loop() {
+  state = !state;
+  digitalWrite(LED, state);
+  Serial.print("led:");
+  Serial.println(state);
+  delay(500);
+}
+`;
+  const XIAO = `// xiao_esp32s3_temp.ino: Seeed XIAO ESP32S3
+// A 10k NTC thermistor on A0 (turn the A0 knob up to warm it).
+// Above LIMIT the built-in LED turns on.
+// Prints label:value pairs, so the Serial Plotter draws them.
+const int SENSOR = A0;
+const float BETA = 3950.0;
+const float LIMIT = 30.0;
+float smooth = 0;
+
+float readCelsius() {
+  int raw = analogRead(SENSOR);
+  float ohms = 10000.0 * (1024 - raw) / (raw + 1);
+  float kelvin = 1.0 / (1.0 / 298.15 + log(ohms / 10000.0) / BETA);
+  return kelvin - 273.15;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_BUILTIN, OUTPUT);
+  Serial.println("XIAO ESP32S3 temperature logger");
+}
+
+void loop() {
+  float c = readCelsius() + 0.4 * sin(millis() / 700.0);
+  smooth = smooth == 0 ? c : smooth * 0.85 + c * 0.15;
+  Serial.print("temp:");
+  Serial.print(smooth, 2);
+  Serial.print(",raw:");
+  Serial.print(c, 2);
+  Serial.print(",limit:");
+  Serial.println(LIMIT, 1);
+  digitalWrite(LED_BUILTIN, smooth > LIMIT ? HIGH : LOW);
+  delay(120);
+}
+`;
+  const FFT = `// fft_filter.cpp: C++20, runs on this computer (kind = "host")
+// Smooths a noisy signal with a moving average and reports its strongest
+// frequency with a small DFT.
+#include <cmath>
+#include <complex>
+#include <cstdio>
+#include <numbers>
+#include <span>
+#include <vector>
+
+constexpr int N = 64;
+
+std::vector<double> moving_average(std::span<const double> in, int width) {
+  std::vector<double> out(in.size());
+  double sum = 0;
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    sum += in[i];
+    if (i >= static_cast<std::size_t>(width)) sum -= in[i - width];
+    out[i] = sum / std::min<std::size_t>(i + 1, width);
+  }
+  return out;
+}
+
+int strongest_bin(std::span<const double> x) {
+  int best = 1;
+  double best_mag = 0;
+  for (int k = 1; k < N / 2; ++k) {
+    std::complex<double> acc{0, 0};
+    for (int n = 0; n < N; ++n)
+      acc += x[n] * std::polar(1.0, -2 * std::numbers::pi * k * n / N);
+    if (std::abs(acc) > best_mag) { best_mag = std::abs(acc); best = k; }
+  }
+  return best;
+}
+
+int main() {
+  std::vector<double> signal(N);
+  for (int n = 0; n < N; ++n)
+    signal[n] = std::sin(2 * std::numbers::pi * 4 * n / N) + 0.35 * std::sin(n * 2.7);
+  auto smooth = moving_average(signal, 4);
+  for (int n = 0; n < N; ++n)
+    std::printf("in:%.3f,filtered:%.3f\\n", signal[n], smooth[n]);
+  std::printf("strongest bin: %d of %d\\n", strongest_bin(smooth), N / 2);
+  return 0;
+}
+`;
+  const R4 = { board: "Arduino UNO R4 WiFi", fqbn: "arduino:renesas_uno:unor4wifi", port: "COM4", flash: 262144, ram: 32768, base: [38552, 4120] };
+  const XIAO_B = { board: "Seeed XIAO ESP32S3", fqbn: "esp32:esp32:XIAO_ESP32S3", port: "/dev/cu.usbmodem1101", flash: 3342336, ram: 327680, base: [289341, 20872] };
+  const HOST = { board: "C++20 · this computer", fqbn: "host (clang++ -std=c++20)", port: "native", flash: 0, ram: 0, base: [0, 0] };
+  const EXAMPLES = [
+    { id: "blink", file: "Blink.ino", label: "Blink.ino [Uno R4 WiFi]", kind: "ino", code: BLINK_R4, ...R4 },
+    { id: "xiao", file: "xiao_esp32s3_temp.ino", label: "xiao_esp32s3_temp.ino [Seeed XIAO]", kind: "ino", code: XIAO, ...XIAO_B },
+    { id: "fft", file: "fft_filter.cpp", label: "fft_filter.cpp [C++20]", kind: "cpp", code: FFT, ...HOST },
+  ];
+  for (const [id, ex] of Object.entries(E.EXAMPLES)) {
+    if (id === "blink") continue;
+    const file = ex.title.replace(/\s*\(.*\)/, "").split(/[^A-Za-z0-9]+/).filter(Boolean)
+      .map((w) => w[0].toUpperCase() + w.slice(1)).join("") + ".ino";
+    EXAMPLES.push({ id, file, label: `${file} [Uno R4 WiFi]`, kind: "ino", code: ex.code, hint: ex.hint, more: true, ...R4 });
+  }
+
+  /* ======================= state ======================= */
+  const S = {
+    ex: EXAMPLES[0], win: 1, diags: [], live: [], style: "banner", running: false, gen: null,
+    vt: 0, wall0: 0, speed: 1, pins: new Map(), button: false, pot: 600,
+    serial: [], partial: "", plot: new Map(), plotOrder: [], verified: false, modal: null, raf: 0, lastDraw: 0,
+  };
+
+  /* ======================= themes ======================= */
+  const ANSI = ["#1d1f24", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#c8ccd4",
+    "#5c6370", "#ff7b86", "#b5e890", "#ffd68a", "#7cc4ff", "#de95f0", "#7fd8e2", "#ffffff"];
+  const DEF = { fg: "#d0d4dc", bg: "#14171c" };
+  const col = (v, fb) => !v || v === "reset" ? fb : v.startsWith("ansi:") ? ANSI[Number(v.slice(5)) & 15] : /^#[0-9a-f]{6}$/i.test(v) ? v : fb;
+  const VARS = {
+    "--t-bg": ["ui.bg", "bg"], "--t-fg": ["ui.fg", "fg"], "--t-accent": ["ui.accent"], "--t-muted": ["ui.muted"], "--t-border": ["ui.border"],
+    "--t-sel": ["ui.selection_bg", "sel"], "--t-cur": ["ui.cursor_line_bg", "bg"], "--t-ln": ["ui.line_number"], "--t-ln-a": ["ui.line_number_active", "fg"],
+    "--t-status-bg": ["ui.status_bg", "status"], "--t-status-fg": ["ui.status_fg", "fg"], "--t-tab-bg": ["ui.tab_active_bg", "status"],
+    "--t-tab-fg": ["ui.tab_active_fg", "fg"], "--t-tab-in": ["ui.tab_inactive_fg"], "--t-err": ["diagnostics.error"], "--t-warn": ["diagnostics.warning"],
+    "--t-info": ["diagnostics.info"], "--t-berr-bg": ["diagnostics.banner_error_bg"], "--t-berr-fg": ["diagnostics.banner_error_fg", "fg"],
+    "--t-inline": ["diagnostics.inline_text"], "--kw": ["syntax.keyword"], "--ty": ["syntax.type"], "--fn": ["syntax.function"], "--str": ["syntax.string"],
+    "--num": ["syntax.number"], "--cm": ["syntax.comment"], "--pp": ["syntax.preprocessor"], "--bi": ["syntax.arduino_builtin"], "--op": ["syntax.operator", "fg"],
+    "--pu": ["syntax.punctuation", "fg"],
+  };
+  let THEMES = [];
+  function applyTheme(t) {
+    const term = $("st-term");
+    const s = (t && t.slots) || {};
+    const bg = col((s["ui.bg"] || {}).c, DEF.bg);
+    const fg = col((s["ui.fg"] || {}).c, DEF.fg);
+    const fb = { bg, fg, sel: "#2a3340", status: "#1f242c" };
+    for (const [v, [key, f]] of Object.entries(VARS)) {
+      const c = col((s[key] || {}).c, fb[f || "fg"] || fg);
+      term.style.setProperty(v, c);
+    }
+    const series = (t && t.series) || [];
+    series.slice(0, 4).forEach((c, i) => term.style.setProperty(`--s${i}`, col(c, "#2ec4b6")));
+    renderAll();
+  }
+  async function loadThemes() {
+    const sel = $("st-theme");
+    try { THEMES = await (await fetch("assets/themes.json")).json(); } catch (_) { THEMES = []; }
+    for (const [src, label] of [["built-in", "Built-in"], ["community", "Theme gallery (download in-app)"]]) {
+      const og = document.createElement("optgroup");
+      og.label = label;
+      THEMES.forEach((t, i) => {
+        if ((t.source || "built-in") !== src) return;
+        const o = document.createElement("option");
+        o.value = String(i);
+        o.textContent = t.name;
+        og.append(o);
+      });
+      if (og.children.length) sel.append(og);
+    }
+    const start = Math.max(0, THEMES.findIndex((t) => t.name === "Lowlvl Dark"));
+    sel.value = String(start);
+    applyTheme(THEMES[start]);
+    sel.addEventListener("change", () => applyTheme(THEMES[Number(sel.value)]));
+  }
+
+  /* ======================= syntax highlighting ======================= */
+  const KW = new Set("if else for while do return break continue switch case default static const constexpr void struct class public private protected new delete true false nullptr sizeof auto template typename using namespace inline volatile unsigned signed".split(" "));
+  const TY = new Set("int float double char bool long short uint8_t uint16_t uint32_t int8_t int16_t int32_t int64_t uint64_t size_t String byte word boolean".split(" "));
+  const BI = new Set("pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros Serial HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN A0 A1 A2 A3 map constrain tone noTone random Wire SPI std".split(" "));
+  const TOK = /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?)|(^\s*#\s*\w+[^\n]*)|(\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?[fFuUlL]*\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|([{}()[\];,])/gm;
+  function highlight(src) {
+    let out = "";
+    let last = 0;
+    src.replace(TOK, (m, cm, str, pp, num, fn, id, pu, off) => {
+      out += esc(src.slice(last, off));
+      last = off + m.length;
+      let cls = "";
+      if (cm) cls = "cm"; else if (str) cls = "str"; else if (pp) cls = "pp"; else if (num) cls = "num";
+      else if (fn) cls = KW.has(fn) ? "kw" : BI.has(fn) ? "bi" : TY.has(fn) ? "ty" : "fn";
+      else if (id) cls = KW.has(id) ? "kw" : TY.has(id) ? "ty" : BI.has(id) ? "bi" : "";
+      else if (pu) cls = "pu";
+      out += cls ? `<span class="${cls}">${esc(m)}</span>` : esc(m);
+      return m;
+    });
+    return out + esc(src.slice(last));
+  }
+
+  /* ======================= linter ======================= */
+  // Strip comments and string/char contents, keeping positions (for the scanners).
+  function blank(src) {
+    let out = "";
+    let i = 0;
+    while (i < src.length) {
+      const c = src[i], n = src[i + 1];
+      if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") { out += " "; i++; } continue; }
+      if (c === "/" && n === "*") {
+        const end = src.indexOf("*/", i + 2);
+        const stop = end < 0 ? src.length : end + 2;
+        while (i < stop) { out += src[i] === "\n" ? "\n" : " "; i++; }
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        out += c; i++;
+        while (i < src.length && src[i] !== c && src[i] !== "\n") { if (src[i] === "\\") { out += " "; i++; } out += " "; i++; }
+        if (src[i] === c) { out += c; i++; }
+        continue;
+      }
+      out += c; i++;
+    }
+    return out;
+  }
+  const posOf = (src, idx) => { const before = src.slice(0, idx); const line = before.split("\n").length; return { line, col: idx - before.lastIndexOf("\n") }; };
+
+  function brackets(clean) {
+    const stack = [];
+    const pair = { ")": "(", "]": "[", "}": "{" };
+    const lines = clean.split("\n");
+    let idx = 0;
+    for (const line of lines) {
+      if (/^\s*#/.test(line)) { idx += line.length + 1; continue; }
+      for (let k = 0; k < line.length; k++) {
+        const c = line[k];
+        if (c === "(" || c === "[" || c === "{") stack.push({ c, i: idx + k });
+        else if (c in pair) {
+          const top = stack[stack.length - 1];
+          if (!top) return { i: idx + k, msg: `expected declaration before '${c}' token` };
+          if (top.c !== pair[c]) {
+            const want = { "(": ")", "[": "]", "{": "}" }[top.c];
+            return { i: idx + k, msg: `expected '${want}' before '${c}' token` };
+          }
+          stack.pop();
+        }
+      }
+      idx += line.length + 1;
+    }
+    if (stack.length) {
+      const top = stack[stack.length - 1];
+      const want = { "(": ")", "[": "]", "{": "}" }[top.c];
+      return { i: clean.trimEnd().length, msg: `expected '${want}' at end of input`, note: top.i };
+    }
+    return null;
+  }
+
+  const NO_SEMI_START = /^(if|for|while|switch|else|do|case|default|template|namespace|class|struct|enum|union|public|private|protected|extern|#)\b/;
+  function semicolons(src, clean) {
+    const lines = clean.split("\n");
+    const raw = src.split("\n");
+    const out = [];
+    let depthParen = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      const before = depthParen;
+      for (const ch of lines[i]) { if (ch === "(") depthParen++; else if (ch === ")") depthParen--; }
+      if (!t || before > 0 || depthParen > 0) continue;
+      if (/^#/.test(t) || NO_SEMI_START.test(t)) continue;
+      if (/[;{}:,([\\]$/.test(t) || /(&&|\|\||[-+*/%=<>?&|^!~.])$/.test(t)) continue;
+      let j = i + 1;
+      while (j < lines.length && !lines[j].trim()) j++;
+      const next = j < lines.length ? lines[j].trim() : "";
+      if (/^[{.?:)&|+\-*/<>=]/.test(next) || /^<</.test(next)) continue; // continued or a block follows
+      if (/\)\s*(const)?$/.test(t) && /^\{/.test(next)) continue;
+      out.push({ sev: "error", line: i + 1, col: raw[i].replace(/\s+$/, "").length + 1, msg: "expected ';' after expression" });
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+
+  function lint(src, kind, file) {
+    const clean = blank(src);
+    const b = brackets(clean);
+    if (b) {
+      const p = posOf(src, b.i);
+      return [{ sev: "error", ...p, msg: b.msg, file }];
+    }
+    if (kind === "ino") {
+      try {
+        const prog = E.parse(E.lex(src));
+        const miss = ["setup", "loop"].filter((f) => !prog.funcs.has(f));
+        if (miss.length) return miss.map((f) => ({ sev: "error", line: 1, col: 1, msg: `undefined reference to '${f}()': every sketch needs setup() and loop()`, file }));
+        return [];
+      } catch (e) {
+        if (e instanceof E.CompileError) return [{ sev: "error", line: e.line, col: e.col, msg: e.message, file }];
+        return [{ sev: "error", line: 1, col: 1, msg: String(e.message || e), file }];
+      }
+    }
+    const d = semicolons(src, clean).map((x) => ({ ...x, file }));
+    if (!/\bint\s+main\s*\(/.test(clean)) d.push({ sev: "error", line: 1, col: 1, msg: "undefined reference to 'main': a C++ program needs int main()", file });
+    return d;
+  }
+
+  /* ======================= editor ======================= */
+  const code = $("st-code"), hl = $("st-hl"), gutter = $("st-gutter");
+  function lineInfo() {
+    const v = code.value;
+    const p = code.selectionStart;
+    const before = v.slice(0, p);
+    return { line: before.split("\n").length, col: p - before.lastIndexOf("\n") };
+  }
+  function renderEditor() {
+    const src = code.value;
+    const lines = src.split("\n");
+    const shown = S.diags.length ? S.diags : S.live;
+    const byLine = new Map();
+    for (const d of shown) if (!byLine.has(d.line)) byLine.set(d.line, d);
+    const cur = document.activeElement === code ? lineInfo().line : -1;
+    gutter.innerHTML = lines.map((_, i) => {
+      const n = i + 1;
+      if (byLine.has(n)) return `<span class="e">✖${String(n).padStart(3)}</span>`;
+      return n === cur ? `<span class="a">${String(n).padStart(4)}</span>` : String(n).padStart(4);
+    }).join("\n") + "\n\n";
+    const inline = S.style === "inline" || !S.diags.length;
+    hl.innerHTML = lines.map((l, i) => {
+      const d = byLine.get(i + 1);
+      if (!d) return highlight(l);
+      const c = Math.max(0, Math.min(l.length, d.col - 1));
+      const a = l.slice(0, c), bpart = l.slice(c, c + Math.max(1, (l.slice(c).match(/^\w+/) || [" "])[0].length)), rest = l.slice(c + bpart.length);
+      const ghost = inline && (S.style === "inline" || S.live.length) ? `<span class="ghost">  ✖ ${esc(d.msg)}</span>` : "";
+      return `<span class="eline">${highlight(a)}<span class="squig">${esc(bpart || " ")}</span>${highlight(rest)}${ghost}</span>`;
+    }).join("\n") + "\n\n\n";
+    syncScroll();
+  }
+  function syncScroll() {
+    hl.scrollTop = code.scrollTop;
+    hl.scrollLeft = code.scrollLeft;
+    gutter.scrollTop = code.scrollTop;
+  }
+  function jumpTo(d) {
+    setWin(2);
+    const lines = code.value.split("\n");
+    let idx = 0;
+    for (let i = 0; i < d.line - 1 && i < lines.length; i++) idx += lines[i].length + 1;
+    idx += Math.max(0, d.col - 1);
+    code.focus();
+    code.setSelectionRange(idx, idx);
+    const lh = parseFloat(getComputedStyle(code).lineHeight) || 19;
+    code.scrollTop = Math.max(0, (d.line - 1) * lh - code.clientHeight / 2);
+    syncScroll();
+    renderEditor();
+    renderStatus();
+  }
+
+  /* ======================= diagnostics display ======================= */
+  function renderDiags(okMsg) {
+    const banner = $("st-banner"), toast = $("st-toast"), drawer = $("st-drawer");
+    banner.hidden = toast.hidden = drawer.hidden = true;
+    banner.classList.remove("ok");
+    toast.classList.remove("ok");
+    const d = S.diags;
+    const fmt = (x) => `${x.file || S.ex.file}:${x.line}:${x.col}`;
+    if (!d.length) {
+      if (okMsg) {
+        if (S.style === "toast") { toast.hidden = false; toast.classList.add("ok"); toast.innerHTML = `<b>✓</b> ${esc(okMsg)}`; clearTimeout(toast._t); toast._t = setTimeout(() => { toast.hidden = true; }, 3500); }
+        else if (S.style === "drawer") { drawer.hidden = false; drawer.innerHTML = `<div class="head">Problems (0) · ${esc(okMsg)}</div>`; }
+        else if (S.style === "banner") { banner.hidden = false; banner.classList.add("ok"); banner.textContent = ` ✓ ${okMsg}`; }
+      }
+      renderEditor();
+      return;
+    }
+    const first = d[0];
+    const more = d.length > 1 ? ` (+${d.length - 1} more)` : "";
+    if (S.style === "banner") {
+      banner.hidden = false;
+      banner.textContent = ` ✖ ERROR ${fmt(first)} ${first.msg}${more} · click to jump · F8 next`;
+    } else if (S.style === "toast") {
+      toast.hidden = false;
+      toast.innerHTML = `<b>✖ ${d.length} error${d.length > 1 ? "s" : ""}</b><br>${esc(fmt(first))}<br>${esc(first.msg)}<br><span class="c-mut">click to jump · F7 expand</span>`;
+    } else if (S.style === "drawer") {
+      drawer.hidden = false;
+      drawer.innerHTML = `<div class="head">Problems (${d.length}) · click to jump · F8 next</div>` +
+        d.map((x, i) => `<button type="button" data-i="${i}"><span class="sev">✖</span> ${esc(fmt(x))}  ${esc(x.msg)}</button>`).join("");
+    }
+    renderEditor();
+  }
+  $("st-banner").addEventListener("click", () => { if (S.diags[0]) jumpTo(S.diags[0]); });
+  $("st-toast").addEventListener("click", () => { if (S.diags[0]) jumpTo(S.diags[0]); else $("st-toast").hidden = true; });
+  $("st-drawer").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) jumpTo(S.diags[Number(b.dataset.i)]); });
+
+  function verify(quiet) {
+    const d = lint(code.value, S.ex.kind, S.ex.file);
+    S.diags = d;
+    S.live = [];
+    S.verified = !d.length;
+    if (!quiet) {
+      setWin(2);
+      renderDiags(d.length ? "" : S.ex.kind === "cpp" ? `${S.ex.file}: no errors (browser check; the IDE runs clang++)` : `Verify: ${S.ex.file} compiles (browser check)`);
+      setStep(d.length ? `✖ ${d.length} error${d.length > 1 ? "s" : ""}: fix and Verify again` : "✓ Verified", d.length ? 0 : undefined);
+    }
+    renderStatus();
+    renderHome();
+    return !d.length;
+  }
+  let liveT = 0;
+  code.addEventListener("input", () => {
+    if (S.diags.length) { S.diags = []; renderDiags(""); }
+    renderEditor();
+    clearTimeout(liveT);
+    liveT = setTimeout(() => { S.live = lint(code.value, S.ex.kind, S.ex.file); renderEditor(); renderStatus(); }, 650);
+  });
+  code.addEventListener("scroll", syncScroll);
+  for (const ev of ["keyup", "click", "focus", "blur"]) code.addEventListener(ev, () => { renderStatus(); if (ev !== "keyup") renderEditor(); });
+  code.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const { selectionStart: a, selectionEnd: b } = code;
+      code.setRangeText("  ", a, b, "end");
+      code.dispatchEvent(new Event("input"));
+    } else if (e.key === "Enter" && !e.shiftKey && S.diags.length && S.style === "banner" && !$("st-banner").hidden && e.ctrlKey) {
+      e.preventDefault();
+      jumpTo(S.diags[0]);
+    }
+  });
+
+  function injectBug() {
+    stop();
+    setWin(2);
+    const lines = code.value.split("\n");
+    // the last statement ending in ';' inside a function body loses its ';'
+    let target = -1;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (/^\s{2,}\S.*;\s*$/.test(lines[i]) && !/^\s*(for|return)\b/.test(lines[i])) { target = i; break; }
+    }
+    if (target < 0) { for (let i = lines.length - 1; i >= 0; i--) if (lines[i].trim() === "}") { target = i; lines[i] = ""; break; } }
+    else lines[target] = lines[target].replace(/;\s*$/, "");
+    code.value = lines.join("\n");
+    verify(false);
+    if (S.diags[0]) jumpTo(S.diags[0]);
+  }
+
+  /* ======================= windows & status ======================= */
+  const tabs = [...document.querySelectorAll("#st-tabs button")];
+  function setWin(n) {
+    S.win = n;
+    for (const b of tabs) b.setAttribute("aria-selected", String(Number(b.dataset.win) === n));
+    for (const w of root.querySelectorAll(".t-win")) w.hidden = Number(w.dataset.win) !== n;
+    if (n === 1) renderHome();
+    if (n === 2) renderEditor();
+    if (n === 3) renderSerial(true);
+    if (n === 4) renderPlot();
+    renderStatus();
+  }
+  tabs.forEach((b) => b.addEventListener("click", () => setWin(Number(b.dataset.win))));
+  $("st-term").addEventListener("keydown", (e) => {
+    const inText = e.target === code;
+    const n = Number(e.key);
+    if (S.modal) return;
+    if (n >= 1 && n <= 4 && (e.altKey || (!inText && !e.ctrlKey && !e.metaKey))) {
+      e.preventDefault();
+      setWin(n);
+      if (n === 2) code.focus();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R")) {
+      e.preventDefault(); verify(false);
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === "u" || e.key === "U")) {
+      e.preventDefault(); run();
+    } else if (e.key === "F8" && S.diags.length) {
+      e.preventDefault();
+      const li = lineInfo().line;
+      jumpTo(S.diags.find((d) => d.line > li) || S.diags[0]);
+    } else if (e.key === "F7" && S.style === "toast" && S.diags.length) {
+      e.preventDefault();
+      $("st-toast").innerHTML = S.diags.map((d) => `<b>✖</b> ${esc(`${d.line}:${d.col}`)} ${esc(d.msg)}`).join("<br>");
+    }
+  });
+
+  function renderStatus() {
+    const errs = (S.diags.length ? S.diags : S.live).length;
+    const li = lineInfo();
+    const board = S.ex.board.replace(/^Arduino /, "").replace(/^Seeed /, "");
+    const parts = [" lowlvl-cli", board, S.ex.port, S.win === 2 ? `Ln ${li.line}, Col ${li.col}` : S.running ? "▶ running" : "idle"];
+    $("st-status").innerHTML = parts.map(esc).join(" │ ") + ` │ <span class="${errs ? "e" : ""}">✖${errs}</span> ⚠0 │ clangd ●`;
+    $("st-title").textContent = `lowlvl-cli — ${S.ex.file}`;
+  }
+
+  /* ======================= Home window ======================= */
+  function cols(el) {
+    const probe = document.createElement("span");
+    probe.textContent = "0000000000";
+    el.append(probe);
+    const w = probe.getBoundingClientRect().width / 10 || 8;
+    probe.remove();
+    return Math.max(40, Math.floor((el.clientWidth - 28) / w));
+  }
+  const pad = (s, n) => { s = String(s); const len = [...s].length; return len >= n ? [...s].slice(0, Math.max(0, n - 1)).join("") + (len > n ? "…" : s.slice(-1)) : s + " ".repeat(n - len); };
+  function renderHome() {
+    const el = $("st-home");
+    if (!el || S.win !== 1) return;
+    const W = Math.min(cols(el), 110);
+    const errs = S.diags.length;
+    // the same moods and lines as the real Home screen
+    const mood = errs ? "x_x" : S.building ? "o.O" : "^_^";
+    const say = errs ? `${errs} error${errs > 1 ? "s" : ""} to fix - F8 jumps to the first one.`
+      : S.building ? "Working on it... output is in its window."
+      : S.ex.kind === "cpp" ? "C++20 on this computer - ready to build & run!"
+      : `${S.ex.board.replace("Arduino ", "")} on ${S.ex.port} - ready to build & flash!`;
+    const robot = ["  .-----.  ", `  | ${mood} |  `, " /|_____|\\ ", "   d   b   "];
+    const box = (title, w) => [`╭─ <span class="c-acc c-b">${title}</span> ${"─".repeat(Math.max(0, w - title.length - 5))}╮`];
+    const row = (inner, w, raw) => `│${inner}${" ".repeat(Math.max(0, w - 2 - [...raw].length))}│`;
+    const end = (w) => `╰${"─".repeat(w - 2)}╯`;
+    const out = [];
+    // hero
+    out.push(...box("1: Home", W));
+    const right = [
+      [`<span class="c-acc c-b">lowlvl-cli v0.2.0</span><span class="c-mut">  Arduino &amp; C/C++ Terminal IDE</span>`, "lowlvl-cli v0.2.0  Arduino & C/C++ Terminal IDE"],
+      [esc(`"${say}"`), `"${say}"`],
+      [`<span class="c-mut">Updates  </span><span class="c-acc">up to date</span>`, "Updates  up to date"],
+      [`<span class="c-mut">Folder   </span>~/Developer/lowlvl-cli`, "Folder   ~/Developer/lowlvl-cli"],
+    ];
+    const faceCls = errs ? "c-err" : "c-acc";
+    robot.forEach((r, i) => {
+      const rawRight = right[i][1].slice(0, Math.max(0, W - 16));
+      const htmlRight = [...right[i][1]].length > W - 16 ? esc(rawRight) : right[i][0];
+      out.push(row(`<span class="${faceCls} c-b">${esc(r)}</span> ${htmlRight}`, W, `${r} ${rawRight}`));
+    });
+    out.push(end(W));
+    const lw = W >= 90 ? Math.floor(W * 0.52) : W;
+    const rw = W >= 90 ? W - lw : W;
+    const menu = [
+      ["CREATE", [["New Arduino Sketch", "Ctrl+N"], ["New C/C++ Project", ""], ["New Single C/C++ File", ""]]],
+      ["OPEN", [["Open Project / Sketchbook…", "Ctrl+O"], ["Import platformio.ini…", ""]]],
+      ["TOOLS", [["Boards Manager", "Ctrl+Shift+B"], ["Library Manager", "Ctrl+Shift+I"], ["Serial Monitor", "Ctrl+Shift+M"], ["Serial Plotter", "Ctrl+Shift+L"], ["Environment Doctor", ""], ["Preferences", "Ctrl+,"]]],
+      ["HELP", [["Keyboard Shortcuts", "Ctrl+Shift+K"], ["About, License & Disclaimer", ""]]],
+    ];
+    const L = [...box("START", lw)];
+    menu.forEach(([sec, items], si) => {
+      if (si) L.push(row("", lw, ""));
+      const rule = `── ${sec} `;
+      L.push(row(` <span class="c-bd">──</span> <span class="c-mut c-b">${sec}</span> <span class="c-bd">${"─".repeat(Math.max(0, lw - rule.length - 4))}</span>`, lw, ` ${rule}${"─".repeat(Math.max(0, lw - rule.length - 4))}`));
+      items.forEach(([label, key], k) => {
+        const sel = si === 0 && k === 0;
+        const labelW = lw - 7 - key.length;
+        const text = `${sel ? " ▸ " : "   "}${pad(label, labelW)}${key} `;
+        L.push(row(`<span class="c-acc">${sel ? " ▸ " : "   "}</span><span class="${sel ? "c-sel" : ""}">${esc(pad(label, labelW))}</span><span class="c-mut">${esc(key)}</span> `, lw, text));
+      });
+    });
+    L.push(end(lw));
+    const status = [
+      ["●", "c-acc", "arduino-cli 1.6.1"], ["●", "c-acc", "host C/C++: clang"], ["●", "c-acc", "clangd: running"],
+      ["●", "c-acc", `${S.ex.board} on ${S.ex.port}`], ["·", "c-mut", "update checks: lowlvl-cli + boards"],
+    ];
+    const R = [...box("SYSTEM STATUS", rw)];
+    for (const [ic, c, t] of status) R.push(row(` <span class="${c}">${ic}</span> ${esc(pad(t, rw - 6))}`, rw, ` ${ic} ${pad(t, rw - 6)}`));
+    R.push(end(rw), ...box("QUICK KEYS", rw));
+    for (const [k, w] of [["Ctrl+1..9", "switch window"], ["Ctrl+W", "close, back to Home"], ["Ctrl+R", "verify"], ["Ctrl+U", "upload / run"], ["Ctrl+Shift+P", "every command"], ["Ctrl+Q", "quit, stop all tasks"]]) {
+      R.push(row(` <span class="c-acc">${pad(k, 13)}</span>${esc(pad(w, rw - 17))}`, rw, ` ${pad(k, 13)}${pad(w, rw - 17)}`));
+    }
+    R.push(end(rw), ...box("RECENT PROJECTS", rw));
+    for (const ex of EXAMPLES.slice(0, 3)) {
+      const tag = `[${ex.kind === "cpp" ? "C/C++" : "Arduino"}]`;
+      const t = `   ~/Developer/lowlvl-cli/sketches/${ex.file}`;
+      R.push(row(`${esc(pad(t, rw - tag.length - 3))}<span class="c-mut">${tag}</span>`, rw, `${pad(t, rw - tag.length - 3)}${tag}`));
+    }
+    R.push(end(rw));
+    if (W >= 90) {
+      const n = Math.max(L.length, R.length);
+      for (let i = 0; i < n; i++) out.push((L[i] || " ".repeat(lw)) + (R[i] || ""));
+    } else {
+      out.push(...L, ...R);
+    }
+    el.innerHTML = out.join("\n");
+  }
+
+  /* ======================= serial monitor ======================= */
+  const MAXLINES = 400;
+  function serialPush(text, cls) {
+    S.serial.push({ t: text, cls: cls || "" });
+    if (S.serial.length > MAXLINES) S.serial.splice(0, S.serial.length - MAXLINES);
+    serialDirty = true;
+  }
+  let serialDirty = false;
+  function serialWrite(s) {
+    S.partial += s;
+    let nl;
+    while ((nl = S.partial.indexOf("\n")) >= 0) {
+      const line = S.partial.slice(0, nl).replace(/\r$/, "");
+      S.partial = S.partial.slice(nl + 1);
+      serialPush(line);
+      plotLine(line);
+    }
+    if (S.partial.length > 2000) { serialPush(S.partial); S.partial = ""; }
+  }
+  function renderSerial(force) {
+    const el = $("st-serial");
+    if (!el || S.win !== 3 || (!serialDirty && !force)) return;
+    serialDirty = false;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+    el.innerHTML = S.serial.map((l) => l.cls ? `<span class="${l.cls}">${esc(l.t)}</span>` : esc(l.t)).join("\n") + (S.partial ? "\n" + esc(S.partial) : "");
+    if (atBottom || force) el.scrollTop = el.scrollHeight;
+  }
+  $("st-clear").addEventListener("click", () => { S.serial = []; S.partial = ""; renderSerial(true); });
+  $("st-panic").addEventListener("click", () => {
+    serialPush("── demo: a crash on a XIAO ESP32S3, as the Serial Monitor shows it ──", "note");
+    for (const l of ["Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.", "", "Core  1 register dump:",
+      "PC      : 0x400d1a2c  PS      : 0x00060a30  A0      : 0x800d1b08  A1      : 0x3ffb1f70",
+      "EXCVADDR: 0x00000000  LBEG    : 0x4000c2e0  LEND    : 0x4000c2f6  LCOUNT  : 0xffffffff", "",
+      "Backtrace: 0x400d1a2c:0x3ffb1f70 0x400d1b05:0x3ffb1f90 0x400e3a1d:0x3ffb1fb0", "", "ELF file SHA256: 6f1c2a9e0b4d7e52", "Rebooting..."]) serialPush(l, "err");
+    serialPush("decoding crash backtrace…", "note");
+    renderSerial(true);
+    setTimeout(() => {
+      serialPush("decoded backtrace:", "note");
+      for (const l of ["  0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18", "  0x400d1b05: loop() at xiao_esp32s3_temp.ino:27", "  0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74"]) serialPush(l, "dec");
+      serialPush("(the IDE does this with the board's addr2line and the .elf from your last build)", "note");
+      renderSerial(true);
+    }, 650);
+  });
+
+  /* ======================= board update prompt (demo) ======================= */
+  function upd() {
+    return S.ex.fqbn.startsWith("esp32:")
+      ? { board: S.ex.board, port: S.ex.port, what: "Board core (esp32:esp32)", from: "3.0.7", to: "3.1.1", core: true }
+      : { board: R4.board, port: R4.port, what: "Wi-Fi module firmware (ESP32-S3)", from: "0.4.1", to: "0.5.2", core: false };
+  }
+  function fwPrompt() {
+    const U = upd();
+    const m = $("st-modal");
+    S.modal = { sel: 0 };
+    m.hidden = false;
+    m.innerHTML = `<div class="t-dialog" role="dialog" aria-modal="true" aria-labelledby="fw-h">
+      <h4 id="fw-h">⬆ Board update available</h4>
+      <dl><dt>Board</dt><dd>${esc(U.board)}</dd><dt>Port</dt><dd>${esc(U.port)}</dd><dt>Update</dt><dd>${esc(U.what)}</dd>
+      <dt>Version</dt><dd>${esc(U.from)} → ${esc(U.to)}</dd></dl>
+      <p class="warn">Keep the board plugged in until it finishes. The Serial Monitor is paused during the update and reconnects afterwards.</p>
+      <div class="choices"><button type="button" data-c="0">Update Now</button><button type="button" data-c="1">Skip This Version</button><button type="button" data-c="2">Remind Later</button></div>
+      <p class="demo">Demo: lowlvl-cli shows this when you plug in a board that has a newer core or firmware. Versions here are examples. ←/→ choose · Enter confirm · Esc later</p></div>`;
+    const btns = [...m.querySelectorAll("[data-c]")];
+    const mark = () => btns.forEach((b, i) => b.classList.toggle("sel", i === S.modal.sel));
+    mark();
+    btns[0].focus();
+    const choose = (c) => {
+      m.hidden = true;
+      m.innerHTML = "";
+      S.modal = null;
+      setWin(3);
+      if (c === 0) fwUpdate();
+      else serialPush(c === 1 ? `board update: skipped ${upd().to} (you won't be asked about this version again)` : "board update: will ask again next time this board is connected", "note");
+      renderSerial(true);
+      $("st-term").focus();
+    };
+    m.onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) choose(Number(b.dataset.c)); };
+    m.onkeydown = (e) => {
+      if (e.key === "ArrowRight" || e.key === "Tab") { e.preventDefault(); S.modal.sel = (S.modal.sel + 1) % 3; mark(); btns[S.modal.sel].focus(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); S.modal.sel = (S.modal.sel + 2) % 3; mark(); btns[S.modal.sel].focus(); }
+      else if (e.key === "Enter") { e.preventDefault(); choose(S.modal.sel); }
+      else if (e.key === "Escape") { e.preventDefault(); choose(2); }
+    };
+  }
+  function fwUpdate() {
+    const U = upd();
+    const wasRunning = S.running;
+    stop(true);
+    serialPush(`── demo: Board update (${U.what}) ──`, "note");
+    serialPush(`releasing ${U.port}: Serial Monitor paused`, "note");
+    serialPush(U.core ? "$ arduino-cli core upgrade esp32:esp32" : `$ arduino-fwuploader firmware flash -b arduino:renesas_uno:unor4wifi -a ${U.port} -m ESP32-S3@${U.to}`, "note");
+    let p = 0;
+    const t = setInterval(() => {
+      p += 20;
+      serialPush(U.core ? `Downloading and installing esp32:esp32@${U.to}… ${p}%` : `Flashing firmware… ${p}%`);
+      setStep(`Updating ${p}%`, p);
+      renderSerial(true);
+      if (p >= 100) {
+        clearInterval(t);
+        serialPush(U.core ? `Platform esp32:esp32@${U.to} installed` : `Firmware ${U.to} flashed`, "dec");
+        serialPush(`reconnecting Serial Monitor on ${U.port}… connected`, "note");
+        setStep("✓ Update finished");
+        renderSerial(true);
+        if (wasRunning) startVM();
+      }
+    }, 350);
+  }
+  $("st-fw").addEventListener("click", fwPrompt);
+
+  /* ======================= plotter ======================= */
+  function plotLine(line) {
+    const pairs = line.match(/([A-Za-z_][\w ]*?):\s*(-?\d+(?:\.\d+)?)/g);
+    if (!pairs) return;
+    for (const p of pairs) {
+      const m = p.match(/([A-Za-z_][\w ]*?):\s*(-?\d+(?:\.\d+)?)/);
+      const name = m[1].trim();
+      if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) continue; S.plot.set(name, []); S.plotOrder.push(name); }
+      const arr = S.plot.get(name);
+      arr.push(Number(m[2]));
+      if (arr.length > 400) arr.shift();
+    }
+    plotDirty = true;
+  }
+  let plotDirty = false;
+  const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
+  function renderPlot() {
+    const el = $("st-plot");
+    if (!el || S.win !== 4) return;
+    plotDirty = false;
+    const W = Math.min(cols(el), 140);
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 19;
+    const H = Math.max(8, Math.floor((el.clientHeight - 12) / lh) - 3);
+    if (!S.plotOrder.length) {
+      el.innerHTML = `<span class="c-mut">\n  No numbers yet.\n\n  The plotter draws lines that look like  label:value  (e.g. temp:24.5,raw:25.1).\n  Run Blink.ino or xiao_esp32s3_temp.ino, then come back here.</span>`;
+      return;
+    }
+    const labelW = 8;
+    const gw = W - labelW - 1;
+    const pts = gw * 2;
+    let lo = Infinity, hi = -Infinity;
+    for (const n of S.plotOrder) for (const v of S.plot.get(n).slice(-pts)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const span = hi - lo;
+    lo -= span * 0.08; hi += span * 0.08;
+    const cells = Array.from({ length: H }, () => new Array(gw).fill(0));
+    const owner = Array.from({ length: H }, () => new Array(gw).fill(-1));
+    const dy = (v) => Math.round((hi - v) / (hi - lo) * (H * 4 - 1));
+    S.plotOrder.forEach((n, si) => {
+      const data = S.plot.get(n).slice(-pts);
+      const off = pts - data.length;
+      let prev = null;
+      data.forEach((v, i) => {
+        const x = off + i;
+        const y = dy(v);
+        const ys = prev === null ? [y] : Array.from({ length: Math.abs(y - prev) + 1 }, (_, k) => prev + Math.sign(y - prev) * k);
+        for (const yy of ys) {
+          const cx = Math.floor(x / 2), cy = Math.floor(yy / 4);
+          if (cx < 0 || cx >= gw || cy < 0 || cy >= H) continue;
+          cells[cy][cx] |= DOTS[yy % 4][x % 2];
+          owner[cy][cx] = si;
+        }
+        prev = y;
+      });
+    });
+    const fmt = (v) => { const a = Math.abs(v); return (a >= 1000 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2)).padStart(labelW - 1); };
+    const legend = S.plotOrder.map((n, i) => { const d = S.plot.get(n); return `<span class="c-s${i}">● ${esc(n)} ${esc(String(d[d.length - 1]))}</span>`; }).join("   ");
+    const out = [" " + legend, ""];
+    for (let r = 0; r < H; r++) {
+      const label = r === 0 ? fmt(hi) : r === H - 1 ? fmt(lo) : r === Math.floor(H / 2) ? fmt((hi + lo) / 2) : " ".repeat(labelW - 1);
+      let line = `<span class="c-mut">${label}┤</span>`;
+      let run = -2, buf = "";
+      const flush = () => { if (buf) line += `<span class="br${run >= 0 ? ` c-s${run}` : ""}">${buf}</span>`; buf = ""; };
+      for (let c = 0; c < gw; c++) {
+        const o = cells[r][c] ? owner[r][c] : -1;
+        if (o !== run) { flush(); run = o; }
+        buf += cells[r][c] ? String.fromCharCode(0x2800 + cells[r][c]) : " ";
+      }
+      flush();
+      out.push(line);
+    }
+    out.push(`<span class="c-mut">${" ".repeat(labelW - 1)}└${"─".repeat(gw)}</span>`);
+    el.innerHTML = out.join("\n");
+    // Braille often comes from a fallback font with wider glyphs: squeeze them to one cell
+    if (brailleFix === null) {
+      const m = (t) => { const sp = document.createElement("span"); sp.textContent = t.repeat(20); el.append(sp); const w = sp.getBoundingClientRect().width / 20; sp.remove(); return w; };
+      brailleFix = m("0") - m("⣿");
+    }
+    if (Math.abs(brailleFix) > 0.05) for (const sp of el.querySelectorAll(".br")) sp.style.letterSpacing = `${brailleFix}px`;
+  }
+  let brailleFix = null;
+
+  /* ======================= virtual board ======================= */
+  const LED_COLORS = { 13: "#ffb000", 9: "#ff4d4d", 4: "#ff4d4d", 5: "#ffd23f", 6: "#3ddc84" };
+  function renderLeds() {
+    const row = $("st-leds");
+    const pins = [13, ...[...S.pins.keys()].filter((p) => p !== 13 && S.pins.get(p).mode === 1).sort((a, b) => a - b)].slice(0, 6);
+    if (row.childElementCount !== pins.length || row.dataset.pins !== pins.join(",")) {
+      row.textContent = "";
+      row.dataset.pins = pins.join(",");
+      for (const p of pins) {
+        const d = document.createElement("div");
+        d.className = "led";
+        d.dataset.pin = String(p);
+        d.style.setProperty("--led", LED_COLORS[p] || "#ff4d4d");
+        const i = document.createElement("i");
+        const s = document.createElement("span");
+        s.textContent = p === 13 ? "L 13" : `D${p}`;
+        d.append(i, s);
+        row.append(d);
+      }
+    }
+    for (const d of row.children) {
+      const p = S.pins.get(Number(d.dataset.pin));
+      const v = p ? (p.pwm !== undefined ? p.pwm / 255 : p.v) : 0;
+      d.classList.toggle("on", v > 0.02);
+      d.firstChild.style.opacity = v > 0.02 ? String(0.35 + 0.65 * v) : "";
+    }
+  }
+  const board = {
+    now: () => S.vt,
+    pinMode(p, m) { S.pins.set(p, { mode: m, v: 0 }); },
+    digitalWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.v = v ? 1 : 0; delete s.pwm; S.pins.set(p, s); },
+    analogWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.pwm = v; s.v = v > 0 ? 1 : 0; S.pins.set(p, s); },
+    digitalRead(p) { if (p === 2) return S.button ? 0 : 1; const s = S.pins.get(p); return s ? s.v : 0; },
+    analogRead(p) { return p === 14 ? Math.max(0, Math.min(1023, S.pot + Math.round((Math.random() - 0.5) * 6))) : 300 + Math.round(Math.random() * 20); },
+    tone() {},
+    serialBegin(baud) { $("st-port").textContent = `${S.ex.port} · ${baud} baud`; },
+    serialWrite: (s) => serialWrite(s),
+  };
+
+  function setStep(text, pct) {
+    $("st-step").textContent = text;
+    if (pct !== undefined) $("st-progress").style.width = `${pct}%`;
+  }
+  function setMem(flash, ram) {
+    const ex = S.ex;
+    if (!ex.flash) { $("st-flash").style.width = "0"; $("st-ram").style.width = "0"; $("st-flash-v").textContent = "–"; $("st-ram-v").textContent = "–"; return; }
+    const f = Math.round(flash / ex.flash * 100), r = Math.round(ram / ex.ram * 100);
+    $("st-flash").style.width = `${f}%`; $("st-ram").style.width = `${r}%`;
+    $("st-flash-v").textContent = `${f}%`; $("st-ram-v").textContent = `${r}%`;
+  }
+
+  let runToken = 0;
+  function run(opts) {
+    const show = !(opts && opts.quiet);
+    if (!verify(!show)) { if (!show) verify(false); return; }
+    stop(true);
+    const token = ++runToken;
+    const ex = S.ex;
+    $("st-run").disabled = true;
+    $("st-stop").disabled = false;
+    const len = code.value.length;
+    const flash = ex.base[0] + len * 6, ram = ex.base[1] + Math.round(len / 3);
+    const steps = ex.kind === "cpp"
+      ? [[`$ clang++ -std=c++20 -Wall -O2 ${ex.file}`, 30], ["Compiling…", 70], ["Linking…", 100]]
+      : [[`$ arduino-cli compile --fqbn ${ex.fqbn}`, 20], ["Compiling sketch…", 45], ["Compiling core…", 60], ["Linking…", 70],
+        [`$ arduino-cli upload -p ${ex.port} --fqbn ${ex.fqbn}`, 80], [`Uploading to ${ex.port}…`, 95], ["Done uploading.", 100]];
+    let i = 0;
+    S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = [];
+    serialPush(`── ${ex.kind === "cpp" ? "build and run" : "upload"}: ${ex.file} → ${ex.board} (simulated) ──`, "note");
+    S.building = true;
+    renderHome();
+    const next = () => {
+      if (token !== runToken) { S.building = false; return; }
+      if (i >= steps.length) {
+        S.building = false;
+        if (ex.flash) {
+          setMem(flash, ram);
+          serialPush(`Sketch uses ${flash.toLocaleString("en-US")} bytes (${Math.round(flash / ex.flash * 100)}%) of program storage space. Maximum is ${ex.flash.toLocaleString("en-US")} bytes.`, "note");
+          serialPush(`Global variables use ${ram.toLocaleString("en-US")} bytes (${Math.round(ram / ex.ram * 100)}%) of dynamic memory.`, "note");
+        } else setMem(0, 0);
+        setStep(ex.kind === "cpp" ? "✓ Built; running" : "✓ Uploaded; running", 100);
+        if (ex.kind === "cpp") runCpp(token); else startVM();
+        if (show) setWin(3);
+        return;
+      }
+      const [label, pct] = steps[i++];
+      setStep(label, pct);
+      if (label.startsWith("$")) serialPush(label, "note");
+      setTimeout(next, 260 + Math.random() * 180);
+    };
+    next();
+  }
+
+  function startVM() {
+    S.pins = new Map();
+    S.vt = 0;
+    try {
+      S.gen = E.makeVM(E.parse(E.lex(code.value)), board);
+    } catch (e) {
+      fail(e);
+      return;
+    }
+    S.running = true;
+    S.wall0 = performance.now();
+    $("st-run").disabled = false;
+    $("st-stop").disabled = false;
+    renderStatus();
+    renderHome();
+    loop();
+  }
+  function runCpp(token) {
+    S.running = true;
+    $("st-run").disabled = false;
+    serialPush("(a browser can't run C++20: what the program prints is computed by this page from the same math)", "note");
+    const N = 64;
+    const sig = Array.from({ length: N }, (_, n) => Math.sin(2 * Math.PI * 4 * n / N) + 0.35 * Math.sin(n * 2.7));
+    const sm = sig.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 3); k <= i; k++) { s += sig[k]; c++; } return s / c; });
+    let best = 1, bm = 0;
+    for (let k = 1; k < N / 2; k++) { let re = 0, im = 0; for (let n = 0; n < N; n++) { re += sm[n] * Math.cos(-2 * Math.PI * k * n / N); im += sm[n] * Math.sin(-2 * Math.PI * k * n / N); } const mag = Math.hypot(re, im); if (mag > bm) { bm = mag; best = k; } }
+    let n = 0;
+    const t = setInterval(() => {
+      if (token !== runToken) { clearInterval(t); return; }
+      for (let k = 0; k < 4 && n < N; k++, n++) serialWrite(`in:${sig[n].toFixed(3)},filtered:${sm[n].toFixed(3)}\n`);
+      if (n >= N) {
+        clearInterval(t);
+        serialWrite(`strongest bin: ${best} of ${N / 2}\n`);
+        serialPush("process exited with code 0", "note");
+        S.running = false;
+        $("st-stop").disabled = true;
+        setStep("✓ Program finished (exit 0)");
+        renderStatus();
+        renderHome();
+      }
+    }, 40);
+  }
+  function fail(e) {
+    stop(true);
+    const line = e.line || (e.node && e.node.line) || 1;
+    const c = e.col || 1;
+    S.diags = [{ sev: "error", line, col: c, msg: e.message, file: S.ex.file }];
+    serialPush(`runtime error: ${S.ex.file}:${line}: ${e.message}`, "err");
+    setStep("✖ Stopped: runtime error");
+    renderDiags("");
+    renderSerial(true);
+    renderStatus();
+  }
+  function stop(silent) {
+    runToken++;
+    S.building = false;
+    if (S.running && !silent) serialPush("stopped", "note");
+    S.running = false;
+    S.gen = null;
+    cancelAnimationFrame(S.raf);
+    $("st-run").disabled = false;
+    $("st-stop").disabled = true;
+    renderStatus();
+  }
+  function loop() {
+    cancelAnimationFrame(S.raf);
+    const step = (now) => {
+      if (!S.running || !S.gen) return;
+      if (!document.hidden) {
+        const target = (now - S.wall0) * S.speed;
+        let budget = 40000;
+        try {
+          while (S.vt < target && budget-- > 0) {
+            const r = S.gen.next();
+            if (r.done) { S.running = false; break; }
+            S.vt += r.value > 0 ? r.value : 0.02;
+          }
+        } catch (e) { fail(e); return; }
+        if (S.vt < target - 1000) S.wall0 = now - S.vt / S.speed; // fell behind: don't spiral
+      }
+      renderLeds();
+      if (now - S.lastDraw > 60) {
+        S.lastDraw = now;
+        renderSerial(false);
+        if (plotDirty) renderPlot();
+      }
+      S.raf = requestAnimationFrame(step);
+    };
+    S.raf = requestAnimationFrame(step);
+  }
+
+  /* ======================= wiring ======================= */
+  function loadExample(id) {
+    stop(true);
+    S.ex = EXAMPLES.find((x) => x.id === id) || EXAMPLES[0];
+    code.value = S.ex.code;
+    S.diags = []; S.live = [];
+    S.pins = new Map();
+    S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = [];
+    $("st-tab-editor").textContent = `2: ${S.ex.file}`;
+    $("st-board-name").textContent = S.ex.board;
+    $("st-port").textContent = `${S.ex.port} · 115200 baud`;
+    root.querySelector(".board-pcb").hidden = S.ex.kind === "cpp";
+    setStep(S.ex.hint || "Ready. Press Upload / Run.", 0);
+    setMem(0, 0);
+    renderDiags("");
+    renderLeds();
+    renderStatus();
+    renderHome();
+  }
+  function renderAll() { renderEditor(); renderHome(); renderStatus(); renderPlot(); }
+
+  (function init() {
+    const sel = $("st-example");
+    const main = document.createElement("optgroup"); main.label = "Featured";
+    const more = document.createElement("optgroup"); more.label = "More sketches";
+    for (const ex of EXAMPLES) {
+      const o = document.createElement("option");
+      o.value = ex.id;
+      o.textContent = ex.label;
+      (ex.more ? more : main).append(o);
+    }
+    sel.append(main, more);
+    sel.addEventListener("change", () => { loadExample(sel.value); setWin(2); });
+    $("st-errstyle").addEventListener("change", (e) => { S.style = e.target.value; renderDiags(S.verified && !S.diags.length ? "" : ""); renderEditor(); });
+    $("st-verify").addEventListener("click", () => verify(false));
+    $("st-bug").addEventListener("click", injectBug);
+    $("st-run").addEventListener("click", () => run());
+    $("st-stop").addEventListener("click", () => { stop(); setStep("Stopped."); renderSerial(true); renderHome(); });
+    $("st-speed").addEventListener("change", (e) => { S.speed = Number(e.target.value) || 1; S.wall0 = performance.now() - S.vt / S.speed; });
+    const btn = $("st-button");
+    const press = (on) => (e) => { e.preventDefault(); S.button = on; btn.classList.toggle("down", on); };
+    btn.addEventListener("pointerdown", press(true));
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, press(false));
+    btn.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") press(true)(e); });
+    btn.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") press(false)(e); });
+    $("st-pot").addEventListener("input", (e) => { S.pot = Number(e.target.value); $("st-pot-v").textContent = e.target.value; });
+    window.addEventListener("resize", () => { renderHome(); renderPlot(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && S.running) S.wall0 = performance.now() - S.vt / S.speed; });
+    loadExample("blink");
+    setWin(1);
+    loadThemes();
+    // bring the board to life the first time the studio scrolls into view (stays on Home)
+    const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
+      if (es.some((x) => x.isIntersecting)) { io.disconnect(); run({ quiet: true }); }
+    }, { threshold: 0.25 }) : null;
+    if (io) io.observe(root); else run({ quiet: true });
+  })();
+})();
