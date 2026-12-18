@@ -12,6 +12,7 @@ pub mod memory;
 pub mod net;
 pub mod portable;
 pub mod proc;
+pub mod process_registry;
 pub mod project;
 pub mod serial;
 pub mod toolchain;

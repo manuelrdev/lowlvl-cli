@@ -165,14 +165,25 @@ impl Os {
         if self == Os::Arch { "uucp" } else { "dialout" }
     }
 
+    /// Re-running the installer adds missing required tools and keeps the rest.
+    fn reinstall_hint(self) -> String {
+        if self == Os::Windows {
+            "re-run the installer (adds only what is missing): irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex".into()
+        } else {
+            "re-run the installer (adds only what is missing): curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh".into()
+        }
+    }
+
     fn install_hint(self, tool: &str) -> String {
-        // A portable (Developer folder) install keeps its tools in its own bin/.
-        if tool == "arduino-cli" && crate::portable::get().is_some() {
-            return if self == Os::Windows {
-                "re-run install.ps1 and answer yes to arduino-cli (or $env:LOWLVL_WITH_ARDUINO_CLI=1)".into()
-            } else {
-                "re-run the installer with: curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --with-arduino-cli".into()
-            };
+        // A portable (Developer folder) install: the installer puts every
+        // required tool in place and skips what is already there.
+        let required = matches!(
+            tool,
+            "arduino-cli" | "arduino-fwuploader" | "clangd" | "clang-format" | "clang-tidy"
+        ) || (self == Os::Windows
+            && matches!(tool, "clang" | "clang++" | "gcc" | "g++"));
+        if required && crate::portable::get().is_some() {
+            return self.reinstall_hint();
         }
         let posix_cli = "curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=\"$HOME/.local/bin\" sh";
         match (self, tool) {
@@ -374,7 +385,9 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
         .iter()
         .any(|t| toolchains.get(t).is_some());
     if !has_host {
-        let fix = if os == Os::Windows {
+        let fix = if os == Os::Windows && crate::portable::get().is_some() {
+            os.reinstall_hint()
+        } else if os == Os::Windows {
             "winget install LLVM.LLVM   (or MSYS2 MinGW: https://www.msys2.org/)".to_string()
         } else {
             os.install_hint("gcc")
@@ -432,11 +445,12 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
     if let Some(cli) = toolchains.path("arduino-cli") {
         let cli = ArduinoCli::new(cli);
         match cli.core_list().await {
+            // none yet is normal until a board is chosen (like the toolchains)
             Ok(cores) if cores.is_empty() => push(
                 "cores",
                 "Arduino cores",
-                Status::Warn,
-                "no board platforms installed".into(),
+                Status::Info,
+                "none installed yet (Boards Manager installs them)".into(),
                 Some(
                     "arduino-cli core update-index && arduino-cli core install arduino:avr".into(),
                 ),
@@ -523,6 +537,19 @@ async fn linux_checks(
                 None,
             );
         }
+        Some(_)
+            if account_groups()
+                .await
+                .is_some_and(|g| g.iter().any(|x| x == group)) =>
+        {
+            push(
+                "serial-group",
+                "Serial permissions",
+                Status::Info,
+                format!("added to '{group}'; log out and back in once to use it"),
+                None,
+            );
+        }
         Some(_) => push(
             "serial-group",
             "Serial permissions",
@@ -569,15 +596,17 @@ async fn linux_checks(
 }
 
 /// Groups of the current user via `/usr/bin/id -Gn` (no libc calls needed).
-async fn user_groups() -> Option<Vec<String>> {
+/// Groups of this login session (`id -Gn`), or with `user`, the groups the
+/// account has in the group database: a fresh `usermod -aG` shows up there
+/// before the next login.
+async fn user_groups_of(user: Option<&str>) -> Option<Vec<String>> {
     for id in ["/usr/bin/id", "/bin/id"] {
         if std::path::Path::new(id).is_file() {
-            let out = ToolCommand::new(id)
-                .arg("-Gn")
-                .timeout(Duration::from_secs(3))
-                .run()
-                .await
-                .ok()?;
+            let mut cmd = ToolCommand::new(id).arg("-Gn");
+            if let Some(u) = user {
+                cmd = cmd.arg(u);
+            }
+            let out = cmd.timeout(Duration::from_secs(3)).run().await.ok()?;
             return out.success().then(|| {
                 out.stdout_lossy()
                     .split_whitespace()
@@ -587,6 +616,20 @@ async fn user_groups() -> Option<Vec<String>> {
         }
     }
     None
+}
+
+async fn user_groups() -> Option<Vec<String>> {
+    user_groups_of(None).await
+}
+
+/// The account's groups in the database (see [`user_groups_of`]).
+async fn account_groups() -> Option<Vec<String>> {
+    let user = std::env::var("USER").ok().filter(|u| {
+        !u.is_empty()
+            && u.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    })?;
+    user_groups_of(Some(&user)).await
 }
 
 /// Is a process with this exact `comm` name running? (Linux `/proc` scan.)

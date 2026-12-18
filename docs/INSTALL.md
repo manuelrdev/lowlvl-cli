@@ -66,20 +66,59 @@ less install.sh
 sh install.sh
 ```
 
+### What gets installed
+
+| | Component | What it gives you |
+|---|---|---|
+| **Required** (always) | lowlvl-cli | the IDE itself |
+| | arduino-cli | compiling and uploading for every Arduino-compatible board, Boards and Library Manager |
+| | arduino-fwuploader | Wi-Fi/BLE module firmware updates (Uno R4 WiFi, Nano 33 IoT, MKR, …) |
+| | C/C++ compiler | building and running plain C/C++ programs |
+| | clangd | live errors, completion and go-to-definition while you type |
+| | clang-format, clang-tidy | Auto Format and the Static Code Check |
+| **Optional** (menu) | cppcheck | a second static bug scanner |
+| | gdb / OpenOCD | step-by-step hardware debugging |
+| | PlatformIO Core | running `pio` builds and tests of existing PlatformIO projects |
+| | starter board cores | Arduino AVR, Uno R4 or ESP32 installed right away |
+
+Anything already installed is kept and skipped, so re-running the installer is
+how you repair or complete an install. The Arduino tools go into `bin/`, checked
+against their releases' SHA-256 lists; they are separate programs (GPL-3.0 /
+AGPL-3.0) that lowlvl-cli only runs. The installer also writes
+`arduino-data/arduino-cli.yaml`, so arduino-cli keeps its cores and downloads in
+`arduino-data/` and uses `sketches/` as the sketchbook.
+
+The C/C++ tools come from:
+
+- **macOS:** Apple's Command Line Tools (clang, clangd). If they are missing the
+  installer opens Apple's installer dialog and waits. clang-format and
+  clang-tidy, which Apple doesn't ship, are linked from Homebrew's `llvm` if you
+  have it, or else unpacked into `bin/` from LLVM's official builds on PyPI.
+- **Linux:** your package manager: one command, shown before it runs, and run
+  with sudo only after you answer yes. On Arch/CachyOS it is
+  `pacman -S --needed clang gcc`, on Fedora `dnf install clang clang-tools-extra gcc-c++`,
+  on Debian/Ubuntu `apt-get install clang clangd clang-format clang-tidy g++`.
+  The same step offers to add you to the serial-port group (`uucp` or
+  `dialout`). If you decline, clang-format and clang-tidy still come from PyPI
+  without sudo, and the doctor shows the remaining command.
+
+The installer adds `LOWLVL_HOME` and `<root>/bin` to `~/.zshrc`, `~/.bashrc`
+and fish's `config.fish` (in a marked block it replaces on re-runs), and ends by
+running `lowlvl-cli --doctor`.
+
+### Options
+
 Options go after `sh -s --`, for example
-`curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes --with-arduino-cli`:
+`curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes`:
 
 | Option | Meaning |
 |---|---|
-| `-y`, `--yes` | ask nothing, use the defaults |
+| `-y`, `--yes` | ask nothing: required components only (sudo only if it needs no password) |
+| `--all-optional` | also install every optional add-on |
 | `--install-dir DIR` | the lowlvl-cli root folder, e.g. `~/tools/lowlvl-cli` |
-| `--with-arduino-cli` | also download arduino-cli into `bin/` (asked otherwise) |
-| `--with-fwuploader` | also download arduino-fwuploader into `bin/` |
-| `--no-extras` | download neither |
-
-The extras come from the `arduino/arduino-cli` and `arduino/arduino-fwuploader`
-GitHub releases and are checked against those releases' SHA-256 lists. They
-are separate programs (GPL-3.0 / AGPL-3.0) that lowlvl-cli only runs.
+| `--no-extras` | skip the optional add-ons menu |
+| `--no-deps` | only lowlvl-cli and the folder layout (offline machines) |
+| `--no-profile` | don't touch your shell profiles |
 
 Environment variables:
 
@@ -88,8 +127,10 @@ Environment variables:
 | `LOWLVL_VERSION` | latest | e.g. `0.2.0` |
 | `LOWLVL_HOME` | — | same as `--install-dir` |
 | `LOWLVL_YES` | — | `1` = same as `--yes` |
+| `LOWLVL_ALL_OPTIONAL`, `LOWLVL_NO_DEPS`, `LOWLVL_NO_PROFILE` | — | `1` = the option of the same name |
 | `LOWLVL_INSTALL_DIR` | — | legacy: put only the binary in this folder, no layout |
 | `LOWLVL_ARCHIVE_DIR` | — | install offline from a folder that holds the archive and `checksums.txt` |
+| `GITHUB_TOKEN` | — | sent to `api.github.com` only, to avoid its rate limit in CI |
 
 ## Install script (Windows)
 
@@ -109,18 +150,30 @@ lowlvl-cli and all project/SDK files there for easy access? [Y/n]
 
 `Y` (the default) creates it; `n` asks for another folder (default
 `%USERPROFILE%\Developer\lowlvl-cli`). If a folder can't be created, you're
-asked again instead of the script failing. `<root>\bin` is added to your
-**user** PATH (an older `%LOCALAPPDATA%\Programs\lowlvl-cli` entry is removed
-from it so it can't shadow the new copy). Open a new terminal afterwards.
+asked again instead of the script failing.
+
+The required components are the same as on macOS and Linux. The C/C++ toolchain
+is **WinLibs** (GCC 16.2 + LLVM 23.1: gcc, g++, clang, clangd, clang-format,
+clang-tidy, gdb), a 424 MB portable zip unpacked into `tools\mingw64`, so no
+administrator rights are needed. Its SHA-256 is pinned in the script, and
+`curl.exe` shows the download's progress. It is skipped if clang or gcc,
+clangd, clang-format and clang-tidy are all found already.
+
+`<root>\bin` and the toolchain's `bin` are added to your **user** PATH and
+`LOWLVL_HOME` is set (an older `%LOCALAPPDATA%\Programs\lowlvl-cli` entry is
+removed from PATH so it can't shadow the new copy). Open a new terminal
+afterwards. Only the optional cppcheck uses its own installer (through winget),
+which may ask for administrator approval; decline it to skip.
 
 With the one-liner, set options as environment variables first
 (`$env:LOWLVL_YES=1`, `$env:LOWLVL_HOME='D:\Dev\lowlvl-cli'`,
-`$env:LOWLVL_WITH_ARDUINO_CLI=1`, `$env:LOWLVL_WITH_FWUPLOADER=1`), or save the
-script and pass parameters:
+`$env:LOWLVL_ALL_OPTIONAL=1`, `$env:LOWLVL_NO_DEPS=1`), or save the script and
+pass parameters (`-Yes`, `-AllOptional`, `-InstallDir`, `-NoExtras`, `-NoDeps`,
+`-NoPathUpdate`):
 
 ```powershell
 irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 -OutFile install.ps1
-.\install.ps1 -Yes -InstallDir D:\Dev\lowlvl-cli -WithArduinoCli -NoPathUpdate
+.\install.ps1 -Yes -AllOptional -InstallDir D:\Dev\lowlvl-cli
 ```
 
 If script execution is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`

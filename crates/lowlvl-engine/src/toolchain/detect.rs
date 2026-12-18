@@ -378,7 +378,7 @@ pub async fn detect(opts: &DetectOptions) -> Toolchains {
     let extra = extra_search_dirs(home.as_deref(), &env);
     // A portable install's own bin/ (arduino-cli, arduino-fwuploader) wins over PATH.
     let own_bin: Vec<PathBuf> = crate::portable::get()
-        .map(|p| vec![p.bin.clone()])
+        .map(crate::portable::Portable::search_dirs)
         .unwrap_or_default();
 
     let mut found: Vec<(String, PathBuf, &'static [&'static str])> = Vec::new();

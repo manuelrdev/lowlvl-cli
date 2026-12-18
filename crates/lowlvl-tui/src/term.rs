@@ -113,6 +113,7 @@ impl Drop for Tui {
 pub fn install_panic_hook() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        lowlvl_engine::process_registry::global().kill_all();
         restore();
         previous(info);
     }));

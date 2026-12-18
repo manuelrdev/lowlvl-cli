@@ -119,8 +119,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked
-      - name: install.sh into ~/Developer, twice (fresh + upgrade)
+      - name: install.sh into ~/Developer (offline, then required set twice); doctor clean
         if: runner.os != 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -135,18 +137,31 @@ jobs:
           cp target/debug/lowlvl-cli LICENSE NOTICE THIRD_PARTY_LICENSES.md README.md "dist/$d/"
           tar -czf "dist/$d.tar.gz" -C dist "$d"
           (cd dist && shasum -a 256 "$d.tar.gz" > checksums.txt)
+          realhome=$HOME
           export HOME="$RUNNER_TEMP/home"
           mkdir -p "$HOME"
+          # offline first (layout + binary only), then the full required set, twice
+          LOWLVL_ARCHIVE_DIR=dist sh scripts/install.sh --yes --no-deps
           for run in fresh upgrade; do
-            LOWLVL_ARCHIVE_DIR=dist sh scripts/install.sh --yes --no-extras
+            LOWLVL_ARCHIVE_DIR=dist sh scripts/install.sh --yes
           done
           root="$HOME/Developer/lowlvl-cli"
           for sub in bin config themes arduino-data sketches logs; do test -d "$root/$sub"; done
+          for t in arduino-cli arduino-fwuploader; do test -x "$root/bin/$t"; done
+          test -f "$root/arduino-data/arduino-cli.yaml"
+          grep -q 'lowlvl-cli >>>' "$HOME/.bashrc" "$HOME/.zshrc" 2>/dev/null
+          # a new shell gets LOWLVL_HOME from the profile, the way a user would
+          bash -c ". \"$HOME/.bashrc\" 2>/dev/null; test \"\$LOWLVL_HOME\" = \"$root\"" || zsh -fc ". \"$HOME/.zshrc\"; test \"\$LOWLVL_HOME\" = \"$root\""
           "$root/bin/lowlvl-cli" --doctor > doctor.txt || true
           cat doctor.txt
           grep -F "$root/config/config.toml" doctor.txt
-      - name: install.ps1 into C:\Developer, twice (fresh + upgrade)
+          # right after installing: nothing failing, nothing to fix
+          if grep -E '^\[(FAIL|WARN)\]' doctor.txt; then exit 1; fi
+          HOME=$realhome
+      - name: install.ps1 into C:\Developer (offline, then required set twice); doctor clean
         if: runner.os == 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -157,19 +172,25 @@ jobs:
           $h = (Get-FileHash -Algorithm SHA256 "dist/$d.zip").Hash.ToLowerInvariant()
           Set-Content dist/checksums.txt "$h  $d.zip"
           if (Test-Path C:\Developer) { throw 'runner already has C:\Developer' }
+          pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoDeps -NoPathUpdate
+          if ($LASTEXITCODE -ne 0) { throw 'install.ps1 -NoDeps failed' }
           foreach ($run in 'fresh', 'upgrade') {
-            pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoExtras -NoPathUpdate
+            pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoPathUpdate
             if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed ($run)" }
           }
           $root = 'C:\Developer\lowlvl-cli'
-          foreach ($sub in 'bin', 'config', 'themes', 'arduino-data', 'sketches', 'logs') {
+          foreach ($sub in 'bin', 'config', 'themes', 'arduino-data', 'sketches', 'logs', 'tools\mingw64\bin') {
             if (-not (Test-Path (Join-Path $root $sub))) { throw "missing $sub" }
           }
-          # the doctor exits 1 here (no arduino-cli on the runner); only its output matters
+          foreach ($t in 'bin\arduino-cli.exe', 'bin\arduino-fwuploader.exe', 'tools\mingw64\bin\clang-format.exe', 'tools\mingw64\bin\g++.exe', 'arduino-data\arduino-cli.yaml') {
+            if (-not (Test-Path (Join-Path $root $t))) { throw "missing $t" }
+          }
           $doc = & "$root\bin\lowlvl-cli.exe" --doctor 2>&1 | Out-String
           $global:LASTEXITCODE = 0
           $doc
           if (-not $doc.Contains("Config file                  $root\config\config.toml")) { throw 'portable config path not used (or shown as \\?\)' }
+          # right after installing: nothing failing, nothing to fix
+          if ($doc -match '(?m)^\[(FAIL|WARN)\]') { throw 'doctor reports problems right after install' }
 
   static-linux:
     name: static musl build

@@ -107,6 +107,7 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
         input::spawn_reader(tx.clone(), ctl.clone())?;
         let mut app = App::new(opts, tx, serial_tx, tui.enhanced_keys);
         spawn_background(&app);
+        let mut stop_signal = std::pin::pin!(stop_signal());
         loop {
             if app.dirty {
                 tui.terminal.draw(|f| app.render(f))?;
@@ -146,6 +147,10 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
                     }
                 }
                 () = tokio::time::sleep(timeout) => {}
+                () = &mut stop_signal => {
+                    // SIGTERM / SIGHUP / Ctrl+C from outside: leave now (no prompts)
+                    app.quit = true;
+                }
             }
             app.on_tick();
             if let Some(cmd) = app.suspend.take() {
@@ -175,7 +180,45 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
         }
         // give clangd a moment to receive `exit`
         tokio::time::sleep(Duration::from_millis(50)).await;
+        // whatever is still running (and what it started) goes now
+        lowlvl_engine::process_registry::global().kill_all();
         drop(tui);
         Ok(app.restart_requested)
     })
+}
+
+/// Resolves when the OS asks us to stop: SIGTERM, SIGHUP (terminal closed) or
+/// SIGINT on Unix; Ctrl+C / Ctrl+Break / closing the console on Windows. In
+/// raw mode a typed Ctrl+C is a key, not a signal, so this is only the outside.
+async fn stop_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let (Ok(mut term), Ok(mut hup), Ok(mut int)) = (
+            signal(SignalKind::terminate()),
+            signal(SignalKind::hangup()),
+            signal(SignalKind::interrupt()),
+        ) else {
+            return std::future::pending().await;
+        };
+        tokio::select! {
+            _ = term.recv() => {}
+            _ = hup.recv() => {}
+            _ = int.recv() => {}
+        }
+    }
+    #[cfg(windows)]
+    {
+        use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close};
+        let (Ok(mut c), Ok(mut b), Ok(mut x)) = (ctrl_c(), ctrl_break(), ctrl_close()) else {
+            return std::future::pending().await;
+        };
+        tokio::select! {
+            _ = c.recv() => {}
+            _ = b.recv() => {}
+            _ = x.recv() => {}
+        }
+    }
+    #[cfg(not(any(unix, windows)))]
+    std::future::pending::<()>().await
 }

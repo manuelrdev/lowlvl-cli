@@ -119,6 +119,13 @@ impl Action {
 pub const CTRL: u8 = 1;
 pub const ALT: u8 = 2;
 pub const SHIFT: u8 = 4;
+/// macOS Command (crossterm `SUPER`). Only terminals speaking the kitty
+/// keyboard protocol report it, and only if they don't keep the key for
+/// themselves, so every Cmd chord has a Ctrl/Alt fallback.
+pub const CMD: u8 = 8;
+
+/// The default table for this build: Cmd chords first on macOS.
+pub const MACOS: bool = cfg!(target_os = "macos");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Key {
@@ -145,6 +152,9 @@ impl KeyChord {
     /// Whether a legacy (non-Kitty) terminal can report this chord: Ctrl+Shift
     /// and Ctrl with digits, punctuation, Space or Tab are indistinguishable there.
     pub fn legacy_safe(&self) -> bool {
+        if self.mods & CMD != 0 {
+            return false;
+        }
         if self.mods & CTRL == 0 {
             return true;
         }
@@ -202,6 +212,7 @@ impl KeyChord {
                 "ctrl" | "control" | "c" => CTRL,
                 "alt" | "option" | "opt" | "meta" | "a" => ALT,
                 "shift" | "s" => SHIFT,
+                "cmd" | "command" | "super" | "⌘" => CMD,
                 other => return Err(KeyError::Modifier(other.to_string())),
             };
         }
@@ -250,7 +261,12 @@ impl KeyChord {
 
 impl fmt::Display for KeyChord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (flag, name) in [(CTRL, "Ctrl+"), (ALT, "Alt+"), (SHIFT, "Shift+")] {
+        for (flag, name) in [
+            (CMD, "Cmd+"),
+            (CTRL, "Ctrl+"),
+            (ALT, "Alt+"),
+            (SHIFT, "Shift+"),
+        ] {
             if self.mods & flag != 0 {
                 f.write_str(name)?;
             }
@@ -269,8 +285,50 @@ fn chords(list: &[&str]) -> Vec<KeyChord> {
         .collect()
 }
 
-/// The default bindings (primary chord first, then fallbacks).
+/// The default bindings for this platform (primary chord first, then fallbacks).
 pub fn default_bindings() -> Vec<(Action, Vec<KeyChord>)> {
+    default_bindings_for(MACOS)
+}
+
+/// Cmd chords macOS adds in front of the Ctrl/Alt ones (which keep working).
+pub const MACOS_CMD: &[(&str, &str)] = &[
+    ("window.close", "cmd+w"),
+    ("app.quit", "cmd+q"),
+    ("file.new", "cmd+n"),
+    ("file.open", "cmd+o"),
+    ("file.save", "cmd+s"),
+    ("file.save_as", "cmd+shift+s"),
+    ("app.preferences", "cmd+,"),
+    ("edit.undo", "cmd+z"),
+    ("edit.redo", "cmd+shift+z"),
+    ("edit.find", "cmd+f"),
+    ("build.verify", "cmd+r"),
+    ("build.upload", "cmd+u"),
+    ("palette.open", "cmd+shift+p"),
+];
+
+/// The default bindings; `macos` puts `Cmd` chords first.
+pub fn default_bindings_for(macos: bool) -> Vec<(Action, Vec<KeyChord>)> {
+    let mut v = base_bindings();
+    if macos {
+        for (action, list) in &mut v {
+            let id = action.id();
+            let extra = match action {
+                Action::FocusWindow(n) => Some(format!("cmd+{n}")),
+                _ => MACOS_CMD
+                    .iter()
+                    .find(|(a, _)| *a == id)
+                    .map(|(_, c)| (*c).to_string()),
+            };
+            if let Some(c) = extra.and_then(|c| KeyChord::parse(&c).ok()) {
+                list.insert(0, c);
+            }
+        }
+    }
+    v
+}
+
+fn base_bindings() -> Vec<(Action, Vec<KeyChord>)> {
     use Action::*;
     let mut v: Vec<(Action, Vec<KeyChord>)> = (1..=9u8)
         .map(|n| {
@@ -347,8 +405,16 @@ impl Keymap {
     /// Defaults with `overrides` (action id → chords) applied. An override
     /// replaces all chords of that action; an empty list unbinds it.
     pub fn build(overrides: &BTreeMap<String, Vec<String>>) -> Result<Self, Vec<KeymapError>> {
+        Self::build_for(overrides, MACOS)
+    }
+
+    /// [`Keymap::build`] for a given platform table (tests, docs).
+    pub fn build_for(
+        overrides: &BTreeMap<String, Vec<String>>,
+        macos: bool,
+    ) -> Result<Self, Vec<KeymapError>> {
         let mut by_action: BTreeMap<Action, Vec<KeyChord>> =
-            default_bindings().into_iter().collect();
+            default_bindings_for(macos).into_iter().collect();
         let mut errors = Vec::new();
         for (id, list) in overrides {
             let Some(action) = Action::from_id(id) else {
@@ -434,7 +500,7 @@ mod tests {
 
     #[test]
     fn legacy_hints_prefer_reportable_chords() {
-        let km = Keymap::defaults();
+        let km = Keymap::build_for(&BTreeMap::new(), false).unwrap();
         let c = |a| {
             km.best_chord(a, true)
                 .map(|c| c.to_string())
@@ -498,14 +564,41 @@ mod tests {
     }
 
     #[test]
+    fn macos_puts_cmd_first_and_keeps_fallbacks() {
+        let km = Keymap::build_for(&BTreeMap::new(), true).expect("no conflicts");
+        let cmd = |s: &str| KeyChord::parse(s).unwrap();
+        assert_eq!(km.lookup(cmd("cmd+1")), Some(Action::FocusWindow(1)));
+        assert_eq!(km.lookup(cmd("ctrl+1")), Some(Action::FocusWindow(1)));
+        assert_eq!(km.lookup(cmd("alt+1")), Some(Action::FocusWindow(1)));
+        assert_eq!(km.lookup(cmd("cmd+w")), Some(Action::CloseWindow));
+        assert_eq!(km.lookup(cmd("ctrl+w")), Some(Action::CloseWindow));
+        assert_eq!(km.lookup(cmd("cmd+q")), Some(Action::Quit));
+        assert_eq!(km.hint(Action::Verify), "Cmd+R / Ctrl+R / F5");
+        // a terminal without the kitty protocol can't send Cmd: advertise Ctrl
+        assert_eq!(km.best_chord(Action::Quit, true), Some(cmd("ctrl+q")));
+        assert_eq!(km.best_chord(Action::Quit, false), Some(cmd("cmd+q")));
+        assert_eq!(cmd("super+w"), cmd("cmd+w"));
+        assert_eq!(cmd("cmd+shift+s").to_string(), "Cmd+Shift+S");
+        for (id, _) in MACOS_CMD {
+            assert!(Action::from_id(id).is_some(), "unknown action {id}");
+        }
+        // other platforms: unchanged, and no Cmd anywhere
+        let other = Keymap::build_for(&BTreeMap::new(), false).unwrap();
+        assert_eq!(other.lookup(cmd("cmd+q")), None);
+        assert_eq!(other.hint(Action::Verify), "Ctrl+R / F5");
+    }
+
+    #[test]
     fn defaults_are_conflict_free_and_complete() {
-        let km = Keymap::build(&BTreeMap::new()).expect("no conflicts");
+        let km = Keymap::build_for(&BTreeMap::new(), false).expect("no conflicts");
         for n in 1..=9 {
             assert_eq!(km.chords_for(Action::FocusWindow(n)).len(), 2);
         }
         // Every default binding parsed (no silently dropped chords).
-        for (a, list) in default_bindings() {
-            assert!(!list.is_empty(), "{} lost its chords", a.id());
+        for macos in [false, true] {
+            for (a, list) in default_bindings_for(macos) {
+                assert!(!list.is_empty(), "{} lost its chords", a.id());
+            }
         }
         assert_eq!(
             km.lookup(KeyChord::parse("alt+3").unwrap()),
@@ -529,7 +622,7 @@ mod tests {
                         Key::Tab | Key::Char(',' | '.') | Key::Char('1'..='9')
                     ))
         };
-        for (a, list) in default_bindings() {
+        for (a, list) in default_bindings_for(true) {
             if list.iter().any(fragile) {
                 assert!(
                     list.iter().any(|c| !fragile(c)),
@@ -552,7 +645,7 @@ mod tests {
     fn overrides_and_conflicts() {
         let mut o = BTreeMap::new();
         o.insert("build.verify".to_string(), vec!["f7".to_string()]);
-        let km = Keymap::build(&o).unwrap();
+        let km = Keymap::build_for(&o, false).unwrap();
         assert_eq!(
             km.lookup(KeyChord::parse("f7").unwrap()),
             Some(Action::Verify)
@@ -560,7 +653,7 @@ mod tests {
         assert_eq!(km.lookup(KeyChord::parse("ctrl+r").unwrap()), None);
 
         o.insert("file.save".to_string(), vec!["f7".to_string()]);
-        let errs = Keymap::build(&o).unwrap_err();
+        let errs = Keymap::build_for(&o, false).unwrap_err();
         assert!(matches!(errs[0], KeymapError::Conflict { .. }));
 
         let mut bad = BTreeMap::new();

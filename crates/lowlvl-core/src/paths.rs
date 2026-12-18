@@ -179,6 +179,59 @@ impl AppPaths {
     pub fn portable_sketches(&self) -> Option<PathBuf> {
         self.portable_root.as_ref().map(|r| r.join("sketches"))
     }
+
+    /// `<root>/tools`: bundles the installer unpacks (WinLibs, OpenOCD, …),
+    /// each with its own `bin/`.
+    pub fn portable_tools(&self) -> Option<PathBuf> {
+        self.portable_root.as_ref().map(|r| r.join("tools"))
+    }
+
+    /// Where a standard (non-portable) install keeps its settings, ignoring
+    /// any portable root or override. Used to migrate on first run.
+    pub fn standard_location() -> Option<Self> {
+        let env = |k: &str| {
+            (k != "LOWLVL_CONFIG_DIR")
+                .then(|| std::env::var_os(k).map(PathBuf::from))
+                .flatten()
+        };
+        Self::standard(env)
+    }
+
+    /// First run of a portable install: copy `config.toml` and user themes
+    /// from `old` (the standard location) when this install has none yet.
+    /// Copies, never moves; returns what was copied.
+    pub fn migrate_from(&self, old: &AppPaths) -> Vec<PathBuf> {
+        let mut copied = Vec::new();
+        if self.portable_root.is_none() || old.config_dir == self.config_dir {
+            return copied;
+        }
+        let (src, dst) = (old.config_file(), self.config_file());
+        if !dst.exists()
+            && src.is_file()
+            && std::fs::create_dir_all(&self.config_dir).is_ok()
+            && std::fs::copy(&src, &dst).is_ok()
+        {
+            copied.push(dst);
+        }
+        let (src, dst) = (old.themes_dir(), self.themes_dir());
+        let dst_empty = std::fs::read_dir(&dst).map_or(true, |mut d| d.next().is_none());
+        if dst_empty && let Ok(entries) = std::fs::read_dir(&src) {
+            for e in entries.flatten() {
+                let p = e.path();
+                let name = e.file_name();
+                let ok_name = name.to_str().is_some_and(is_safe_filename);
+                if ok_name
+                    && p.extension().is_some_and(|x| x == "toml")
+                    && p.is_file()
+                    && std::fs::create_dir_all(&dst).is_ok()
+                    && std::fs::copy(&p, dst.join(&name)).is_ok()
+                {
+                    copied.push(dst.join(name));
+                }
+            }
+        }
+        copied
+    }
 }
 
 /// Accept only `[A-Za-z0-9._-]{1,64}` with no leading dot and no `..`.
@@ -264,6 +317,42 @@ mod tests {
             strip_verbatim(Path::new("/usr/bin/x")),
             PathBuf::from("/usr/bin/x")
         );
+    }
+
+    #[test]
+    fn first_run_copies_old_settings_once() {
+        let t = std::env::temp_dir().join(format!("lowlvl-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let old = AppPaths {
+            config_dir: t.join("old"),
+            cache_dir: t.join("old-cache"),
+            portable_root: None,
+        };
+        std::fs::create_dir_all(old.themes_dir()).unwrap();
+        std::fs::write(old.config_file(), "theme = \"Nord\"\n").unwrap();
+        std::fs::write(old.themes_dir().join("mine.toml"), "name = \"Mine\"\n").unwrap();
+        std::fs::write(old.themes_dir().join("notes.txt"), "x").unwrap();
+        let new = AppPaths::resolve(|_| None, Some(t.join("dev"))).unwrap();
+        let copied = new.migrate_from(&old);
+        assert_eq!(copied.len(), 2, "{copied:?}");
+        assert!(
+            std::fs::read_to_string(new.config_file())
+                .unwrap()
+                .contains("Nord")
+        );
+        assert!(new.themes_dir().join("mine.toml").is_file());
+        assert!(!new.themes_dir().join("notes.txt").exists());
+        // second run: the portable settings are left alone
+        std::fs::write(new.config_file(), "theme = \"Lowlvl Dark\"\n").unwrap();
+        assert!(new.migrate_from(&old).is_empty());
+        assert!(
+            std::fs::read_to_string(new.config_file())
+                .unwrap()
+                .contains("Lowlvl")
+        );
+        // a standard install never migrates
+        assert!(old.migrate_from(&old).is_empty());
+        let _ = std::fs::remove_dir_all(&t);
     }
 
     #[test]
