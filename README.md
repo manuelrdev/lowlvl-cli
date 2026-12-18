@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/lowlvl-logo.svg" alt="lowlvl-cli" width="420">
+  <p align="center"><img src="docs/assets/lowlvl-logo.svg" alt="lowlvl-cli" width="420"></p>
   <h1>lowlvl-cli</h1>
 
   ---
@@ -9,11 +9,12 @@
   <p>macOS (Apple Silicon &amp; Intel) · Windows x64 · Linux (CachyOS/Arch, Fedora, Debian)<br>
   Everything stays cleanly inside your Developer folder.</p>
 
-  <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download macOS tar.gz" src="https://img.shields.io/badge/DOWNLOAD-MACOS%20.TAR.GZ-2ec4b6?style=for-the-badge"></a>
-  <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download Windows zip" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS%20.ZIP-2ec4b6?style=for-the-badge"></a>
-  <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download Linux tar.gz" src="https://img.shields.io/badge/DOWNLOAD-LINUX%20.TAR.GZ-2ec4b6?style=for-the-badge"></a>
+  <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download macOS tar.gz" src="docs/assets/badges/download-macos.svg"></a>
+  <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download Windows zip" src="docs/assets/badges/download-windows.svg"></a>
+  <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download Linux tar.gz" src="docs/assets/badges/download-linux.svg"></a>
+  <br><br>
   <a href="https://manuelrdev.github.io/lowlvl-cli/"><img alt="Website and playground" src="https://img.shields.io/badge/WEBSITE-PLAYGROUND-303844?style=for-the-badge"></a>
-  <a href="https://manuelrdev.github.io/lowlvl-cli/wiki/"><img alt="lowvl wiki" src="https://img.shields.io/badge/DOCS-LOWLVL%20WIKI-303844?style=for-the-badge"></a>
+  <a href="https://manuelrdev.github.io/lowlvl-cli/wiki/"><img alt="lowlvl Wiki" src="https://img.shields.io/badge/DOCS-LOWLVL%20WIKI-303844?style=for-the-badge"></a>
 
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
@@ -149,6 +150,5 @@ digit events are unavailable. See the full
 
 `lowlvl-cli` is licensed under the [Apache License 2.0](LICENSE). The software
 is provided “AS IS”, without warranty; users are responsible for selecting the
-correct board, port, toolchain and firmware operations. See [NOTICE](NOTICE),
-[third-party licenses](THIRD_PARTY_LICENSES.md), and the full
-[legal disclaimer](docs/REFERENCE.md#legal-disclaimer).
+correct board, port, toolchain and firmware operations. See the
+[disclaimer and acceptable use policy](NOTICE) and [third-party licenses](THIRD_PARTY_LICENSES.md).

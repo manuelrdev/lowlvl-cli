@@ -541,7 +541,7 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
     )
     art = (
         '<article class="doc home welcome">'
-        '<section class="welcome-hero">'
+        '<section id="overview" class="welcome-hero">'
         '<div><p class="crumb">Documentation</p>'
         '<h1>Welcome to the lowlvl-cli Wiki</h1>'
         '<p class="lead">Fast, lightweight Arduino &amp; C/C++ development in your terminal.</p>'
@@ -552,7 +552,7 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
         '</div></div>'
         '<img src="../assets/lowlvl-logo.svg" alt="LOWLVL-CLI wordmark" class="welcome-logo">'
         '</section>'
-        '<h2>Getting Started</h2>'
+        '<h2 id="getting-started">Getting Started</h2>'
         f'<div class="welcome-grid">{cards_html}</div>'
         f'<div class="welcome-intro">{intro}</div>'
         '<button type="button" class="home-search" data-open-search><span class="ic" aria-hidden="true">⌕</span>'
@@ -560,7 +560,9 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
         '</article>'
     )
     return layout(title=meta["title"], description=meta.get("description", ""), here="", pages=pages,
-                  current=None, article=art, toc=[]), r.sections
+                  current=None, article=art, toc=[
+                      (2, "overview", "Documentation"), (2, "getting-started", "Getting Started"), *r.toc
+                  ]), r.sections
 
 
 # --------------------------------------------------------------------------- build

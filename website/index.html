@@ -107,7 +107,7 @@
   <div class="wrap">
     <h2>Try it in your browser</h2>
     <p class="sub">A working model of lowlvl-cli. Edit the sketch, press <kbd>Verify</kbd> or
-      <kbd>Upload / Run</kbd>, and switch windows with <kbd>1</kbd>–<kbd>4</kbd> (<kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd>
+      <kbd>Upload / Run</kbd>, and switch windows with <kbd>1</kbd>–<kbd>5</kbd> (<kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>5</kbd>
       while typing). Arduino sketches really run, on a small interpreter with a virtual board;
       nothing leaves the page.</p>
   </div>
@@ -138,9 +138,11 @@
           <button role="tab" data-win="2" aria-selected="true" id="st-tab-editor" translate="no">2: Blink.ino</button>
           <button role="tab" data-win="3" aria-selected="false">3: Serial Monitor</button>
           <button role="tab" data-win="4" aria-selected="false">4: Serial Plotter</button>
+          <button role="tab" data-win="5" aria-selected="false" translate="no" id="st-tools"></button>
+          <button type="button" id="st-meter" translate="no"></button>
         </div>
         <div class="t-body">
-          <div class="t-win" data-win="1" hidden><pre class="t-home" id="st-home" aria-label="Home window" translate="no"></pre></div>
+          <div class="t-win" data-win="1" hidden><div class="t-home" id="st-home" translate="no"></div></div>
           <div class="t-win" data-win="2">
             <div class="t-editor">
               <pre class="t-gutter" id="st-gutter" aria-hidden="true" translate="no"></pre>
@@ -163,8 +165,11 @@
               </span>
             </div>
             <pre class="t-serial" id="st-serial" tabindex="0" aria-label="Serial output" translate="no"></pre>
+            <form id="tx" translate="no"><label for="tx-command">TX</label><input id="tx-command" autocomplete="off" placeholder="RED ON / RGB OFF" maxlength="80"><button type="submit">↵</button></form>
           </div>
           <div class="t-win" data-win="4" hidden><pre class="t-plot" id="st-plot" aria-label="Serial Plotter" translate="no"></pre></div>
+          <div class="t-win" data-win="5" hidden><div class="t-home" id="tool-panel" translate="no"></div></div>
+          <div class="t-modal" id="picker" translate="no" hidden></div>
           <div class="t-modal" id="st-modal" hidden></div>
         </div>
         <div class="t-status" id="st-status" translate="no"></div>
@@ -173,7 +178,8 @@
       <aside class="board" aria-label="Virtual board">
         <h3 id="st-board-name" translate="no">Arduino UNO R4 WiFi</h3>
         <div class="board-pcb">
-          <div class="led-row" id="st-leds"></div>
+          <div class="led-row" id="st-leds" translate="no"></div>
+          <div id="rgb-controls" translate="no"></div>
           <div class="board-io">
             <button type="button" class="pin-btn" id="st-button" aria-label="Push button on pin 2 (hold)">pin 2</button>
             <label class="pot">A0 <input type="range" id="st-pot" min="0" max="1023" value="600" aria-label="Potentiometer on A0"> <output id="st-pot-v">600</output></label>
@@ -187,7 +193,7 @@
           <p class="note">Build sizes here are illustrative; the real IDE shows arduino-cli's numbers.</p>
         </div>
         <label class="speed">Speed
-          <select id="st-speed" aria-label="Simulation speed" translate="no"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+          <select id="st-speed" aria-label="Simulation speed" translate="no"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
         </label>
       </aside>
     </div>
@@ -306,12 +312,17 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
 <!-- ============================== benchmarks ============================== -->
 <section id="benchmarks" class="wrap bench">
   <h2>Small on purpose</h2>
-  <p class="sub">Download size for macOS on Apple Silicon, from each project's latest GitHub release (read live when this page loads).</p>
-  <div class="bars" aria-label="Download size comparison">
-    <div class="bar-row"><span class="who">lowlvl-cli</span><div class="track"><span class="fill ours" id="b-ours"></span></div><span class="val" id="b-ours-v">3.8 MB</span></div>
-    <div class="bar-row"><span class="who">Arduino IDE 2.x</span><div class="track"><span class="fill theirs" id="b-ide"></span></div><span class="val" id="b-ide-v">189 MB</span></div>
+  <div id="bench-switch" translate="no">
+    <p class="sub" id="bench-title"></p>
+    <button type="button" data-platform="macos" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M17.1 1c.2 1.5-.6 3-1.5 4-1 1-2.4 1.7-3.7 1.6-.2-1.4.6-3 1.5-3.9C14.4 1.7 16 1 17.1 1ZM20.8 8.4c-4 2.4-3.6 7.3.5 9.1-1.1 2.8-3.1 5.9-5.1 5.5-1.7-.4-2.8-1.8-5.8-.5-2.5 1.2-3.6.2-5.2-2.2C1 14.3 2.4 7.5 7.3 6.7c2.5-.5 3.5 1.2 5.1 1 2.2-.4 5.2-2.7 8.4.7Z"/></svg>macOS</button>
+    <button type="button" data-platform="windows" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M1 4 10.5 2.7V11H1zm11-1.5L23 1v10H12zm-11 10h9.5v8.8L1 20zm11 0h11V23l-11-1.5z"/></svg>Windows</button>
+    <button type="button" data-platform="linux" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path fill="#172130" stroke="#97a8b8" stroke-width=".6" d="M12 1C7 1 8 6 7 9 6 12 1 16 4 20Q12 25 20 20C23 16 18 12 17 9 16 5 17 1 12 1Z"/><ellipse fill="white" cx="12" cy="14" rx="5.2" ry="6.8"/><path fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" d="M10 6v1m4-1v1"/><path stroke="#12171e" stroke-width="1.6" stroke-linecap="round" d="M10.5 6.8v.4m3-0.4v.4"/><path fill="#ffbc33" d="M8.5 9 12 7.5 15.5 9 12 11ZM1 21l4-5 5 6-2 1zm22 0-4-5-5 6 2 1z"/></svg>Linux</button>
   </div>
-  <p class="note" id="bench-src">Sources: the <code translate="no">…-aarch64-apple-darwin.tar.gz</code> asset of lowlvl-cli's latest release and the <code translate="no">…_macOS_arm64.dmg</code> asset of Arduino IDE's latest release (2.3.11 as of December 2026), as listed by GitHub.</p>
+  <div class="bars" aria-label="Download size comparison">
+    <div class="bar-row"><span class="who">lowlvl-cli</span><div class="track"><span class="fill ours" id="b-ours"></span></div><span class="val" id="b-ours-v" translate="no">–</span></div>
+    <div class="bar-row"><span class="who">Arduino IDE 2.x</span><div class="track"><span class="fill theirs" id="b-ide"></span></div><span class="val" id="b-ide-v" translate="no">–</span></div>
+  </div>
+  <div translate="no" aria-live="polite"><strong id="bench-factor"></strong><p class="note" id="bench-src"></p></div>
   <div class="facts">
     <div><h3>lowlvl-cli</h3>
       <ul><li>One native binary (Rust), nothing else to install to run it</li>

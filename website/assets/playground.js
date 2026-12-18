@@ -610,7 +610,7 @@ void loop() {
     constructor(msg, node) { super(msg); this.line = node && node.line; this.col = node && node.col; }
   }
 
-  const CONSTS = { HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16,
+  const CONSTS = { HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: 13, LED_RED: 9, LED_GREEN: 10, LED_BLUE: 11, A0: 14, A1: 15, A2: 16,
     A3: 17, A4: 18, A5: 19, PI: Math.PI, HALF_PI: Math.PI / 2, TWO_PI: Math.PI * 2, DEC: 10, HEX: 16, BIN: 2, OCT: 8,
     NULL: 0, true: 1, false: 0 };
 

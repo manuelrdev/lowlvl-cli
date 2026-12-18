@@ -125,6 +125,8 @@ function read(lang) {
 async function main() {
   const check = process.argv.includes("--check");
   const catalog = await collect();
+  // Interactive UI strings include modal states outside the initial DOM.
+  catalog.studio = read("en").studio;
   const file = path.join(I18N, "en.json");
   const text = `${JSON.stringify(catalog, null, 2)}\n`;
   const problems = [];
@@ -142,6 +144,11 @@ async function main() {
   }
   for (const lang of LANGUAGES) {
     const bundle = read(lang);
+    for (const key of Object.keys(catalog.studio)) {
+      const value = bundle.studio?.[key];
+      const args = text => (text.match(/\{\w+\}/g) || []).sort().join();
+      if (!value?.trim() || args(value) !== args(key)) problems.push(lang + " invalid control translation " + key);
+    }
     const missing = Object.keys(catalog.strings).filter((k) => typeof bundle.strings[k] !== "string" || !bundle.strings[k].trim());
     const broken = Object.keys(catalog.strings).filter((k) => typeof bundle.strings[k] === "string" && placeholders(k) !== placeholders(bundle.strings[k]));
     const extra = Object.keys(bundle.strings).filter((k) => !(k in catalog.strings));

@@ -73,9 +73,9 @@ async function checkImages(page) {
   assert.deepEqual(broken, [], "screenshots and icons must load");
 }
 
-async function verifyTranslationPage(browser, origin, prefix, pageName) {
+async function verifyTranslationPage(browser, origin, prefix, pageName, viewport) {
   const isWiki = pageName === "wiki";
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+  const page = await browser.newPage({ viewport });
   const errors = [];
   page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
   page.on("console", (message) => {
@@ -94,6 +94,7 @@ async function verifyTranslationPage(browser, origin, prefix, pageName) {
 
   for (const lang of LANGUAGES) {
     await setLanguage(page, lang);
+    await checkWidth(page);
     assert.equal(await page.locator("#translate-label").innerText(), NAMES[lang]);
     assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
     assert.equal(await page.evaluate(() => localStorage.getItem("lowlvl_lang")), lang);
@@ -106,6 +107,9 @@ async function verifyTranslationPage(browser, origin, prefix, pageName) {
       assert.equal((await page.locator(selector).innerText()).trim(), TRANSLATED[lang][pageName]);
     }
     if (!isWiki) {
+      const {studio} = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json"),"utf8"));
+      assert.equal(await page.locator("#rgb-9").textContent(),studio.Red);
+      assert.equal(await page.locator("#st-home [data-tile='2']").textContent(),studio["Live Theme Picker"]);
       assert.equal(await page.locator("#st-code").inputValue(), codeBefore, "editor contents changed during language selection");
       assert.equal(await page.locator("#ex-toml").innerText(), snippetBefore, "a code example was translated");
       assert.equal(await page.locator("#st-code").evaluate((el) => el.getAttribute("translate")), "no");
@@ -118,8 +122,8 @@ async function verifyTranslationPage(browser, origin, prefix, pageName) {
 
 // Every source string on a Wiki page has a translation in every bundle, code
 // blocks and commands stay byte-for-byte, and the page still loads cleanly.
-async function verifyWikiCoverage(browser, origin, prefix, route) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
+  const page = await browser.newPage({ viewport });
   const errors = [];
   page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
   page.on("console", (message) => {
@@ -144,6 +148,7 @@ async function verifyWikiCoverage(browser, origin, prefix, route) {
     await page.goto(`${url}?lang=${lang}`);
     await page.waitForFunction((code) => document.documentElement.lang === code, lang);
     await page.waitForFunction((h1) => document.querySelector("#content h1").innerText.trim() !== h1, h1Before);
+    await checkWidth(page);
     await checkImages(page);
     assert.equal(await page.title(), bundle.strings[titleBefore], `${route}: ${lang} title not translated`);
     assert.deepEqual(await codeText(), codeBefore, `${route}: ${lang} changed a code block`);
@@ -153,22 +158,117 @@ async function verifyWikiCoverage(browser, origin, prefix, route) {
   await page.close();
 }
 
-async function verifyPlayground(browser, origin) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+async function checkWidth(page) {
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(extra <= 0, `${page.url()} overflows by ${extra}px at ${page.viewportSize().width}`);
+}
+
+async function checkStudio(page) {
+  const click = selector => page.locator(selector).click();
+  const key = name => page.keyboard.press(name);
+  const tab = n => click(`#st-tabs [data-win="${n}"]`);
+  const tile = n => `#st-home [data-tile="${n}"]`;
+  await page.locator("#bench-switch").scrollIntoViewIfNeeded();
+  assert.equal(await page.getByRole("button", { name: /replay animation/i }).count(), 0);
+  const sizes = new Set(), widths = new Set(), sources = new Set();
+  for (const [os, target, suffix] of [["macos","aarch64-apple-darwin","macOS_arm64.dmg"],
+    ["windows","pc-windows-msvc","Windows_64bit.exe"],["linux","linux-musl","Linux_64bit.AppImage"]]) {
+    await click(`[data-platform="${os}"]`);
+    await page.waitForFunction(() => document.querySelector("#b-ours").style.getPropertyValue("--w"));
+    const source = await page.locator("#bench-src").textContent();
+    assert.ok(source.includes(target) && source.includes(suffix),source);
+    assert.match(await page.locator("#bench-factor").textContent(), /\d+×/);
+    sources.add(source);
+    sizes.add(await page.locator("#b-ours-v").textContent());
+    widths.add(await page.locator("#b-ours").evaluate(el => el.style.getPropertyValue("--w")));
+    assert.match(await page.locator("#b-ide-v").textContent(), /MB/);
+  }
+  for (const set of [sizes,widths,sources]) assert.equal(set.size,3);
+  await tab(1);
+  await page.locator(tile(9)).focus();
+  for (const [direction,id] of [["Down",11],["Down",13],["Down",14],["Right",15],["Right",16],
+    ["Up",13],["Up",12],["Up",10],["Left",9]]) {
+    await key("Arrow"+direction);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.tile), String(id));
+  }
+  await click(tile(11));
+  await tab(4);
+  for (const n of [3,1]) {
+    await key("Escape");
+    assert.equal(await page.locator(`#st-tabs [data-win="${n}"]`).getAttribute("aria-selected"),"true");
+  }
+  const bg = () => page.locator("#st-term").evaluate(el => getComputedStyle(el).backgroundColor);
+  const initial = await bg();
+  await click(tile(2));
+  assert.equal(await page.locator("#picker [data-theme-index]").count(),9);
+  await key("ArrowDown");
+  assert.notEqual(await bg(),initial);
+  await key("Escape");
+  assert.equal(await bg(),initial);
+  await key("F1"); await key("Enter"); await key("ArrowDown"); await key("Enter");
+  assert.notEqual(await bg(),initial);
+  for (const mode of ["numbers","off","bar"]) {
+    await click("#st-meter");
+    assert.equal(await page.locator("#st-meter").getAttribute("data-mode"),mode);
+  }
+  if (await page.locator("#st-stop").isEnabled()) await click("#st-stop");
+  await page.locator("#st-example").selectOption("rgb");
+  await click("#st-run");
+  await page.waitForFunction(() => document.querySelector("#st-serial").textContent.includes("red:1"),null,{timeout:12000});
+  await click("#st-stop");
+  const send = async command => {
+    await page.fill("#tx-command",command);
+    await page.press("#tx-command","Enter");
+    assert.ok((await page.locator("#st-serial").textContent()).includes("✓ "+command));
+  };
+  await send("RGB OFF");
+  for (const [color,pin] of [["RED",9],["GREEN",10],["BLUE",11]]) {
+    const led = page.locator(`#st-leds [data-pin="${pin}"]`);
+    for (const on of [true,false]) {
+      await click("#rgb-"+pin);
+      assert.equal(await led.evaluate(el => el.classList.contains("on")),on);
+    }
+    for (const on of [true,false]) {
+      await send(color + (on ? " ON" : " OFF"));
+      assert.ok((await led.textContent()).includes(on ? "HIGH" : "LOW"));
+    }
+  }
+  await send("RGB ON");
+  assert.equal(await page.locator('#st-leds .on').count(),3);
+  await send("RGB OFF");
+  await checkWidth(page);
+}
+
+async function verifyPlayground(browser, origin, viewport) {
+  const page = await browser.newPage({ viewport });
   const errors = [];
   page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console: ${message.text()}`);
   });
-  await page.route("https://api.github.com/**", (route) => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ tag_name: "v0.3.0", assets: [], published_at: "2026-01-01T00:00:00Z" }),
-  }));
+  // Exercise both missing assets and a new version with different live sizes.
+  const live = viewport.width === 3440;
+  await page.route("https://api.github.com/**", (route) => {
+    const ours = route.request().url().includes("/lowlvl-cli/");
+    const files = ours ? ["aarch64-apple-darwin.tar.gz","x86_64-pc-windows-msvc.zip","x86_64-unknown-linux-musl.tar.gz"]
+      : ["macOS_arm64.dmg","Windows_64bit.exe","Linux_64bit.AppImage"];
+    const assets = files.map((file,i) => {
+      const name = (ours ? "lowlvl-cli-9.9.9-" : "arduino-ide_2.9.9_") + file;
+      return { name, size: ((ours ? 7 : 171) + i)*1048576, browser_download_url:"https://github.com/example/download/" + name };
+    });
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
+      tag_name:ours ? "v9.9.9" : "2.9.9", assets:live ? assets : []
+    })});
+  });
   await page.goto(`${origin}/`);
+  if (live) await page.waitForFunction(() => {
+    const src = document.querySelector("#bench-src").textContent;
+    return src.includes("9.9.9") && src.includes("2.9.9");
+  });
   await page.waitForFunction(() => window.lowlvlPlayground && window.lowlvlI18n);
   await page.waitForFunction(() => document.querySelectorAll("#st-theme option").length >= 9);
 
+  await checkStudio(page);
   for (const id of ["blink", "xiao", "fft"]) {
     await page.locator("#st-example").selectOption(id);
     const code = await page.locator("#st-code").inputValue();
@@ -217,10 +317,17 @@ async function verifyPlayground(browser, origin) {
   await page.locator('#st-tabs [data-win="4"]').click();
   await page.waitForFunction(() => /[\u2800-\u28ff]/u.test(document.getElementById("st-plot").textContent), null, { timeout: 10000 });
 
-  for (const win of [1, 2, 3, 4]) {
+  await page.keyboard.press("1");
+  assert.equal(await page.locator("#st-plot [data-trace='1']").getAttribute("aria-pressed"), "false");
+  await page.keyboard.press("1");
+  await page.keyboard.press("Space");
+  assert.match(await page.locator("#st-plot").textContent(), /Resume/);
+  await page.keyboard.press("Space");
+  for (const win of [1, 2, 3, 4, 5]) {
     await page.locator(`#st-tabs [data-win="${win}"]`).click();
     assert.equal(await page.locator(`#st-tabs [data-win="${win}"]`).getAttribute("aria-selected"), "true");
   }
+  await page.locator('#st-tabs [data-win="2"]').click();
   await editor.focus();
   for (const win of [1, 2, 3, 4]) {
     await page.keyboard.press(`Alt+${win}`);
@@ -231,7 +338,7 @@ async function verifyPlayground(browser, origin) {
 }
 
 async function verifyCrossNavigation(browser, origin, prefix) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+  const page = await browser.newPage({ viewport: {width:1440,height:900} });
   await page.goto(`${origin}${prefix}/`);
   await page.waitForFunction(() => window.lowlvlI18n);
   await setLanguage(page, "pt");
@@ -251,14 +358,27 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const prefix of ["", "/lowlvl-cli"]) {
-      await verifyTranslationPage(browser, origin, prefix, "main");
-      await verifyTranslationPage(browser, origin, prefix, "wiki");
-      await verifyCrossNavigation(browser, origin, prefix);
-      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/themes/", "/wiki/using/serial/", "/wiki/using/home-screen/"]) {
-        await verifyWikiCoverage(browser, origin, prefix, route);
+      for (const viewport of [{width:1440,height:900},{width:3440,height:1440}]) {
+        await verifyTranslationPage(browser, origin, prefix, "main", viewport);
+        await verifyTranslationPage(browser, origin, prefix, "wiki", viewport);
+        await verifyWikiCoverage(browser, origin, prefix, "/wiki/using/themes/", viewport);
+        await verifyPlayground(browser, origin + prefix, viewport);
       }
+      await verifyCrossNavigation(browser, origin, prefix);
+      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/serial/", "/wiki/using/home-screen/"]) {
+        await verifyWikiCoverage(browser, origin, prefix, route, {width:1440,height:900});
+      }
+      const page = await browser.newPage();
+      for (const route of ["/wiki/","/wiki/using/themes/"]) {
+        await page.goto(origin+prefix+route);
+        for (const width of [375,1280,1920,2560,3440]) {
+          await page.setViewportSize({width,height:900});
+          await checkWidth(page);
+          assert.equal(await page.locator(".toc").isVisible(),width>=1280);
+        }
+      }
+      await page.close();
     }
-    await verifyPlayground(browser, origin);
     console.log("Website and Wiki translations pass at root and /lowlvl-cli/; playground interactions pass with no browser errors.");
   } finally {
     await browser.close();

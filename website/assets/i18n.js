@@ -393,6 +393,8 @@
     setLanguage(sourceLanguage()).catch((error) => console.error(error));
     window.lowlvlI18n = {
       languages: LANGUAGES,
+      // Controls rendered inside the simulated terminal keep code and filenames literal.
+      label: key => activeBundle?.studio?.[key] || activeBundle?.strings?.[key] || key,
       setLanguage: (lang) => setLanguage(lang),
       // Source strings on this page, for the bundle completeness check.
       keys: () => [

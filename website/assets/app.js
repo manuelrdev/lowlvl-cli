@@ -274,30 +274,61 @@ async function loadRelease() {
 
 /* ---------- benchmarks ---------- */
 
-async function loadBench(ours) {
-  const mine = ours && ours.assets.find((a) => a.target === "aarch64-apple-darwin");
-  let ide = null;
-  let ideVersion = "";
-  try {
-    const rel = await githubJson("repos/arduino/arduino-ide/releases/latest");
-    ideVersion = String(rel.tag_name || "");
-    ide = (rel.assets || []).find((a) => /_macOS_arm64\.dmg$/.test(a.name));
-  } catch (_) { /* keep the static numbers in the page */ }
-  const a = mine ? mine.size : 3.8 * 1048576;
-  const b = ide ? ide.size : 189.1 * 1048576;
-  $("b-ours-v").textContent = fmtSize(a);
-  $("b-ide-v").textContent = fmtSize(b);
-  const max = Math.max(a, b);
-  // CSSOM writes are allowed by the CSP (inline style attributes are not)
-  requestAnimationFrame(() => {
-    $("b-ours").style.setProperty("--w", `${Math.max(1, (a / max) * 100)}%`);
-    $("b-ide").style.setProperty("--w", `${(b / max) * 100}%`);
-  });
-  if (ide && mine) {
-    const src = $("bench-src");
-    src.textContent = "";
-    src.append(`Sources: ${mine.name} (v${ours.version}) and ${ide.name} (Arduino IDE ${ideVersion}), as listed by GitHub today. That's ${Math.round(b / a)}× smaller.`);
+// Rounded snapshots from the v0.3.3 release jobs and Arduino IDE 2.3.11 assets.
+// The release APIs replace each side independently, including its provenance.
+function setupBench(ours) {
+  const options = {
+    macos: ["macOS · Apple Silicon", "macOS_arm64.dmg", 4.1, 198369391],
+    windows: ["Windows x64", "Windows_64bit.exe", 4.2, 160327776],
+    linux: ["Linux x86_64", "Linux_64bit.AppImage", 4.6, 205407957],
+  };
+  const buttons = document.querySelectorAll("[data-platform]");
+  let os = state.detected.mobile || !/linux|windows|mac|win32/i.test(navigator.platform + navigator.userAgent)
+    ? "macos" : state.detected.os;
+  let release, ide, visible = false;
+  function paint(animate = false) {
+    const [platform, suffix, approx, bytes] = options[os];
+    const target = TARGETS[os][0][0];
+    const left = release?.assets.find(a => a.target === target && a.size > 0);
+    const right = ide?.assets?.find(a => a.name.endsWith("_" + suffix) && a.size > 0);
+    const x = left?.size || approx * 1048576, y = right?.size || bytes;
+    const name = left?.name || `lowlvl-cli-0.3.3-${target}.${os === "windows" ? "zip" : "tar.gz"}`;
+    const file = right?.name || "arduino-ide_2.3.11_" + suffix;
+    const t = window.lowlvlI18n.label;
+    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.platform === os)));
+    $("bench-title").textContent = t("Download size for {os}").replace("{os}", platform);
+    $("bench-src").textContent = [name, file].map((f,i) =>
+      `${f} · ${t((i ? right : left) ? "Live" : "Snapshot")}`).join("  /  ");
+    $("bench-factor").textContent = t("About {n}× smaller").replace("{n}", Math.round(y / x));
+    $("b-ours-v").textContent = fmtSize(x);
+    $("b-ide-v").textContent = fmtSize(y);
+    if (!visible) return;
+    for (const [id, size] of [["b-ours",x],["b-ide",y]]) {
+      const bar = $(id);
+      bar.style.setProperty("--w", (size / Math.max(220 * 1048576, x, y) * 100) + "%");
+      if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        bar.classList.remove("sweep");
+        void bar.offsetWidth;
+        bar.classList.add("sweep");
+      }
+    }
   }
+  buttons.forEach(b => b.addEventListener("click", () => {
+    if (os !== b.dataset.platform) { os = b.dataset.platform; paint(true); }
+  }));
+  document.addEventListener("lowlvl:languagechange", () => paint());
+  paint();
+  const show = () => { visible = true; paint(true); };
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { observer.disconnect(); show(); }
+    });
+    observer.observe($("bench-switch"));
+  } else show();
+  ours.then(data => { release = data; paint(); });
+  githubJson("repos/arduino/arduino-ide/releases/latest").then(data => {
+    ide = data; paint();
+  }).catch(() => { /* use snapshots */ });
 }
 
 /* ---------- boot ---------- */
@@ -311,9 +342,5 @@ async function loadBench(ours) {
   state.os = state.detected.os;
   state.target = (TARGETS[state.os].find(([t]) => t.startsWith(state.detected.arch)) || TARGETS[state.os][0])[0];
   renderDownload();
-  const rel = await loadRelease();
-  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
-    if (es.some((x) => x.isIntersecting)) { io.disconnect(); loadBench(rel); }
-  }) : null;
-  if (io) io.observe($("benchmarks")); else loadBench(rel);
+  setupBench(loadRelease());
 })();

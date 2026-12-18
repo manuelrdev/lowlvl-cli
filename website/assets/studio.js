@@ -116,8 +116,28 @@ int main() {
   const R4 = { board: "Arduino UNO R4 WiFi", fqbn: "arduino:renesas_uno:unor4wifi", port: "COM4", flash: 262144, ram: 32768, base: [38552, 4120] };
   const XIAO_B = { board: "Seeed XIAO ESP32S3", fqbn: "esp32:esp32:XIAO_ESP32S3", port: "/dev/cu.usbmodem1101", flash: 3342336, ram: 327680, base: [289341, 20872] };
   const HOST = { board: "C++20 · this computer", fqbn: "host (clang++ -std=c++20)", port: "native", flash: 0, ram: 0, base: [0, 0] };
+  const RGB = `// UNO R4 WiFi · RGB on pins 9, 10 and 11
+void setup() {
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_BLUE, OUTPUT);
+  Serial.begin(115200);
+}
+void loop() {
+  digitalWrite(9, HIGH);
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_BLUE, HIGH);
+  Serial.println("red:1 green:0 blue:1");
+  delay(600);
+  digitalWrite(LED_RED, LOW);
+  digitalWrite(LED_GREEN, HIGH);
+  digitalWrite(11, LOW);
+  Serial.println("red:0 green:1 blue:0");
+  delay(600);
+}`;
   const EXAMPLES = [
     { id: "blink", file: "Blink.ino", label: "Blink.ino [Uno R4 WiFi]", kind: "ino", code: BLINK_R4, ...R4 },
+    { id:"rgb", file:"rgb_demo.ino", label:"rgb_demo.ino [Uno R4 WiFi]", kind:"ino", code:RGB, ...R4 },
     { id: "xiao", file: "xiao_esp32s3_temp.ino", label: "xiao_esp32s3_temp.ino [Seeed XIAO]", kind: "ino", code: XIAO, ...XIAO_B },
     { id: "fft", file: "fft_filter.cpp", label: "fft_filter.cpp [C++20]", kind: "cpp", code: FFT, ...HOST },
   ];
@@ -141,6 +161,7 @@ int main() {
   const DEF = { fg: "#d0d4dc", bg: "#14171c" };
   const col = (v, fb) => !v || v === "reset" ? fb : v.startsWith("ansi:") ? ANSI[Number(v.slice(5)) & 15] : /^#[0-9a-f]{6}$/i.test(v) ? v : fb;
   const VARS = {
+    "--alt":["ui.bg_alt","status"], "--elev":["ui.bg_elev","sel"], "--ok":["ui.ok"], "--acc2":["ui.accent2"],
     "--t-bg": ["ui.bg", "bg"], "--t-fg": ["ui.fg", "fg"], "--t-accent": ["ui.accent"], "--t-muted": ["ui.muted"], "--t-border": ["ui.border"],
     "--t-sel": ["ui.selection_bg", "sel"], "--t-cur": ["ui.cursor_line_bg", "bg"], "--t-ln": ["ui.line_number"], "--t-ln-a": ["ui.line_number_active", "fg"],
     "--t-status-bg": ["ui.status_bg", "status"], "--t-status-fg": ["ui.status_fg", "fg"], "--t-tab-bg": ["ui.tab_active_bg", "status"],
@@ -152,6 +173,7 @@ int main() {
   };
   let THEMES = [];
   function applyTheme(t) {
+    S.theme = t?.name || "Terminal Native";
     const term = $("st-term");
     const s = (t && t.slots) || {};
     const bg = col((s["ui.bg"] || {}).c, DEF.bg);
@@ -180,7 +202,9 @@ int main() {
       });
       if (og.children.length) sel.append(og);
     }
-    const start = Math.max(0, THEMES.findIndex((t) => t.name === "Lowlvl Dark"));
+    let name = "Lowlvl Dark";
+    try { name = localStorage.getItem("lowlvl_theme") || name; } catch {}
+    const start = Math.max(0, THEMES.findIndex(theme => theme.name === name));
     sel.value = String(start);
     applyTheme(THEMES[start]);
     sel.addEventListener("change", () => applyTheme(THEMES[Number(sel.value)]));
@@ -450,12 +474,17 @@ int main() {
   }
 
   /* ======================= windows & status ======================= */
-  const tabs = [...document.querySelectorAll("#st-tabs button")];
-  function setWin(n) {
+  const tabs = [...document.querySelectorAll("#st-tabs [data-win]")];
+  function setWin(n, remember = true) {
+    if (remember && n !== S.win) {
+      historyStack.push(S.win);
+      if (historyStack.length > 64) historyStack.shift();
+    }
     S.win = n;
     for (const b of tabs) b.setAttribute("aria-selected", String(Number(b.dataset.win) === n));
     for (const w of root.querySelectorAll(".t-win")) w.hidden = Number(w.dataset.win) !== n;
-    if (n === 1) renderHome();
+    if (n === 1 || n === 5) renderHome();
+    if (n !== 2 && document.activeElement === code) $("st-term").focus({preventScroll:true});
     if (n === 2) renderEditor();
     if (n === 3) renderSerial(true);
     if (n === 4) renderPlot();
@@ -463,10 +492,41 @@ int main() {
   }
   tabs.forEach((b) => b.addEventListener("click", () => setWin(Number(b.dataset.win))));
   $("st-term").addEventListener("keydown", (e) => {
-    const inText = e.target === code;
-    const n = Number(e.key);
+    if (e.defaultPrevented) return;
+    const key = e.key, n = Number(key);
+    const inText = e.target === code || e.target === $("tx-command");
+    if (S.modal?.picker) {
+      if (key === "Tab") {
+        const choices = [...picker.querySelectorAll("button")];
+        const at = choices.indexOf(document.activeElement);
+        choices[(at + (e.shiftKey ? -1 : 1) + choices.length) % choices.length].focus();
+        e.preventDefault(); return;
+      }
+      if (key === "Enter" && e.target.matches("button")) return;
+      if (key === "Escape") closePicker(false);
+      else if (S.modal.palette && key === "Enter") openPicker();
+      else if (!S.modal.palette && key === "Enter") closePicker(true);
+      else if (!S.modal.palette && ["ArrowUp","ArrowDown","j","k"].includes(key))
+        preview(S.modal.index + (["ArrowDown","j"].includes(key) ? 1 : -1));
+      else return;
+      e.preventDefault(); return;
+    }
     if (S.modal) return;
-    if (n >= 1 && n <= 4 && (e.altKey || (!inText && !e.ctrlKey && !e.metaKey))) {
+    if (key === "Escape") {
+      e.preventDefault();
+      if (S.win !== 1) setWin(historyStack.pop() || 1,false);
+      if (S.win === 1) focusTile(); else $("st-term").focus({preventScroll:true});
+      return;
+    }
+    if (key === "F1") { e.preventDefault(); openPicker(true); return; }
+    if (S.win === 1 && key.startsWith("Arrow")) { e.preventDefault(); move(key); return; }
+    if (S.win === 1 && key === "Enter" && e.target === $("st-term")) {
+      e.preventDefault(); activate(selected); return;
+    }
+    if (S.win === 4 && !e.altKey && !e.ctrlKey && !e.metaKey && ["1","2","3"," "].includes(key)) {
+      e.preventDefault(); toggleTrace(key); return;
+    }
+    if (n >= 1 && n <= 5 && (e.altKey || e.ctrlKey || e.metaKey || !inText)) {
       e.preventDefault();
       setWin(n);
       // Keep keyboard focus inside the terminal: the editor is hidden on other windows.
@@ -488,9 +548,10 @@ int main() {
   function renderStatus() {
     const errs = (S.diags.length ? S.diags : S.live).length;
     const li = lineInfo();
-    const board = S.ex.board.replace(/^Arduino /, "").replace(/^Seeed /, "");
-    const parts = [" lowlvl-cli", board, S.ex.port, S.win === 2 ? `Ln ${li.line}, Col ${li.col}` : S.running ? "▶ running" : "idle"];
-    $("st-status").innerHTML = parts.map(esc).join(" │ ") + ` │ <span class="${errs ? "e" : ""}">✖${errs}</span> ⚠0 │ clangd ●`;
+    const parts = [S.ex.board, S.ex.kind==="cpp" ? S.ex.port : S.ex.port + " @ " + (S.baud || 115200),
+      (errs ? "✖ " : "✔ ") + errs + " err", mod + "+R · " + mod + "+U · F1", S.theme];
+    if (S.win === 2) parts.splice(2,0,`Ln ${li.line}, Col ${li.col}`);
+    $("st-status").textContent = parts.join(" │ ");
     $("st-title").textContent = `lowlvl-cli — ${S.ex.file}`;
   }
 
@@ -503,83 +564,167 @@ int main() {
     probe.remove();
     return Math.max(40, Math.floor((el.clientWidth - 28) / w));
   }
-  const pad = (s, n) => { s = String(s); const len = [...s].length; return len >= n ? [...s].slice(0, Math.max(0, n - 1)).join("") + (len > n ? "…" : s.slice(-1)) : s + " ".repeat(n - len); };
+  const t = key => window.lowlvlI18n.label(key);
+  const tr = key => esc(t(key));
+  const mod = /mac/i.test(navigator.platform) ? "Cmd" : "Ctrl";
+  const historyStack = [];
+  let meter = 0, selected = 0, preferred = 0, detail = "Tools";
+  const groups = [
+    ["New / Edit Arduino Sketch", "New / Edit C/C++ File", "Live Theme Picker", "Environment Doctor", "Check / Install Update", "Preferences"],
+    ["Blink.ino", "rgb_demo.ino", "fft_filter.cpp"],
+    ["Boards Mgr", "Library Mgr", "Serial Monitor", "Braille Plotter", "Firmware Memory Inspector", "Import .ini", "Shortcuts", "About"]
+  ];
+  const rows = [[9,10],[11,12],[13],[14,15,16]];
+  const labels = groups.flat();
+  const logo = String.raw` _     _____        ___     __ _        ____ _     ___
+| |   / _ \ \      / / |   / /| |      / ___| |   |_ _|
+| |  | | | \ \ /\ / /| |  / / | |  ___| |   | |    | |
+| |__| |_| |\ V  V / | |_/ /  | |_|___| |___| |___ | |
+|_____\___/  \_/\_/  |____/   |____|   \____|_____|___|`;
+  function renderMeter() {
+    const el = $("st-meter");
+    const cpu = (S.running ? 1.2 + Math.sin(Date.now()/1300)*0.3 : 0.1).toFixed(1);
+    el.title = t("Simulated CPU and RAM");
+    el.dataset.mode = ["bar","numbers","off"][meter];
+    el.textContent = meter === 2 ? "·" : `CPU ${meter ? "" : "[█░░░░] "}${cpu}%  RAM ${meter ? "" : "[██░░░] "}9.4 MB`;
+  }
+  function cycleMeter() { meter = (meter + 1) % 3; renderMeter(); }
+  $("st-meter").onclick = cycleMeter;
+  setInterval(() => { if (!document.hidden && meter !== 2) renderMeter(); }, 1000);
+
   function renderHome() {
-    const el = $("st-home");
-    if (!el || S.win !== 1) return;
-    const W = Math.min(cols(el), 110);
-    const errs = S.diags.length;
-    // the same moods and lines as the real Home screen
-    const mood = errs ? "x_x" : S.building ? "o.O" : "^_^";
-    const say = errs ? `${errs} error${errs > 1 ? "s" : ""} to fix - F8 jumps to the first one.`
-      : S.building ? "Working on it... output is in its window."
-      : S.ex.kind === "cpp" ? "C++20 on this computer - ready to build & run!"
-      : `${S.ex.board.replace("Arduino ", "")} on ${S.ex.port} - ready to build & flash!`;
-    const robot = ["  .-----.  ", `  | ${mood} |  `, " /|_____|\\ ", "   d   b   "];
-    const box = (title, w) => [`╭─ <span class="c-acc c-b">${title}</span> ${"─".repeat(Math.max(0, w - title.length - 5))}╮`];
-    const row = (inner, w, raw) => `│${inner}${" ".repeat(Math.max(0, w - 2 - [...raw].length))}│`;
-    const end = (w) => `╰${"─".repeat(w - 2)}╯`;
-    const out = [];
-    // hero
-    out.push(...box("1: Home", W));
-    const right = [
-      [`<span class="c-acc c-b">lowlvl-cli v0.3.3</span><span class="c-mut">  Arduino &amp; C/C++ Terminal IDE</span>`, "lowlvl-cli v0.3.3  Arduino & C/C++ Terminal IDE"],
-      [esc(`"${say}"`), `"${say}"`],
-      [`<span class="c-mut">Updates  </span><span class="c-acc">up to date</span>`, "Updates  up to date"],
-      [`<span class="c-mut">Folder   </span>~/Developer/lowlvl-cli`, "Folder   ~/Developer/lowlvl-cli"],
-    ];
-    const faceCls = errs ? "c-err" : "c-acc";
-    robot.forEach((r, i) => {
-      const rawRight = right[i][1].slice(0, Math.max(0, W - 16));
-      const htmlRight = [...right[i][1]].length > W - 16 ? esc(rawRight) : right[i][0];
-      out.push(row(`<span class="${faceCls} c-b">${esc(r)}</span> ${htmlRight}`, W, `${r} ${rawRight}`));
-    });
-    out.push(end(W));
-    const lw = W >= 90 ? Math.floor(W * 0.52) : W;
-    const rw = W >= 90 ? W - lw : W;
-    const menu = [
-      ["CREATE", [["New Arduino Sketch", "Ctrl+N"], ["New C/C++ Project", ""], ["New Single C/C++ File", ""]]],
-      ["OPEN", [["Open Project / Sketchbook…", "Ctrl+O"], ["Import platformio.ini…", ""]]],
-      ["TOOLS", [["Boards Manager", "Ctrl+Shift+B"], ["Library Manager", "Ctrl+Shift+I"], ["Serial Monitor", "Ctrl+Shift+M"], ["Serial Plotter", "Ctrl+Shift+L"], ["Environment Doctor", ""], ["Preferences", "Ctrl+,"]]],
-      ["HELP", [["Keyboard Shortcuts", "Ctrl+Shift+K"], ["About, License & Disclaimer", ""]]],
-    ];
-    const L = [...box("START", lw)];
-    menu.forEach(([sec, items], si) => {
-      if (si) L.push(row("", lw, ""));
-      const rule = `── ${sec} `;
-      L.push(row(` <span class="c-bd">──</span> <span class="c-mut c-b">${sec}</span> <span class="c-bd">${"─".repeat(Math.max(0, lw - rule.length - 4))}</span>`, lw, ` ${rule}${"─".repeat(Math.max(0, lw - rule.length - 4))}`));
-      items.forEach(([label, key], k) => {
-        const sel = si === 0 && k === 0;
-        const labelW = lw - 7 - key.length;
-        const text = `${sel ? " ▸ " : "   "}${pad(label, labelW)}${key} `;
-        L.push(row(`<span class="c-acc">${sel ? " ▸ " : "   "}</span><span class="${sel ? "c-sel" : ""}">${esc(pad(label, labelW))}</span><span class="c-mut">${esc(key)}</span> `, lw, text));
-      });
-    });
-    L.push(end(lw));
-    const status = [
-      ["●", "c-acc", "arduino-cli 1.6.1"], ["●", "c-acc", "host C/C++: clang"], ["●", "c-acc", "clangd: running"],
-      ["●", "c-acc", `${S.ex.board} on ${S.ex.port}`], ["·", "c-mut", "update checks: lowlvl-cli + boards"],
-    ];
-    const R = [...box("SYSTEM STATUS", rw)];
-    for (const [ic, c, t] of status) R.push(row(` <span class="${c}">${ic}</span> ${esc(pad(t, rw - 6))}`, rw, ` ${ic} ${pad(t, rw - 6)}`));
-    R.push(end(rw), ...box("QUICK KEYS", rw));
-    for (const [k, w] of [["Ctrl+1..9", "switch window"], ["Ctrl+W", "close, back to Home"], ["Ctrl+R", "verify"], ["Ctrl+U", "upload / run"], ["Ctrl+Shift+P", "every command"], ["Ctrl+Q", "quit, stop all tasks"]]) {
-      R.push(row(` <span class="c-acc">${pad(k, 13)}</span>${esc(pad(w, rw - 17))}`, rw, ` ${pad(k, 13)}${pad(w, rw - 17)}`));
+    $("st-tools").textContent = "5: " + t("Tools");
+    if (S.win === 5) {
+      const info = {
+        "Environment Doctor": "✓ Arduino UNO R4 WiFi · COM4 · 115200",
+        "Firmware Memory Inspector": "Flash " + $("st-flash-v").textContent + " · RAM " + $("st-ram-v").textContent,
+        "Boards Mgr": "Arduino UNO R4 WiFi · Seeed XIAO ESP32S3",
+        "Library Mgr": "Arduino.h · Serial · Wire · SPI",
+        "Shortcuts": mod + "+R · " + mod + "+U · Alt+1…5 · F1 · Esc",
+        "Import .ini": "[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",
+        "About": "lowlvl-cli v0.3.3 · Apache-2.0",
+      };
+      $("tool-panel").innerHTML = `<h3>${tr(detail)}</h3><pre>${esc(info[detail] || "lowlvl-cli v0.3.3")}</pre>
+        <div class="tool-links">${[9,10,11,12,13,14,15,16,2,3,5].map(tile).join("")}
+        <button id="toggle-mode">CPU / RAM</button></div><p>Esc ↩</p>`;
+      $("toggle-mode").onclick = cycleMeter;
+      return;
     }
-    R.push(end(rw), ...box("RECENT PROJECTS", rw));
-    for (const ex of EXAMPLES.slice(0, 3)) {
-      const tag = `[${ex.kind === "cpp" ? "C/C++" : "Arduino"}]`;
-      const t = `   ~/Developer/lowlvl-cli/sketches/${ex.file}`;
-      R.push(row(`${esc(pad(t, rw - tag.length - 3))}<span class="c-mut">${tag}</span>`, rw, `${pad(t, rw - tag.length - 3)}${tag}`));
+    if (S.win !== 1) return;
+    const host = $("st-home");
+    const focus = host.contains(document.activeElement);
+    const headings = ["Quick Actions","Recent Projects","Embedded & PlatformIO Tools"];
+    host.innerHTML = `<div class="dash-top"><div><pre>${esc(logo)}</pre>Arduino · C/C++ · ${tr("Terminal IDE")} · v0.3.3</div>
+      <div><b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}</div></div>
+      <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${g.map(k => tile(labels.indexOf(k))).join("")}</div></section>`).join("")}</div>`;
+    if (focus) focusTile();
+  }
+  function tile(i) {
+    return `<button data-tile="${i}" tabindex="${i===selected || S.win===5 ? 0 : -1}">${tr(labels[i])}</button>`;
+  }
+  function focusTile() {
+    for (const b of $("st-home").querySelectorAll("button")) {
+      b.tabIndex = +b.dataset.tile === selected ? 0 : -1;
+      if (!b.tabIndex) b.focus({preventScroll:true});
     }
-    R.push(end(rw));
-    if (W >= 90) {
-      const n = Math.max(L.length, R.length);
-      for (let i = 0; i < n; i++) out.push((L[i] || " ".repeat(lw)) + (R[i] || ""));
+  }
+  $("st-home").addEventListener("focusin", event => {
+    if (!event.target.matches("[data-tile]")) return;
+    selected = Number(event.target.dataset.tile);
+    const row = rows.find(r => r.includes(selected));
+    if (row?.length > 1) preferred = row.indexOf(selected) / (row.length-1);
+  });
+  function move(key) {
+    const dx = Number(key==="ArrowRight") - Number(key==="ArrowLeft");
+    const dy = Number(key==="ArrowDown") - Number(key==="ArrowUp");
+    const clamp = (x,n) => Math.min(n, Math.max(0,x));
+    if (selected < 6) selected = dx > 0 ? 6 + Math.min(2,selected) : clamp(selected+dy,5);
+    else if (selected < 9) {
+      if (dx > 0) { selected = rows[selected-6][0]; preferred = 0; }
+      else selected = dx < 0 ? selected-6 : 6 + clamp(selected-6+dy,2);
     } else {
-      out.push(...L, ...R);
+      const row = rows.findIndex(r=>r.includes(selected)), col = rows[row].indexOf(selected);
+      if (dx < 0 && !col) selected = 6 + Math.min(2,row);
+      else if (dx) {
+        const next = rows[row][clamp(col+dx,rows[row].length-1)];
+        if (next !== selected) preferred = rows[row].indexOf(next) / (rows[row].length-1);
+        selected = next;
+      } else {
+        const next = rows[clamp(row+dy,3)];
+        selected = next[Math.round(preferred*(next.length-1))];
+      }
     }
-    el.innerHTML = out.join("\n");
+    focusTile();
+  }
+  function activate(i) {
+    if (S.win===1) {
+      selected = i;
+      const row = rows.find(r=>r.includes(i));
+      if (row?.length > 1) preferred = row.indexOf(i)/(row.length-1);
+    }
+    if (i === 2) return openPicker();
+    if (i === 4) { document.querySelector(".dl-card").scrollIntoView({block:"center"}); return; }
+    if ([0,1,6,7,8].includes(i)) {
+      const id = i===7 ? "rgb" : i===1 || i===8 ? "fft" : "blink";
+      if (id !== S.ex.id) loadExample(id);
+      setWin(2); code.focus(); return;
+    }
+    detail = labels[i];
+    setWin(i===11 ? 3 : i===12 ? 4 : 5);
+    $("st-term").focus({preventScroll:true});
+  }
+  for (const id of ["st-home","tool-panel"]) $(id).onclick = e => {
+    const b = e.target.closest("[data-tile]");
+    if (b) activate(+b.dataset.tile);
+  };
+
+  const picker = $("picker");
+  const descriptions = ["Terminal colors","Midnight blue","Arduino teal","Warm charcoal","Soft pastels","Purple and pink","Arctic blue","Warm paper","Black and white"];
+  function openPicker(palette = false) {
+    if (!THEMES.length) return;
+    S.modal = {picker:true, old:+$("st-theme").value, index:Math.min(8,+$("st-theme").value), palette};
+    picker.hidden = false;
+    picker.tabIndex = -1;
+    if (palette) {
+      picker.innerHTML = `<div class="theme-card" role="dialog"><button id="pick-theme">${tr("Live Theme Picker")}</button></div>`;
+      $("pick-theme").onclick = () => openPicker();
+      $("pick-theme").focus();
+    } else preview(S.modal.index);
+  }
+  function preview(index) {
+    S.modal.index = Math.max(0, Math.min(8,index));
+    applyTheme(THEMES[S.modal.index]);
+    const sample = "#include <Arduino.h>\n// XIAO_SENSOR.INO\nvoid loop() {\n  float temp = readSensor(42);\n  Serial.println(temp);\n}";
+    picker.innerHTML = `<div class="theme-card" role="dialog" aria-modal="true"><b>${tr("Choose Your Theme")}</b>
+      <div class="theme-columns"><div>${THEMES.slice(0,9).map((theme,i) =>
+        `<button data-theme-index="${i}" aria-pressed="${i===S.modal.index}">${esc(theme.name)}<span></span><small>${tr(descriptions[i])}</small></button>`).join("")}</div>
+      <div class="sample"><b>${tr("Live Preview")}</b><pre class="t-hl">${highlight(sample)}</pre>
+        <div class="c-err">✖ ERROR · xiao_sensor.ino:18:5<br>expected ';' before 'digitalWrite'</div>
+        <pre class="wave">⣀⠴⠒⠒⠢⣄⣀⡠⠔⠒⠢⣄⣀⡠⠔⠒⠢⣄⣀⡠⠔⠒⠢⣄⣀⡠⠔⠒⠢⣄⣀</pre></div></div>
+      <button id="discard">Esc · ${tr("Cancel")}</button> <button id="keep">Enter · ${tr("Save")}</button></div>`;
+    picker.querySelectorAll("[data-theme-index]").forEach((b,i) => {
+      b.onclick = () => preview(i);
+      for (const k of ["bg","accent","accent2"]) {
+        const chip = document.createElement("i");
+        chip.style.background = col(THEMES[i].slots["ui."+k]?.c, k==="bg" ? DEF.bg : DEF.fg);
+        b.querySelector("span").append(chip);
+      }
+    });
+    $("discard").onclick = () => closePicker(false);
+    $("keep").onclick = () => closePicker(true);
+    picker.focus({preventScroll:true});
+    const active = picker.querySelector('[aria-pressed="true"]');
+    active.parentNode.scrollTop = active.offsetTop - active.parentNode.clientHeight / 2;
+  }
+  function closePicker(save) {
+    const i = save ? S.modal.index : S.modal.old;
+    S.modal = null;
+    picker.hidden = true;
+    picker.replaceChildren();
+    $("st-theme").value = String(i);
+    if (save) { try { localStorage.setItem("lowlvl_theme",THEMES[i].name); } catch {} }
+    applyTheme(THEMES[i]);
+    if (S.win===1) focusTile(); else $("st-term").focus({preventScroll:true});
   }
 
   /* ======================= serial monitor ======================= */
@@ -695,11 +840,26 @@ int main() {
   $("st-fw").addEventListener("click", fwPrompt);
 
   /* ======================= plotter ======================= */
+  const hiddenSeries = new Set();
+  let paused = false;
+  function toggleTrace(key) {
+    const i = Number(key)-1;
+    if (key === " ") paused = !paused;
+    else if (hiddenSeries.has(i)) hiddenSeries.delete(i);
+    else hiddenSeries.add(i);
+    renderPlot();
+  }
+  $("st-plot").onclick = e => {
+    const b = e.target.closest("[data-trace]");
+    if (b) toggleTrace(b.dataset.trace);
+    $("st-term").focus({preventScroll:true});
+  };
   function plotLine(line) {
-    const pairs = line.match(/([A-Za-z_][\w ]*?):\s*(-?\d+(?:\.\d+)?)/g);
+    if (paused) return;
+    const pairs = line.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/g);
     if (!pairs) return;
     for (const p of pairs) {
-      const m = p.match(/([A-Za-z_][\w ]*?):\s*(-?\d+(?:\.\d+)?)/);
+      const m = p.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/);
       const name = m[1].trim();
       if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) continue; S.plot.set(name, []); S.plotOrder.push(name); }
       const arr = S.plot.get(name);
@@ -718,14 +878,15 @@ int main() {
     const lh = parseFloat(getComputedStyle(el).lineHeight) || 19;
     const H = Math.max(8, Math.floor((el.clientHeight - 12) / lh) - 3);
     if (!S.plotOrder.length) {
-      el.innerHTML = `<span class="c-mut">\n  No numbers yet.\n\n  The plotter draws lines that look like  label:value  (e.g. temp:24.5,raw:25.1).\n  Run Blink.ino or xiao_esp32s3_temp.ino, then come back here.</span>`;
+      el.innerHTML = `<span class="c-mut">\n  ${tr("No numbers yet")}\n  ${tr("Run a sketch to plot values")} · temp:24.5,raw:25.1</span>`;
       return;
     }
     const labelW = 8;
     const gw = W - labelW - 1;
     const pts = gw * 2;
     let lo = Infinity, hi = -Infinity;
-    for (const n of S.plotOrder) for (const v of S.plot.get(n).slice(-pts)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    for (const [i,n] of S.plotOrder.entries()) if (!hiddenSeries.has(i)) for (const v of S.plot.get(n).slice(-pts)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
     if (lo === hi) { lo -= 1; hi += 1; }
     const span = hi - lo;
     lo -= span * 0.08; hi += span * 0.08;
@@ -733,6 +894,7 @@ int main() {
     const owner = Array.from({ length: H }, () => new Array(gw).fill(-1));
     const dy = (v) => Math.round((hi - v) / (hi - lo) * (H * 4 - 1));
     S.plotOrder.forEach((n, si) => {
+      if (hiddenSeries.has(si)) return;
       const data = S.plot.get(n).slice(-pts);
       const off = pts - data.length;
       let prev = null;
@@ -750,8 +912,9 @@ int main() {
       });
     });
     const fmt = (v) => { const a = Math.abs(v); return (a >= 1000 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2)).padStart(labelW - 1); };
-    const legend = S.plotOrder.map((n, i) => { const d = S.plot.get(n); return `<span class="c-s${i}">● ${esc(n)} ${esc(String(d[d.length - 1]))}</span>`; }).join("   ");
-    const out = [" " + legend, ""];
+    const legend = S.plotOrder.map((name,i) =>
+      `<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">[${i+1}] ${esc(name)}: ${S.plot.get(name).at(-1)}</button>`).join(" ");
+    const out = [legend + ` <button data-trace=" ">Space · ${tr(paused ? "Resume" : "Pause")}</button>`, " 20 FPS"];
     for (let r = 0; r < H; r++) {
       const label = r === 0 ? fmt(hi) : r === H - 1 ? fmt(lo) : r === Math.floor(H / 2) ? fmt((hi + lo) / 2) : " ".repeat(labelW - 1);
       let line = `<span class="c-mut">${label}┤</span>`;
@@ -777,10 +940,12 @@ int main() {
   let brailleFix = null;
 
   /* ======================= virtual board ======================= */
-  const LED_COLORS = { 13: "#ffb000", 9: "#ff4d4d", 4: "#ff4d4d", 5: "#ffd23f", 6: "#3ddc84" };
+  const LED_COLORS = { 10:"#34ef87", 11:"#409aff", 13: "#ffb000", 9: "#ff4d4d", 4: "#ff4d4d", 5: "#ffd23f", 6: "#3ddc84" };
   function renderLeds() {
     const row = $("st-leds");
-    const pins = [13, ...[...S.pins.keys()].filter((p) => p !== 13 && S.pins.get(p).mode === 1).sort((a, b) => a - b)].slice(0, 6);
+    const base = S.ex.board === R4.board ? [13,9,10,11] : [13];
+    $("rgb-controls").hidden = base.length === 1;
+    const pins = [...base, ...[...S.pins.keys()].filter(p => !base.includes(p) && S.pins.get(p).mode === 1)].slice(0,8);
     if (row.childElementCount !== pins.length || row.dataset.pins !== pins.join(",")) {
       row.textContent = "";
       row.dataset.pins = pins.join(",");
@@ -799,7 +964,13 @@ int main() {
     for (const d of row.children) {
       const p = S.pins.get(Number(d.dataset.pin));
       const v = p ? (p.pwm !== undefined ? p.pwm / 255 : p.v) : 0;
-      d.classList.toggle("on", v > 0.02);
+      const on = v > 0.02;
+      const pin = d.dataset.pin;
+      const label = (pin === "13" ? "L 13" : "D"+pin) + (on ? " HIGH" : " LOW");
+      if (d.lastChild.textContent !== label) d.lastChild.textContent = label;
+      d.classList.toggle("on", on);
+      const toggle = $("rgb-" + pin);
+      if (toggle && toggle.getAttribute("aria-pressed") !== String(on)) toggle.setAttribute("aria-pressed", String(on));
       d.firstChild.style.opacity = v > 0.02 ? String(0.35 + 0.65 * v) : "";
     }
   }
@@ -811,10 +982,42 @@ int main() {
     digitalRead(p) { if (p === 2) return S.button ? 0 : 1; const s = S.pins.get(p); return s ? s.v : 0; },
     analogRead(p) { return p === 14 ? Math.max(0, Math.min(1023, S.pot + Math.round((Math.random() - 0.5) * 6))) : 300 + Math.round(Math.random() * 20); },
     tone() {},
-    serialBegin(baud) { $("st-port").textContent = `${S.ex.port} · ${baud} baud`; },
+    serialBegin(baud) { S.baud = baud; renderStatus(); $("st-port").textContent = `${S.ex.port} · ${baud} baud`; },
     serialWrite: (s) => serialWrite(s),
   };
 
+  const channels = { RED:9, GREEN:10, BLUE:11 };
+  function renderRGB() {
+    $("rgb-controls").innerHTML = ["Red","Green","Blue","All"].map((label,i) =>
+      `<button id="rgb-${i+9}">${tr(label)}</button>`).join("");
+    $("rgb-controls").onclick = e => {
+      if (!e.target.matches("button")) return;
+      const pin = +e.target.id.slice(4);
+      const pins = pin===12 ? [9,10,11] : [pin];
+      const on = !pins.every(p => S.pins.get(p)?.v);
+      pins.forEach(p=>board.digitalWrite(p,on));
+      renderLeds();
+    };
+    renderLeds();
+  }
+  $("tx").onsubmit = e => {
+    e.preventDefault();
+    const input = $("tx-command"), cmd = input.value.trim().toUpperCase();
+    const match = /^(RED|GREEN|BLUE|RGB) (ON|OFF)$/.exec(cmd);
+    if (match && S.ex.board === R4.board) {
+      const pins = match[1] === "RGB" ? [9,10,11] : [channels[match[1]]];
+      pins.forEach(pin => board.digitalWrite(pin,match[2]==="ON"));
+      renderLeds();
+      serialPush("✓ " + cmd, "note");
+    } else serialPush("TX > " + cmd);
+    renderSerial(true);
+    input.value = "";
+  };
+  document.addEventListener("lowlvl:languagechange", () => {
+    renderHome(); renderRGB(); renderMeter(); renderPlot();
+    if (S.modal?.palette) $("pick-theme").textContent = t("Live Theme Picker");
+    else if (S.modal?.picker) preview(S.modal.index);
+  });
   function setStep(text, pct) {
     $("st-step").textContent = text;
     if (pct !== undefined) $("st-progress").style.width = `${pct}%`;
@@ -834,6 +1037,7 @@ int main() {
     stop(true);
     const token = ++runToken;
     const ex = S.ex;
+    paused = false; hiddenSeries.clear();
     $("st-run").disabled = true;
     $("st-stop").disabled = false;
     const len = code.value.length;
@@ -858,7 +1062,7 @@ int main() {
         } else setMem(0, 0);
         setStep(ex.kind === "cpp" ? "✓ Built; running" : "✓ Uploaded; running", 100);
         if (ex.kind === "cpp") runCpp(token); else startVM();
-        if (show) setWin(3);
+        if (show && S.win === 2 && !S.modal) setWin(3);
         return;
       }
       const [label, pct] = steps[i++];
@@ -950,8 +1154,8 @@ int main() {
         if (S.vt < target - 1000) S.wall0 = now - S.vt / S.speed; // fell behind: don't spiral
       }
       renderLeds();
-      if (now - S.lastDraw > 60) {
-        S.lastDraw = now;
+      if (now - S.lastDraw >= 49) {
+        S.lastDraw = now - ((now - S.lastDraw) % 50);
         renderSerial(false);
         if (plotDirty) renderPlot();
       }
@@ -963,6 +1167,8 @@ int main() {
   /* ======================= wiring ======================= */
   function loadExample(id) {
     stop(true);
+    hiddenSeries.clear(); paused = false; S.baud = 115200;
+    $("st-example").value = id;
     S.ex = EXAMPLES.find((x) => x.id === id) || EXAMPLES[0];
     code.value = S.ex.code;
     S.diags = []; S.live = [];
@@ -1008,12 +1214,13 @@ int main() {
     $("st-pot").addEventListener("input", (e) => { S.pot = Number(e.target.value); $("st-pot-v").textContent = e.target.value; });
     window.addEventListener("resize", () => { renderHome(); renderPlot(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.running) S.wall0 = performance.now() - S.vt / S.speed; });
+    renderRGB(); renderMeter();
     loadExample("blink");
     setWin(1);
     loadThemes();
     // bring the board to life the first time the studio scrolls into view (stays on Home)
     const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
-      if (es.some((x) => x.isIntersecting)) { io.disconnect(); run({ quiet: true }); }
+      if (es.some((x) => x.isIntersecting)) { io.disconnect(); if (!runToken || (runToken === 1 && S.win === 1)) run({ quiet: true }); }
     }, { threshold: 0.25 }) : null;
     if (io) io.observe(root); else run({ quiet: true });
   })();

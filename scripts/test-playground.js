@@ -25,6 +25,13 @@ function run(src, simMs, opts = {}) {
 }
 let fail = 0;
 const check = (name, ok, info) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok ? "" : " :: " + info)); if (!ok) fail++; };
+const rgb = run(`void setup() {
+  pinMode(LED_RED, OUTPUT); pinMode(LED_GREEN, OUTPUT); pinMode(LED_BLUE, OUTPUT);
+  digitalWrite(LED_RED, HIGH); digitalWrite(LED_GREEN, HIGH); digitalWrite(LED_BLUE, HIGH);
+  digitalWrite(9, LOW); digitalWrite(10, LOW); digitalWrite(11, LOW);
+}
+void loop() { delay(10); }`, 20);
+check("RGB aliases match pins 9–11", JSON.stringify(rgb.writes.map(w=>w.slice(1))) === "[[9,1],[10,1],[11,1],[9,0],[10,0],[11,0]]");
 let r = run(EXAMPLES.blink.code, 2100);
 check("blink toggles every 500 ms", r.serial.startsWith("on\noff\non\noff\n") && r.writes[1][0] === 500, JSON.stringify(r.writes.slice(0, 4)));
 r = run(EXAMPLES.fade.code, 2000);
