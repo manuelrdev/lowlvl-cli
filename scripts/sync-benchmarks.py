@@ -131,17 +131,31 @@ def main():
     catalog = {"measurements": public, "releases": releases() if args.release else {},
                "arduino": {"macos":["macOS_arm64.dmg",198369391],"windows":["Windows_64bit.exe",160327776],
                            "linux":["Linux_64bit.AppImage",205407957]}, "arduino_version":"2.3.11"}
-    rows = ["| `OS / CPU` | `first_frame_ms` | `ram_monitor_open_mb` | `binary_mb` | `UTC` |",
+    rows = ["| `OS / CPU` | `GPU` | `RAM (GiB)` | `Storage` | `Version / UTC` |",
             "|---|---|---|---|---|"]
+    metrics = ["| `OS` | `First frame (ms)` | `p95 (ms)` | `Monitor RAM (MB)` | `Binary (MB)` | `Download (MB) / release` |",
+               "|---|---|---|---|---|---|"]
     for key in TARGETS:
         d = public.get(key)
-        if d is None:
+        asset = catalog["releases"].get(key)
+        archive = f"`{asset['size']/1e6:.2f} · v{asset['version']}`" if asset else "—"
+        if not d:
             rows.append(f"| `{key}` | Pending local run | — | — | — |")
+            metrics.append(f"| `{key}` | Pending local run | — | — | — | {archive} |")
             continue
-        values = [f"{d[k]['median']:.2f}" if d[k] else "—" for k in ("first_frame_ms","ram_monitor_open_mb")]
-        rows.append(f"| `{key} · {d['cpu_model']}` | {' | '.join(values)} | {d['binary_mb']:.3f} | {d['measured_date_utc']} |")
+        if d["download_bytes"]:
+            archive = f"`{d['download_bytes']/1e6:.2f} · v{d['lowlvl_version']}`"
+        cpu = f"{key} {d['os_version']} · {d['cpu_model']} ({d['cpu_logical_cores']} logical)"
+        gpu = "—" if d["gpu_model"] == "Unknown" else f"`{d['gpu_model']}`"
+        storage = "—" if d["storage_type"] == "Unknown" else f"`{d['storage_type']}`"
+        ram = f"{d['ram_total_gb']:.2f}" if d["ram_total_gb"] else "—"
+        rows.append(f"| `{cpu}` | {gpu} | {ram} | {storage} | `v{d['lowlvl_version']} · {d['measured_date_utc']}` |")
+        monitor = d["ram_monitor_open_mb"]
+        rss = f"{monitor['median']:.2f}" if monitor else "—"
+        frame = d["first_frame_ms"]
+        metrics.append(f"| `{key}` | {frame['median']:.2f} | {frame['p95']:.2f} | {rss} | {d['binary_mb']:.2f} | {archive} |")
     doc = WIKI.read_text(encoding="utf8").split("\n| `OS / CPU`")[0].rstrip()
-    doc += "\n\n" + "\n".join(rows) + "\n"
+    doc += "\n\n" + "\n".join(rows) + "\n\n" + "\n".join(metrics) + "\n"
     for path,text in ((WIKI,doc),(SITE,json.dumps(catalog,indent=2,ensure_ascii=False)+"\n")):
         if args.check:
             require(path.read_text(encoding="utf8") == text, "Stale benchmark output")

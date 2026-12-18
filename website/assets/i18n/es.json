@@ -475,7 +475,7 @@
     "Inline + gutter": "En línea + margen",
     "Inside each project": "Dentro de cada proyecto",
     "Inside each project<0/>": "Dentro de cada proyecto<0/>",
-    "Inside lowlvl-cli v0.3.4": "Un vistazo a lowlvl-cli v0.3.4",
+    "Inside lowlvl-cli v0.3.5": "Un vistazo a lowlvl-cli v0.3.5",
     "Inside tmux or screen": "Dentro de tmux o screen",
     "Inside tmux or screen<0/>": "Dentro de tmux o screen<0/>",
     "Inspect the official installer before running it. On Unix, --yes accepts required components and --no-profile leaves shell startup files alone.": "Revisa el instalador oficial. En Unix, --yes acepta componentes necesarios y --no-profile conserva los perfiles.",
@@ -528,6 +528,7 @@
     "Keys inside windows<0/>": "Teclas dentro de las ventanas<0/>",
     "Keys look like <0/>+<1/>. Where macOS differs, both are given, for example <2/>+<3/> / <4/>+<5/>. On macOS, <6/> is the <7>Option</7> key. Menu paths are written like <8>Home → Tools → Boards Manager</8>.": "Las teclas se escriben como <0/>+<1/>. Donde macOS es distinto se dan ambas, por ejemplo <2/>+<3/> / <4/>+<5/>. En macOS, <6/> es la tecla <7>Option</7>. Las rutas de menú se escriben como <8>Inicio → Herramientas → Gestor de placas</8>.",
     "Keys you leave out keep the terminal's own colors. Preview it live in the Theme Picker.": "Las claves que omitas conservan los colores propios del terminal. Previsualízalo en vivo en el selector de temas.",
+    "LOWLVL_HOME": "LOWLVL_HOME",
     "Last updated <0>2026-12-18</0>": "Última actualización <0>2026-12-18</0>",
     "Latest release": "Última versión",
     "Learn the windows and the Home screen: <0>Home Screen & Workspaces</0>": "Aprende las ventanas y la pantalla de Inicio: <0>Pantalla de inicio y espacios de trabajo</0>",
@@ -736,6 +737,7 @@
     "Run the CLI installer first. Open lowlvl-cli, preview a theme with the arrows and press Enter. Esc keeps Terminal Native.": "Ejecuta primero el instalador CLI. Abre lowlvl-cli, prueba un tema con las flechas y pulsa Enter. Esc conserva Terminal Native.",
     "Run the Doctor": "Ejecutar el Doctor",
     "Run the Doctor<0/>": "Ejecutar el Doctor<0/>",
+    "Run the command for your platform or use the installed CLI. Both files go to the benchmark folder under LOWLVL_HOME. Use --out to choose a different directory.": "Ejecuta el comando de tu plataforma o la CLI instalada. Ambos archivos van a la carpeta benchmark en LOWLVL_HOME. Usa --out para cambiarla.",
     "Run the installer again with the new location (<0/> on macOS/Linux, <1/> on Windows). It finds everything already in place and only updates your PATH and <2/>.": "Ejecuta de nuevo el instalador con la nueva ubicación (<0/> en macOS/Linux, <1/> en Windows). Encuentra todo en su sitio y solo actualiza tu PATH y <2/>.",
     "Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.": "Volver a ejecutar el instalador es seguro. Conserva lo que ya hay y añade solo lo que falta, lo que lo convierte en la forma más fácil de reparar una instalación.",
     "Running tools": "Herramientas en ejecución",
@@ -877,6 +879,7 @@
     "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "La línea que empieza por <0/> debajo de un problema es la solución. En una instalación con carpeta Developer, las herramientas necesarias que faltan indican <1>vuelve a ejecutar el instalador</1>: añade solo lo que falta y conserva todo lo demás.",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "La lista de huellas de los archivos de la versión (<0/>) debe llevar una <1>firma</1> válida de la clave de publicación del proyecto. La clave pública está integrada en el propio lowlvl-cli, así que una descarga manipulada no puede traer la suya.",
     "The main keys:": "Las teclas principales:",
+    "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "El responsable midió el inicio y la memoria en los equipos indicados. Las barras comparan descargas publicadas. Un guion indica datos ausentes. Tus resultados son locales.",
     "The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.": "El monitor y la gráfica comparten un lector serie. En C/C++ local, vacía stdout tras cada muestra. Prueba temp:23 o rpm=900. Ctrl+4 o Cmd+4 abre la gráfica. 1–3 alternan curvas, Espacio pausa y Esc vuelve sin detener el programa.",
     "The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.": "La carpeta única que contiene lowlvl-cli, sus ajustes, núcleos de placas, herramientas y tus sketches, y cómo moverla o hacer una copia.",
     "The one-line installer is the easiest route. It puts everything in one <0>Developer folder</0>, installs the <1>required components</1>, verifies each download's SHA-256, and finishes by running the Environment Doctor.": "El instalador de una línea es el camino más fácil. Lo pone todo en una <0>carpeta Developer</0>, instala los <1>componentes necesarios</1>, verifica el SHA-256 de cada descarga y termina ejecutando el Doctor del entorno.",
@@ -1400,6 +1403,7 @@
     "Warm paper": "Papel cálido",
     "Black and white": "Blanco y negro",
     "No numbers yet": "Aún no hay datos",
-    "Run a sketch to plot values": "Ejecuta un sketch para ver la gráfica"
+    "Run a sketch to plot values": "Ejecuta un sketch para ver la gráfica",
+    "Measured on the maintainer’s hardware": "Medido en el equipo del responsable"
   }
 }

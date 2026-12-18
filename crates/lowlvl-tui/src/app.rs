@@ -1320,7 +1320,7 @@ impl App {
             .map(|chord| chord.to_string())
             .unwrap_or_else(|| "F8".into());
         right.push_str(&format!(
-            "⚠{} {next_diagnostic}",
+            "! {} {next_diagnostic}",
             self.diags.count(lowlvl_core::diag::Severity::Warning)
         ));
         if let Some(l) = &self.lsp {
@@ -1578,6 +1578,19 @@ mod window_tests {
 
     fn press(a: &mut App, code: KeyCode, m: KeyModifiers) {
         a.handle_key(KeyEvent::new(code, m));
+    }
+
+    #[test]
+    fn terminal_releases_do_not_repeat_actions() {
+        use ratatui::crossterm::event::KeyEventKind::{Press, Release, Repeat};
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        a.home_sel = 0;
+        for (kind, expected) in [(Press, 1), (Release, 1), (Repeat, 2), (Release, 2)] {
+            let key = KeyEvent::new_with_kind(KeyCode::Down, KeyModifiers::NONE, kind);
+            a.handle_event(AppEvent::Term(Event::Key(key)));
+            assert_eq!(a.home_sel, expected);
+        }
     }
 
     #[test]

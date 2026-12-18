@@ -3,14 +3,26 @@
 set -eu
 umask 077
 unset LOWLVL_BENCH_ARCHIVE_BYTES
-root=$(cd "$(dirname "$0")/.." && pwd)
-os=$1
-shift
-case "$(uname -s):$os" in
-    Darwin:macos) suffix=apple-darwin ;;
-    Linux:linux) suffix=unknown-linux-musl ;;
-    *) echo "Run the script for your operating system" >&2; exit 1 ;;
+# Standalone for stdin execution. Keep the platform entry points in sync.
+case "$(uname -s)" in
+    Darwin) os=macos; suffix=apple-darwin ;;
+    Linux) os=linux; suffix=unknown-linux-musl ;;
+    *) echo "Unsupported platform" >&2; exit 1 ;;
 esac
+dest=${LOWLVL_HOME:-"$HOME/Developer/lowlvl-cli"}/benchmark
+bin=
+digest=
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --out|--out-dir) dest=${2:?missing directory}; shift 2 ;;
+        --BinaryPath|--binary-path) bin=${2:?missing executable}; shift 2 ;;
+        --sha256) digest=${2:?missing checksum}; shift 2 ;;
+        -*) echo "Unknown option $1" >&2; exit 2 ;;
+        *) if [ -z "$bin" ]; then bin=$1; else digest=$1; fi; shift ;;
+    esac
+done
+mkdir -p "$dest"
+dest=$(cd "$dest" && pwd -P)
 case "$(uname -m)" in
     arm64|aarch64) cpu=aarch64; arch=arm64 ;;
     x86_64) cpu=x86_64; arch=x64 ;;
@@ -18,17 +30,12 @@ case "$(uname -m)" in
 esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-case "${1-}" in --BinaryPath|--binary-path) shift ;; esac
-bin=${1-}
-if [ -z "$bin" ] && [ "$os" = macos ] && [ -x "$root/target/release/lowlvl-cli" ]; then
-    bin="$root/target/release/lowlvl-cli"
-fi
 if [ -n "$bin" ]; then
     case "$bin" in /*) ;; *) bin="$PWD/$bin" ;; esac
     [ -x "$bin" ] || exit 1
-    if [ -n "${2-}" ]; then
-        actual=$(shasum -a 256 "$bin" | cut -d' ' -f1)
-        [ "$actual" = "$2" ] || exit 1
+    if [ -n "$digest" ]; then
+        if command -v sha256sum >/dev/null; then actual=$(sha256sum "$bin"); else actual=$(shasum -a 256 "$bin"); fi
+        [ "${actual%% *}" = "$digest" ] || exit 1
     fi
 else
     base=https://github.com/manuelrdev/lowlvl-cli/releases/latest/download
@@ -47,13 +54,19 @@ else
     export LOWLVL_BENCH_ARCHIVE_BYTES
     LOWLVL_BENCH_ARCHIVE_BYTES=$(wc -c < "$name" | tr -d ' ')
 fi
-dest="$root/docs/benchmarks"
-mkdir -p "$dest"
 cd "$tmp"
-"$bin" --bench
-for ext in json md; do
-    file=bench-$os-$arch.$ext
-    test -s "$file"
-    mv -f "$file" "$dest/$file"
-done
-echo "Review $dest/bench-$os-$arch.json and .md locally. Nothing was uploaded."
+if "$bin" --help | grep -q -- '--out '; then
+    "$bin" --bench --out "$dest"
+else
+    # v0.3.4 writes to the working directory.
+    "$bin" --bench >/dev/null
+    for ext in json md; do
+        file=bench-$os-$arch.$ext
+        test -s "$file"
+        mv -f "$file" "$dest/$file"
+    done
+    echo "========== Local benchmark =========="
+    echo "Saved JSON: $dest/bench-$os-$arch.json"
+    echo "Saved Markdown: $dest/bench-$os-$arch.md"
+    echo "Nothing was uploaded."
+fi

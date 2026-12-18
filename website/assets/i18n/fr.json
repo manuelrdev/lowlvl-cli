@@ -475,7 +475,7 @@
     "Inline + gutter": "En ligne + gouttière",
     "Inside each project": "Dans chaque projet",
     "Inside each project<0/>": "Dans chaque projet<0/>",
-    "Inside lowlvl-cli v0.3.4": "Découvrir lowlvl-cli v0.3.4",
+    "Inside lowlvl-cli v0.3.5": "Découvrir lowlvl-cli v0.3.5",
     "Inside tmux or screen": "Dans tmux ou screen",
     "Inside tmux or screen<0/>": "Dans tmux ou screen<0/>",
     "Inspect the official installer before running it. On Unix, --yes accepts required components and --no-profile leaves shell startup files alone.": "Vérifiez le script officiel. Sous Unix, --yes accepte les composants requis et --no-profile préserve les profils.",
@@ -528,6 +528,7 @@
     "Keys inside windows<0/>": "Touches dans les fenêtres<0/>",
     "Keys look like <0/>+<1/>. Where macOS differs, both are given, for example <2/>+<3/> / <4/>+<5/>. On macOS, <6/> is the <7>Option</7> key. Menu paths are written like <8>Home → Tools → Boards Manager</8>.": "Les touches s’écrivent <0/>+<1/>. Quand macOS diffère, les deux sont indiquées, par exemple <2/>+<3/> / <4/>+<5/>. Sur macOS, <6/> est la touche <7>Option</7>. Les chemins de menu s’écrivent <8>Accueil → Outils → Gestionnaire de cartes</8>.",
     "Keys you leave out keep the terminal's own colors. Preview it live in the Theme Picker.": "Les clés omises gardent les couleurs du terminal. Prévisualisez en direct dans le sélecteur de thème.",
+    "LOWLVL_HOME": "LOWLVL_HOME",
     "Last updated <0>2026-12-18</0>": "Dernière mise à jour <0>2026-12-18</0>",
     "Latest release": "Dernière version",
     "Learn the windows and the Home screen: <0>Home Screen & Workspaces</0>": "Découvrez les fenêtres et l’écran d’Accueil : <0>Écran d’accueil et espaces de travail</0>",
@@ -736,6 +737,7 @@
     "Run the CLI installer first. Open lowlvl-cli, preview a theme with the arrows and press Enter. Esc keeps Terminal Native.": "Lancez l’installation CLI puis lowlvl-cli. Parcourez les thèmes avec les flèches et validez par Entrée. Échap conserve Terminal Native.",
     "Run the Doctor": "Lancer le Diagnostic",
     "Run the Doctor<0/>": "Lancer le Diagnostic<0/>",
+    "Run the command for your platform or use the installed CLI. Both files go to the benchmark folder under LOWLVL_HOME. Use --out to choose a different directory.": "Utilisez la commande de votre système ou la CLI installée. Les deux fichiers vont dans le dossier benchmark sous LOWLVL_HOME. Changez-le avec --out.",
     "Run the installer again with the new location (<0/> on macOS/Linux, <1/> on Windows). It finds everything already in place and only updates your PATH and <2/>.": "Relancez le programme d’installation avec le nouvel emplacement (<0/> sur macOS/Linux, <1/> sous Windows). Il trouve tout déjà en place et ne met à jour que votre PATH et <2/>.",
     "Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.": "Relancer le programme d’installation est sans risque. Il garde ce qui est déjà là et n’ajoute que ce qui manque, ce qui en fait le moyen le plus simple de réparer une installation.",
     "Running tools": "Outils en cours d’exécution",
@@ -877,6 +879,7 @@
     "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "La ligne commençant par <0/> sous un problème est le correctif. Sur une installation avec dossier Developer, les outils requis manquants indiquent <1>relancez le programme d’installation</1> : il n’ajoute que ce qui manque et garde tout le reste.",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "La liste des empreintes de la version (<0/>) doit porter une <1>signature</1> valide de la clé de publication du projet. La clé publique est intégrée à lowlvl-cli lui-même, donc un téléchargement falsifié ne peut pas apporter la sienne.",
     "The main keys:": "Les touches principales :",
+    "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "Le responsable a mesuré le démarrage et la mémoire sur les machines ci-dessous. Les barres comparent les archives publiées. Un tiret indique une mesure absente. Vos résultats restent locaux.",
     "The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.": "Le moniteur et le traceur partagent un lecteur série. En C/C++ local, videz le tampon stdout après chaque mesure. Essayez temp:23 ou rpm=900. Ctrl+4 ou Cmd+4 ouvre le graphique. 1–3 affichent ou masquent les courbes, Espace suspend le tracé et Échap revient sans arrêter le programme.",
     "The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.": "Le dossier unique qui contient lowlvl-cli, ses réglages, les cœurs de cartes, les outils et vos sketches, et comment le déplacer ou le sauvegarder.",
     "The one-line installer is the easiest route. It puts everything in one <0>Developer folder</0>, installs the <1>required components</1>, verifies each download's SHA-256, and finishes by running the Environment Doctor.": "Le programme d’installation en une ligne est la voie la plus simple. Il met tout dans un <0>dossier Developer</0>, installe les <1>composants requis</1>, vérifie le SHA-256 de chaque téléchargement et termine en lançant le Diagnostic de l’environnement.",
@@ -1400,6 +1403,7 @@
     "Warm paper": "Papier crème",
     "Black and white": "Noir et blanc",
     "No numbers yet": "Pas encore de données",
-    "Run a sketch to plot values": "Lancez un sketch pour tracer les valeurs"
+    "Run a sketch to plot values": "Lancez un sketch pour tracer les valeurs",
+    "Measured on the maintainer’s hardware": "Mesures sur le matériel du responsable"
   }
 }

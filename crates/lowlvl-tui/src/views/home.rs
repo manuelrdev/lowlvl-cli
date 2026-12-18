@@ -578,7 +578,7 @@ fn dashboard(
             })
             .collect();
         let button = |f: &mut Frame, b: Rect, i: usize, label: &str, hint: &str| {
-            let hot = i == sel;
+            let hot = i < list.len() && i == sel;
             let base = if hot {
                 p.bg(Slot::UiSelectionBg).patch(accent)
             } else {
@@ -589,7 +589,10 @@ fn dashboard(
                 .style(base)
                 .border_style(p.border(hot));
             let inner = block.inner(b);
+            // Reset every cell, including padding left by the previous focus.
+            f.render_widget(ratatui::widgets::Clear, b);
             f.render_widget(block, b);
+            f.buffer_mut().set_style(inner, base);
             let label = if label.chars().count() > inner.width as usize && label.starts_with('[') {
                 label.split_once("] ").map_or(label, |(_, name)| name)
             } else {
@@ -850,7 +853,7 @@ fn item_line(pal: &Palette, it: &HomeItem, selected: bool, w: usize, km: &Keymap
     let st = if selected {
         pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
     } else {
-        pal.fg(Slot::UiFg)
+        pal.bg(Slot::UiBgElev).patch(pal.fg(Slot::UiFg))
     };
     Line::from(vec![
         Span::styled(if selected { " ▸ " } else { "   " }, pal.fg(Slot::UiAccent)),

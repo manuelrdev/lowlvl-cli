@@ -29,6 +29,7 @@ pub fn spawn_reader(tx: UnboundedSender<AppEvent>, ctl: InputControl) -> std::io
                 }
                 match event::poll(Duration::from_millis(50)) {
                     Ok(true) => match event::read() {
+                        Ok(event::Event::Key(key)) if !is_press(&key) => continue,
                         Ok(ev) => {
                             if tx.send(AppEvent::Term(ev)).is_err() {
                                 break;

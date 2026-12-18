@@ -475,7 +475,7 @@
     "Inline + gutter": "인라인 + 줄 번호",
     "Inside each project": "각 프로젝트 안",
     "Inside each project<0/>": "각 프로젝트 안<0/>",
-    "Inside lowlvl-cli v0.3.4": "lowlvl-cli v0.3.4 살펴보기",
+    "Inside lowlvl-cli v0.3.5": "lowlvl-cli v0.3.5 살펴보기",
     "Inside tmux or screen": "tmux나 screen 안에서",
     "Inside tmux or screen<0/>": "tmux나 screen 안에서<0/>",
     "Inspect the official installer before running it. On Unix, --yes accepts required components and --no-profile leaves shell startup files alone.": "공식 스크립트를 확인하세요. Unix에서 --yes는 필수 구성 요소를 승인하고 --no-profile은 시작 파일을 유지합니다.",
@@ -528,6 +528,7 @@
     "Keys inside windows<0/>": "창 안에서의 키<0/>",
     "Keys look like <0/>+<1/>. Where macOS differs, both are given, for example <2/>+<3/> / <4/>+<5/>. On macOS, <6/> is the <7>Option</7> key. Menu paths are written like <8>Home → Tools → Boards Manager</8>.": "키는 <0/>+<1/>처럼 표기합니다. macOS가 다른 경우 둘 다 적습니다. 예: <2/>+<3/> / <4/>+<5/>. macOS에서 <6/>은 <7>Option</7> 키입니다. 메뉴 경로는 <8>홈 → 도구 → 보드 매니저</8>처럼 씁니다.",
     "Keys you leave out keep the terminal's own colors. Preview it live in the Theme Picker.": "생략한 키는 터미널 자체 색을 유지합니다. 테마 선택기에서 실시간으로 미리 보세요.",
+    "LOWLVL_HOME": "LOWLVL_HOME",
     "Last updated <0>2026-12-18</0>": "최종 업데이트 <0>2026-12-18</0>",
     "Latest release": "최신 릴리스",
     "Learn the windows and the Home screen: <0>Home Screen & Workspaces</0>": "창과 홈 화면 익히기: <0>홈 화면과 작업 공간</0>",
@@ -736,6 +737,7 @@
     "Run the CLI installer first. Open lowlvl-cli, preview a theme with the arrows and press Enter. Esc keeps Terminal Native.": "CLI 설치 후 lowlvl-cli를 열고 화살표로 테마를 선택한 다음 Enter로 적용합니다. Esc는 Terminal Native를 유지합니다.",
     "Run the Doctor": "환경 진단 실행",
     "Run the Doctor<0/>": "환경 진단 실행<0/>",
+    "Run the command for your platform or use the installed CLI. Both files go to the benchmark folder under LOWLVL_HOME. Use --out to choose a different directory.": "플랫폼에 맞는 명령이나 설치된 CLI를 사용하세요. 두 파일은 LOWLVL_HOME 아래 benchmark 폴더에 저장됩니다. --out으로 위치를 바꿀 수 있습니다.",
     "Run the installer again with the new location (<0/> on macOS/Linux, <1/> on Windows). It finds everything already in place and only updates your PATH and <2/>.": "새 위치로 설치 프로그램을 다시 실행하세요(macOS/Linux는 <0/>, Windows는 <1/>). 이미 있는 것을 모두 찾아내고 PATH와 <2/>만 업데이트합니다.",
     "Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.": "설치 프로그램을 다시 실행해도 안전합니다. 있는 것은 그대로 두고 빠진 것만 추가하므로 설치를 복구하는 가장 쉬운 방법입니다.",
     "Running tools": "도구 실행",
@@ -877,6 +879,7 @@
     "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "문제 아래 <0/>로 시작하는 줄이 해결 방법입니다. Developer 폴더 설치에서 필수 도구가 빠지면 <1>설치 프로그램을 다시 실행</1>하라고 나옵니다. 빠진 것만 추가하고 나머지는 그대로 둡니다.",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "릴리스의 파일 지문 목록(<0/>)에는 프로젝트 릴리스 키의 유효한 <1>서명</1>이 있어야 합니다. 공개 키는 lowlvl-cli 자체에 내장되어 있으므로, 변조된 다운로드가 자기 키를 가져올 수 없습니다.",
     "The main keys:": "주요 키:",
+    "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "관리자가 아래 기기에서 시작 시간과 메모리를 측정했습니다. 막대는 배포 파일의 크기를 비교합니다. 대시는 측정값이 없음을 뜻합니다. 개인 결과는 로컬에만 저장됩니다.",
     "The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.": "모니터와 플로터는 직렬 입력을 공유합니다. 로컬 C/C++에서는 샘플마다 stdout을 플러시하세요. temp:23 또는 rpm=900을 사용해 보세요. Ctrl+4 또는 Cmd+4로 그래프를 열고 1–3으로 곡선을 전환하며 스페이스로 일시 정지합니다. Esc로 프로그램을 멈추지 않고 돌아갑니다.",
     "The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.": "lowlvl-cli, 설정, 보드 코어, 도구, 스케치를 모두 담는 하나의 폴더와, 그것을 옮기거나 백업하는 방법.",
     "The one-line installer is the easiest route. It puts everything in one <0>Developer folder</0>, installs the <1>required components</1>, verifies each download's SHA-256, and finishes by running the Environment Doctor.": "한 줄 설치 프로그램이 가장 쉬운 방법입니다. 모든 것을 하나의 <0>Developer 폴더</0>에 두고, <1>필수 구성 요소</1>를 설치하고, 각 다운로드의 SHA-256을 확인한 뒤 마지막으로 환경 진단을 실행합니다.",
@@ -1400,6 +1403,7 @@
     "Warm paper": "따뜻한 종이색",
     "Black and white": "흑백",
     "No numbers yet": "데이터 없음",
-    "Run a sketch to plot values": "스케치를 실행해 그래프를 보세요"
+    "Run a sketch to plot values": "스케치를 실행해 그래프를 보세요",
+    "Measured on the maintainer’s hardware": "관리자 기기 실측"
   }
 }

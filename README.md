@@ -111,21 +111,24 @@ intercept Command. On Linux TTYs, `Alt+1..9` is also available when Control
 digit events are unavailable. See the full
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
-## Diagnostics and benchmarks · v0.3.4
+## Diagnostics and benchmarks · v0.3.5
 
 Update checks require your action. Use `lowlvl-cli --offline` after installing
 toolchains. Disconnect networking for a strict offline session with external tools.
 Run `lowlvl-cli --bug-report` or choose Support in F1 for a local Markdown report.
 Review it before optionally sharing via the [bug form](https://github.com/manuelrdev/lowlvl-cli/issues/new?template=bug_report.yml).
 
-Run `lowlvl-cli --bench` in an empty directory with the release executable, or use
-`scripts/bench-macos.sh`, `scripts/bench-linux.sh` or `pwsh -File scripts/bench-windows.ps1`.
-The scripts use a verified release archive or a trusted local binary passed with
-`--BinaryPath` and save JSON and Markdown in `docs/benchmarks/`. macOS prefers the
-local release build. Neither command uploads results. Hardware combinations
+Run `lowlvl-cli --bench` with a release build or use `scripts/bench-macos.sh`,
+`scripts/bench-linux.sh` or `pwsh -File scripts/bench-windows.ps1`. The runners
+download a checksum-verified release unless you pass a trusted `--BinaryPath`.
+JSON and Markdown stay in `$LOWLVL_HOME/benchmark/`. The default installer paths
+are `~/Developer/lowlvl-cli/benchmark/` and `C:\Developer\lowlvl-cli\benchmark\`.
+Use `--out DIR` (`-OutDir DIR` in PowerShell) to override the destination.
+Each run replaces the previous pair for that platform. Nothing is uploaded.
+Hardware combinations
 may be identifying. Keep files private unless you choose to share them.
 
-After reviewing a log, explicitly include it with
+After reviewing a log, copy only the approved JSON to `docs/benchmarks/` and include it with
 `python3 scripts/sync-benchmarks.py --reviewed docs/benchmarks/bench-windows-x64.json`
 (substitute your file), then run `python3 scripts/build-wiki.py`. To submit it,
 stage only that reviewed JSON with `git add -f` along with the generated pages and

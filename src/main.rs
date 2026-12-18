@@ -50,8 +50,11 @@ struct Cli {
     #[arg(long, exclusive = true)]
     bug_report: bool,
     /// Measure the release binary locally and write JSON and Markdown
-    #[arg(long, exclusive = true)]
+    #[arg(long, conflicts_with_all = ["path","theme","offline","version","update","doctor","import_pio","list_themes"])]
     bench: bool,
+    /// Override the local benchmark output directory
+    #[arg(long, requires = "bench", value_name = "DIR")]
+    out: Option<PathBuf>,
     #[arg(long, hide = true, exclusive = true)]
     bench_worker: bool,
 
@@ -101,7 +104,7 @@ fn main() -> ExitCode {
         } else if cli.bench_worker {
             support::worker()
         } else {
-            support::benchmark()
+            support::benchmark(cli.out.as_deref())
         };
         return match result {
             Ok(message) => {

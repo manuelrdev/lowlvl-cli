@@ -7,6 +7,13 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.3.5]
+
+- Published maintainer benchmarks for Apple M2 Pro and Ryzen 7 9800X3D with hardware details and measurement dates.
+- Added predictable local benchmark folders, full output paths and support for piped runners.
+- Expanded the website and wiki layout on wide screens and adjusted tablet navigation.
+- Repainted Home tiles, separated empty gauge colors, spaced warning counts and tested key releases.
+
 ## [0.3.4]
 
 ### Added

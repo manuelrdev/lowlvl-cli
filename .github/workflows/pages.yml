@@ -36,7 +36,9 @@ jobs:
             echo "::error::website must stay self-contained"; exit 1
           fi
       - name: Verify release archives and publish exact download and binary sizes
-        run: python3 scripts/sync-benchmarks.py --release
+        run: |
+          python3 scripts/sync-benchmarks.py --release
+          python3 scripts/build-wiki.py
       - name: Publish the install scripts next to the site
         run: cp scripts/install.sh scripts/install.ps1 website/
       - uses: actions/configure-pages@v5

@@ -377,13 +377,39 @@ async function main() {
         await verifyWikiCoverage(browser, origin, prefix, route, {width:1440,height:900});
       }
       const page = await browser.newPage();
-      for (const route of ["/wiki/","/wiki/using/themes/"]) {
+      for (const route of ["/wiki/","/wiki/using/themes/","/wiki/features/updater-benchmarks/"]) {
         await page.goto(origin+prefix+route);
-        for (const width of [375,1280,1920,2560,3440]) {
+        for (const width of [375,1023,1024,1199,1200,1280,1440,1920,2560,3440,5120]) {
           await page.setViewportSize({width,height:900});
           await checkWidth(page);
-          assert.equal(await page.locator(".toc").isVisible(),width>=1280);
+          assert.equal(await page.locator(".toc").isVisible(),width>=1200);
+          assert.equal(await page.locator(".side-toggle").isVisible(),width<1024);
+          if (width >= 1024) assert.ok(Math.abs((await page.locator(".sidebar").boundingBox()).x) <= 10);
+          if (width >= 1200) {
+            const rail = await page.locator(".toc").boundingBox();
+            assert.ok(Math.abs(rail.x + rail.width - width) <= 10);
+          }
+          if (width === 3440) {
+            const search = await page.locator("#search-open").boundingBox();
+            assert.ok(Math.abs(search.x + search.width / 2 - width / 2) < 2);
+          }
         }
+      }
+      await page.goto(origin+prefix+"/");
+      for (const width of [375,1280,1920,3440]) {
+        await page.setViewportSize({width,height:width === 3440 ? 1440 : 900});
+        await checkWidth(page);
+      }
+      const real = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets/benchmarks.json")));
+      for (const log of Object.values(real.measurements)) {
+        await page.click("#os-"+log.os_family);
+        if (log.os_family !== "windows") {
+          const arm = log.arch === "arm64";
+          await page.locator("#dl-arch-seg button").nth(Number(arm === (log.os_family === "linux"))).click();
+        }
+        await page.waitForFunction(cpu => document.querySelector("#hardware").textContent.includes(cpu), log.cpu_model);
+        assert.equal(await page.textContent("#stat-frame"),log.first_frame_ms.median.toFixed(2)+" ms");
+        assert.equal(await page.textContent("#stat-ram"),log.ram_monitor_open_mb ? log.ram_monitor_open_mb.median.toFixed(2)+" MB" : "—");
       }
       await page.close();
     }

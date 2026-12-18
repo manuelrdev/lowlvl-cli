@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 [CmdletBinding()]
-param([Alias('-BinaryPath')][string]$BinaryPath, [string]$Sha256)
+param([Alias('-BinaryPath')][string]$BinaryPath, [string]$Sha256, [Alias('-out','out')][string]$OutDir)
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Use this runner on Windows x64.' }
-$dest = Join-Path $PSScriptRoot '..\docs\benchmarks'
-$tmp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+$root = if ($env:LOWLVL_HOME) { $env:LOWLVL_HOME } else { 'C:\Developer\lowlvl-cli' }
+$dest = if ($OutDir) { $OutDir } else { Join-Path $root 'benchmark' }
+$dest = (New-Item -ItemType Directory -Force -Path $dest).FullName
+$stage = if ($env:TEMP) { $env:TEMP } else { [IO.Path]::GetTempPath() }
+$tmp = New-Item -ItemType Directory -Path (Join-Path $stage ([guid]::NewGuid().ToString()))
 $old = $env:LOWLVL_BENCH_ARCHIVE_BYTES
 try {
     Remove-Item Env:LOWLVL_BENCH_ARCHIVE_BYTES -ErrorAction SilentlyContinue
@@ -27,11 +30,18 @@ try {
     # The binary performs the local CIM queries. No device identifiers are exported.
     Push-Location $tmp.FullName
     try {
-        & $BinaryPath --bench
-        if ($LASTEXITCODE) { throw 'Benchmark failed. Use v0.3.4 or newer.' }
-        New-Item -ItemType Directory -Force -Path $dest | Out-Null
-        foreach ($ext in 'json','md') { Move-Item -Force "bench-windows-x64.$ext" $dest }
-        Write-Host "Review the files in $dest before sharing. Nothing was uploaded."
+        if ((& $BinaryPath --help) -match '--out ') {
+            & $BinaryPath --bench --out $dest
+            if ($LASTEXITCODE) { throw 'Benchmark failed.' }
+        } else {
+            & $BinaryPath --bench | Out-Null
+            if ($LASTEXITCODE) { throw 'Benchmark failed. Use v0.3.4 or newer.' }
+            foreach ($ext in 'json','md') { Move-Item -Force "bench-windows-x64.$ext" $dest }
+            Write-Host "========== Local benchmark =========="
+            Write-Host "Saved JSON: $(Join-Path $dest 'bench-windows-x64.json')"
+            Write-Host "Saved Markdown: $(Join-Path $dest 'bench-windows-x64.md')"
+            Write-Host "Nothing was uploaded."
+        }
     } finally { Pop-Location }
 } finally {
     $env:LOWLVL_BENCH_ARCHIVE_BYTES = $old

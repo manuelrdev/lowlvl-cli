@@ -93,6 +93,8 @@ jobs:
         run: node scripts/test-playground.js
       - name: Website scripts parse
         run: for f in website/assets/*.js website/wiki/assets/*.js; do node --check "$f"; done
+      - name: Published benchmark data matches reviewed logs
+        run: python3 scripts/sync-benchmarks.py --check
       - name: Wiki is built from docs/wiki
         run: python3 scripts/build-wiki.py --check
       - name: Website and Wiki links and assets resolve under any base path
@@ -119,7 +121,7 @@ jobs:
         run: node scripts/i18n-catalog.js --check
 
   powershell:
-    name: install.ps1 parses
+    name: PowerShell installer and benchmark runners
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -128,6 +130,20 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install.ps1", [ref]$null, [ref]$errors) | Out-Null
           if ($errors) { $errors | Format-List; exit 1 }
+
+      - name: Run Windows benchmark from a file and from stdin
+        shell: pwsh
+        run: |
+          $env:LOWLVL_HOME = Join-Path $env:RUNNER_TEMP 'benchmark test'
+          $out = Join-Path $env:LOWLVL_HOME 'custom output'
+          pwsh -NoProfile -File scripts/bench-windows.ps1 -OutDir $out
+          if ($LASTEXITCODE) { throw 'File invocation failed' }
+          Get-Content -Raw scripts/bench-windows.ps1 | Invoke-Expression
+          foreach ($dir in $out, (Join-Path $env:LOWLVL_HOME 'benchmark')) {
+            foreach ($ext in 'json','md') {
+              if (!(Test-Path (Join-Path $dir "bench-windows-x64.$ext"))) { throw 'Missing output' }
+            }
+          }
 
   installers:
     name: installers end-to-end (${{ matrix.os }})
@@ -141,6 +157,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked
+      - name: Run standalone benchmark from stdin
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export LOWLVL_HOME="$RUNNER_TEMP/benchmark test"
+          case "$RUNNER_OS" in Linux) os=linux ;; macOS) os=macos ;; esac
+          bash < "scripts/bench-$os.sh"
+          test -s "$LOWLVL_HOME"/benchmark/bench-"$os"-*.json
+          test -s "$LOWLVL_HOME"/benchmark/bench-"$os"-*.md
       - name: install.sh into ~/Developer (offline, then required set twice); doctor clean
         if: runner.os != 'Windows'
         env:

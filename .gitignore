@@ -19,3 +19,7 @@ __pycache__/
 lowlvl-bug-report-*.md
 bench-*.json
 bench-*.md
+
+/benchmark/
+!docs/benchmarks/bench-macos-arm64.json
+!docs/benchmarks/bench-windows-x64.json

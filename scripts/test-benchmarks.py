@@ -20,6 +20,11 @@ class Schema(unittest.TestCase):
                          fresh_process_ms=dict(sample, samples=[1]*7), ram_home_mb=None,
                          ram_monitor_open_mb=None, idle_cpu_pct=None)
 
+    def test_standalone_scripts_match(self):
+        here = Path(__file__).parent
+        for os in ("linux", "macos"):
+            self.assertEqual((here / f"bench-{os}.sh").read_text(), (here / "bench-unix.sh").read_text())
+
     def test_optional_readings(self):
         self.assertEqual(sync["validate"](self.data), "linux-x64")
 

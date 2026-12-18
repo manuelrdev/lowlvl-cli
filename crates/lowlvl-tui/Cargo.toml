@@ -17,8 +17,9 @@ unicode-width.workspace = true
 tokio.workspace = true
 serde_json.workspace = true
 
-[dev-dependencies]
 tempfile.workspace = true
+
+[dev-dependencies]
 serialport.workspace = true
 
 [lints]

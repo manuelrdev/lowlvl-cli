@@ -1,0 +1,82 @@
+{
+  "arch": "x64",
+  "binary_bytes": 10788864,
+  "binary_mb": 10.788864,
+  "build_profile": "release",
+  "cold_first_frame_ms": 8.0426,
+  "cpu_logical_cores": 16,
+  "cpu_model": "AMD Ryzen 7 9800X3D",
+  "download_bytes": null,
+  "first_frame_ms": {
+    "median": 7.35855,
+    "p95": 7.598599999999999,
+    "samples": [
+      7.2831,
+      7.2914,
+      7.3035,
+      7.413600000000001,
+      7.4975,
+      7.598599999999999
+    ]
+  },
+  "fresh_process_ms": {
+    "median": 7.413600000000001,
+    "p95": 8.0426,
+    "samples": [
+      7.2831,
+      7.2914,
+      7.3035,
+      7.413600000000001,
+      7.4975,
+      7.598599999999999,
+      8.0426
+    ]
+  },
+  "gpu_model": "AMD Radeon Graphics",
+  "idle_cpu_pct": {
+    "median": 0.0,
+    "p95": 0.0,
+    "samples": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "lowlvl_version": "0.3.4",
+  "measured_date_utc": "2026-12-18",
+  "os_family": "windows",
+  "os_version": "10.0.26300",
+  "ram_home_mb": {
+    "median": 10.162176,
+    "p95": 10.182656,
+    "samples": [
+      10.149888,
+      10.153984,
+      10.162176,
+      10.162176,
+      10.174464,
+      10.182656,
+      10.182656
+    ]
+  },
+  "ram_monitor_open_mb": {
+    "median": 10.489856,
+    "p95": 10.514432,
+    "samples": [
+      10.387456,
+      10.395648,
+      10.481664,
+      10.489856,
+      10.489856,
+      10.510336,
+      10.514432
+    ]
+  },
+  "ram_total_gb": 31.17572784423828,
+  "schema": 1,
+  "storage_type": "NVMe SSD"
+}

@@ -220,22 +220,22 @@ function paintBench() {
   const asset = catalog.releases?.[key];
   const t = window.lowlvlI18n.label;
   const pending = t("Pending local run");
-  const metric = (data, unit) => data ? data.median.toFixed(2) + unit : pending;
+  const metric = (data, unit) => data ? data.median.toFixed(2) + unit : log ? "—" : pending;
   $("stat-frame").textContent = metric(log?.first_frame_ms, " ms");
   $("stat-ram").textContent = metric(log?.ram_monitor_open_mb, " MB");
-  const binary = asset?.binary_bytes || log?.binary_bytes;
+  const binary = log?.binary_bytes || asset?.binary_bytes;
   $("stat-binary").textContent = binary ? fmtSize(binary) : pending;
-  $("stat-download").textContent = asset ? fmtSize(asset.size) : pending;
+  $("stat-download").textContent = asset ? fmtSize(asset.size) : log?.download_bytes ? fmtSize(log.download_bytes) : "—";
   const script = "scripts/bench-" + os + (os === "windows" ? ".ps1" : ".sh");
   $("hardware").textContent = [platform, log ? [
-    log.os_version, log.cpu_model, log.ram_total_gb && log.ram_total_gb + " GiB",
+    t("Measured on the maintainer’s hardware"), log.os_version, log.cpu_model, log.gpu_model !== log.cpu_model && log.gpu_model, log.ram_total_gb && log.ram_total_gb.toFixed(2) + " GiB",
     "release v" + log.lowlvl_version, log.measured_date_utc + " UTC"
   ].filter(Boolean).join(" · ") : pending + " · " + script].join(" · ");
   document.querySelectorAll("[data-platform]").forEach(b =>
     b.setAttribute("aria-pressed", String(b.dataset.platform === os)));
   $("bench-title").textContent = t("Download size for {os}").replace("{os}", platform);
   const [suffix, y] = catalog.arduino?.[os] || [];
-  const x = asset?.size;
+  const x = asset?.size || log?.download_bytes;
   $("bench-src").textContent = [asset?.name || pending,
     suffix && "arduino-ide_" + catalog.arduino_version + "_" + suffix].filter(Boolean).join(" / ");
   $("bench-factor").textContent = x && y ? t("About {n}× smaller").replace("{n}", Math.round(y / x)) : "";

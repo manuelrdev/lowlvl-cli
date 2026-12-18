@@ -475,7 +475,7 @@
     "Inline + gutter": "インライン + 行番号欄",
     "Inside each project": "各プロジェクト内",
     "Inside each project<0/>": "各プロジェクト内<0/>",
-    "Inside lowlvl-cli v0.3.4": "lowlvl-cli v0.3.4 の紹介",
+    "Inside lowlvl-cli v0.3.5": "lowlvl-cli v0.3.5 の紹介",
     "Inside tmux or screen": "tmux や screen の中で",
     "Inside tmux or screen<0/>": "tmux や screen の中で<0/>",
     "Inspect the official installer before running it. On Unix, --yes accepts required components and --no-profile leaves shell startup files alone.": "公式スクリプトを確認します。Unix では --yes で必須項目を承認し、--no-profile で設定を維持します。",
@@ -528,6 +528,7 @@
     "Keys inside windows<0/>": "ウィンドウ内のキー<0/>",
     "Keys look like <0/>+<1/>. Where macOS differs, both are given, for example <2/>+<3/> / <4/>+<5/>. On macOS, <6/> is the <7>Option</7> key. Menu paths are written like <8>Home → Tools → Boards Manager</8>.": "キーは <0/>+<1/> のように表記します。macOS で異なる場合は両方を示します（例: <2/>+<3/> / <4/>+<5/>）。macOS では <6/> は <7>Option</7> キーです。メニューのパスは <8>ホーム → ツール → ボードマネージャー</8> のように書きます。",
     "Keys you leave out keep the terminal's own colors. Preview it live in the Theme Picker.": "省略したキーはターミナル自身の色のままです。テーマピッカーでリアルタイムにプレビューできます。",
+    "LOWLVL_HOME": "LOWLVL_HOME",
     "Last updated <0>2026-12-18</0>": "最終更新 <0>2026-12-18</0>",
     "Latest release": "最新リリース",
     "Learn the windows and the Home screen: <0>Home Screen & Workspaces</0>": "ウィンドウとホーム画面を学ぶ: <0>ホーム画面とワークスペース</0>",
@@ -736,6 +737,7 @@
     "Run the CLI installer first. Open lowlvl-cli, preview a theme with the arrows and press Enter. Esc keeps Terminal Native.": "CLI でインストール後に lowlvl-cli を開き、矢印でテーマを選び Enter で確定します。Esc は Terminal Native を維持します。",
     "Run the Doctor": "診断を実行",
     "Run the Doctor<0/>": "診断を実行<0/>",
+    "Run the command for your platform or use the installed CLI. Both files go to the benchmark folder under LOWLVL_HOME. Use --out to choose a different directory.": "環境に応じたコマンドかインストール済みCLIを実行。両ファイルはLOWLVL_HOME内のbenchmarkフォルダーに保存。変更には --out を使用。",
     "Run the installer again with the new location (<0/> on macOS/Linux, <1/> on Windows). It finds everything already in place and only updates your PATH and <2/>.": "新しい場所を指定してインストーラーを再実行します（macOS/Linux では <0/>、Windows では <1/>）。すべてがそろっていることを検出し、PATH と <2/> だけを更新します。",
     "Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.": "インストーラーの再実行は安全です。すでにあるものは残し、足りないものだけを追加するので、インストールを修復する最も簡単な方法です。",
     "Running tools": "実行中のツール",
@@ -877,6 +879,7 @@
     "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "問題の下にある <0/> で始まる行が修正方法です。Developer フォルダーへのインストールでは、必須ツールがない場合に<1>インストーラーを再実行</1>と表示されます。足りないものだけを追加し、他はそのまま残します。",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "リリースのファイルフィンガープリント一覧（<0/>）には、プロジェクトのリリース鍵による有効な<1>署名</1>が必要です。公開鍵は lowlvl-cli 自体に組み込まれているので、改ざんされたダウンロードが自前の鍵を持ち込むことはできません。",
     "The main keys:": "主なキー:",
+    "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "以下は管理者の実機で測った起動時間とメモリです。棒グラフは公開ファイルの比較です。未取得の値は横線で示します。自分の結果はローカルに保存されます。",
     "The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.": "モニターとプロッターはシリアル入力を共有します。ローカルの C/C++ では毎回 stdout をフラッシュしてください。例は temp:23 や rpm=900 です。Ctrl+4 または Cmd+4 でグラフを開き、1–3 で波形を切り替え、スペースで一時停止、Esc で実行したまま戻ります。",
     "The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.": "lowlvl-cli、その設定、ボードのコア、ツール、スケッチを収める唯一のフォルダーと、その移動やバックアップの方法。",
     "The one-line installer is the easiest route. It puts everything in one <0>Developer folder</0>, installs the <1>required components</1>, verifies each download's SHA-256, and finishes by running the Environment Doctor.": "1 行インストーラーが最も簡単な方法です。すべてを 1 つの <0>Developer フォルダー</0>に入れ、<1>必須コンポーネント</1>をインストールし、各ダウンロードの SHA-256 を検証し、最後に環境診断を実行します。",
@@ -1400,6 +1403,7 @@
     "Warm paper": "温かい紙色",
     "Black and white": "白黒",
     "No numbers yet": "データなし",
-    "Run a sketch to plot values": "スケッチを実行してグラフを表示"
+    "Run a sketch to plot values": "スケッチを実行してグラフを表示",
+    "Measured on the maintainer’s hardware": "管理者の実機測定"
   }
 }

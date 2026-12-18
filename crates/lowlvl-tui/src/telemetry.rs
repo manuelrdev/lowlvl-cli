@@ -116,7 +116,7 @@ impl Reading {
             }
             let spans: Vec<_> = [("CPU", self.cpu, 100., "%"), ("RAM", self.mb, 64., " MB")]
                 .into_iter()
-                .map(|(name, value, max, unit)| {
+                .flat_map(|(name, value, max, unit)| {
                     let ratio = value.unwrap_or_default() / max;
                     let slot = if value.is_none() {
                         Slot::UiMuted
@@ -128,13 +128,18 @@ impl Reading {
                         Slot::UiOk
                     };
                     let n = (ratio * 5.).ceil().clamp(0., 5.) as usize;
-                    let bar = if bars {
-                        format!("[{}{}] ", "█".repeat(n), "░".repeat(5 - n))
-                    } else {
-                        String::new()
-                    };
+                    let dim = p.fg(Slot::UiMuted);
+                    let mut parts = vec![Span::styled(format!(" {name} "), p.fg(Slot::UiFg))];
+                    if bars {
+                        parts.push(Span::styled("[", dim));
+                        if n > 0 {
+                            parts.push(Span::styled("█".repeat(n), p.fg(slot)));
+                        }
+                        parts.push(Span::styled(format!("{}] ", "░".repeat(5 - n)), dim));
+                    }
                     let number = value.map_or_else(|| "–".to_owned(), |v| format!("{v:.1}"));
-                    Span::styled(format!(" {name} {bar}{number}{unit} "), p.fg(slot))
+                    parts.push(Span::styled(format!("{number}{unit} "), p.fg(Slot::UiFg)));
+                    parts
                 })
                 .collect();
             if spans.iter().map(Span::width).sum::<usize>() <= available {
@@ -150,6 +155,18 @@ mod tests {
     #[test]
     fn widths() {
         let pal = Palette::new(lowlvl_core::theme::Theme::terminal_native());
+        let empty = Reading {
+            cpu: Some(0.),
+            mb: Some(0.),
+        }
+        .spans(TelemetryStyle::Bar, 100, &pal);
+        assert_eq!(
+            empty
+                .iter()
+                .filter(|s| s.content.contains("░░░░░") && s.style == pal.fg(Slot::UiMuted))
+                .count(),
+            2
+        );
         let reading = Reading {
             cpu: Some(1.2),
             mb: Some(18.4),

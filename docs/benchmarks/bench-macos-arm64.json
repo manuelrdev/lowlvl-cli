@@ -1,0 +1,46 @@
+{
+  "arch": "arm64",
+  "binary_bytes": 8939744,
+  "binary_mb": 8.939744,
+  "build_profile": "release",
+  "cold_first_frame_ms": 7.242458,
+  "cpu_logical_cores": 10,
+  "cpu_model": "Apple M2 Pro",
+  "download_bytes": null,
+  "first_frame_ms": {
+    "median": 13.650646,
+    "p95": 15.286709,
+    "samples": [
+      12.758167,
+      13.210625,
+      13.378,
+      13.923292,
+      14.062541,
+      15.286709
+    ]
+  },
+  "fresh_process_ms": {
+    "median": 13.378,
+    "p95": 15.286709,
+    "samples": [
+      7.242458,
+      12.758167,
+      13.210625,
+      13.378,
+      13.923292,
+      14.062541,
+      15.286709
+    ]
+  },
+  "gpu_model": "Apple M2 Pro",
+  "idle_cpu_pct": null,
+  "lowlvl_version": "0.3.4",
+  "measured_date_utc": "2026-12-18",
+  "os_family": "macos",
+  "os_version": "27.3",
+  "ram_home_mb": null,
+  "ram_monitor_open_mb": null,
+  "ram_total_gb": 16.0,
+  "schema": 1,
+  "storage_type": "Unknown"
+}

@@ -475,7 +475,7 @@
     "Inline + gutter": "行内 + 行号栏",
     "Inside each project": "每个项目内部",
     "Inside each project<0/>": "每个项目内部<0/>",
-    "Inside lowlvl-cli v0.3.4": "了解 lowlvl-cli v0.3.4",
+    "Inside lowlvl-cli v0.3.5": "了解 lowlvl-cli v0.3.5",
     "Inside tmux or screen": "在 tmux 或 screen 中",
     "Inside tmux or screen<0/>": "在 tmux 或 screen 中<0/>",
     "Inspect the official installer before running it. On Unix, --yes accepts required components and --no-profile leaves shell startup files alone.": "先检查官方安装脚本。Unix 下 --yes 接受必需组件，--no-profile 保留启动配置。",
@@ -528,6 +528,7 @@
     "Keys inside windows<0/>": "窗口内的按键<0/>",
     "Keys look like <0/>+<1/>. Where macOS differs, both are given, for example <2/>+<3/> / <4/>+<5/>. On macOS, <6/> is the <7>Option</7> key. Menu paths are written like <8>Home → Tools → Boards Manager</8>.": "按键写作 <0/>+<1/>。macOS 不同的地方会同时给出，例如 <2/>+<3/> / <4/>+<5/>。在 macOS 上，<6/> 是 <7>Option</7> 键。菜单路径写作<8>主页 → 工具 → 开发板管理器</8>。",
     "Keys you leave out keep the terminal's own colors. Preview it live in the Theme Picker.": "你省略的键会保留终端自身的颜色。可在主题选择器中实时预览。",
+    "LOWLVL_HOME": "LOWLVL_HOME",
     "Last updated <0>2026-12-18</0>": "最后更新于 <0>2026-12-18</0>",
     "Latest release": "最新版本",
     "Learn the windows and the Home screen: <0>Home Screen & Workspaces</0>": "了解窗口和主页：<0>主页与工作区</0>",
@@ -736,6 +737,7 @@
     "Run the CLI installer first. Open lowlvl-cli, preview a theme with the arrows and press Enter. Esc keeps Terminal Native.": "先运行 CLI 安装程序，再打开 lowlvl-cli。用方向键预览主题，回车保存，Esc 保留 Terminal Native。",
     "Run the Doctor": "运行诊断",
     "Run the Doctor<0/>": "运行诊断<0/>",
+    "Run the command for your platform or use the installed CLI. Both files go to the benchmark folder under LOWLVL_HOME. Use --out to choose a different directory.": "运行对应平台的命令或已安装的 CLI。两个文件保存在 LOWLVL_HOME 下的 benchmark 文件夹，可用 --out 更改目录。",
     "Run the installer again with the new location (<0/> on macOS/Linux, <1/> on Windows). It finds everything already in place and only updates your PATH and <2/>.": "用新位置重新运行安装程序（macOS/Linux 上为 <0/>，Windows 上为 <1/>）。它会发现一切都已就位，只更新你的 PATH 和 <2/>。",
     "Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.": "重新运行安装程序是安全的。它保留已有内容，只添加缺少的部分，这使它成为修复安装最简单的方法。",
     "Running tools": "正在运行的工具",
@@ -877,6 +879,7 @@
     "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "问题下方以 <0/> 开头的那一行就是修复方法。在 Developer 文件夹安装中，缺少必需工具时会提示<1>重新运行安装程序</1>：它只添加缺少的内容，保留其他一切。",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "版本的文件指纹列表（<0/>）必须带有项目发布密钥的有效<1>签名</1>。公钥内置在 lowlvl-cli 本身中，所以被篡改的下载无法自带一个公钥。",
     "The main keys:": "主要按键：",
+    "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "维护者在下列设备上实测启动时间和内存。条形图比较已发布的下载文件。横线代表缺失读数。你的测试结果仅保存在本地。",
     "The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.": "监视器和绘图仪共用一个串口读取器。本地 C/C++ 程序每次采样后请刷新 stdout。试试 temp:23 或 rpm=900。Ctrl+4 或 Cmd+4 打开图表，1–3 切换曲线，空格暂停，Esc 返回并保持程序运行。",
     "The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.": "存放 lowlvl-cli、其设置、开发板核心、工具和你的草图的那个文件夹，以及如何移动或备份它。",
     "The one-line installer is the easiest route. It puts everything in one <0>Developer folder</0>, installs the <1>required components</1>, verifies each download's SHA-256, and finishes by running the Environment Doctor.": "一行安装程序是最简单的方式。它把所有内容放在一个 <0>Developer 文件夹</0>中，安装<1>必需组件</1>，校验每个下载的 SHA-256，最后运行环境诊断。",
@@ -1400,6 +1403,7 @@
     "Warm paper": "暖纸色",
     "Black and white": "黑白",
     "No numbers yet": "暂无数据",
-    "Run a sketch to plot values": "运行草图以绘制曲线"
+    "Run a sketch to plot values": "运行草图以绘制曲线",
+    "Measured on the maintainer’s hardware": "维护者实机测量"
   }
 }

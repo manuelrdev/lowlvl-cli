@@ -16,6 +16,7 @@ use std::{
     },
     fs,
     io::{self, BufRead, Write},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
@@ -344,7 +345,38 @@ fn hardware() -> [String; 6] {
     Default::default()
 }
 
-pub fn benchmark() -> io::Result<String> {
+fn benchmark_dir(out: Option<&Path>, home: Option<PathBuf>, exe: &Path) -> io::Result<PathBuf> {
+    let dir = if let Some(path) = out {
+        path.to_owned()
+    } else {
+        let parent = exe
+            .parent()
+            .ok_or_else(|| io::Error::other("Missing binary directory"))?;
+        let root = home
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| {
+                if parent.ends_with("bin") {
+                    parent.parent().unwrap_or(parent)
+                } else {
+                    parent
+                }
+                .to_owned()
+            });
+        root.join("benchmark")
+    };
+    let dir = std::path::absolute(dir)?;
+    fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+fn save_local(path: &Path, text: &str) -> io::Result<()> {
+    let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+    tmp.write_all(text.as_bytes())?;
+    tmp.persist(path)?;
+    Ok(())
+}
+
+pub fn benchmark(out: Option<&Path>) -> io::Result<String> {
     if cfg!(debug_assertions) {
         return Err(io::Error::other("Use cargo build --release first"));
     }
@@ -354,7 +386,13 @@ pub fn benchmark() -> io::Result<String> {
         _ => ARCH,
     };
     let name = format!("bench-{OS}-{arch}");
-    let exe = fs::metadata(env::current_exe()?)?.len();
+    let executable = env::current_exe()?;
+    let dir = benchmark_dir(
+        out,
+        env::var_os("LOWLVL_HOME").map(PathBuf::from),
+        &executable,
+    )?;
+    let exe = fs::metadata(executable)?.len();
     let mut rows = Vec::new();
     for _ in 0..7 {
         rows.push(measure()?);
@@ -429,17 +467,40 @@ pub fn benchmark() -> io::Result<String> {
         "\nFresh process median / p95 (ms): {} / {}. Archive bytes: {}.\n",
         data["fresh_process_ms"]["median"], data["fresh_process_ms"]["p95"], data["download_bytes"]
     ));
-    let file = format!("{name}.json");
-    write_new(&file, &serde_json::to_string_pretty(&data)?)?;
-    write_new(&format!("{name}.md"), &md)?;
+    let file = dir.join(format!("{name}.json"));
+    let summary = dir.join(format!("{name}.md"));
+    save_local(&file, &serde_json::to_string_pretty(&data)?)?;
+    save_local(&summary, &md)?;
     Ok(format!(
-        "{} and {name}.md\nNo personal identifiers requested. Nothing was uploaded. Review both files before sharing.",
-        env::current_dir()?.join(file).display()
+        "========== Local benchmark ==========\nSaved JSON: {}\nSaved Markdown: {}\nNothing was uploaded. Review both files before sharing.\n=====================================",
+        file.display(),
+        summary.display()
     ))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn benchmark_destinations_and_repeat_run() {
+        let root = tempfile::tempdir().unwrap();
+        let exe = root.path().join("bin/lowlvl-cli");
+        let dir = benchmark_dir(None, None, &exe).unwrap();
+        assert_eq!(dir, root.path().join("benchmark"));
+        let home = root.path().join("home");
+        assert_eq!(
+            benchmark_dir(None, Some(home.clone()), &exe).unwrap(),
+            home.join("benchmark")
+        );
+        let custom = root.path().join("custom/output");
+        assert_eq!(
+            benchmark_dir(Some(&custom), Some(home), &exe).unwrap(),
+            custom
+        );
+        let file = dir.join("results.json");
+        save_local(&file, "old").unwrap();
+        save_local(&file, "new").unwrap();
+        assert_eq!(fs::read_to_string(file).unwrap(), "new");
+    }
     #[test]
     fn private_fields_never_exported() {
         for raw in [

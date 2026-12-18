@@ -23,7 +23,8 @@ lowlvl-cli [OPTIONS] [PATH]
   --json              With --doctor: print the report as JSON
   --update            Update lowlvl-cli to the latest verified release
   --bug-report        Write a local diagnostic summary without identifiers
-  --bench             Measure seven native launches (release build only)
+  --bench             Measure seven launches and save under LOWLVL_HOME/benchmark/
+  --out <DIR>         Override the local benchmark directory with --bench
   --offline           Start without any update checks (lowlvl-cli or boards)
   -V, --version       Show version, target, license summary and detected toolchains
   --list-themes       List available themes and exit
