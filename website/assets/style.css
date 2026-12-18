@@ -76,6 +76,7 @@ section[id] { scroll-margin-top: 72px; }
 .copy.done { color: var(--green); border-color: var(--green); }
 
 /* ---------- hero ---------- */
+.hero > *, .showcase-grid > *, .ex-grid > *, .grid > *, .board > *, .foot-grid > * { min-width: 0; }
 .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 3rem; align-items: center; padding: 4.5rem 0 3.5rem; }
 .pill { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--line2); background: var(--panel); color: var(--fg2);
   padding: .3rem .8rem; border-radius: 999px; font: 600 .82rem/1.2 var(--mono); margin-bottom: 1.2rem; }
@@ -271,6 +272,7 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
   .term { font-size: 12px; }
   .t-body { height: 26em; }
   .bar-row { grid-template-columns: 7.5em 1fr 4.6em; gap: .5rem; }
+  .bar-row .val { font-size: .78rem; }
   .st-spacer { display: none; }
   .st-toolbar label { flex: 1 1 100%; min-width: 0; }
   .st-toolbar select { flex: 1; min-width: 0; }

@@ -382,7 +382,7 @@ async function main() {
         for (const width of [375,1023,1024,1199,1200,1280,1440,1920,2560,3440,5120]) {
           await page.setViewportSize({width,height:900});
           await checkWidth(page);
-          assert.equal(await page.locator(".toc").isVisible(),width>=1200);
+          assert.equal(await page.locator(".toc").isVisible(),width>=1200, `TOC visibility on ${route} at ${width}px`);
           assert.equal(await page.locator(".side-toggle").isVisible(),width<1024);
           if (width >= 1024) assert.ok(Math.abs((await page.locator(".sidebar").boundingBox()).x) <= 10);
           if (width >= 1200) {

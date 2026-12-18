@@ -7,6 +7,8 @@ description: Check the update manually. After verification and replacement, rest
 
 The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.
 
+## Run a local benchmark
+
 Run the command for your platform or use the installed CLI. Both files go to the benchmark folder under LOWLVL_HOME. Use --out to choose a different directory.
 
 ```output title="LOWLVL_HOME"
@@ -29,6 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/manuelrdev/lowlvl-cli/main/scripts/
 ```powershell title="Windows"
 irm https://raw.githubusercontent.com/manuelrdev/lowlvl-cli/main/scripts/bench-windows.ps1 | iex
 ```
+
+## Test devices and results
 
 Seven new processes render to a 120×36 virtual terminal. The first launch keeps OS caches. The next six give the median and p95 to first frame, excluding display latency. RSS uses Home and a disconnected monitor. Missing readings stay blank.
 
