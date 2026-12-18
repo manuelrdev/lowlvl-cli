@@ -20,7 +20,7 @@ optdepends=(
 )
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/manuelrdev/lowlvl-cli/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+sha256sums=('a334205b7e99c8975f48fc6352e1d568be1715b437c0310b7987ea39c7f29042')
 
 prepare() {
   cd "$pkgname-$pkgver"

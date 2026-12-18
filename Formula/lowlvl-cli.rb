@@ -11,22 +11,22 @@ class LowlvlCli < Formula
   on_macos do
     on_arm do
       url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v0.1.1/lowlvl-cli-0.1.1-aarch64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "ec5eb5bc996dbb2393601580a6a6c730621a231b3f131fa9d1f7a48588dd44ea"
     end
     on_intel do
       url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v0.1.1/lowlvl-cli-0.1.1-x86_64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "a7d6eba1065ebeec2a5123123f2dc65d536e26e04c284fab4f7b0e3b390fdc8e"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v0.1.1/lowlvl-cli-0.1.1-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "4217b19645fd673359df5e48b44cba7140f76d342c0e8b3678a2a7769673e4e7"
     end
     on_intel do
       url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v0.1.1/lowlvl-cli-0.1.1-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "1102543f991a584dab982b968b579d4d455853906700a48a739abe4772f508d4"
     end
   end
 
