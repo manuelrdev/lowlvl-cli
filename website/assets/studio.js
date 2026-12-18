@@ -469,7 +469,8 @@ int main() {
     if (n >= 1 && n <= 4 && (e.altKey || (!inText && !e.ctrlKey && !e.metaKey))) {
       e.preventDefault();
       setWin(n);
-      if (n === 2) code.focus();
+      // Keep keyboard focus inside the terminal: the editor is hidden on other windows.
+      if (n === 2) code.focus(); else $("st-term").focus({ preventScroll: true });
     } else if ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R")) {
       e.preventDefault(); verify(false);
     } else if ((e.ctrlKey || e.metaKey) && (e.key === "u" || e.key === "U")) {
@@ -522,7 +523,7 @@ int main() {
     // hero
     out.push(...box("1: Home", W));
     const right = [
-      [`<span class="c-acc c-b">lowlvl-cli v0.3.0</span><span class="c-mut">  Arduino &amp; C/C++ Terminal IDE</span>`, "lowlvl-cli v0.3.0  Arduino & C/C++ Terminal IDE"],
+      [`<span class="c-acc c-b">lowlvl-cli v0.3.1</span><span class="c-mut">  Arduino &amp; C/C++ Terminal IDE</span>`, "lowlvl-cli v0.3.0  Arduino & C/C++ Terminal IDE"],
       [esc(`"${say}"`), `"${say}"`],
       [`<span class="c-mut">Updates  </span><span class="c-acc">up to date</span>`, "Updates  up to date"],
       [`<span class="c-mut">Folder   </span>~/Developer/lowlvl-cli`, "Folder   ~/Developer/lowlvl-cli"],
@@ -617,7 +618,8 @@ int main() {
       "Backtrace: 0x400d1a2c:0x3ffb1f70 0x400d1b05:0x3ffb1f90 0x400e3a1d:0x3ffb1fb0", "", "ELF file SHA256: 6f1c2a9e0b4d7e52", "Rebooting..."]) serialPush(l, "err");
     serialPush("decoding crash backtrace…", "note");
     renderSerial(true);
-    setTimeout(() => {
+    clearTimeout(S.panicT);
+    S.panicT = setTimeout(() => {
       serialPush("decoded backtrace:", "note");
       for (const l of ["  0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18", "  0x400d1b05: loop() at xiao_esp32s3_temp.ino:27", "  0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74"]) serialPush(l, "dec");
       serialPush("(the IDE does this with the board's addr2line and the .elf from your last build)", "note");
@@ -669,11 +671,13 @@ int main() {
     const U = upd();
     const wasRunning = S.running;
     stop(true);
+    const token = ++runToken; // a later Run, Stop or update cancels this one
     serialPush(`── demo: Board update (${U.what}) ──`, "note");
     serialPush(`releasing ${U.port}: Serial Monitor paused`, "note");
     serialPush(U.core ? "$ arduino-cli core upgrade esp32:esp32" : `$ arduino-fwuploader firmware flash -b arduino:renesas_uno:unor4wifi -a ${U.port} -m ESP32-S3@${U.to}`, "note");
     let p = 0;
     const t = setInterval(() => {
+      if (token !== runToken) { clearInterval(t); return; }
       p += 20;
       serialPush(U.core ? `Downloading and installing esp32:esp32@${U.to}… ${p}%` : `Flashing firmware… ${p}%`);
       setStep(`Updating ${p}%`, p);

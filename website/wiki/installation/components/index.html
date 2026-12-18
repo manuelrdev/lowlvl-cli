@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,28 +88,28 @@
 <p class="crumb">Installation</p>
 <h1>Installed Components &amp; Why</h1>
 <p class="lead">What the installer puts on your computer, what each piece is for, and which ones you can skip.</p>
-<h2 id="required-components">Required components<a class="anchor" href="#required-components" aria-label="Link to this section">#</a></h2>
+<h2 id="required-components">Required components<a class="anchor" href="#required-components" aria-label="Link to this section" translate="no">#</a></h2>
 <p>These are installed every time, because the core features need them. Anything you already have is detected and kept.</p>
 <div class="table"><table><thead><tr><th>Component</th><th>What it does for you</th></tr></thead><tbody><tr><td><strong>lowlvl-cli</strong></td><td>the IDE itself: one ~8 MB program</td></tr><tr><td><strong>arduino-cli</strong></td><td>compiles and uploads for every Arduino-compatible board, and powers the Boards and Library Managers. The same engine the Arduino IDE 2 uses</td></tr><tr><td><strong>arduino-fwuploader</strong></td><td>updates the Wi-Fi/Bluetooth module firmware on boards such as the UNO R4 WiFi, Nano 33 IoT and MKR WiFi 1010</td></tr><tr><td><strong>C/C++ compiler</strong> (clang or gcc)</td><td>builds plain C/C++ programs that run on your computer</td></tr><tr><td><strong>clangd</strong></td><td>live errors, completion, hover info and go-to-definition while you type</td></tr><tr><td><strong>clang-format</strong></td><td>Auto Format (<kbd>Ctrl</kbd>+<kbd>T</kbd>)</td></tr><tr><td><strong>clang-tidy</strong></td><td>the Static Code Check, which finds likely bugs without running the code</td></tr></tbody></table></div>
 <p>Where the C/C++ tools come from:</p>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><p>Apple's <strong>Command Line Tools</strong> (clang, clangd), installed through Apple's own dialog if missing. clang-format and clang-tidy come from Homebrew's <code translate="no">llvm</code> if you have it, otherwise from LLVM's official builds, placed in the Developer folder.</p></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><p><strong>WinLibs</strong>: a portable GCC + LLVM bundle (gcc, g++, clang, clangd, clang-format, clang-tidy, gdb), unpacked into <code translate="no">tools\mingw64</code> with no administrator rights. Skipped if these tools are already installed.</p></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><p>Your distribution's packages (<code translate="no">clang</code>, <code translate="no">clangd</code>, <code translate="no">gcc</code>, …), installed with your package manager after you agree to the <code translate="no">sudo</code> command shown. If you decline, clang-format and clang-tidy come from LLVM's own builds without root.</p></div></div>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Compilers for boards</p><p>You don't install compilers for boards (avr-gcc, the ESP32 toolchains and so on) yourself. Each board core brings its own when you install it from the Boards Manager.</p></aside>
-<h2 id="optional-add-ons">Optional add-ons<a class="anchor" href="#optional-add-ons" aria-label="Link to this section">#</a></h2>
+<h2 id="optional-add-ons">Optional add-ons<a class="anchor" href="#optional-add-ons" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Offered in the installer's menu. Skip them unless you need them; you can add them later by running the installer again.</p>
 <div class="table"><table><thead><tr><th>Add-on</th><th>Install it if…</th></tr></thead><tbody><tr><td><strong>cppcheck</strong></td><td>you want a second opinion in the Static Code Check. It finds different bugs from clang-tidy</td></tr><tr><td><strong>gdb / OpenOCD</strong></td><td>you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD)</td></tr><tr><td><strong>PlatformIO Core</strong></td><td>you have PlatformIO projects and want to keep building them with PlatformIO itself. Installed in its own folder, separate from the rest of your system</td></tr><tr><td><strong>Starter cores</strong></td><td>you want Arduino AVR, UNO R4 or ESP32 ready immediately instead of installing them from the Boards Manager later</td></tr></tbody></table></div>
-<h2 id="system-changes-linux-only">System changes (Linux only)<a class="anchor" href="#system-changes-linux-only" aria-label="Link to this section">#</a></h2>
+<h2 id="system-changes-linux-only">System changes (Linux only)<a class="anchor" href="#system-changes-linux-only" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Only on Linux, and only after you say yes:</p>
 <div class="table"><table><thead><tr><th>Change</th><th>Why</th></tr></thead><tbody><tr><td>add you to the <code translate="no">uucp</code> or <code translate="no">dialout</code> group</td><td>serial ports belong to this group; without it you get "permission denied" opening a board</td></tr><tr><td>install <code translate="no">60-lowlvl-arduino.rules</code></td><td>gives your user access to common boards, bootloaders and debug probes, and keeps ModemManager from probing boards, which breaks uploads</td></tr></tbody></table></div>
-<h2 id="shell-and-path-changes">Shell and PATH changes<a class="anchor" href="#shell-and-path-changes" aria-label="Link to this section">#</a></h2>
+<h2 id="shell-and-path-changes">Shell and PATH changes<a class="anchor" href="#shell-and-path-changes" aria-label="Link to this section" translate="no">#</a></h2>
 <p>The installer adds two things to your shell's startup files (<code translate="no">.zshrc</code>, <code translate="no">.bashrc</code>, fish's <code translate="no">config.fish</code>), inside a marked block it replaces on every run:</p>
 <div class="code" data-lang="sh"><div class="code-head"><span>~/.zshrc</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no"># &gt;&gt;&gt; lowlvl-cli &gt;&gt;&gt;
 export LOWLVL_HOME="$HOME/Developer/lowlvl-cli"
 case ":$PATH:" in *":$LOWLVL_HOME/bin:"*) ;; *) export PATH="$LOWLVL_HOME/bin:$PATH" ;; esac
 # &lt;&lt;&lt; lowlvl-cli &lt;&lt;&lt;</code></pre></div>
 <p>On Windows it adds the <code translate="no">bin</code> folders to your <strong>user</strong> PATH and sets <code translate="no">LOWLVL_HOME</code>. Use <code translate="no">--no-profile</code> (or <code translate="no">-NoPathUpdate</code>) to skip this.</p>
-<h2 id="licenses">Licenses<a class="anchor" href="#licenses" aria-label="Link to this section">#</a></h2>
+<h2 id="licenses">Licenses<a class="anchor" href="#licenses" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli is Apache-2.0. arduino-cli and arduino-fwuploader are GPL-3.0 / AGPL-3.0 programs from Arduino. lowlvl-cli only <strong>runs</strong> them as separate programs and never includes their code. The compilers and other tools keep their own licenses.</p>
-<h2 id="what-s-not-installed">What's not installed<a class="anchor" href="#what-s-not-installed" aria-label="Link to this section">#</a></h2>
+<h2 id="what-s-not-installed">What's not installed<a class="anchor" href="#what-s-not-installed" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li>No background services, no startup items and no browser extensions.</li>
 <li>Nothing outside the Developer folder, except your shell setup, the Linux changes above if you agree, and macOS's Command Line Tools through Apple's installer.</li>

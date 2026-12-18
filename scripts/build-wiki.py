@@ -316,7 +316,7 @@ class Renderer:
             self.toc.append((level, hid, self.il(text)))
             self.sections.append({"s": plain(text), "id": hid, "x": []})
         return (f'<h{level} id="{hid}">{self.il(text)}'
-                f'<a class="anchor" href="#{hid}" aria-label="Link to this section">#</a></h{level}>')
+                f'<a class="anchor" href="#{hid}" aria-label="Link to this section" translate="no">#</a></h{level}>')
 
     def code(self, lang: str, title: str | None, body: str) -> str:
         esc = html.escape(body, quote=False)
@@ -439,7 +439,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="{root}"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="{root}" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -451,7 +451,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>

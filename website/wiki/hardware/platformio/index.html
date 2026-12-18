@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,11 +88,11 @@
 <p class="crumb">Hardware &amp; Updates</p>
 <h1>PlatformIO Migration</h1>
 <p class="lead">Open PlatformIO projects in lowlvl-cli, convert platformio.ini to lowlvl.toml, or keep building with PlatformIO.</p>
-<h2 id="three-choices">Three choices<a class="anchor" href="#three-choices" aria-label="Link to this section">#</a></h2>
+<h2 id="three-choices">Three choices<a class="anchor" href="#three-choices" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When you open a folder that has a <code translate="no">platformio.ini</code> but no <code translate="no">lowlvl.toml</code>, lowlvl-cli asks whether to convert it:</p>
 <div class="table"><table><thead><tr><th>Answer</th><th>What happens</th></tr></thead><tbody><tr><td><strong>y</strong>, convert</td><td>a <code translate="no">lowlvl.toml</code> is written next to <code translate="no">platformio.ini</code>; builds use arduino-cli. <code translate="no">platformio.ini</code> isn't changed</td></tr><tr><td><strong>n</strong>, keep it</td><td>the project builds with your installed PlatformIO (<code translate="no">pio</code>), exactly as before</td></tr><tr><td>mix</td><td>convert, and mark the environments that need PlatformIO with <code translate="no">kind = "pio"</code></td></tr></tbody></table></div>
 <p>Either way, the editor, error display, Serial Monitor, Plotter and Memory Inspector work the same.</p>
-<h2 id="converting">Converting<a class="anchor" href="#converting" aria-label="Link to this section">#</a></h2>
+<h2 id="converting">Converting<a class="anchor" href="#converting" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Three ways:</p>
 <ul>
 <li>Open the folder and answer <strong>y</strong>.</li>
@@ -100,7 +100,7 @@
 <li>From a terminal: <code translate="no">lowlvl-cli --import-pio path/to/project</code> (add <code translate="no">--force</code> to overwrite an existing <code translate="no">lowlvl.toml</code>).</li>
 </ul>
 <p>Anything that can't be translated exactly is listed as a warning afterwards, so you know what to check. The converter reads the file itself; it never runs PlatformIO.</p>
-<h3 id="example">Example<a class="anchor" href="#example" aria-label="Link to this section">#</a></h3>
+<h3 id="example">Example<a class="anchor" href="#example" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="code" data-lang="ini"><div class="code-head"><span>platformio.ini</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">[platformio]
 default_envs = esp32dev
 
@@ -135,11 +135,11 @@ build_flags = ["-std=c++17", "-Wall"]
 compiler = "auto"
 std = "c++17"</code></pre></div>
 <p>with the warning <em>library 'ArduinoJson' version range '^7.0.4' pinned to exactly 7.0.4</em>.</p>
-<h3 id="how-settings-carry-over">How settings carry over<a class="anchor" href="#how-settings-carry-over" aria-label="Link to this section">#</a></h3>
+<h3 id="how-settings-carry-over">How settings carry over<a class="anchor" href="#how-settings-carry-over" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th><code translate="no">platformio.ini</code></th><th><code translate="no">lowlvl.toml</code></th></tr></thead><tbody><tr><td><code translate="no">[env:NAME]</code></td><td><code translate="no">[env.NAME]</code></td></tr><tr><td><code translate="no">default_envs</code></td><td><code translate="no">default_env</code></td></tr><tr><td><code translate="no">framework = arduino</code> + <code translate="no">board</code></td><td><code translate="no">fqbn</code>, looked up in a built-in board list</td></tr><tr><td><code translate="no">platform = native</code></td><td><code translate="no">kind = "host"</code> (runs on your computer)</td></tr><tr><td>any other framework (ESP-IDF, STM32Cube, Zephyr…)</td><td><code translate="no">kind = "pio"</code> (still built by PlatformIO)</td></tr><tr><td><code translate="no">build_flags</code></td><td><code translate="no">build_flags</code></td></tr><tr><td><code translate="no">lib_deps</code></td><td><code translate="no">libraries</code>, pinned to a version</td></tr><tr><td><code translate="no">upload_port</code>, <code translate="no">upload_speed</code></td><td>same names</td></tr><tr><td><code translate="no">upload_protocol</code></td><td><code translate="no">programmer</code></td></tr><tr><td><code translate="no">monitor_speed</code></td><td><code translate="no">monitor_baud</code></td></tr><tr><td><code translate="no">monitor_filters</code></td><td><code translate="no">monitor_filters</code> (the ESP decoders become <code translate="no">esp_exception_decoder</code>)</td></tr><tr><td><code translate="no">extends</code>, the shared <code translate="no">[env]</code> section, <code translate="no">${…}</code> references</td><td>resolved while converting</td></tr><tr><td><code translate="no">board_build.*</code>, <code translate="no">build_src_filter</code>, <code translate="no">extra_scripts</code></td><td>not converted; listed as warnings</td></tr></tbody></table></div>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Libraries aren't installed automatically yet</p><p>The <code translate="no">libraries</code> list records what the project needs. Install each one once from the Library Manager (<kbd>Alt</kbd>+<kbd>I</kbd>), or with <code translate="no">arduino-cli lib install "ArduinoJson@7.0.4"</code>. Libraries from Git URLs or local folders are skipped with a warning; install them with <code translate="no">arduino-cli lib install --git-url</code> or <code translate="no">--zip-path</code>.</p></aside>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Unknown boards are never guessed</p><p>If a PlatformIO board id isn't in lowlvl-cli's list, that environment stays <code translate="no">kind = "pio"</code>, with a warning, rather than getting a wrong board. Set <code translate="no">fqbn</code> yourself (the Boards Manager shows each board's FQBN) to switch it over.</p></aside>
-<h2 id="lowlvl-toml"><code translate="no">lowlvl.toml</code><a class="anchor" href="#lowlvl-toml" aria-label="Link to this section">#</a></h2>
+<h2 id="lowlvl-toml"><code translate="no">lowlvl.toml</code><a class="anchor" href="#lowlvl-toml" aria-label="Link to this section" translate="no">#</a></h2>
 <p>A small manifest describing how to build a project. Each <code translate="no">[env.NAME]</code> is one way to build it; Verify and Upload use <code translate="no">default_env</code>.</p>
 <div class="code" data-lang="toml"><div class="code-head"><span>lowlvl.toml</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">[project]
 name = "weather-node"
@@ -172,7 +172,7 @@ sources = ["src/**/*.cpp", "test/**/*.cpp"]
 kind = "pio"</code></pre></div>
 <div class="table"><table><thead><tr><th>Key</th><th>For</th><th>Meaning</th></tr></thead><tbody><tr><td><code translate="no">kind</code></td><td>all</td><td><code translate="no">"arduino"</code> (default), <code translate="no">"host"</code> or <code translate="no">"pio"</code></td></tr><tr><td><code translate="no">fqbn</code></td><td>arduino</td><td>the board's full name, e.g. <code translate="no">arduino:avr:uno</code></td></tr><tr><td><code translate="no">board_options</code></td><td>arduino</td><td>board menu choices (PSRAM, USB mode, partition scheme…)</td></tr><tr><td><code translate="no">build_flags</code></td><td>arduino, host</td><td>extra compiler flags</td></tr><tr><td><code translate="no">libraries</code></td><td>arduino</td><td><code translate="no">"Name"</code> or <code translate="no">"Name@1.2.3"</code></td></tr><tr><td><code translate="no">upload_port</code></td><td>arduino</td><td><code translate="no">"auto"</code>, or e.g. <code translate="no">"COM3"</code>, <code translate="no">"/dev/ttyACM0"</code></td></tr><tr><td><code translate="no">programmer</code></td><td>arduino</td><td>for Upload Using Programmer and Burn Bootloader</td></tr><tr><td><code translate="no">monitor_baud</code>, <code translate="no">monitor_filters</code></td><td>all</td><td>Serial Monitor settings for this environment</td></tr><tr><td><code translate="no">compiler</code>, <code translate="no">std</code>, <code translate="no">sources</code></td><td>host</td><td>which compiler, language standard and source files</td></tr></tbody></table></div>
 <p>Typos are errors, not silently ignored: lowlvl-cli refuses to open a project with an invalid <code translate="no">lowlvl.toml</code> and tells you which line is wrong.</p>
-<h2 id="keeping-platformio">Keeping PlatformIO<a class="anchor" href="#keeping-platformio" aria-label="Link to this section">#</a></h2>
+<h2 id="keeping-platformio">Keeping PlatformIO<a class="anchor" href="#keeping-platformio" aria-label="Link to this section" translate="no">#</a></h2>
 <p>You don't have to migrate. For an environment with <code translate="no">kind = "pio"</code>, or a <code translate="no">platformio.ini</code> project you didn't convert, lowlvl-cli runs:</p>
 <div class="table"><table><thead><tr><th>Action</th><th>Runs</th></tr></thead><tbody><tr><td>Verify</td><td><code translate="no">pio run -e &lt;env&gt;</code></td></tr><tr><td>Upload</td><td><code translate="no">pio run -e &lt;env&gt; -t upload</code></td></tr><tr><td>Run Tests</td><td><code translate="no">pio test -e &lt;env&gt;</code></td></tr></tbody></table></div>
 <p>PlatformIO's output goes through the same error reader, so problems still appear in the editor and the drawer. To get <code translate="no">pio</code>, pick <strong>PlatformIO Core</strong> in the installer's extras menu, or install it however you prefer.</p>

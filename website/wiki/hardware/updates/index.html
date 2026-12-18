@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,14 +88,14 @@
 <p class="crumb">Hardware &amp; Updates</p>
 <h1>Auto Updates &amp; Board Firmware</h1>
 <p class="lead">How lowlvl-cli updates itself safely, and how it offers core and firmware updates for the boards you plug in.</p>
-<h2 id="updating-lowlvl-cli">Updating lowlvl-cli<a class="anchor" href="#updating-lowlvl-cli" aria-label="Link to this section">#</a></h2>
-<h3 id="the-update-banner">The update banner<a class="anchor" href="#the-update-banner" aria-label="Link to this section">#</a></h3>
+<h2 id="updating-lowlvl-cli">Updating lowlvl-cli<a class="anchor" href="#updating-lowlvl-cli" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="the-update-banner">The update banner<a class="anchor" href="#the-update-banner" aria-label="Link to this section" translate="no">#</a></h3>
 <p>A little after start-up, lowlvl-cli checks whether a newer version exists (at most every 6 hours, giving up after 4 seconds if the network is slow). If there is one, a <code translate="no">⬆</code> badge appears in the status bar and the Home screen shows:</p>
 <div class="code out"><div class="code-head"><span>Home</span></div><pre translate="no"><code translate="no">⬆ Update available: lowlvl-cli v0.3.0 (current v0.2.0) — [U] Update Now  [S] Skip Version  [Esc] Later</code></pre></div>
 <div class="table"><table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody><tr><td><kbd>U</kbd></td><td>downloads, verifies and installs the update, then offers to restart</td></tr><tr><td><kbd>S</kbd></td><td>skips this version; you're told again only when a newer one comes out</td></tr><tr><td><kbd>Esc</kbd></td><td>later; the <code translate="no">⬆</code> badge stays as a reminder</td></tr></tbody></table></div>
 <p>You can also update any time with Help → <strong>Check for Updates</strong>, or from a terminal:</p>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --update</code></pre></div>
-<h3 id="what-makes-it-safe">What makes it safe<a class="anchor" href="#what-makes-it-safe" aria-label="Link to this section">#</a></h3>
+<h3 id="what-makes-it-safe">What makes it safe<a class="anchor" href="#what-makes-it-safe" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Every update is checked before anything is replaced:</p>
 <ol>
 <li>The list of file fingerprints for the release (<code translate="no">checksums.txt</code>) must carry a valid <strong>signature</strong> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.</li>
@@ -106,7 +106,7 @@
 <p>On Windows, the running <code translate="no">lowlvl-cli.exe</code> is renamed aside so it can be replaced while it runs; the leftover is cleaned up on the next start.</p>
 <aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>"SIGNATURE CHECK FAILED"</p><p>This means the download wasn't signed by the release key, and nothing was changed. Don't try to work around it. Download the release manually from GitHub, check it as described in <a href="../../reference/security/">Security, Checksums &amp; Minisign</a>, and please report it.</p></aside>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>If you installed with Homebrew, the AUR or an RPM, update with that package manager instead (<code translate="no">brew upgrade</code>, <code translate="no">paru</code>, <code translate="no">dnf upgrade</code>).</p></aside>
-<h2 id="board-core-and-firmware-updates">Board core and firmware updates<a class="anchor" href="#board-core-and-firmware-updates" aria-label="Link to this section">#</a></h2>
+<h2 id="board-core-and-firmware-updates">Board core and firmware updates<a class="anchor" href="#board-core-and-firmware-updates" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When you plug in a board, lowlvl-cli can check whether there's a newer <strong>core</strong> for it (the compiler and libraries that arduino-cli installs per board family) and, for boards with a Wi-Fi/Bluetooth module, newer <strong>module firmware</strong>. If there is, it asks:</p>
 <div class="code out"><div class="code-head"><span>Board update prompt</span></div><pre translate="no"><code translate="no">╭─ Board update available ─────────────────────────────────╮
 │ Board            Arduino UNO R4 WiFi                     │
@@ -121,15 +121,15 @@
 <div class="table"><table><thead><tr><th>Choice</th><th>Key</th><th>Does</th></tr></thead><tbody><tr><td><strong>Update Now</strong></td><td><kbd>U</kbd></td><td>updates the core with arduino-cli and flashes the module firmware with arduino-fwuploader, showing progress. The Serial Monitor pauses and reconnects afterwards</td></tr><tr><td><strong>Skip This Version</strong></td><td><kbd>S</kbd></td><td>won't ask about these versions again</td></tr><tr><td><strong>Remind Later</strong></td><td><kbd>L</kbd> / <kbd>Esc</kbd></td><td>asks again next time (at most every 12 hours per board)</td></tr></tbody></table></div>
 <p>You can see this prompt in the <a href="../../../#playground">browser studio</a>: Serial Monitor tab → <strong>Board update prompt</strong>.</p>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Warning</p><p>Keep the board plugged in while firmware is being written. Unplugging in the middle can leave the Wi-Fi module unusable until it's flashed again.</p></aside>
-<h3 id="why-the-firmware-version-can-say-unknown">Why the firmware version can say "unknown"<a class="anchor" href="#why-the-firmware-version-can-say-unknown" aria-label="Link to this section">#</a></h3>
+<h3 id="why-the-firmware-version-can-say-unknown">Why the firmware version can say "unknown"<a class="anchor" href="#why-the-firmware-version-can-say-unknown" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Reading the module's firmware version requires uploading a small checker sketch, which would replace <strong>your</strong> sketch. lowlvl-cli never does that just to check. It remembers the version it last flashed; until then it shows "unknown". If you know the board is up to date, choose <strong>Skip This Version</strong>.</p>
-<h3 id="which-boards-get-firmware-updates">Which boards get firmware updates<a class="anchor" href="#which-boards-get-firmware-updates" aria-label="Link to this section">#</a></h3>
+<h3 id="which-boards-get-firmware-updates">Which boards get firmware updates<a class="anchor" href="#which-boards-get-firmware-updates" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Boards whose Wi-Fi/Bluetooth module can be updated with arduino-fwuploader, such as the <strong>UNO R4 WiFi</strong>, <strong>Nano 33 IoT</strong>, <strong>Nano RP2040 Connect</strong>, <strong>MKR WiFi 1010</strong> and <strong>MKR 1000</strong>. Other boards get core updates only.</p>
-<h2 id="turning-checks-off">Turning checks off<a class="anchor" href="#turning-checks-off" aria-label="Link to this section">#</a></h2>
+<h2 id="turning-checks-off">Turning checks off<a class="anchor" href="#turning-checks-off" aria-label="Link to this section" translate="no">#</a></h2>
 <p>In <strong>Preferences</strong> (<kbd>Ctrl</kbd>+<kbd>,</kbd>):</p>
 <div class="table"><table><thead><tr><th>Setting</th><th>Default</th></tr></thead><tbody><tr><td><em>Check for lowlvl-cli updates</em></td><td>on</td></tr><tr><td><em>Check connected boards for updates</em></td><td>on</td></tr><tr><td><em>Board update check every</em></td><td>12 h</td></tr></tbody></table></div>
 <p>Or start with <code translate="no">lowlvl-cli --offline</code> to skip all checks for that session.</p>
-<h2 id="what-the-checks-send">What the checks send<a class="anchor" href="#what-the-checks-send" aria-label="Link to this section">#</a></h2>
+<h2 id="what-the-checks-send">What the checks send<a class="anchor" href="#what-the-checks-send" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Nothing about you or your code. The lowlvl-cli check asks GitHub for the latest release's version number. The board check is done by arduino-cli and arduino-fwuploader, which download their public package lists. There's no telemetry, account or tracking. Failures are written to the log in <code translate="no">logs/</code>, never shown as errors.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../hardware/boards-drivers/"><span>← Previous</span><b>Boards &amp; USB Drivers</b></a><a class="next" href="../../hardware/platformio/"><span>Next →</span><b>PlatformIO Migration</b></a></nav>
 </article>

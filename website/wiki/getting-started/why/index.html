@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,9 +88,9 @@
 <p class="crumb">Getting Started</p>
 <h1>Why lowlvl-cli?</h1>
 <p class="lead">What lowlvl-cli is, who it's for, and how it compares with the Arduino IDE and PlatformIO.</p>
-<h2 id="in-one-sentence">In one sentence<a class="anchor" href="#in-one-sentence" aria-label="Link to this section">#</a></h2>
+<h2 id="in-one-sentence">In one sentence<a class="anchor" href="#in-one-sentence" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli is a complete Arduino and C/C++ development environment (editor, compiler errors, upload, Serial Monitor and Plotter, board and library managers) in <strong>one small program that runs in your terminal</strong>.</p>
-<h2 id="who-it-s-for">Who it's for<a class="anchor" href="#who-it-s-for" aria-label="Link to this section">#</a></h2>
+<h2 id="who-it-s-for">Who it's for<a class="anchor" href="#who-it-s-for" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li><strong>People on modest hardware.</strong> It starts in about 12 ms and uses about 9 MB of RAM with a sketch and the Serial Monitor open. Old laptops, Raspberry Pis and school computers run it comfortably.</li>
 <li><strong>People who work over SSH.</strong> Edit and flash a board plugged into a Pi on your desk, from anywhere, with nothing but a terminal.</li>
@@ -98,13 +98,13 @@
 <li><strong>Students and teachers.</strong> Errors are explained in plain words and point at the exact line. Nothing needs administrator rights to install.</li>
 <li><strong>Anyone switching between Arduino and plain C/C++.</strong> One tool builds sketches for boards <em>and</em> ordinary C/C++ programs that run on your computer.</li>
 </ul>
-<h2 id="what-you-get">What you get<a class="anchor" href="#what-you-get" aria-label="Link to this section">#</a></h2>
+<h2 id="what-you-get">What you get<a class="anchor" href="#what-you-get" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Editor</strong></td><td>syntax highlighting for <code translate="no">.ino</code>, C and C++; undo, find and replace, auto-format, live errors and completion</td></tr><tr><td><strong>Build &amp; upload</strong></td><td>Verify and Upload for every board arduino-cli supports, plus compile-and-run for desktop C/C++</td></tr><tr><td><strong>Errors you can act on</strong></td><td>four display styles; <kbd>F8</kbd> jumps to the next problem</td></tr><tr><td><strong>Serial tools</strong></td><td>a Serial Monitor with timestamps, hex view and logging, and a Braille-dot Serial Plotter</td></tr><tr><td><strong>Managers</strong></td><td>Boards Manager with one-key presets (ESP32, XIAO, RP2040, STM32, Teensy…) and a Library Manager</td></tr><tr><td><strong>Board care</strong></td><td>ESP32 crash backtraces decoded to file and line, memory usage per section, firmware and core update prompts</td></tr><tr><td><strong>Projects</strong></td><td>multi-board <code translate="no">lowlvl.toml</code> projects, and import of existing <code translate="no">platformio.ini</code> files</td></tr><tr><td><strong>Looks</strong></td><td>nine built-in themes, a live theme picker, and your own themes as small text files</td></tr></tbody></table></div>
-<h2 id="how-it-compares">How it compares<a class="anchor" href="#how-it-compares" aria-label="Link to this section">#</a></h2>
+<h2 id="how-it-compares">How it compares<a class="anchor" href="#how-it-compares" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>Arduino IDE 2.x</strong> is a great mouse-first editor built on Electron. lowlvl-cli uses <strong>the same engine underneath</strong> (arduino-cli), so boards, cores, libraries and sketches are fully compatible, and you can use both on the same sketchbook. The difference is the shell around it: lowlvl-cli is a ~4 MB download instead of a ~190 MB one, needs no graphical desktop, and works over SSH.</p>
 <p><strong>PlatformIO</strong> is a powerful build system with its own package ecosystem. lowlvl-cli reads <code translate="no">platformio.ini</code> and can convert it to its own small <code translate="no">lowlvl.toml</code>, or keep calling your installed <code translate="no">pio</code>. See <a href="../../hardware/platformio/">PlatformIO Migration</a>.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>lowlvl-cli isn't trying to replace your favourite editor. If you live in Vim or VS Code, you can still use lowlvl-cli just for building, flashing and the serial tools, and open files in your own editor from the Command Palette (<em>Open in $EDITOR</em>).</p></aside>
-<h2 id="built-to-be-safe">Built to be safe<a class="anchor" href="#built-to-be-safe" aria-label="Link to this section">#</a></h2>
+<h2 id="built-to-be-safe">Built to be safe<a class="anchor" href="#built-to-be-safe" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li>Written in Rust with <code translate="no">unsafe</code> code forbidden.</li>
 <li>Every program it starts (compilers, arduino-cli, uploaders) is started directly, never through a shell, and is stopped when you quit, even if you close the terminal window.</li>
@@ -112,7 +112,7 @@
 <li>Releases are signed. The built-in updater checks the signature before it replaces anything.</li>
 </ul>
 <p>More in <a href="../../reference/security/">Security, Checksums &amp; Minisign</a>.</p>
-<h2 id="license">License<a class="anchor" href="#license" aria-label="Link to this section">#</a></h2>
+<h2 id="license">License<a class="anchor" href="#license" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli is open source under the <strong>Apache-2.0</strong> license. It runs arduino-cli and other tools as separate programs and never includes their code. It's provided as is, without warranty: see the disclaimer in the repository's README.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../getting-started/navigation-guide/"><span>← Previous</span><b>Navigation Guide</b></a><a class="next" href="../../getting-started/quick-start/"><span>Next →</span><b>Quick Start</b></a></nav>
 </article>

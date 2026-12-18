@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,24 +88,24 @@
 <p class="crumb">Getting Started</p>
 <h1>Quick Start</h1>
 <p class="lead">From nothing to a blinking LED in about five minutes, then a plain C++ program.</p>
-<h2 id="1-install">1. Install<a class="anchor" href="#1-install" aria-label="Link to this section">#</a></h2>
+<h2 id="1-install">1. Install<a class="anchor" href="#1-install" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><p>Open <strong>Terminal</strong> and run:</p>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><p>Open <strong>Windows Terminal</strong> (or PowerShell) and run:</p>
 <div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><p>Open a terminal and run:</p>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code></pre></div></div></div>
 <p>The installer asks a couple of questions (where to put your Developer folder, which optional extras you want) and checks every download before using it. When it's done it runs the Environment Doctor, which should end with <strong>0 failures</strong>. The full walk-through is in <a href="../../installation/install/">Step-by-Step Install</a>.</p>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>Open a <strong>new</strong> terminal window after installing, so the <code translate="no">lowlvl-cli</code> command is found.</p></aside>
-<h2 id="2-start-it-and-pick-a-theme">2. Start it and pick a theme<a class="anchor" href="#2-start-it-and-pick-a-theme" aria-label="Link to this section">#</a></h2>
+<h2 id="2-start-it-and-pick-a-theme">2. Start it and pick a theme<a class="anchor" href="#2-start-it-and-pick-a-theme" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli</code></pre></div>
 <p>The first time, a Welcome screen lists the themes. Press <kbd>↑</kbd> and <kbd>↓</kbd> to preview them live, <kbd>Enter</kbd> to keep one, or <kbd>Esc</kbd> to use <strong>Terminal Native</strong>, which matches your terminal's own colors. You can change it later. Then you land on the <strong>Home</strong> window.</p>
-<h2 id="3-install-your-board-s-core">3. Install your board's core<a class="anchor" href="#3-install-your-board-s-core" aria-label="Link to this section">#</a></h2>
+<h2 id="3-install-your-board-s-core">3. Install your board's core<a class="anchor" href="#3-install-your-board-s-core" aria-label="Link to this section" translate="no">#</a></h2>
 <p>A <em>core</em> is the compiler and settings for a family of boards. You install it once per family.</p>
 <ol>
 <li>Press <kbd>Alt</kbd>+<kbd>B</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>) to open the <strong>Boards Manager</strong>.</li>
 <li>Pick a ★ preset, such as <strong>Arduino AVR</strong> (Uno, Nano, Mega), <strong>Arduino UNO R4</strong> or <strong>ESP32</strong> (which includes the Seeed XIAO ESP32 boards), and press <kbd>Enter</kbd>.</li>
 <li>Wait for the download to finish. It can take a few minutes for ESP32.</li>
 </ol>
-<h2 id="4-write-the-sketch">4. Write the sketch<a class="anchor" href="#4-write-the-sketch" aria-label="Link to this section">#</a></h2>
+<h2 id="4-write-the-sketch">4. Write the sketch<a class="anchor" href="#4-write-the-sketch" aria-label="Link to this section" translate="no">#</a></h2>
 <ol>
 <li>Go back to Home with <kbd>Alt</kbd>+<kbd>1</kbd> and choose <strong>New Arduino Sketch</strong> (or press <kbd>Ctrl</kbd>+<kbd>N</kbd>). Give it a name, like <code translate="no">Blink</code>.</li>
 <li>The editor opens as window 2. Type or paste:</li>
@@ -126,18 +126,18 @@ void loop() {
 <ol start="3">
 <li>Save with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
 </ol>
-<h2 id="5-plug-in-verify-upload">5. Plug in, verify, upload<a class="anchor" href="#5-plug-in-verify-upload" aria-label="Link to this section">#</a></h2>
+<h2 id="5-plug-in-verify-upload">5. Plug in, verify, upload<a class="anchor" href="#5-plug-in-verify-upload" aria-label="Link to this section" translate="no">#</a></h2>
 <ol>
 <li>Connect the board with a USB <strong>data</strong> cable. Many cheap cables only charge.</li>
 <li>Press <kbd>Alt</kbd>+<kbd>P</kbd> (<strong>Select Board &amp; Port</strong>) and choose your board and its port. Connected boards are usually recognized for you.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>R</kbd> (or <kbd>F5</kbd>) to <strong>Verify</strong>. If there's a typo, the error banner shows the line, and <kbd>F8</kbd> jumps to it.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> (or <kbd>F9</kbd>) to <strong>Upload</strong>. The LED starts blinking.</li>
 </ol>
-<h2 id="6-watch-the-serial-monitor">6. Watch the Serial Monitor<a class="anchor" href="#6-watch-the-serial-monitor" aria-label="Link to this section">#</a></h2>
+<h2 id="6-watch-the-serial-monitor">6. Watch the Serial Monitor<a class="anchor" href="#6-watch-the-serial-monitor" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Press <kbd>Alt</kbd>+<kbd>M</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>). You should see <code translate="no">on</code> and <code translate="no">off</code> every half second. Garbled characters mean the speed doesn't match: press <kbd>F3</kbd> and choose <strong>115200</strong>.</p>
 <p>Try the <strong>Serial Plotter</strong> too (<kbd>Alt</kbd>+<kbd>L</kbd>): print <code translate="no">Serial.print("a:"); Serial.println(analogRead(A0));</code> and watch the line move.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>On Linux, if the port can't be opened ("permission denied"), log out and back in once after installing. The installer added you to the serial-port group, and that only takes effect in a new session.</p></aside>
-<h2 id="7-a-plain-c-program">7. A plain C++ program<a class="anchor" href="#7-a-plain-c-program" aria-label="Link to this section">#</a></h2>
+<h2 id="7-a-plain-c-program">7. A plain C++ program<a class="anchor" href="#7-a-plain-c-program" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli also builds programs that run on your computer:</p>
 <ol>
 <li>Home → <strong>New Single C/C++ File</strong>, name it <code translate="no">hello.cpp</code>.</li>
@@ -152,7 +152,7 @@ int main() {
 <ol start="3">
 <li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to build and run it. The output appears in its own window.</li>
 </ol>
-<h2 id="where-to-next">Where to next<a class="anchor" href="#where-to-next" aria-label="Link to this section">#</a></h2>
+<h2 id="where-to-next">Where to next<a class="anchor" href="#where-to-next" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li>Learn the windows and the Home screen: <a href="../../using/home-screen/">Home Screen &amp; Workspaces</a></li>
 <li>Every shortcut, and Cmd keys on macOS: <a href="../../using/keybindings/">Keybindings</a></li>

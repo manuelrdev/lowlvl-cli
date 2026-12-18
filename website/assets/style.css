@@ -275,3 +275,5 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
   .st-toolbar label { flex: 1 1 100%; min-width: 0; }
   .st-toolbar select { flex: 1; min-width: 0; }
 }
+
+.term:focus { outline: none; }

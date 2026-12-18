@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,7 +88,7 @@
 <p class="crumb">Using lowlvl-cli</p>
 <h1>Serial Monitor &amp; Braille Plotter</h1>
 <p class="lead">Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.</p>
-<h2 id="serial-monitor">Serial Monitor<a class="anchor" href="#serial-monitor" aria-label="Link to this section">#</a></h2>
+<h2 id="serial-monitor">Serial Monitor<a class="anchor" href="#serial-monitor" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Open it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> or <kbd>Alt</kbd>+<kbd>M</kbd>. It connects to the port chosen for the current sketch (<em>Select Board &amp; Port</em>, <kbd>Alt</kbd>+<kbd>P</kbd>) at the sketch's speed.</p>
 <div class="code out"><div class="code-head"><span>Serial Monitor</span></div><pre translate="no"><code translate="no">╭─ 3: Serial Monitor · /dev/cu.usbmodem1101 · 115200 ──────────────────╮
 │[    0.512] XIAO ESP32S3 temperature logger                           │
@@ -103,13 +103,13 @@
 <li><kbd>PgUp</kbd> / <kbd>PgDn</kbd> scroll back. The newest 10,000 lines are kept.</li>
 </ul>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Garbage characters?</p><p>The baud rate doesn't match <code translate="no">Serial.begin(…)</code> in your sketch. Press <kbd>F3</kbd> and pick the same number. To make it stick, set <code translate="no">monitor_baud</code> in the project's <code translate="no">lowlvl.toml</code>, or the default in Preferences.</p></aside>
-<h3 id="uploading-while-the-monitor-is-open">Uploading while the monitor is open<a class="anchor" href="#uploading-while-the-monitor-is-open" aria-label="Link to this section">#</a></h3>
+<h3 id="uploading-while-the-monitor-is-open">Uploading while the monitor is open<a class="anchor" href="#uploading-while-the-monitor-is-open" aria-label="Link to this section" translate="no">#</a></h3>
 <p>You don't have to close anything. When you upload, lowlvl-cli releases the port, flashes the board, waits for it to come back (up to 12 seconds, even if it reappears under a new name, as native-USB boards like the ESP32-S3 and RP2040 do) and reconnects. You see the first lines your sketch prints after the reset.</p>
-<h3 id="views-and-logging">Views and logging<a class="anchor" href="#views-and-logging" aria-label="Link to this section">#</a></h3>
+<h3 id="views-and-logging">Views and logging<a class="anchor" href="#views-and-logging" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Key</th><th>Toggle</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td><strong>timestamps</strong>: seconds since connecting, in front of each line</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd></td><td><strong>hex view</strong>: raw bytes, 16 per row, with a text column. For binary protocols</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td><strong>log to file</strong>: saves everything received to <code translate="no">.lowlvl/logs/</code> in the project</td></tr></tbody></table></div>
 <p>Lines that look like errors or warnings (ESP-IDF's <code translate="no">E (…)</code>, <code translate="no">[E]</code>, words like <code translate="no">error</code> and <code translate="no">panic</code>) are colored. Control codes a board sends to move the cursor or change the window title are removed, so a misbehaving board can't mess up your terminal.</p>
 <p>These are also available as <code translate="no">monitor_filters</code> in <code translate="no">lowlvl.toml</code>: <code translate="no">time</code>, <code translate="no">hexlify</code>, <code translate="no">colorize</code>, <code translate="no">nocontrol</code>, <code translate="no">log2file</code> and <code translate="no">esp_exception_decoder</code>.</p>
-<h2 id="esp32-crash-backtraces">ESP32 crash backtraces<a class="anchor" href="#esp32-crash-backtraces" aria-label="Link to this section">#</a></h2>
+<h2 id="esp32-crash-backtraces">ESP32 crash backtraces<a class="anchor" href="#esp32-crash-backtraces" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When an ESP32 crashes, it prints a "Guru Meditation Error" and a list of addresses. lowlvl-cli decodes them for you:</p>
 <div class="code out"><div class="code-head"><span>Serial Monitor, after a crash</span></div><pre translate="no"><code translate="no">Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
 …
@@ -125,14 +125,14 @@ decoded backtrace:
 <li>It needs the firmware from your <strong>latest build</strong> of the same sketch. If you changed the code since uploading, Verify and upload again, then reproduce the crash.</li>
 <li>You can see a demo in the <a href="../../../#playground">browser studio</a>: open the Serial Monitor tab and press <strong>Decode ESP32 panic</strong>.</li>
 </ul>
-<h2 id="serial-plotter">Serial Plotter<a class="anchor" href="#serial-plotter" aria-label="Link to this section">#</a></h2>
+<h2 id="serial-plotter">Serial Plotter<a class="anchor" href="#serial-plotter" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Open it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> or <kbd>Alt</kbd>+<kbd>L</kbd>. It draws numbers your board prints as live lines, using Braille dots for a resolution of 2×4 dots per character.</p>
 <div class="code out"><div class="code-head"><span>Serial Plotter</span></div><pre translate="no"><code translate="no"> ● temp 24.31   ● raw 24.92   ● limit 30
  31.1┤                              ⢀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀
      ┤
  23.4┤⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒
      └──────────────────────────────────────────────────────────────────</code></pre></div>
-<h3 id="what-to-print">What to print<a class="anchor" href="#what-to-print" aria-label="Link to this section">#</a></h3>
+<h3 id="what-to-print">What to print<a class="anchor" href="#what-to-print" aria-label="Link to this section" translate="no">#</a></h3>
 <p>One line per sample. Separate values with spaces, tabs or commas. Give each a label with <code translate="no">label:value</code> to name the lines in the legend:</p>
 <div class="code" data-lang="cpp"><div class="code-head"><span>Plot two values</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">void loop() {
   Serial.print("temp:");
@@ -146,7 +146,7 @@ decoded backtrace:
 <p>The scale adjusts itself to the values on screen. Line colors come from the theme.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>The Monitor and Plotter can be open for the same port at the same time: one connection feeds both.</p></aside>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Braille shows as boxes or question marks</p><p>Your terminal font has no Braille characters. Use a font that does, such as Cascadia Mono, JetBrains Mono, Iosevka, DejaVu Sans Mono or any Nerd Font. The Linux text console (without a desktop) can't show them at all.</p></aside>
-<h2 id="when-nothing-shows-up">When nothing shows up<a class="anchor" href="#when-nothing-shows-up" aria-label="Link to this section">#</a></h2>
+<h2 id="when-nothing-shows-up">When nothing shows up<a class="anchor" href="#when-nothing-shows-up" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li><strong>No port in the list:</strong> try another USB cable (many only charge) and a port without a hub. See <a href="../../hardware/boards-drivers/">Supported Boards &amp; USB Drivers</a>.</li>
 <li><strong>"Permission denied" on Linux:</strong> you're not in the serial-port group yet. Log out and back in after installing.</li>

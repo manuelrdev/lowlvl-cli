@@ -1432,6 +1432,51 @@ mod window_tests {
     }
 
     #[test]
+    fn every_window_renders_at_any_terminal_size() {
+        use crate::views::serial::{PlotView, SerialView};
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.ino");
+        // long lines, tabs, wide and combining characters
+        std::fs::write(
+            &file,
+            format!(
+                "void setup() {{\n\tSerial.println(\"漢字 é ✓\");\n}}\n// {}\n",
+                "x".repeat(500)
+            ),
+        )
+        .unwrap();
+        let mut a = app(dir.path());
+        open_output(&mut a, "Build");
+        let e = crate::editor::Editor::open(&file).unwrap();
+        a.open_window(WindowKey::File(file), Content::Editor(Box::new(e)));
+        let mut serial = SerialView::new("p", 115_200, Default::default(), Default::default(), 100);
+        serial.feed(b"\xff\xfe not utf-8 \x1b[2J\r\n12 34\n");
+        a.open_window(
+            WindowKey::Serial("p".into()),
+            Content::Serial(Box::new(serial)),
+        );
+        let mut plot = PlotView::new("p");
+        plot.feed(b"a:1 b:2\na:3 b:-4\n");
+        a.open_window(WindowKey::Plot("p".into()), Content::Plot(Box::new(plot)));
+        for (w, h) in [
+            (1, 1),
+            (2, 2),
+            (8, 3),
+            (20, 5),
+            (40, 10),
+            (80, 24),
+            (300, 100),
+        ] {
+            for n in 1..=a.ws.len() {
+                a.ws.focus(n);
+                let backend = ratatui::backend::TestBackend::new(w, h);
+                let mut t = ratatui::Terminal::new(backend).unwrap();
+                t.draw(|f| a.render(f)).unwrap();
+            }
+        }
+    }
+
+    #[test]
     fn cmd_chords_follow_the_platform() {
         let dir = tempfile::tempdir().unwrap();
         let mut a = app(dir.path());

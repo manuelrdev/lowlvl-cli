@@ -1153,6 +1153,34 @@ shared_groups = ["winlibs"]
         assert!(!manifest.dependencies.contains_key("old-tool"));
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn uninstall_never_follows_a_symlink_out_of_the_root() {
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("keep.txt"), "not ours").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        std::fs::create_dir_all(root.join("tools")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), root.join("tools/link")).unwrap();
+        let manifest_path = root.join("config/installed-manifest.toml");
+        let mut manifest = InstallManifest {
+            dependencies: BTreeMap::from([(
+                "tool".into(),
+                InstallRecord {
+                    files: vec!["tools/link/keep.txt".into(), "tools/link".into()],
+                    ..InstallRecord::default()
+                },
+            )]),
+        };
+        std::fs::write(&manifest_path, toml::to_string(&manifest).unwrap()).unwrap();
+        let report = uninstall_managed(root, &manifest_path, &mut manifest, "tool", false).unwrap();
+        // the file behind the link is untouched; only the link itself goes
+        assert!(outside.path().join("keep.txt").exists());
+        assert_eq!(report.removed, vec![PathBuf::from("tools/link")]);
+        assert!(std::fs::symlink_metadata(root.join("tools/link")).is_err());
+    }
+
     #[test]
     fn report_rendering() {
         let r = DoctorReport {

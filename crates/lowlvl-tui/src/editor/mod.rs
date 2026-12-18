@@ -21,6 +21,19 @@ struct Edit {
     inserted: String,
 }
 
+/// Most undo steps kept per document; the oldest are dropped first.
+pub const MAX_UNDO_GROUPS: usize = 2000;
+/// Most text kept in the undo and redo history together. Whole-document
+/// replacements (clang-format, Replace All) on a large file would otherwise
+/// keep two copies of the file per step.
+pub const MAX_HISTORY_BYTES: usize = 64 * 1024 * 1024;
+
+impl Edit {
+    fn bytes(&self) -> usize {
+        self.removed.len() + self.inserted.len()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum GroupKind {
     Typing,
@@ -36,6 +49,12 @@ struct EditGroup {
     cursor_after: usize,
     kind: GroupKind,
     at: Instant,
+}
+
+impl EditGroup {
+    fn bytes(&self) -> usize {
+        self.edits.iter().map(Edit::bytes).sum()
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -82,6 +101,8 @@ pub struct Editor {
     pub scroll_left: usize,
     undo: Vec<EditGroup>,
     redo: Vec<EditGroup>,
+    /// Text held by `undo` and `redo` together, kept under `MAX_HISTORY_BYTES`.
+    history_bytes: usize,
     group_seq: u64,
     saved_state: u64,
     /// After a save, the next edit must start a new undo group.
@@ -121,6 +142,7 @@ impl Editor {
             scroll_left: 0,
             undo: Vec::new(),
             redo: Vec::new(),
+            history_bytes: 0,
             group_seq: 0,
             saved_state: 0,
             sealed: false,
@@ -272,7 +294,10 @@ impl Editor {
         self.cursor = start + text.chars().count();
         self.anchor = None;
         self.pref_col = None;
-        self.redo.clear();
+        for g in self.redo.drain(..) {
+            self.history_bytes -= g.bytes();
+        }
+        self.history_bytes += edit.bytes();
         let now = Instant::now();
         let merge = match self.undo.last() {
             Some(g)
@@ -309,9 +334,22 @@ impl Editor {
                 kind,
                 at: now,
             });
-            if self.undo.len() > 2000 {
-                self.undo.remove(0);
-            }
+        }
+        // Drop the oldest steps; the newest one is always kept so the edit
+        // just made can be undone however large it is.
+        let excess = self.undo.len().saturating_sub(MAX_UNDO_GROUPS);
+        let mut drop = excess;
+        let mut bytes = self.history_bytes;
+        for g in &self.undo[..excess] {
+            bytes -= g.bytes();
+        }
+        while bytes > MAX_HISTORY_BYTES && drop + 1 < self.undo.len() {
+            bytes -= self.undo[drop].bytes();
+            drop += 1;
+        }
+        if drop > 0 {
+            self.undo.drain(..drop);
+            self.history_bytes = bytes;
         }
         self.scroll_to_cursor();
     }
@@ -913,6 +951,62 @@ mod tests {
 
     fn ed(t: &str) -> Editor {
         Editor::from_text(Some("/t/a.cpp".into()), t)
+    }
+
+    #[test]
+    fn undo_history_keeps_a_bounded_number_of_steps() {
+        let mut e = ed("");
+        for i in 0..MAX_UNDO_GROUPS + 50 {
+            e.replace_all_text(&format!("v{i}"));
+        }
+        assert_eq!(e.undo.len(), MAX_UNDO_GROUPS);
+        assert_eq!(
+            e.history_bytes,
+            e.undo.iter().map(EditGroup::bytes).sum::<usize>()
+        );
+        let mut steps = 0;
+        while e.undo() {
+            steps += 1;
+        }
+        assert_eq!(steps, MAX_UNDO_GROUPS);
+        assert_eq!(
+            e.text(),
+            "v49",
+            "the oldest kept step restores its own text"
+        );
+    }
+
+    #[test]
+    fn undo_history_stays_under_the_byte_budget() {
+        let big = "x".repeat(MAX_HISTORY_BYTES / 8);
+        let mut e = ed("");
+        for i in 0..20 {
+            e.replace_all_text(&format!("{i}{big}"));
+            assert!(
+                e.history_bytes <= MAX_HISTORY_BYTES,
+                "step {i}: {} bytes",
+                e.history_bytes
+            );
+            assert!(!e.undo.is_empty(), "the newest step is always undoable");
+        }
+        assert!(e.undo.len() < 20);
+        // Undo then a new edit drops the redo history and its bytes.
+        e.undo();
+        assert!(!e.redo.is_empty());
+        e.replace_all_text("small");
+        assert!(e.redo.is_empty());
+        let held: usize = e.undo.iter().chain(&e.redo).map(EditGroup::bytes).sum();
+        assert_eq!(e.history_bytes, held);
+    }
+
+    #[test]
+    fn a_single_huge_edit_stays_undoable() {
+        let huge = "y".repeat(MAX_HISTORY_BYTES + 1);
+        let mut e = ed("a");
+        e.replace_all_text(&huge);
+        assert_eq!(e.undo.len(), 1);
+        assert!(e.undo());
+        assert_eq!(e.text(), "a");
     }
 
     #[test]

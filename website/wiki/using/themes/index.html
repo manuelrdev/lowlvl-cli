@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,22 +88,22 @@
 <p class="crumb">Using lowlvl-cli</p>
 <h1>Themes &amp; Live Preview</h1>
 <p class="lead">Pick a theme with a live preview, make your own in a few lines of TOML, and download more.</p>
-<h2 id="picking-a-theme">Picking a theme<a class="anchor" href="#picking-a-theme" aria-label="Link to this section">#</a></h2>
+<h2 id="picking-a-theme">Picking a theme<a class="anchor" href="#picking-a-theme" aria-label="Link to this section" translate="no">#</a></h2>
 <p>The first time you start lowlvl-cli, the Welcome screen lists every theme. As you move with <kbd>↑</kbd> / <kbd>↓</kbd> (or <kbd>j</kbd> / <kbd>k</kbd>), the <strong>whole screen re-colors instantly</strong>: a sample sketch with syntax colors, an error banner, borders, the status bar and a plotter wave. <kbd>Enter</kbd> keeps the highlighted theme; <kbd>Esc</kbd> keeps <strong>Terminal Native</strong>.</p>
 <p>To change it later: Command Palette (<kbd>F1</kbd>) → <strong>Theme Picker</strong>, or Home → Tools → Theme Picker. Same live preview; <kbd>Esc</kbd> puts back the theme you had.</p>
 <p>For one session only, start with <code translate="no">lowlvl-cli --theme gruvbox-dark</code>. <code translate="no">lowlvl-cli --list-themes</code> lists all of them.</p>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>You can try every built-in theme in the <a href="../../../#playground">browser studio</a> without installing anything.</p></aside>
-<h2 id="built-in-themes">Built-in themes<a class="anchor" href="#built-in-themes" aria-label="Link to this section">#</a></h2>
+<h2 id="built-in-themes">Built-in themes<a class="anchor" href="#built-in-themes" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>Theme</th><th>Style</th></tr></thead><tbody><tr><td><strong>Terminal Native</strong></td><td>uses your terminal's own colors and background (the default)</td></tr><tr><td>Lowlvl Dark</td><td>dark, teal accents</td></tr><tr><td>Arduino Classic Dark</td><td>inspired by the Arduino IDE's dark look</td></tr><tr><td>Gruvbox Dark</td><td>warm, retro</td></tr><tr><td>Catppuccin Mocha</td><td>soft pastels</td></tr><tr><td>Dracula</td><td>purple and pink</td></tr><tr><td>Nord</td><td>cool blues</td></tr><tr><td>Solarized Light</td><td>light, low contrast</td></tr><tr><td>High Contrast Mono</td><td>black and white, for accessibility and projectors</td></tr></tbody></table></div>
 <p>More are a download away (see below): Amber CRT, Everforest Dark, One Dark, Paper Light, Tokyo Night and anything others share.</p>
-<h3 id="why-terminal-native-is-the-default">Why Terminal Native is the default<a class="anchor" href="#why-terminal-native-is-the-default" aria-label="Link to this section">#</a></h3>
+<h3 id="why-terminal-native-is-the-default">Why Terminal Native is the default<a class="anchor" href="#why-terminal-native-is-the-default" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Terminal Native only uses your terminal's 16 standard colors and its own background. lowlvl-cli then looks like the rest of your terminal, including transparency and background images, and works on every terminal, even very basic ones.</p>
-<h3 id="colors-on-older-terminals">Colors on older terminals<a class="anchor" href="#colors-on-older-terminals" aria-label="Link to this section">#</a></h3>
+<h3 id="colors-on-older-terminals">Colors on older terminals<a class="anchor" href="#colors-on-older-terminals" aria-label="Link to this section" translate="no">#</a></h3>
 <p>lowlvl-cli detects how many colors your terminal can show and converts themes to fit: full color, 256 colors, or 16. If colors look wrong, force a level with the <code translate="no">LOWLVL_COLORS</code> environment variable (<code translate="no">16</code>, <code translate="no">256</code> or <code translate="no">truecolor</code>), or use Terminal Native. macOS's Terminal.app shows 256 colors; iTerm2, Ghostty, WezTerm, kitty, Windows Terminal and most Linux terminals show full color.</p>
-<h2 id="making-your-own">Making your own<a class="anchor" href="#making-your-own" aria-label="Link to this section">#</a></h2>
-<h3 id="with-the-theme-creator">With the Theme Creator<a class="anchor" href="#with-the-theme-creator" aria-label="Link to this section">#</a></h3>
+<h2 id="making-your-own">Making your own<a class="anchor" href="#making-your-own" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="with-the-theme-creator">With the Theme Creator<a class="anchor" href="#with-the-theme-creator" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Command Palette → <strong>Theme Creator / Duplicator</strong>, or <kbd>c</kbd> in the Theme Picker. Start from any theme, select a color, press <kbd>Enter</kbd> to change it and watch the preview update. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves it to your themes folder, and it appears in the picker right away.</p>
-<h3 id="by-hand">By hand<a class="anchor" href="#by-hand" aria-label="Link to this section">#</a></h3>
+<h3 id="by-hand">By hand<a class="anchor" href="#by-hand" aria-label="Link to this section" translate="no">#</a></h3>
 <p>A theme is a small text file. Create <code translate="no">themes/my-theme.toml</code> in your <a href="../../installation/developer-folder/">Developer folder</a>:</p>
 <div class="code" data-lang="toml"><div class="code-head"><span>themes/my-theme.toml</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">name = "My Theme"
 author = "you"
@@ -135,14 +135,14 @@ series = ["#fb4934", "#b8bb26", "#83a598", "#fabd2f"]</code></pre></div>
 <div class="table"><table><thead><tr><th>Section</th><th>Keys</th></tr></thead><tbody><tr><td><code translate="no">[ui]</code></td><td><code translate="no">bg</code>, <code translate="no">fg</code>, <code translate="no">accent</code>, <code translate="no">muted</code>, <code translate="no">border</code>, <code translate="no">border_focused</code>, <code translate="no">selection_bg</code>, <code translate="no">cursor_line_bg</code>, <code translate="no">line_number</code>, <code translate="no">line_number_active</code>, <code translate="no">status_bg</code>, <code translate="no">status_fg</code>, <code translate="no">tab_active_bg</code>, <code translate="no">tab_active_fg</code>, <code translate="no">tab_inactive_fg</code></td></tr><tr><td><code translate="no">[syntax]</code></td><td><code translate="no">keyword</code>, <code translate="no">type</code>, <code translate="no">function</code>, <code translate="no">string</code>, <code translate="no">number</code>, <code translate="no">comment</code>, <code translate="no">preprocessor</code>, <code translate="no">arduino_builtin</code>, <code translate="no">operator</code>, <code translate="no">punctuation</code>, <code translate="no">identifier</code></td></tr><tr><td><code translate="no">[diagnostics]</code></td><td><code translate="no">error</code>, <code translate="no">warning</code>, <code translate="no">info</code>, <code translate="no">banner_error_bg</code>, <code translate="no">banner_error_fg</code>, <code translate="no">banner_warning_bg</code>, <code translate="no">banner_warning_fg</code>, <code translate="no">inline_text</code></td></tr><tr><td><code translate="no">[plotter]</code></td><td><code translate="no">axis</code>, <code translate="no">label</code>, <code translate="no">series</code> (a list of colors)</td></tr></tbody></table></div>
 <p>The complete reference is <a href="https://github.com/manuelrdev/lowlvl-cli/blob/main/docs/THEMES.md" rel="noopener" class="ext"><code translate="no">docs/THEMES.md</code></a>.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Themes are only colors</p><p>A theme file can't run anything. It's limited to 64 KB, and a broken file is skipped with a message naming the problem, so a bad theme can never stop lowlvl-cli from starting.</p></aside>
-<h2 id="downloading-themes">Downloading themes<a class="anchor" href="#downloading-themes" aria-label="Link to this section">#</a></h2>
+<h2 id="downloading-themes">Downloading themes<a class="anchor" href="#downloading-themes" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Command Palette → <strong>Download Theme</strong> (or <kbd>d</kbd> in the Theme Picker), then type:</p>
 <ul>
 <li>a name from the community collection, like <code translate="no">tokyo night</code>, or</li>
 <li>a full <code translate="no">https://</code> link to a <code translate="no">.toml</code> file, such as a GitHub raw link or a gist.</li>
 </ul>
 <p>The file is checked as a theme before it's saved, and appears in the picker immediately. Only HTTPS links are accepted.</p>
-<h2 id="sharing-a-theme">Sharing a theme<a class="anchor" href="#sharing-a-theme" aria-label="Link to this section">#</a></h2>
+<h2 id="sharing-a-theme">Sharing a theme<a class="anchor" href="#sharing-a-theme" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Themes in the community collection live in the repository's <a href="https://github.com/manuelrdev/lowlvl-cli/tree/main/themes" rel="noopener" class="ext"><code translate="no">themes/</code></a> folder. Open a pull request that adds your file; the folder's README lists the checks it must pass. Once merged, everyone can download it by name, and it shows up in the website's theme list.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/serial/"><span>← Previous</span><b>Serial Monitor &amp; Plotter</b></a><a class="next" href="../../hardware/boards-drivers/"><span>Next →</span><b>Boards &amp; USB Drivers</b></a></nav>
 </article>

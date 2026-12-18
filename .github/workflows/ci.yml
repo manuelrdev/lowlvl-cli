@@ -95,10 +95,28 @@ jobs:
         run: for f in website/assets/*.js website/wiki/assets/*.js; do node --check "$f"; done
       - name: Wiki is built from docs/wiki
         run: python3 scripts/build-wiki.py --check
+      - name: Website and Wiki links and assets resolve under any base path
+        run: python3 scripts/check-site-links.py
       - name: THIRD_PARTY_LICENSES.md is up to date
         run: |
           python3 scripts/third-party-licenses.py > /tmp/tpl.md
           diff -u THIRD_PARTY_LICENSES.md /tmp/tpl.md
+
+  website:
+    name: website + Wiki in headless Chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Every page, all 8 languages, playground interactions, no browser errors
+        run: node scripts/test-website-browser.js
+      - name: Translation bundles cover every string on every page
+        run: node scripts/i18n-catalog.js --check
 
   powershell:
     name: install.ps1 parses

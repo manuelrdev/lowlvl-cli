@@ -113,8 +113,8 @@
   </div>
   <div class="wrap studio" id="studio">
     <div class="st-toolbar">
-      <label>Example <select id="st-example" aria-label="Example"></select></label>
-      <label>Theme <select id="st-theme" aria-label="Theme"></select></label>
+      <label>Example <select id="st-example" aria-label="Example" translate="no"></select></label>
+      <label>Theme <select id="st-theme" aria-label="Theme" translate="no"></select></label>
       <label>Errors
         <select id="st-errstyle" aria-label="Error style">
           <option value="banner">Bottom Alert Banner</option>
@@ -131,11 +131,11 @@
     </div>
 
     <div class="st-main">
-      <div class="term" id="st-term">
+      <div class="term" id="st-term" tabindex="-1">
         <div class="term-chrome" aria-hidden="true"><i></i><i></i><i></i><span id="st-title">lowlvl-cli</span></div>
         <div class="t-tabs" role="tablist" aria-label="Windows" id="st-tabs">
           <button role="tab" data-win="1" aria-selected="false">1: Home</button>
-          <button role="tab" data-win="2" aria-selected="true" id="st-tab-editor">2: Blink.ino</button>
+          <button role="tab" data-win="2" aria-selected="true" id="st-tab-editor" translate="no">2: Blink.ino</button>
           <button role="tab" data-win="3" aria-selected="false">3: Serial Monitor</button>
           <button role="tab" data-win="4" aria-selected="false">4: Serial Plotter</button>
         </div>
@@ -149,13 +149,13 @@
                 <textarea id="st-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch source" translate="no"></textarea>
               </div>
             </div>
-            <div class="t-toast" id="st-toast" role="alert" hidden></div>
-            <div class="t-drawer" id="st-drawer" hidden></div>
-            <div class="t-banner" id="st-banner" role="alert" hidden></div>
+            <div class="t-toast" id="st-toast" role="alert" translate="no" hidden></div>
+            <div class="t-drawer" id="st-drawer" translate="no" hidden></div>
+            <div class="t-banner" id="st-banner" role="alert" translate="no" hidden></div>
           </div>
           <div class="t-win" data-win="3" hidden>
             <div class="t-serial-head">
-              <span id="st-port">COM4 · 115200 baud</span>
+              <span id="st-port" translate="no">COM4 · 115200 baud</span>
               <span class="t-actions">
                 <button type="button" id="st-panic">Decode ESP32 panic</button>
                 <button type="button" id="st-fw">Board update prompt</button>
@@ -167,11 +167,11 @@
           <div class="t-win" data-win="4" hidden><pre class="t-plot" id="st-plot" aria-label="Serial Plotter" translate="no"></pre></div>
           <div class="t-modal" id="st-modal" hidden></div>
         </div>
-        <div class="t-status" id="st-status"></div>
+        <div class="t-status" id="st-status" translate="no"></div>
       </div>
 
       <aside class="board" aria-label="Virtual board">
-        <h3 id="st-board-name">Arduino UNO R4 WiFi</h3>
+        <h3 id="st-board-name" translate="no">Arduino UNO R4 WiFi</h3>
         <div class="board-pcb">
           <div class="led-row" id="st-leds"></div>
           <div class="board-io">
@@ -187,7 +187,7 @@
           <p class="note">Build sizes here are illustrative; the real IDE shows arduino-cli's numbers.</p>
         </div>
         <label class="speed">Speed
-          <select id="st-speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+          <select id="st-speed" aria-label="Simulation speed" translate="no"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
         </label>
       </aside>
     </div>

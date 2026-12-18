@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,13 +88,13 @@
 <p class="crumb">Hardware &amp; Updates</p>
 <h1>Supported Boards &amp; USB Drivers</h1>
 <p class="lead">Which boards work, how to install their cores, and how to get a board's USB port recognized on each system.</p>
-<h2 id="which-boards-work">Which boards work<a class="anchor" href="#which-boards-work" aria-label="Link to this section">#</a></h2>
+<h2 id="which-boards-work">Which boards work<a class="anchor" href="#which-boards-work" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Every board that arduino-cli supports, which is every board the Arduino IDE 2 supports: official Arduino boards, ESP32 and ESP8266, Seeed XIAO, Raspberry Pi Pico, STM32, Teensy and hundreds more from third-party cores.</p>
 <p>The <strong>Boards Manager</strong> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> / <kbd>Alt</kbd>+<kbd>B</kbd>) has ★ presets that add the right download source and install the core in one step:</p>
 <div class="table"><table><thead><tr><th>Preset</th><th>Covers</th></tr></thead><tbody><tr><td>Arduino AVR</td><td>Uno R3, Nano, Mega 2560, Leonardo, Micro</td></tr><tr><td>Arduino UNO R4</td><td>UNO R4 Minima, UNO R4 WiFi</td></tr><tr><td>Espressif ESP32</td><td>ESP32, S2, S3, C3, C6 dev kits; <strong>Seeed XIAO ESP32-C3 / S3 / C6</strong>; Arduino Nano ESP32</td></tr><tr><td>Espressif ESP8266</td><td>NodeMCU, Wemos D1 mini</td></tr><tr><td>Seeed XIAO SAMD21</td><td>Seeed XIAO SAMD21</td></tr><tr><td>Raspberry Pi Pico / RP2040</td><td>Pico, Pico W, and other RP2040/RP2350 boards (Earle Philhower's core)</td></tr><tr><td>STM32</td><td>Nucleo, Blue Pill, Black Pill (STM32duino)</td></tr><tr><td>Teensy</td><td>Teensy 3.x and 4.x (PJRC)</td></tr></tbody></table></div>
 <p>Type in the Boards Manager to search for anything else. A core is installed once per board family and kept in <code translate="no">arduino-data/</code> in your <a href="../../installation/developer-folder/">Developer folder</a>.</p>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>After installing a core, pick your board with <strong>Select Board &amp; Port</strong> (<kbd>Alt</kbd>+<kbd>P</kbd>). Boards with a native USB chip (UNO R4, ESP32-S3, RP2040…) are usually recognized automatically when plugged in.</p></aside>
-<h2 id="getting-the-port-to-show-up">Getting the port to show up<a class="anchor" href="#getting-the-port-to-show-up" aria-label="Link to this section">#</a></h2>
+<h2 id="getting-the-port-to-show-up">Getting the port to show up<a class="anchor" href="#getting-the-port-to-show-up" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When you plug in a board, a <strong>serial port</strong> should appear: <code translate="no">COM3</code> on Windows, <code translate="no">/dev/cu.usbmodem…</code> on macOS, <code translate="no">/dev/ttyACM0</code> or <code translate="no">/dev/ttyUSB0</code> on Linux. If it doesn't, it's almost always one of three things: the cable, a driver, or (on Linux) permissions.</p>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Try another cable first</p><p>Many USB cables, especially those that came with power banks and gadgets, only carry power. A board on a charge-only cable lights up but never shows a port. Also try a port directly on the computer, not on a hub.</p></aside>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="true" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="false" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows"><p>Open <strong>Device Manager → Ports (COM &amp; LPT)</strong> while plugging the board in to see its COM number.</p>
@@ -109,9 +109,9 @@
 <p>Check with <code translate="no">id -nG</code>; the group should be listed.</p>
 <p><strong>The port appears for a second, then disappears (Ubuntu, CH340 boards):</strong> the <code translate="no">brltty</code> braille-display service grabs the adapter. If you don't use a braille display, remove it: <code translate="no">sudo apt remove brltty</code>.</p>
 <p><strong>Uploads fail right after plugging in, or the first lines are missing:</strong> ModemManager is probing the board. The installer's udev rules stop that. Without them: <code translate="no">sudo systemctl disable --now ModemManager</code> (if you don't use a mobile-broadband modem).</p></div></div>
-<h2 id="recognized-automatically">Recognized automatically<a class="anchor" href="#recognized-automatically" aria-label="Link to this section">#</a></h2>
+<h2 id="recognized-automatically">Recognized automatically<a class="anchor" href="#recognized-automatically" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When a board with a known USB ID is plugged in, lowlvl-cli fills in the board and port for you. This works for most boards with their own USB chip: Arduino UNO R3 and R4, Mega, Leonardo, Nano Every, Nano ESP32, Nano 33 and Nano RP2040 Connect, MKR and Zero boards, Seeed XIAO SAMD21, nRF52840 and RP2040, Raspberry Pi Pico and Pico 2, ESP32-S3/C3/C6 boards with native USB, and STM32 Nucleo boards. Boards behind a generic USB-serial chip (CH340, CP2102, FTDI) all look alike to the computer, so for those, set the board once with <kbd>Alt</kbd>+<kbd>P</kbd> or in the project's <code translate="no">lowlvl.toml</code>.</p>
-<h2 id="raspberry-pi-and-other-small-computers">Raspberry Pi and other small computers<a class="anchor" href="#raspberry-pi-and-other-small-computers" aria-label="Link to this section">#</a></h2>
+<h2 id="raspberry-pi-and-other-small-computers">Raspberry Pi and other small computers<a class="anchor" href="#raspberry-pi-and-other-small-computers" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli runs well on a Raspberry Pi 4 or 5 with the 64-bit OS: use the installer, or the <code translate="no">aarch64-unknown-linux-musl</code> archive. Compiling for ESP32 is the slow part, not lowlvl-cli; on a Pi with 1–2 GB of RAM, add swap before building ESP32 sketches.</p>
 <p>You can also leave the Pi next to your board and connect over SSH: everything, including the Serial Monitor and Plotter, works the same in an SSH session.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/themes/"><span>← Previous</span><b>Themes &amp; Live Preview</b></a><a class="next" href="../../hardware/updates/"><span>Next →</span><b>Auto Updates &amp; Board Firmware</b></a></nav>

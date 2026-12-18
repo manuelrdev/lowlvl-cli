@@ -796,3 +796,164 @@ impl App {
         });
     }
 }
+
+/// Every way a Monitor or Plotter stops using a port must really close it:
+/// ports open in exclusive mode, so a leaked session would keep an upload (or
+/// the Arduino IDE) from opening the board. Linux only, like the engine's
+/// pty test: macOS ptys reject the speed ioctl serialport uses (`ENOTTY`).
+#[cfg(all(test, target_os = "linux"))]
+mod release_tests {
+    use super::*;
+    use crate::app::LaunchOptions;
+    use lowlvl_core::paths::AppPaths;
+    use ratatui::crossterm::event::{Event, KeyModifiers};
+    use serialport::{SerialPort as _, TTYPort};
+
+    fn app(dir: &std::path::Path) -> (App, tokio::sync::mpsc::Receiver<SerialEvent>) {
+        let paths = AppPaths::resolve(
+            |k: &str| (k == "LOWLVL_CONFIG_DIR").then(|| dir.to_path_buf()),
+            None,
+        );
+        let (tx, _rx) = App::channel();
+        let (serial_tx, serial_rx) = tokio::sync::mpsc::channel(64);
+        let app = App::new(
+            LaunchOptions {
+                theme: Some("Lowlvl Dark".into()),
+                paths,
+                offline: true,
+                ..LaunchOptions::default()
+            },
+            tx,
+            serial_tx,
+            true,
+        );
+        (app, serial_rx)
+    }
+
+    /// A pseudo-terminal pair: the test plays the board on `master`.
+    fn board() -> (TTYPort, String) {
+        let (master, slave) = TTYPort::pair().expect("pty pair");
+        let path = slave.name().expect("pty path");
+        drop(slave);
+        (master, path)
+    }
+
+    /// True when nobody holds `path` (sessions open it exclusively).
+    fn port_is_free(path: &str) -> bool {
+        let (tx, _rx) = tokio::sync::mpsc::channel(1);
+        SerialSession::open(9_999, path, 115_200, tx)
+            .map(SerialSession::close)
+            .is_ok()
+    }
+
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+    }
+
+    fn close_window(a: &mut App, key: &WindowKey) {
+        let n = a.ws.index_of(key).expect("window is open") + 1;
+        a.ws.focus(n);
+        a.handle_event(AppEvent::Term(Event::Key(KeyEvent::new(
+            KeyCode::Char('w'),
+            KeyModifiers::CONTROL,
+        ))));
+        assert!(a.ws.index_of(key).is_none(), "window closed");
+    }
+
+    #[test]
+    fn closing_the_last_window_on_a_port_releases_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_master, path) = board();
+        runtime().block_on(async {
+            let (mut a, _rx) = app(dir.path());
+            a.open_serial_on(&path, false);
+            a.open_serial_on(&path, true);
+            assert_eq!(
+                a.serial.len(),
+                1,
+                "Monitor and Plotter share one session: {:?}",
+                a.status
+            );
+            assert!(!port_is_free(&path), "the session holds the port");
+
+            close_window(&mut a, &WindowKey::Serial(path.clone()));
+            assert_eq!(a.serial.len(), 1, "the Plotter still uses the port");
+            assert!(!port_is_free(&path));
+
+            close_window(&mut a, &WindowKey::Plot(path.clone()));
+            assert!(a.serial.is_empty());
+            assert!(
+                port_is_free(&path),
+                "port released after the last window closed"
+            );
+        });
+    }
+
+    #[test]
+    fn an_upload_handoff_releases_the_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_master, path) = board();
+        runtime().block_on(async {
+            let (mut a, _rx) = app(dir.path());
+            a.open_serial_on(&path, false);
+            assert!(!port_is_free(&path));
+            a.release_port(&path);
+            assert!(a.serial.is_empty());
+            assert!(a.handoff.as_ref().is_some_and(|h| h.port == path));
+            assert!(port_is_free(&path), "the uploader can open the port");
+            // While the upload owns it, the Monitor doesn't grab it back.
+            assert!(!a.connect(&path, 115_200));
+            assert!(port_is_free(&path));
+        });
+    }
+
+    #[test]
+    fn an_unplugged_board_drops_its_session() {
+        let dir = tempfile::tempdir().unwrap();
+        let (master, path) = board();
+        runtime().block_on(async {
+            let (mut a, mut rx) = app(dir.path());
+            a.open_serial_on(&path, false);
+            assert_eq!(a.serial.len(), 1);
+            drop(master); // the "board" goes away
+            let closed = tokio::time::timeout(Duration::from_secs(5), async {
+                while let Some(ev) = rx.recv().await {
+                    if let SerialEvent::Closed { .. } = ev {
+                        return Some(ev);
+                    }
+                }
+                None
+            })
+            .await
+            .ok()
+            .flatten()
+            .expect("the reader reports the port closed");
+            a.serial_event(closed);
+            assert!(a.serial.is_empty(), "the failed session is dropped");
+            let idx = a.ws.index_of(&WindowKey::Serial(path.clone())).unwrap();
+            let Content::Serial(v) = &a.ws.windows()[idx].content else {
+                panic!("not a serial view");
+            };
+            assert!(matches!(v.link, Link::Disconnected { auto: true }));
+        });
+    }
+
+    #[test]
+    fn quitting_closes_every_session() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_m1, p1) = board();
+        let (_m2, p2) = board();
+        runtime().block_on(async {
+            let (mut a, _rx) = app(dir.path());
+            a.open_serial_on(&p1, false);
+            a.open_serial_on(&p2, true);
+            assert_eq!(a.serial.len(), 2);
+            // what `run` does on the way out
+            a.serial.clear();
+            assert!(port_is_free(&p1) && port_is_free(&p2));
+        });
+    }
+}

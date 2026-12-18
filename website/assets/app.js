@@ -235,7 +235,8 @@ function setupDownload() {
     const ok = await copyText(s.dataset.full || "");
     $("dl-sha-c").textContent = ok ? "Copied!" : "copy failed";
     s.classList.toggle("done", ok);
-    setTimeout(() => { $("dl-sha-c").textContent = "copy"; s.classList.remove("done"); }, 1600);
+    clearTimeout(s._t);
+    s._t = setTimeout(() => { $("dl-sha-c").textContent = "copy"; s.classList.remove("done"); }, 1600);
   });
 }
 

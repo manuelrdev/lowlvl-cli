@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,11 +88,11 @@
 <p class="crumb">Using lowlvl-cli</p>
 <h1>C/C++ SDK &amp; Error Warnings</h1>
 <p class="lead">Build plain C and C++ programs, get live errors while you type, and choose how errors are shown.</p>
-<h2 id="two-kinds-of-code-one-editor">Two kinds of code, one editor<a class="anchor" href="#two-kinds-of-code-one-editor" aria-label="Link to this section">#</a></h2>
+<h2 id="two-kinds-of-code-one-editor">Two kinds of code, one editor<a class="anchor" href="#two-kinds-of-code-one-editor" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli builds two kinds of things:</p>
 <div class="table"><table><thead><tr><th></th><th>Arduino sketches</th><th>C/C++ programs ("host")</th></tr></thead><tbody><tr><td>Runs on</td><td>a board</td><td>your computer</td></tr><tr><td>Built by</td><td>arduino-cli, with the board core's compiler</td><td>clang, gcc or zig on your computer</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd> Verify</td><td>compiles for the board</td><td>compiles</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd> Upload / Run</td><td>flashes the board</td><td>builds and <strong>runs</strong> the program; output appears in its own window</td></tr></tbody></table></div>
 <p>A folder with <code translate="no">Name/Name.ino</code> opens as a sketch. A folder or file with <code translate="no">.c</code>/<code translate="no">.cpp</code> files and no sketch opens as a host program. Projects with a <a href="../../hardware/platformio/#lowlvl-toml"><code translate="no">lowlvl.toml</code></a> can mix both, for example firmware for a board plus unit tests that run on your computer.</p>
-<h2 id="writing-c-c-programs">Writing C/C++ programs<a class="anchor" href="#writing-c-c-programs" aria-label="Link to this section">#</a></h2>
+<h2 id="writing-c-c-programs">Writing C/C++ programs<a class="anchor" href="#writing-c-c-programs" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Home → <strong>New C/C++ Project</strong> makes a folder with <code translate="no">src/main.cpp</code>. <strong>New Single C/C++ File</strong> makes just one file. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to build and run.</p>
 <p>lowlvl-cli picks a compiler for you: clang if it's installed, then gcc, then zig. To choose one, or a language standard, add a <code translate="no">lowlvl.toml</code>:</p>
 <div class="code" data-lang="toml"><div class="code-head"><span>lowlvl.toml</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">[project]
@@ -104,15 +104,15 @@ compiler = "clang"         # auto | clang | gcc | zig
 std = "c++20"              # c11, c17, c++17, c++20, …
 build_flags = ["-O2", "-Wextra"]
 sources = ["src/**/*.cpp"]</code></pre></div>
-<h3 id="tests">Tests<a class="anchor" href="#tests" aria-label="Link to this section">#</a></h3>
+<h3 id="tests">Tests<a class="anchor" href="#tests" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Put tests in <code translate="no">test/test_*.cpp</code>, each with its own <code translate="no">main()</code> that returns non-zero on failure. Command Palette → <strong>Run Tests</strong> builds and runs every one and shows which passed.</p>
-<h3 id="the-compiler-on-each-system">The compiler on each system<a class="anchor" href="#the-compiler-on-each-system" aria-label="Link to this section">#</a></h3>
+<h3 id="the-compiler-on-each-system">The compiler on each system<a class="anchor" href="#the-compiler-on-each-system" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><p>Apple's clang from the Command Line Tools. For the newest C++ features, install Homebrew's <code translate="no">llvm</code>; lowlvl-cli finds it on its own.</p></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><p>The installer's WinLibs bundle provides gcc <strong>and</strong> clang in <code translate="no">tools\mingw64</code>. LLVM from winget, MSYS2 and zig are found too. Visual Studio's compiler (MSVC) alone isn't enough yet.</p></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><p>Your distribution's clang or gcc.</p></div></div>
-<h2 id="live-errors-while-you-type">Live errors while you type<a class="anchor" href="#live-errors-while-you-type" aria-label="Link to this section">#</a></h2>
+<h2 id="live-errors-while-you-type">Live errors while you type<a class="anchor" href="#live-errors-while-you-type" aria-label="Link to this section" translate="no">#</a></h2>
 <p>With <strong>clangd</strong> installed (the installer does this), lowlvl-cli checks your code as you type: mistakes are underlined within a second, <kbd>Ctrl</kbd>+<kbd>Space</kbd> completes names, <kbd>F2</kbd> shows what a name is, and <kbd>F12</kbd> jumps to where it's defined.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Sketches need one Verify first</p><p>For <code translate="no">.ino</code> sketches, live checking only knows your board's headers (<code translate="no">Arduino.h</code>, <code translate="no">WiFi.h</code>, …) after <strong>one successful Verify</strong> of that sketch. Before that you may see false "file not found" errors. Press <kbd>Ctrl</kbd>+<kbd>R</kbd> once and they go away.</p></aside>
 <p>Without clangd you still get every error after each Verify; you just don't get them while typing.</p>
-<h2 id="errors-and-warnings-after-a-build">Errors and warnings after a build<a class="anchor" href="#errors-and-warnings-after-a-build" aria-label="Link to this section">#</a></h2>
+<h2 id="errors-and-warnings-after-a-build">Errors and warnings after a build<a class="anchor" href="#errors-and-warnings-after-a-build" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Every build's output is read and turned into a list of <strong>problems</strong> with a file, line, column and message. In the editor, the line number gets a <code translate="no">✖</code> (error) or <code translate="no">⚠</code> (warning) mark and the exact spot is underlined.</p>
 <ul>
 <li><kbd>F8</kbd> jumps to the next problem, <kbd>Shift</kbd>+<kbd>F8</kbd> to the previous one.</li>
@@ -120,7 +120,7 @@ sources = ["src/**/*.cpp"]</code></pre></div>
 <li>The status bar always shows the count: <code translate="no">✖2 ⚠1</code>.</li>
 <li>Errors from linking, from the board's core and from arduino-cli are recognized too, not just compiler messages.</li>
 </ul>
-<h3 id="four-ways-to-show-them">Four ways to show them<a class="anchor" href="#four-ways-to-show-them" aria-label="Link to this section">#</a></h3>
+<h3 id="four-ways-to-show-them">Four ways to show them<a class="anchor" href="#four-ways-to-show-them" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Turn them on and off in <strong>Preferences</strong> (<kbd>Ctrl</kbd>+<kbd>,</kbd>), under the four <em>Errors:</em> lines. You can use more than one at a time.</p>
 <div class="table"><table><thead><tr><th>Style</th><th>Looks like</th><th>Good for</th></tr></thead><tbody><tr><td><strong>Bottom alert banner</strong></td><td>a red bar above the status bar: <code translate="no">✖ ERROR Blink.ino:17:13 expected ';' before '}'</code></td><td>the default; hard to miss, out of the way</td></tr><tr><td><strong>Inline + gutter</strong></td><td>the message in dim text at the end of the faulty line</td><td>seeing several errors in context</td></tr><tr><td><strong>Floating toast</strong></td><td>a small card in the top-right corner that fades after a few seconds</td><td>a clean screen</td></tr><tr><td><strong>Split diagnostics drawer</strong></td><td>the problems list docked under the editor</td><td>long error lists and big projects</td></tr></tbody></table></div>
 <p>The default is <strong>banner + inline</strong>. You can try all four in the <a href="../../../#playground">browser studio</a>: pick a style, then press <strong>Inject Bug</strong>.</p>
@@ -129,9 +129,9 @@ sources = ["src/**/*.cpp"]</code></pre></div>
 styles = ["banner", "inline"]   # any of: "banner", "inline", "toast", "drawer"
 toast_timeout_ms = 4000
 lsp = "auto"                    # live errors: "auto" (if clangd is found), "on" or "off"</code></pre></div>
-<h2 id="formatting-and-checking">Formatting and checking<a class="anchor" href="#formatting-and-checking" aria-label="Link to this section">#</a></h2>
+<h2 id="formatting-and-checking">Formatting and checking<a class="anchor" href="#formatting-and-checking" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>Tool</th><th>Key</th><th>What it does</th></tr></thead><tbody><tr><td>Auto Format</td><td><kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>tidies indentation and spacing with clang-format. Put a <code translate="no">.clang-format</code> file in the project to choose a style. Turn on <em>Auto Format on save</em> in Preferences to do it automatically</td></tr><tr><td>Static Code Check</td><td>palette (<em>Static Code Check</em>)</td><td>runs clang-tidy (and cppcheck, if installed) over the project. Findings appear as problems, like compiler warnings</td></tr></tbody></table></div>
-<h2 id="board-specific-helpers">Board-specific helpers<a class="anchor" href="#board-specific-helpers" aria-label="Link to this section">#</a></h2>
+<h2 id="board-specific-helpers">Board-specific helpers<a class="anchor" href="#board-specific-helpers" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li><strong>Firmware Memory Inspector</strong> (palette): after a Verify, shows how much flash and RAM your sketch uses, per section and per function or variable, biggest first. Type to filter.</li>
 <li><strong>ESP32 crash decoding</strong>: when an ESP32 or ESP8266 crashes, the Serial Monitor turns the backtrace into function names and line numbers. See <a href="../../using/serial/#esp32-crash-backtraces">Serial Monitor &amp; Braille Plotter</a>.</li>

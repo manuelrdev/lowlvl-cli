@@ -88,7 +88,15 @@ intercept Command. On Linux TTYs, `Alt+1..9` is also available when Control
 digit events are unavailable. See the full
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
-## Recent updates · v0.3.0
+## Recent updates · v0.3.1
+
+- The website and Wiki translate in place into 8 languages from bundles shipped
+  with the site; code, commands and the playground editor are never translated.
+- Bounded editor undo history, timer fixes in the browser studio, and new tests
+  for serial-port release, tiny terminals and Doctor removal safety.
+- Mistakenly committed install tools were purged from the repository history.
+
+### v0.3.0
 
 - Reworked Home into grouped Quick Actions, Environment Status, Recent Projects,
   and Embedded / PlatformIO tools panels.

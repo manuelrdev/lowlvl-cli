@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,11 +88,11 @@
 <p class="crumb">Reference</p>
 <h1>Environment Doctor &amp; Troubleshooting</h1>
 <p class="lead">Check your whole setup with one command, read its report, and fix the most common problems.</p>
-<h2 id="run-the-doctor">Run the Doctor<a class="anchor" href="#run-the-doctor" aria-label="Link to this section">#</a></h2>
+<h2 id="run-the-doctor">Run the Doctor<a class="anchor" href="#run-the-doctor" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --doctor</code></pre></div>
 <p>Or from inside the app: Home → Quick Actions → <strong>Environment Doctor</strong>. The report checks your compilers, board tools, drivers, permissions and settings, and for anything that's wrong it prints the fix <strong>for your system</strong> on the next line.</p>
 <p>In the interactive view, use <strong>↑ / ↓</strong> or <strong>j / k</strong> to select a dependency. <strong>Enter</strong> runs a supported install or repair plan after showing the exact command; <strong>D / Delete</strong> offers removal only for files recorded in <code translate="no">config/installed-manifest.toml</code>. Shared files trigger an additional confirmation, and <code translate="no">config/</code>, <code translate="no">themes/</code> and <code translate="no">sketches/</code> are protected. Tools not owned by lowlvl-cli are shown as <strong>System Managed</strong> rather than removed. Linux package plans never prompt for a password or run an interactive <code translate="no">sudo</code>.</p>
-<div class="code out"><div class="code-head"><span>A healthy setup</span></div><pre translate="no"><code translate="no">lowlvl-cli 0.3.0 environment doctor (aarch64-apple-darwin, macOS)
+<div class="code out"><div class="code-head"><span>A healthy setup</span></div><pre translate="no"><code translate="no">lowlvl-cli 0.3.1 environment doctor (aarch64-apple-darwin, macOS)
 
 [ OK ] Config file          ~/Developer/lowlvl-cli/config/config.toml — loaded
 [ OK ] Themes               9 available, active: Lowlvl Dark
@@ -108,23 +108,23 @@
 [ OK ] Serial ports         /dev/cu.usbmodem1101
 
 10 ok, 0 warnings, 0 failures</code></pre></div>
-<h3 id="reading-the-report">Reading the report<a class="anchor" href="#reading-the-report" aria-label="Link to this section">#</a></h3>
+<h3 id="reading-the-report">Reading the report<a class="anchor" href="#reading-the-report" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Mark</th><th>Means</th><th>Do you need to act?</th></tr></thead><tbody><tr><td><code translate="no">[ OK ]</code></td><td>works</td><td>no</td></tr><tr><td><code translate="no">[INFO]</code></td><td>optional, or just for your information</td><td>only if you want that feature</td></tr><tr><td><code translate="no">[WARN]</code></td><td>works, but something you'll probably want is missing or misconfigured</td><td>soon</td></tr><tr><td><code translate="no">[FAIL]</code></td><td>a core feature won't work</td><td>yes; follow the <code translate="no">↳</code> line</td></tr></tbody></table></div>
 <p>The line starting with <code translate="no">↳</code> under a problem is the fix. On a Developer-folder install, missing required tools say <em>re-run the installer</em>: it adds only what's missing and keeps everything else.</p>
-<h3 id="what-it-checks">What it checks<a class="anchor" href="#what-it-checks" aria-label="Link to this section">#</a></h3>
+<h3 id="what-it-checks">What it checks<a class="anchor" href="#what-it-checks" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Area</th><th>Checks</th></tr></thead><tbody><tr><td>Setup</td><td>the settings file, themes, and what your terminal supports (colors, keys)</td></tr><tr><td>Board tools</td><td>arduino-cli, arduino-fwuploader, installed board cores and their compilers</td></tr><tr><td>C/C++ tools</td><td>clang / gcc, clangd, clang-format, clang-tidy, cppcheck, gdb, PlatformIO (<code translate="no">pio</code>)</td></tr><tr><td>Serial</td><td>connected ports; on Linux also your serial-port group, the udev rules, ModemManager and brltty</td></tr><tr><td>Windows</td><td>Visual Studio Build Tools, if present (informational)</td></tr></tbody></table></div>
-<h3 id="in-scripts-and-ci">In scripts and CI<a class="anchor" href="#in-scripts-and-ci" aria-label="Link to this section">#</a></h3>
+<h3 id="in-scripts-and-ci">In scripts and CI<a class="anchor" href="#in-scripts-and-ci" aria-label="Link to this section" translate="no">#</a></h3>
 <p><code translate="no">lowlvl-cli --doctor --json</code> prints the same report as JSON. The exit code is <code translate="no">1</code> if anything <strong>failed</strong>, and <code translate="no">0</code> otherwise (warnings alone don't fail), so you can use it in setup scripts.</p>
-<h2 id="common-problems">Common problems<a class="anchor" href="#common-problems" aria-label="Link to this section">#</a></h2>
-<h3 id="installing-and-starting">Installing and starting<a class="anchor" href="#installing-and-starting" aria-label="Link to this section">#</a></h3>
+<h2 id="common-problems">Common problems<a class="anchor" href="#common-problems" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="installing-and-starting">Installing and starting<a class="anchor" href="#installing-and-starting" aria-label="Link to this section" translate="no">#</a></h3>
 <dl><dt><strong><code translate="no">lowlvl-cli: command not found</code> right after installing</strong></dt><dd>The installer added it to your PATH for <strong>new</strong> terminals. Open a new terminal window. If it still isn't found, run <code translate="no">~/Developer/lowlvl-cli/bin/lowlvl-cli</code> (or your chosen folder) directly, and check that your shell's startup file has the <code translate="no"># &gt;&gt;&gt; lowlvl-cli &gt;&gt;&gt;</code> block.</dd><dt><strong>macOS says the app "cannot be opened"</strong></dt><dd>Only happens when the archive was downloaded with a browser. Run <code translate="no">xattr -d com.apple.quarantine ./lowlvl-cli</code> after checking the download. See <a href="../../installation/install/#manual-install">Step-by-Step Install</a>.</dd><dt><strong>Windows: "running scripts is disabled"</strong></dt><dd>Use the one-line command (<code translate="no">irm … | iex</code>), which doesn't need script permission, or run <code translate="no">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once.</dd></dl>
-<h3 id="boards-and-uploading">Boards and uploading<a class="anchor" href="#boards-and-uploading" aria-label="Link to this section">#</a></h3>
+<h3 id="boards-and-uploading">Boards and uploading<a class="anchor" href="#boards-and-uploading" aria-label="Link to this section" translate="no">#</a></h3>
 <dl><dt><strong>"Permission denied" opening the port (Linux)</strong></dt><dd>Log out and back in once after installing, so the new serial-port group applies. Check with <code translate="no">id -nG</code>. Details: <a href="../../hardware/boards-drivers/#getting-the-port-to-show-up">Boards &amp; USB Drivers</a>.</dd><dt><strong>No port appears</strong></dt><dd>Try another USB cable (many only charge) and a port without a hub. On Windows, look for a ⚠ in Device Manager. See <a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a>.</dd><dt><strong>"Port is busy" / "Access is denied"</strong></dt><dd>Another program has the port open: the Arduino IDE, a 3D-printer slicer, another terminal or a second lowlvl-cli. Close it. Inside lowlvl-cli, uploads release the monitor's port automatically.</dd><dt><strong>"Platform not installed" / unknown board</strong></dt><dd>Install the core in the Boards Manager (<kbd>Alt</kbd>+<kbd>B</kbd>), then run <strong>Reload Board Data</strong> from the Command Palette.</dd><dt><strong><code translate="no">fatal error: Foo.h: No such file or directory</code></strong></dt><dd>The library isn't installed. Open the Library Manager (<kbd>Alt</kbd>+<kbd>I</kbd>), search for it and press <kbd>Enter</kbd>.</dd><dt><strong>Upload works, but the board doesn't seem to run (ESP32-S3, RP2040)</strong></dt><dd>Some boards need a reset after upload, or to leave bootloader mode. Press the board's <strong>RESET</strong> button once.</dd></dl>
-<h3 id="the-editor">The editor<a class="anchor" href="#the-editor" aria-label="Link to this section">#</a></h3>
+<h3 id="the-editor">The editor<a class="anchor" href="#the-editor" aria-label="Link to this section" translate="no">#</a></h3>
 <dl><dt><strong>No live errors or completion while typing</strong></dt><dd>clangd is missing (run the Doctor), or this is an <code translate="no">.ino</code> sketch that hasn't been verified yet: press <kbd>Ctrl</kbd>+<kbd>R</kbd> once. See <a href="../../using/sdk-errors/#live-errors-while-you-type">C/C++ SDK &amp; Error Warnings</a>.</dd><dt><strong>Auto Format does nothing</strong></dt><dd>clang-format is missing. Re-run the installer, which adds it.</dd></dl>
-<h3 id="keys-and-display">Keys and display<a class="anchor" href="#keys-and-display" aria-label="Link to this section">#</a></h3>
+<h3 id="keys-and-display">Keys and display<a class="anchor" href="#keys-and-display" aria-label="Link to this section" translate="no">#</a></h3>
 <dl><dt><strong><kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> do nothing</strong></dt><dd>Your terminal doesn't send these chords. Use the second key shown on the Home screen (<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>F6</kbd>, <kbd>Alt</kbd>+<kbd>M</kbd>), or see <a href="../../using/keybindings/">Keybindings</a> for your terminal.</dd><dt><strong><kbd>⌘</kbd>+<kbd>Q</kbd> or <kbd>⌘</kbd>+<kbd>W</kbd> closes the terminal (macOS)</strong></dt><dd>Your terminal uses those keys itself. Use <kbd>Ctrl</kbd>+<kbd>Q</kbd> / <kbd>Ctrl</kbd>+<kbd>W</kbd>, or unbind them in the terminal: <a href="../../using/keybindings/#macos-and-the-cmd-key">Keybindings → Cmd</a>.</dd><dt><strong><kbd>Alt</kbd> shortcuts type symbols like <code translate="no">¡</code> (macOS)</strong></dt><dd>Set the Option key to act as Meta in your terminal's settings: <a href="../../using/keybindings/#your-system">Keybindings</a>.</dd><dt><strong>Boxes, arrows or plotter dots show as <code translate="no">?</code> or squares</strong></dt><dd>Use a font with box-drawing and Braille characters: Cascadia Mono, JetBrains Mono, Iosevka, DejaVu Sans Mono or any Nerd Font.</dd><dt><strong>Colors look wrong</strong></dt><dd>Force the color level with <code translate="no">LOWLVL_COLORS=256</code> (or <code translate="no">16</code>, <code translate="no">truecolor</code>), or switch to the <strong>Terminal Native</strong> theme.</dd><dt><strong>The terminal looks broken after lowlvl-cli exits</strong></dt><dd>That shouldn't happen: the terminal is restored even after a crash. Run <code translate="no">reset</code> (macOS/Linux) or open a new tab, and please report it with the crash report from the <code translate="no">logs/</code> folder.</dd></dl>
-<h2 id="still-stuck">Still stuck?<a class="anchor" href="#still-stuck" aria-label="Link to this section">#</a></h2>
+<h2 id="still-stuck">Still stuck?<a class="anchor" href="#still-stuck" aria-label="Link to this section" translate="no">#</a></h2>
 <ol>
 <li>Run <code translate="no">lowlvl-cli --doctor</code> and copy the output.</li>
 <li>Note your system, terminal and board.</li>

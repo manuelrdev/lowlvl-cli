@@ -7,6 +7,49 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.3.1]
+
+### Changed
+
+- The website and every Wiki page now translate in place into Español,
+  Português, Français, Deutsch, 日本語, 中文 and 한국어 from bundles shipped
+  with the site: titles, headings, notes, tables and body text, with no
+  external translation service. Code blocks, commands, paths, key names and the
+  playground editor are never translated. The choice is remembered as
+  `lowlvl_lang` and carried across website and Wiki links.
+- The editor's undo history is bounded by size as well as by step count
+  (64 MB of text across undo and redo), so repeated whole-file reformatting of a
+  large file can no longer grow memory without limit. The newest step always
+  stays undoable.
+
+### Fixed
+
+- Browser studio: the firmware-update demo, the ESP32 panic decoder and the
+  download-fingerprint "copied" note no longer leave timers running when
+  started again; keyboard window switching keeps focus in the terminal.
+- Home: the robot's sentence wraps beside it instead of being cut off; Doctor
+  status tags stay in one column whichever row is selected.
+- `plotter.svg` shows the real Braille plotter output.
+
+### Removed
+
+- Installed tools (`bin/arduino-cli`, `bin/arduino-fwuploader`,
+  `bin/lowlvl-cli`) that had been committed by mistake are gone from the
+  repository history, and install folders are ignored. The unused
+  `website/assets/favicon.svg` was deleted.
+
+### Development
+
+- CI runs the website and Wiki in headless Chromium (all 8 languages at `/`
+  and `/lowlvl-cli/`, the playground's tabs, Verify, Inject Bug, Upload / Run,
+  error styles and themes, with zero browser errors), checks that every
+  translation bundle covers every string, and checks every local link, anchor
+  and asset.
+- New tests: serial ports are released when their last window closes, for an
+  upload, when the board is unplugged and on quit; every window renders at any
+  terminal size (down to 1×1) with non-UTF-8 serial input; Doctor removal never
+  follows a symlink out of the Developer folder.
+
 ## [0.3.0]
 
 ### Added
@@ -163,7 +206,8 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.0...v0.1.1

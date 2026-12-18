@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,19 +88,19 @@
 <p class="crumb">Getting Started</p>
 <h1>Navigation Guide</h1>
 <p class="lead">How this wiki is organized, how to search it, and where to go when you're stuck.</p>
-<h2 id="finding-your-way-around">Finding your way around<a class="anchor" href="#finding-your-way-around" aria-label="Link to this section">#</a></h2>
+<h2 id="finding-your-way-around">Finding your way around<a class="anchor" href="#finding-your-way-around" aria-label="Link to this section" translate="no">#</a></h2>
 <p>The wiki has five sections, in the order most people need them:</p>
 <div class="table"><table><thead><tr><th>Section</th><th>Read it when</th></tr></thead><tbody><tr><td><a href="../../getting-started/why/">Getting Started</a></td><td>you want to know what lowlvl-cli is and get a first sketch running</td></tr><tr><td><a href="../../installation/install/">Installation</a></td><td>you're installing, moving or repairing lowlvl-cli</td></tr><tr><td><a href="../../using/home-screen/">Using lowlvl-cli</a></td><td>you want to learn the windows, keys, errors, serial tools and themes</td></tr><tr><td><a href="../../hardware/boards-drivers/">Hardware &amp; Updates</a></td><td>a board isn't detected, or you're updating cores and firmware</td></tr><tr><td><a href="../../reference/doctor/">Reference</a></td><td>you're troubleshooting, or checking what a download contains</td></tr></tbody></table></div>
 <p>The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the <strong>☰</strong> button opens the sidebar. On wide screens, <strong>On this page</strong> on the right lists the sections of the current page and follows along as you scroll.</p>
 <p>At the bottom of each page, <strong>Previous</strong> and <strong>Next</strong> take you through the wiki in order, so you can read it start to finish like a short book.</p>
-<h2 id="searching">Searching<a class="anchor" href="#searching" aria-label="Link to this section">#</a></h2>
+<h2 id="searching">Searching<a class="anchor" href="#searching" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (or <kbd>⌘</kbd>+<kbd>K</kbd> on a Mac), or <kbd>/</kbd>, from any page. Search looks through every page and section title and the text under it, so you can type a command (<code translate="no">--doctor</code>), a key (<code translate="no">Alt+M</code>), an error (<code translate="no">permission denied</code>) or a board name (<code translate="no">XIAO</code>).</p>
 <ul>
 <li><kbd>↑</kbd> and <kbd>↓</kbd> choose a result, <kbd>Enter</kbd> opens it, <kbd>Esc</kbd> closes search.</li>
 <li>Results point at the exact section, not just the page.</li>
 <li>Search runs in your browser. Nothing you type is sent anywhere.</li>
 </ul>
-<h2 id="reading-code-blocks">Reading code blocks<a class="anchor" href="#reading-code-blocks" aria-label="Link to this section">#</a></h2>
+<h2 id="reading-code-blocks">Reading code blocks<a class="anchor" href="#reading-code-blocks" aria-label="Link to this section" translate="no">#</a></h2>
 <p>There are two kinds of boxes with monospaced text:</p>
 <div class="code" data-lang="sh"><div class="code-head"><span>Something to run</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --doctor</code></pre></div>
 <p>Boxes like this one are commands or files you can use. The <strong>Copy</strong> button in the corner copies the whole box.</p>
@@ -108,14 +108,14 @@
 <p>Boxes with a dashed border and no Copy button show <strong>output</strong>: what the program prints. You don't type those.</p>
 <p>When instructions differ between systems, you'll see tabs. The wiki picks your OS's tab for you and remembers the last one you clicked:</p>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><p>On a Mac, this tab is selected for you.</p></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><p>On Windows, this one is.</p></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><p>And on Linux, this one.</p></div></div>
-<h2 id="notes-and-warnings">Notes and warnings<a class="anchor" href="#notes-and-warnings" aria-label="Link to this section">#</a></h2>
+<h2 id="notes-and-warnings">Notes and warnings<a class="anchor" href="#notes-and-warnings" aria-label="Link to this section" translate="no">#</a></h2>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>Background that's useful but not required.</p></aside>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>A shortcut or a better way to do something.</p></aside>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Warning</p><p>Something that can go wrong if you skip it.</p></aside>
 <aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>Caution</p><p>Something that can damage a board, lose work or weaken security. Read these.</p></aside>
-<h2 id="keys-and-menus">Keys and menus<a class="anchor" href="#keys-and-menus" aria-label="Link to this section">#</a></h2>
+<h2 id="keys-and-menus">Keys and menus<a class="anchor" href="#keys-and-menus" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Keys look like <kbd>Ctrl</kbd>+<kbd>R</kbd>. Where macOS differs, both are given, for example <kbd>Ctrl</kbd>+<kbd>Q</kbd> / <kbd>⌘</kbd>+<kbd>Q</kbd>. On macOS, <kbd>Alt</kbd> is the <strong>Option</strong> key. Menu paths are written like <em>Home → Tools → Boards Manager</em>.</p>
-<h2 id="improving-the-wiki">Improving the wiki<a class="anchor" href="#improving-the-wiki" aria-label="Link to this section">#</a></h2>
+<h2 id="improving-the-wiki">Improving the wiki<a class="anchor" href="#improving-the-wiki" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Every page ends with <strong>Edit this page on GitHub</strong>. Fixes and clearer wording are welcome. Bug reports and questions go to the <a href="https://github.com/manuelrdev/lowlvl-cli/issues" rel="noopener" class="ext">issue tracker</a>.</p>
 <nav class="pager" aria-label="Previous and next page"><span></span><a class="next" href="../../getting-started/why/"><span>Next →</span><b>Why lowlvl-cli?</b></a></nav>
 </article>

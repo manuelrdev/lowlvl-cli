@@ -109,6 +109,41 @@ async function verifyTranslationPage(browser, origin, prefix, pageName) {
   await page.close();
 }
 
+// Every source string on a Wiki page has a translation in every bundle, code
+// blocks and commands stay byte-for-byte, and the page still loads cleanly.
+async function verifyWikiCoverage(browser, origin, prefix, route) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+  });
+  const url = `${origin}${prefix}${route}`;
+  // Sorted: translations may reorder inline <code> within a sentence, never change it.
+  const codeText = () => page.$$eval("pre, code, kbd", (els) => els.map((el) => el.textContent).sort());
+  await page.goto(url);
+  await page.waitForFunction(() => window.lowlvlI18n && document.documentElement.lang === "en");
+  const codeBefore = await codeText();
+  const titleBefore = await page.title();
+  const h1Before = (await page.locator("#content h1").innerText()).trim();
+  const keys = await page.evaluate(() => window.lowlvlI18n.keys());
+  assert.ok(keys.length > 10, `${route}: expected translatable text, found ${keys.length} strings`);
+  assert.ok(codeBefore.length > 0, `${route}: expected code blocks`);
+
+  for (const lang of LANGUAGES.filter((code) => code !== "en")) {
+    const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "assets", "i18n", `${lang}.json`), "utf8"));
+    const missing = keys.filter((key) => !(key in bundle.strings));
+    assert.deepEqual(missing, [], `${route}: ${lang} bundle lacks strings`);
+    await page.goto(`${url}?lang=${lang}`);
+    await page.waitForFunction((code) => document.documentElement.lang === code, lang);
+    await page.waitForFunction((h1) => document.querySelector("#content h1").innerText.trim() !== h1, h1Before);
+    assert.equal(await page.title(), bundle.strings[titleBefore], `${route}: ${lang} title not translated`);
+    assert.deepEqual(await codeText(), codeBefore, `${route}: ${lang} changed a code block`);
+  }
+  assert.deepEqual(errors, [], `${route} emitted browser errors`);
+  await page.close();
+}
+
 async function verifyPlayground(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   const errors = [];
@@ -210,6 +245,9 @@ async function main() {
       await verifyTranslationPage(browser, origin, prefix, "main");
       await verifyTranslationPage(browser, origin, prefix, "wiki");
       await verifyCrossNavigation(browser, origin, prefix);
+      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/"]) {
+        await verifyWikiCoverage(browser, origin, prefix, route);
+      }
     }
     await verifyPlayground(browser, origin);
     console.log("Website and Wiki translations pass at root and /lowlvl-cli/; playground interactions pass with no browser errors.");

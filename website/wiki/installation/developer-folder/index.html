@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">wiki</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -32,7 +32,7 @@
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
       <span aria-hidden="true">◐</span>
-      <select id="theme-select" aria-label="Color theme">
+      <select id="theme-select" aria-label="Color theme" translate="no">
         <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
       </select>
     </label>
@@ -88,7 +88,7 @@
 <p class="crumb">Installation</p>
 <h1>Where Files Live (Developer Folder)</h1>
 <p class="lead">The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.</p>
-<h2 id="one-folder-for-everything">One folder for everything<a class="anchor" href="#one-folder-for-everything" aria-label="Link to this section">#</a></h2>
+<h2 id="one-folder-for-everything">One folder for everything<a class="anchor" href="#one-folder-for-everything" aria-label="Link to this section" translate="no">#</a></h2>
 <p>The installer keeps lowlvl-cli and everything it needs in a single <strong>Developer folder</strong>. Nothing is scattered across hidden system folders, so it's easy to find your sketches, back them up, move to a new computer or remove it all.</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Folder layout</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Developer/
 └── lowlvl-cli/
@@ -102,12 +102,12 @@
     ├── logs/           crash reports and the background log
     └── tools/          bigger optional tools (Windows C/C++ toolchain, OpenOCD, PlatformIO)</code></pre></div>
 <div class="table"><table><thead><tr><th>Folder</th><th>What's in it</th><th>Back it up?</th></tr></thead><tbody><tr><td><code translate="no">sketches/</code></td><td>your code</td><td><strong>yes</strong></td></tr><tr><td><code translate="no">config/</code>, <code translate="no">themes/</code></td><td>your settings and themes</td><td>yes, it's small</td></tr><tr><td><code translate="no">arduino-data/</code></td><td>board cores and their compilers; can be 1 GB or more</td><td>no, reinstall from the Boards Manager</td></tr><tr><td><code translate="no">bin/</code>, <code translate="no">tools/</code></td><td>programs</td><td>no, re-run the installer</td></tr><tr><td><code translate="no">logs/</code></td><td>logs</td><td>no</td></tr></tbody></table></div>
-<h2 id="where-the-folder-is">Where the folder is<a class="anchor" href="#where-the-folder-is" aria-label="Link to this section">#</a></h2>
+<h2 id="where-the-folder-is">Where the folder is<a class="anchor" href="#where-the-folder-is" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>System</th><th>Default location</th></tr></thead><tbody><tr><td>macOS</td><td><code translate="no">~/Developer/lowlvl-cli</code> (in your home folder)</td></tr><tr><td>Windows</td><td><code translate="no">C:\Developer\lowlvl-cli</code>, or <code translate="no">%USERPROFILE%\Developer\lowlvl-cli</code> if you chose that</td></tr><tr><td>Linux</td><td><code translate="no">~/Developer/lowlvl-cli</code>, or <code translate="no">/Developer/lowlvl-cli</code> if you chose it</td></tr></tbody></table></div>
 <p>If a <code translate="no">/Developer</code> (or <code translate="no">C:\Developer</code>) folder already exists and you can write to it, the installer uses it without asking.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Why not <code translate="no">/Developer</code> on a Mac?</p><p>Since macOS Catalina the root of the startup disk is read-only (System Integrity Protection), so new top-level folders can't be created there. That's why the Mac default is in your home folder.</p></aside>
 <p>To see which folder a running lowlvl-cli uses, look at <strong>Folder</strong> on the Home screen, or run <code translate="no">lowlvl-cli --doctor</code>: the first line shows the config file's path.</p>
-<h2 id="how-lowlvl-cli-finds-it">How lowlvl-cli finds it<a class="anchor" href="#how-lowlvl-cli-finds-it" aria-label="Link to this section">#</a></h2>
+<h2 id="how-lowlvl-cli-finds-it">How lowlvl-cli finds it<a class="anchor" href="#how-lowlvl-cli-finds-it" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When <code translate="no">lowlvl-cli</code> lives in <code translate="no">&lt;folder&gt;/bin/</code> next to a <code translate="no">&lt;folder&gt;/config/</code>, it uses that folder automatically. The installer also sets an environment variable, <code translate="no">LOWLVL_HOME</code>, pointing at it. While running from the folder:</p>
 <ul>
 <li>settings are read from <code translate="no">config/config.toml</code> and themes from <code translate="no">themes/</code>;</li>
@@ -116,16 +116,16 @@
 <li>new sketches are created in <code translate="no">sketches/</code>.</li>
 </ul>
 <p>The Arduino IDE keeps its own cores elsewhere, so the two don't interfere. You can still open the same sketch folders in both.</p>
-<h2 id="moving-the-folder">Moving the folder<a class="anchor" href="#moving-the-folder" aria-label="Link to this section">#</a></h2>
+<h2 id="moving-the-folder">Moving the folder<a class="anchor" href="#moving-the-folder" aria-label="Link to this section" translate="no">#</a></h2>
 <ol>
 <li>Quit lowlvl-cli.</li>
 <li>Move the whole <code translate="no">lowlvl-cli</code> folder to its new place.</li>
 <li>Run the installer again with the new location (<code translate="no">--install-dir</code> on macOS/Linux, <code translate="no">-InstallDir</code> on Windows). It finds everything already in place and only updates your PATH and <code translate="no">LOWLVL_HOME</code>.</li>
 </ol>
 <p>Or update <code translate="no">LOWLVL_HOME</code> and your PATH yourself.</p>
-<h2 id="coming-from-an-older-version">Coming from an older version<a class="anchor" href="#coming-from-an-older-version" aria-label="Link to this section">#</a></h2>
+<h2 id="coming-from-an-older-version">Coming from an older version<a class="anchor" href="#coming-from-an-older-version" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Versions before the Developer folder kept settings in the usual per-user place (<code translate="no">~/.config/lowlvl-cli/</code> on macOS and Linux, <code translate="no">%APPDATA%\lowlvl-cli\</code> on Windows). The first time the new layout runs, your settings and themes are <strong>copied</strong> into the Developer folder. The old copy is left alone, so you can delete it once you're happy.</p>
-<h2 id="inside-each-project">Inside each project<a class="anchor" href="#inside-each-project" aria-label="Link to this section">#</a></h2>
+<h2 id="inside-each-project">Inside each project<a class="anchor" href="#inside-each-project" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Each sketch or project gets a hidden <code translate="no">.lowlvl/</code> folder for build output, editor data and serial logs. It's safe to delete; it's rebuilt as needed. Add it to <code translate="no">.gitignore</code>.</p>
 <div class="code" data-lang="text"><div class="code-head"><span>A project</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Blink/
 ├── Blink.ino
