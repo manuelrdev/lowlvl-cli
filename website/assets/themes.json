@@ -83,7 +83,16 @@
       "ui.accent": {
         "c": "ansi:6"
       },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
       "ui.bg": {
+        "c": "reset"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
         "c": "reset"
       },
       "ui.border": {
@@ -106,6 +115,9 @@
       },
       "ui.muted": {
         "c": "ansi:8"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
       },
       "ui.selection_bg": {
         "c": "ansi:8"
@@ -133,12 +145,12 @@
     "min_colors": "truecolor",
     "name": "Lowlvl Dark",
     "series": [
-      "#ff5c6c",
+      "#f87171",
       "#9ece6a",
       "#5aa9ff",
-      "#ffc857",
-      "#c792ea",
-      "#2ec4b6"
+      "#fbbf24",
+      "#c084fc",
+      "#38bdf8"
     ],
     "slots": {
       "diagnostics.banner_error_bg": {
@@ -153,27 +165,27 @@
       },
       "diagnostics.banner_warning_fg": {
         "b": true,
-        "c": "#0e1116"
+        "c": "#0c0e14"
       },
       "diagnostics.error": {
         "b": true,
-        "c": "#ff5c6c"
+        "c": "#f87171"
       },
       "diagnostics.info": {
         "c": "#5aa9ff"
       },
       "diagnostics.inline_text": {
-        "c": "#7a8494",
+        "c": "#7b88a1",
         "i": true
       },
       "diagnostics.warning": {
-        "c": "#ffc857"
+        "c": "#fbbf24"
       },
       "plotter.axis": {
-        "c": "#3a4250"
+        "c": "#2a3142"
       },
       "plotter.label": {
-        "c": "#7a8494"
+        "c": "#7b88a1"
       },
       "syntax.arduino_builtin": {
         "c": "#4fd6be"
@@ -186,11 +198,11 @@
         "c": "#5aa9ff"
       },
       "syntax.identifier": {
-        "c": "#d4dae3"
+        "c": "#e2e8f0"
       },
       "syntax.keyword": {
         "b": true,
-        "c": "#c792ea"
+        "c": "#c084fc"
       },
       "syntax.number": {
         "c": "#ff9e64"
@@ -199,7 +211,7 @@
         "c": "#89ddff"
       },
       "syntax.preprocessor": {
-        "c": "#2ec4b6"
+        "c": "#38bdf8"
       },
       "syntax.punctuation": {
         "c": "#a0a8b7"
@@ -208,53 +220,65 @@
         "c": "#9ece6a"
       },
       "syntax.type": {
-        "c": "#ffc857"
+        "c": "#fbbf24"
       },
       "ui.accent": {
-        "c": "#2ec4b6"
+        "c": "#38bdf8"
+      },
+      "ui.accent2": {
+        "c": "#f59e0b"
       },
       "ui.bg": {
-        "c": "#0e1116"
+        "c": "#0c0e14"
+      },
+      "ui.bg_alt": {
+        "c": "#131620"
+      },
+      "ui.bg_elev": {
+        "c": "#1a1e2c"
       },
       "ui.border": {
-        "c": "#3a4250"
+        "c": "#2a3142"
       },
       "ui.border_focused": {
-        "c": "#2ec4b6"
+        "c": "#38bdf8"
       },
       "ui.cursor_line_bg": {
         "c": "#141922"
       },
       "ui.fg": {
-        "c": "#d4dae3"
+        "c": "#e2e8f0"
       },
       "ui.line_number": {
-        "c": "#3a4250"
+        "c": "#2a3142"
       },
       "ui.line_number_active": {
-        "c": "#d4dae3"
+        "c": "#e2e8f0"
       },
       "ui.muted": {
-        "c": "#7a8494"
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
       },
       "ui.selection_bg": {
         "c": "#2a3340"
       },
       "ui.status_bg": {
-        "c": "#181d25"
+        "c": "#1a1e2c"
       },
       "ui.status_fg": {
-        "c": "#d4dae3"
+        "c": "#e2e8f0"
       },
       "ui.tab_active_bg": {
-        "c": "#181d25"
+        "c": "#1a1e2c"
       },
       "ui.tab_active_fg": {
         "b": true,
-        "c": "#2ec4b6"
+        "c": "#38bdf8"
       },
       "ui.tab_inactive_fg": {
-        "c": "#7a8494"
+        "c": "#7b88a1"
       }
     },
     "source": "built-in"
@@ -343,8 +367,17 @@
       "ui.accent": {
         "c": "#00979d"
       },
+      "ui.accent2": {
+        "c": "#f1c40f"
+      },
       "ui.bg": {
         "c": "#1b2326"
+      },
+      "ui.bg_alt": {
+        "c": "#202a2e"
+      },
+      "ui.bg_elev": {
+        "c": "#232d31"
       },
       "ui.border": {
         "c": "#434f54"
@@ -366,6 +399,9 @@
       },
       "ui.muted": {
         "c": "#7f8c8d"
+      },
+      "ui.ok": {
+        "c": "#7fcbcd"
       },
       "ui.selection_bg": {
         "c": "#2f4248"
@@ -473,8 +509,17 @@
       "ui.accent": {
         "c": "#fabd2f"
       },
+      "ui.accent2": {
+        "c": "#fabd2f"
+      },
       "ui.bg": {
         "c": "#282828"
+      },
+      "ui.bg_alt": {
+        "c": "#32302f"
+      },
+      "ui.bg_elev": {
+        "c": "#3c3836"
       },
       "ui.border": {
         "c": "#504945"
@@ -496,6 +541,9 @@
       },
       "ui.muted": {
         "c": "#a89984"
+      },
+      "ui.ok": {
+        "c": "#b8bb26"
       },
       "ui.selection_bg": {
         "c": "#504945"
@@ -603,8 +651,17 @@
       "ui.accent": {
         "c": "#cba6f7"
       },
+      "ui.accent2": {
+        "c": "#f9e2af"
+      },
       "ui.bg": {
         "c": "#1e1e2e"
+      },
+      "ui.bg_alt": {
+        "c": "#181825"
+      },
+      "ui.bg_elev": {
+        "c": "#313244"
       },
       "ui.border": {
         "c": "#45475a"
@@ -626,6 +683,9 @@
       },
       "ui.muted": {
         "c": "#a6adc8"
+      },
+      "ui.ok": {
+        "c": "#a6e3a1"
       },
       "ui.selection_bg": {
         "c": "#45475a"
@@ -733,8 +793,17 @@
       "ui.accent": {
         "c": "#bd93f9"
       },
+      "ui.accent2": {
+        "c": "#f1fa8c"
+      },
       "ui.bg": {
         "c": "#282a36"
+      },
+      "ui.bg_alt": {
+        "c": "#21222c"
+      },
+      "ui.bg_elev": {
+        "c": "#343746"
       },
       "ui.border": {
         "c": "#44475a"
@@ -756,6 +825,9 @@
       },
       "ui.muted": {
         "c": "#6272a4"
+      },
+      "ui.ok": {
+        "c": "#f1fa8c"
       },
       "ui.selection_bg": {
         "c": "#44475a"
@@ -863,8 +935,17 @@
       "ui.accent": {
         "c": "#88c0d0"
       },
+      "ui.accent2": {
+        "c": "#ebcb8b"
+      },
       "ui.bg": {
         "c": "#2e3440"
+      },
+      "ui.bg_alt": {
+        "c": "#3b4252"
+      },
+      "ui.bg_elev": {
+        "c": "#434c5e"
       },
       "ui.border": {
         "c": "#4c566a"
@@ -886,6 +967,9 @@
       },
       "ui.muted": {
         "c": "#81a1c1"
+      },
+      "ui.ok": {
+        "c": "#a3be8c"
       },
       "ui.selection_bg": {
         "c": "#434c5e"
@@ -993,8 +1077,17 @@
       "ui.accent": {
         "c": "#268bd2"
       },
+      "ui.accent2": {
+        "c": "#b58900"
+      },
       "ui.bg": {
         "c": "#fdf6e3"
+      },
+      "ui.bg_alt": {
+        "c": "#eee8d5"
+      },
+      "ui.bg_elev": {
+        "c": "#fffaf0"
       },
       "ui.border": {
         "c": "#93a1a1"
@@ -1016,6 +1109,9 @@
       },
       "ui.muted": {
         "c": "#93a1a1"
+      },
+      "ui.ok": {
+        "c": "#2aa198"
       },
       "ui.selection_bg": {
         "c": "#e4ddc8"
@@ -1127,7 +1223,17 @@
         "b": true,
         "c": "ansi:15"
       },
+      "ui.accent2": {
+        "c": "ansi:15",
+        "u": true
+      },
       "ui.bg": {
+        "c": "ansi:0"
+      },
+      "ui.bg_alt": {
+        "c": "ansi:0"
+      },
+      "ui.bg_elev": {
         "c": "ansi:0"
       },
       "ui.border": {
@@ -1151,6 +1257,9 @@
         "c": "ansi:15"
       },
       "ui.muted": {
+        "c": "ansi:7"
+      },
+      "ui.ok": {
         "c": "ansi:7"
       },
       "ui.selection_bg": {
@@ -1260,8 +1369,17 @@
       "ui.accent": {
         "c": "#ffcc33"
       },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
       "ui.bg": {
         "c": "#120c00"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
       },
       "ui.border": {
         "c": "#7a5200"
@@ -1283,6 +1401,9 @@
       },
       "ui.muted": {
         "c": "#a67400"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
       },
       "ui.selection_bg": {
         "c": "#4d3400"
@@ -1390,8 +1511,17 @@
       "ui.accent": {
         "c": "#a7c080"
       },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
       "ui.bg": {
         "c": "#2d353b"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
       },
       "ui.border": {
         "c": "#475258"
@@ -1413,6 +1543,9 @@
       },
       "ui.muted": {
         "c": "#859289"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
       },
       "ui.selection_bg": {
         "c": "#475258"
@@ -1520,8 +1653,17 @@
       "ui.accent": {
         "c": "#61afef"
       },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
       "ui.bg": {
         "c": "#282c34"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
       },
       "ui.border": {
         "c": "#3e4451"
@@ -1543,6 +1685,9 @@
       },
       "ui.muted": {
         "c": "#7f848e"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
       },
       "ui.selection_bg": {
         "c": "#3e4451"
@@ -1650,8 +1795,17 @@
       "ui.accent": {
         "c": "#2f6db5"
       },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
       "ui.bg": {
         "c": "#f7f3e8"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
       },
       "ui.border": {
         "c": "#c9c2b0"
@@ -1673,6 +1827,9 @@
       },
       "ui.muted": {
         "c": "#7c776b"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
       },
       "ui.selection_bg": {
         "c": "#d9e4f2"
@@ -1780,8 +1937,17 @@
       "ui.accent": {
         "c": "#7aa2f7"
       },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
       "ui.bg": {
         "c": "#1a1b26"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
       },
       "ui.border": {
         "c": "#3b4261"
@@ -1803,6 +1969,9 @@
       },
       "ui.muted": {
         "c": "#737aa2"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
       },
       "ui.selection_bg": {
         "c": "#283457"

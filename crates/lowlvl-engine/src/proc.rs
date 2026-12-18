@@ -367,23 +367,55 @@ where
     let Some(r) = r else { return };
     let mut reader = BufReader::new(r);
     let mut buf = Vec::new();
-    loop {
-        buf.clear();
-        match reader.read_until(b'\n', &mut buf).await {
-            Ok(0) | Err(_) => break,
-            Ok(_) => {
-                let line = String::from_utf8_lossy(&buf);
-                let line = line.trim_end_matches(['\n', '\r']).to_string();
-                // If the receiver is gone, keep draining so the child can finish.
-                let _ = tx.send(wrap(line)).await;
-            }
+    while let Ok(chunk) = reader.fill_buf().await {
+        if chunk.is_empty() {
+            break;
         }
+        let n = chunk.len();
+        for &byte in chunk {
+            if matches!(byte, b'\r' | b'\n') || buf.len() == 65536 {
+                if !buf.is_empty() {
+                    let _ = tx
+                        .send(wrap(String::from_utf8_lossy(&buf).into_owned()))
+                        .await;
+                    buf.clear();
+                }
+                if matches!(byte, b'\r' | b'\n') {
+                    continue;
+                }
+            }
+            buf.push(byte);
+        }
+        reader.consume(n);
+    }
+    if !buf.is_empty() {
+        let _ = tx
+            .send(wrap(String::from_utf8_lossy(&buf).into_owned()))
+            .await;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn progress_is_delivered_before_newline_or_exit() {
+        use tokio::io::AsyncWriteExt;
+        let (mut writer, reader) = tokio::io::duplex(64);
+        let (tx, mut rx) = mpsc::channel(4);
+        let task = tokio::spawn(pump(Some(reader), ProcEvent::Stdout, tx));
+        writer.write_all(b"flash 12%\rflash 45%\r\n").await.unwrap();
+        for expected in ["flash 12%", "flash 45%"] {
+            let event = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+                .await
+                .unwrap();
+            assert!(matches!(event,Some(ProcEvent::Stdout(s)) if s==expected));
+        }
+        drop(writer);
+        task.await.unwrap();
+        assert!(rx.recv().await.is_none());
+    }
 
     /// A cancelled job (its future dropped, as when the user presses Cancel or
     /// quits) takes everything it started with it, not just the direct child.

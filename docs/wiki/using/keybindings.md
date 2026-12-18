@@ -3,6 +3,8 @@ title: Keybindings (macOS / Windows / Linux)
 nav: Keybindings
 description: Every important shortcut, why some keys have two versions, how to use Cmd on macOS, and how to change keys.
 ---
+![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
+
 ## The short version
 
 | Action | Keys |

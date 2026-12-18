@@ -1,413 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 948 628" font-family="'Cascadia Mono','JetBrains Mono','SF Mono',Menlo,'DejaVu Sans Mono',Consolas,monospace" font-size="14" role="img" aria-label="lowlvl-cli Home window">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1301 808" font-family="'Cascadia Mono','JetBrains Mono','SF Mono',Menlo,'DejaVu Sans Mono',Consolas,monospace" font-size="14" role="img" aria-label="lowlvl-cli Home window">
 <title>lowlvl-cli Home window</title>
 <rect width="100%" height="100%" rx="10" fill="#16181d"/>
 <circle cx="20" cy="16" r="6" fill="#ff5f57"/><circle cx="40" cy="16" r="6" fill="#febc2e"/><circle cx="60" cy="16" r="6" fill="#28c840"/>
 <g transform="translate(12 36)">
-<rect x="0.0" y="0.0" width="75.6" height="18" fill="#181d25"/>
-<rect x="75.6" y="0.0" width="848.4" height="18" fill="#181d25"/>
-<rect x="0.0" y="18.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="25.2" y="18.0" width="142.8" height="18" fill="#0e1116"/>
-<rect x="168.0" y="18.0" width="168.0" height="18" fill="#0e1116"/>
-<rect x="336.0" y="18.0" width="151.2" height="18" fill="#0e1116"/>
-<rect x="487.2" y="18.0" width="436.8" height="18" fill="#0e1116"/>
-<rect x="0.0" y="36.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="36.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="100.8" y="36.0" width="201.6" height="18" fill="#0e1116"/>
-<rect x="302.4" y="36.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="36.0" width="109.2" height="18" fill="#0e1116"/>
-<rect x="428.4" y="36.0" width="327.6" height="18" fill="#0e1116"/>
-<rect x="756.0" y="36.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="36.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="54.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="54.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="100.8" y="54.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="117.6" y="54.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="277.2" y="54.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="302.4" y="54.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="54.0" width="109.2" height="18" fill="#0e1116"/>
-<rect x="428.4" y="54.0" width="184.8" height="18" fill="#0e1116"/>
-<rect x="613.2" y="54.0" width="302.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="54.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="72.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="72.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="100.8" y="72.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="117.6" y="72.0" width="168.0" height="18" fill="#0e1116"/>
-<rect x="285.6" y="72.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="302.4" y="72.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="72.0" width="109.2" height="18" fill="#0e1116"/>
-<rect x="428.4" y="72.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="588.0" y="72.0" width="327.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="72.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="90.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="90.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="100.8" y="90.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="117.6" y="90.0" width="67.2" height="18" fill="#0e1116"/>
-<rect x="184.8" y="90.0" width="117.6" height="18" fill="#0e1116"/>
-<rect x="302.4" y="90.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="90.0" width="109.2" height="18" fill="#0e1116"/>
-<rect x="428.4" y="90.0" width="84.0" height="18" fill="#0e1116"/>
-<rect x="512.4" y="90.0" width="403.2" height="18" fill="#0e1116"/>
-<rect x="915.6" y="90.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="108.0" width="924.0" height="18" fill="#0e1116"/>
-<rect x="0.0" y="126.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="25.2" y="126.0" width="109.2" height="18" fill="#0e1116"/>
-<rect x="134.4" y="126.0" width="201.6" height="18" fill="#0e1116"/>
-<rect x="336.0" y="126.0" width="126.0" height="18" fill="#0e1116"/>
-<rect x="462.0" y="126.0" width="184.8" height="18" fill="#0e1116"/>
-<rect x="646.8" y="126.0" width="226.8" height="18" fill="#0e1116"/>
-<rect x="873.6" y="126.0" width="50.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="144.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="144.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="144.0" width="218.4" height="18" fill="#2a3340"/>
-<rect x="252.0" y="144.0" width="42.0" height="18" fill="#0e1116"/>
-<rect x="294.0" y="144.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="302.4" y="144.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="144.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="144.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="144.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="144.0" width="260.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="144.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="162.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="162.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="162.0" width="268.8" height="18" fill="#0e1116"/>
-<rect x="302.4" y="162.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="162.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="162.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="162.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="162.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="814.8" y="162.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="907.2" y="162.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="162.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="180.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="180.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="180.0" width="268.8" height="18" fill="#0e1116"/>
-<rect x="302.4" y="180.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="180.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="180.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="180.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="180.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="814.8" y="180.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="907.2" y="180.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="180.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="198.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="198.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="198.0" width="218.4" height="18" fill="#0e1116"/>
-<rect x="252.0" y="198.0" width="42.0" height="18" fill="#0e1116"/>
-<rect x="294.0" y="198.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="302.4" y="198.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="198.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="198.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="198.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="198.0" width="210.0" height="18" fill="#0e1116"/>
-<rect x="865.2" y="198.0" width="42.0" height="18" fill="#0e1116"/>
-<rect x="907.2" y="198.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="198.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="216.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="216.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="216.0" width="268.8" height="18" fill="#0e1116"/>
-<rect x="302.4" y="216.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="216.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="216.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="216.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="216.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="814.8" y="216.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="907.2" y="216.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="216.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="234.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="234.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="234.0" width="268.8" height="18" fill="#0e1116"/>
-<rect x="302.4" y="234.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="234.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="234.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="234.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="234.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="814.8" y="234.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="907.2" y="234.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="234.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="252.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="252.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="33.6" y="252.0" width="218.4" height="18" fill="#0e1116"/>
-<rect x="252.0" y="252.0" width="42.0" height="18" fill="#0e1116"/>
-<rect x="294.0" y="252.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="302.4" y="252.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="252.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="252.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="252.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="252.0" width="260.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="252.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="270.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="270.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="270.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="270.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="270.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="270.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="270.0" width="260.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="270.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="288.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="288.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="288.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="288.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="288.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="288.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="288.0" width="260.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="288.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="306.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="306.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="306.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="306.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="306.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="306.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="306.0" width="159.6" height="18" fill="#0e1116"/>
-<rect x="814.8" y="306.0" width="92.4" height="18" fill="#0e1116"/>
-<rect x="907.2" y="306.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="306.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="324.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="324.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="324.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="324.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="324.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="324.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="324.0" width="260.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="324.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="342.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="342.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="342.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="342.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="342.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="342.0" width="25.2" height="18" fill="#0e1116"/>
-<rect x="655.2" y="342.0" width="260.4" height="18" fill="#0e1116"/>
-<rect x="915.6" y="342.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="360.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="360.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="360.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="360.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="360.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="360.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="360.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="378.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="378.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="378.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="378.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="378.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="378.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="378.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="396.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="396.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="396.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="396.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="396.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="396.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="396.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="414.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="414.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="414.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="414.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="414.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="414.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="414.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="432.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="432.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="432.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="432.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="432.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="432.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="432.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="450.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="450.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="450.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="450.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="450.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="450.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="450.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="468.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="468.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="468.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="468.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="468.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="468.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="468.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="486.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="486.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="486.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="486.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="486.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="486.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="486.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="504.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="504.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="504.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="504.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="504.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="504.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="504.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="522.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="8.4" y="522.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="302.4" y="522.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="319.2" y="522.0" width="294.0" height="18" fill="#0e1116"/>
-<rect x="613.2" y="522.0" width="16.8" height="18" fill="#0e1116"/>
-<rect x="630.0" y="522.0" width="285.6" height="18" fill="#0e1116"/>
-<rect x="915.6" y="522.0" width="8.4" height="18" fill="#0e1116"/>
-<rect x="0.0" y="540.0" width="924.0" height="18" fill="#0e1116"/>
-<rect x="0.0" y="558.0" width="924.0" height="18" fill="#181d25"/>
-<text x="0.0" y="13.5" fill="#2ec4b6" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 1: Home </text>
-<text x="0.0" y="31.5" fill="#3a4250" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭─ </text>
-<text x="25.2" y="31.5" fill="#2ec4b6" font-weight="bold" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">LOWLVL-CLI v0.3.0</text>
-<text x="168.0" y="31.5" fill="#3a4250" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ───────────────╮╭─ </text>
-<text x="336.0" y="31.5" fill="#2ec4b6" font-weight="bold" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ENVIRONMENT STATUS</text>
-<text x="487.2" y="31.5" fill="#3a4250" textLength="436.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ──────────────────────────────────────────────────╮</text>
-<text x="0.0" y="49.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="8.4" y="49.5" fill="#2ec4b6" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  .-----.  </text>
-<text x="302.4" y="49.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="319.2" y="49.5" fill="#7a8494" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">CLI          </text>
-<text x="428.4" y="49.5" fill="#2ec4b6" font-weight="bold" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">arduino-cli 1.6.1 · no project manifest</text>
-<text x="915.6" y="49.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="67.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="8.4" y="67.5" fill="#2ec4b6" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  | o_o |  </text>
-<text x="117.6" y="67.5" fill="#7a8494" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Plug in a board, or</text>
-<text x="302.4" y="67.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="319.2" y="67.5" fill="#7a8494" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SDK          </text>
-<text x="428.4" y="67.5" fill="#2ec4b6" font-weight="bold" textLength="184.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">host C/C++: clang, gcc</text>
-<text x="915.6" y="67.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="85.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="8.4" y="85.5" fill="#2ec4b6" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> /|_____|\ </text>
-<text x="117.6" y="85.5" fill="#7a8494" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">open a sketch to get</text>
-<text x="302.4" y="85.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="319.2" y="85.5" fill="#7a8494" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Board / Port </text>
-<text x="428.4" y="85.5" fill="#7a8494" font-weight="bold" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">no boards connected</text>
-<text x="915.6" y="85.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="103.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="8.4" y="103.5" fill="#2ec4b6" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   d   b   </text>
-<text x="117.6" y="103.5" fill="#7a8494" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">started.</text>
-<text x="302.4" y="103.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="319.2" y="103.5" fill="#7a8494" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Update       </text>
-<text x="428.4" y="103.5" fill="#2ec4b6" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">up to date</text>
-<text x="915.6" y="103.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="121.5" fill="#3a4250" textLength="924.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰───────────────────────────────────╯╰───────────────────────────────────────────────────────────────────────╯</text>
-<text x="0.0" y="139.5" fill="#3a4250" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭─ </text>
-<text x="25.2" y="139.5" fill="#2ec4b6" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">QUICK ACTIONS</text>
-<text x="134.4" y="139.5" fill="#3a4250" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ───────────────────╮╭─ </text>
-<text x="336.0" y="139.5" fill="#2ec4b6" font-weight="bold" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">RECENT PROJECTS</text>
-<text x="462.0" y="139.5" fill="#3a4250" textLength="184.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ─────────────────╮╭─ </text>
-<text x="646.8" y="139.5" fill="#2ec4b6" font-weight="bold" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">EMBEDDED &amp; PLATFORMIO TOOLS</text>
-<text x="873.6" y="139.5" fill="#3a4250" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ────╮</text>
-<text x="0.0" y="157.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="8.4" y="157.5" fill="#2ec4b6" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ▸ </text>
-<text x="33.6" y="157.5" fill="#d4dae3" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">New Arduino Sketch        </text>
-<text x="252.0" y="157.5" fill="#7a8494" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+N</text>
-<text x="302.4" y="157.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="319.2" y="157.5" fill="#7a8494" textLength="294.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> Nothing yet. Cmd+N starts a sketch</text>
-<text x="613.2" y="157.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="157.5" fill="#d4dae3" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Import platformio.ini…         </text>
-<text x="915.6" y="157.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="175.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="33.6" y="175.5" fill="#d4dae3" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">New C/C++ Project               </text>
-<text x="302.4" y="175.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="175.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="175.5" fill="#d4dae3" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Boards Manager     </text>
-<text x="814.8" y="175.5" fill="#7a8494" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+Shift+B</text>
-<text x="915.6" y="175.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="193.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="33.6" y="193.5" fill="#d4dae3" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">New Single C/C++ File           </text>
-<text x="302.4" y="193.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="193.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="193.5" fill="#d4dae3" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Library Manager    </text>
-<text x="814.8" y="193.5" fill="#7a8494" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+Shift+I</text>
-<text x="915.6" y="193.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="211.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="33.6" y="211.5" fill="#d4dae3" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Open Project / Sketchbo…  </text>
-<text x="252.0" y="211.5" fill="#7a8494" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+O</text>
-<text x="302.4" y="211.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="211.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="211.5" fill="#d4dae3" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Select Board &amp; Port      </text>
-<text x="865.2" y="211.5" fill="#7a8494" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Alt+P</text>
-<text x="915.6" y="211.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="229.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="33.6" y="229.5" fill="#d4dae3" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Theme Picker                    </text>
-<text x="302.4" y="229.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="229.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="229.5" fill="#d4dae3" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Serial Monitor     </text>
-<text x="814.8" y="229.5" fill="#7a8494" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+Shift+M</text>
-<text x="915.6" y="229.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="247.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="33.6" y="247.5" fill="#d4dae3" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Environment Doctor              </text>
-<text x="302.4" y="247.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="247.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="247.5" fill="#d4dae3" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Serial Plotter     </text>
-<text x="814.8" y="247.5" fill="#7a8494" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+Shift+L</text>
-<text x="915.6" y="247.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="265.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="33.6" y="265.5" fill="#d4dae3" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Preferences               </text>
-<text x="252.0" y="265.5" fill="#7a8494" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+,</text>
-<text x="302.4" y="265.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="265.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="265.5" fill="#d4dae3" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Firmware Memory Inspector      </text>
-<text x="915.6" y="265.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="283.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="283.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="283.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="283.5" fill="#d4dae3" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Theme Creator / Duplicator     </text>
-<text x="915.6" y="283.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="301.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="301.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="301.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="301.5" fill="#d4dae3" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Download Theme                 </text>
-<text x="915.6" y="301.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="319.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="319.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="319.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="319.5" fill="#d4dae3" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Keyboard Shortcu…  </text>
-<text x="814.8" y="319.5" fill="#7a8494" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Cmd+Shift+K</text>
-<text x="915.6" y="319.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="337.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="337.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="337.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="337.5" fill="#d4dae3" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Check for Updates              </text>
-<text x="915.6" y="337.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="355.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="355.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="355.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="655.2" y="355.5" fill="#d4dae3" textLength="260.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">About, License &amp; Disclaimer    </text>
-<text x="915.6" y="355.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="373.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="373.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="373.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="373.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="391.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="391.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="391.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="391.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="409.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="409.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="409.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="409.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="427.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="427.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="427.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="427.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="445.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="445.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="445.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="445.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="463.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="463.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="463.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="463.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="481.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="481.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="481.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="481.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="499.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="499.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="499.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="499.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="517.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="517.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="517.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="517.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="535.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="302.4" y="535.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="613.2" y="535.5" fill="#3a4250" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││</text>
-<text x="915.6" y="535.5" fill="#3a4250" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="0.0" y="553.5" fill="#3a4250" textLength="924.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰───────────────────────────────────╯╰───────────────────────────────────╯╰──────────────────────────────────╯</text>
-<text x="0.0" y="571.5" fill="#d4dae3" textLength="924.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> lowlvl-cli                                                                       ✖0 ⚠0 F8 │ Lowlvl Dark │ F1 </text>
+<text x="0.0" y="13.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> [1: Home]   [2: Open file]   [3: Serial]   [4: Plotter]   [5: Tools]                                                                         Cmd+1..5  </text>
+<text x="0.0" y="31.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭ LOWLVL-CLI v0.3.2  o_o ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="0.0" y="49.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│                                                                                  ╭ ENVIRONMENT STATUS ──────────────────────────────────────────────╮│</text>
+<text x="0.0" y="67.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│  _     _____        ___     __ _        ____ _     ___                           │ Board : No board connected                                       ││</text>
+<text x="0.0" y="85.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│ | |   / _ \ \      / / |   / /| |      / ___| |   |_ _|                          │ Port  : Disconnected                                             ││</text>
+<text x="0.0" y="103.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│ | |  | | | \ \ /\ / /| |  / / | |  ___| |   | |    | |                           │ SDK   : clang, gcc                                               ││</text>
+<text x="0.0" y="121.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│ | |__| |_| |\ V  V / | |_/ /  | |_|___| |___| |___ | |                           │ CLI   : 1.6.1                                                    ││</text>
+<text x="0.0" y="139.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│ |_____\___/  \_/\_/  |____/   |____|   \____|_____|___|                          │ Conf  : no project manifest                                      ││</text>
+<text x="0.0" y="157.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│ Ultra-Fast Rust TUI IDE for Arduino &amp; C/C++ • Zero Electron Bloat                │ Update: Up to date (v0.3.2)                                      ││</text>
+<text x="0.0" y="175.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│                                                                                  ╰──────────────────────────────────────────────────────────────────╯│</text>
+<text x="0.0" y="193.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="0.0" y="211.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭ QUICK ACTIONS ─────────────────────────────────╮ ╭ RECENT PROJECTS ──────────────────────╮ ╭ EMBEDDED &amp; PLATFORMIO TOOLS ────────────────────────────╮</text>
+<text x="0.0" y="229.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╭──────────────────────────────────────────────╮│ │╭─────────────────────────────────────╮│ │╭──────────────────────────╮╭──────────────────────────╮ │</text>
+<text x="0.0" y="247.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││         [+] New / Edit Arduino Sketch        ││ ││         No recent projects          ││ ││                          ││                          │ │</text>
+<text x="0.0" y="265.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││                     Cmd+N                    ││ ││    Open a sketch to get started     ││ ││                          ││                          │ │</text>
+<text x="0.0" y="283.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╰──────────────────────────────────────────────╯│ ││                                     ││ ││        Boards Mgr        ││        Library Mgr       │ │</text>
+<text x="0.0" y="301.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╭──────────────────────────────────────────────╮│ │╰─────────────────────────────────────╯│ ││    ESP32 · Cmd+Shift+B   ││        Cmd+Shift+I       │ │</text>
+<text x="0.0" y="319.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││           [+] New / Edit C/C++ File          ││ │                                       │ ││                          ││                          │ │</text>
+<text x="0.0" y="337.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││                     C++20                    ││ │                                       │ ││                          ││                          │ │</text>
+<text x="0.0" y="355.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╰──────────────────────────────────────────────╯│ │                                       │ │╰──────────────────────────╯╰──────────────────────────╯ │</text>
+<text x="0.0" y="373.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╭──────────────────────────────────────────────╮│ │                                       │ │╭──────────────────────────╮╭──────────────────────────╮ │</text>
+<text x="0.0" y="391.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││             [*] Live Theme Picker            ││ │                                       │ ││                          ││                          │ │</text>
+<text x="0.0" y="409.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││                   9 Themes                   ││ │                                       │ ││                          ││                          │ │</text>
+<text x="0.0" y="427.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╰──────────────────────────────────────────────╯│ │                                       │ ││      Serial Monitor      ││      Braille Plotter     │ │</text>
+<text x="0.0" y="445.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╭──────────────────────────────────────────────╮│ │                                       │ ││    Smart Filters + ESP   ││      Live 3-Ch Graph     │ │</text>
+<text x="0.0" y="463.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││            [?] Environment Doctor            ││ │                                       │ ││                          ││                          │ │</text>
+<text x="0.0" y="481.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││                   --doctor                   ││ │                                       │ ││                          ││                          │ │</text>
+<text x="0.0" y="499.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╰──────────────────────────────────────────────╯│ │                                       │ │╰──────────────────────────╯╰──────────────────────────╯ │</text>
+<text x="0.0" y="517.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╭──────────────────────────────────────────────╮│ │                                       │ │╭───────────────────────────────────────────────────────╮│</text>
+<text x="0.0" y="535.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││          [↑] Check / Install Update          ││ │                                       │ ││                                                       ││</text>
+<text x="0.0" y="553.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││                    Update                    ││ │                                       │ ││                                                       ││</text>
+<text x="0.0" y="571.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╰──────────────────────────────────────────────╯│ │                                       │ ││               Firmware Memory Inspector               ││</text>
+<text x="0.0" y="589.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╭──────────────────────────────────────────────╮│ │                                       │ ││         Flash/RAM bars &amp; ELF symbol breakdown         ││</text>
+<text x="0.0" y="607.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││          [=] Preferences &amp; Error UI          ││ │                                       │ ││                                                       ││</text>
+<text x="0.0" y="625.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">││                     Cmd+,                    ││ │                                       │ ││                                                       ││</text>
+<text x="0.0" y="643.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│╰──────────────────────────────────────────────╯│ │                                       │ │╰───────────────────────────────────────────────────────╯│</text>
+<text x="0.0" y="661.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│                                                │ │                                       │ │╭─────────────────╮╭─────────────────╮╭─────────────────╮│</text>
+<text x="0.0" y="679.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│                                                │ │                                       │ ││  Import .ini    ││   Shortcuts     ││     About       ││</text>
+<text x="0.0" y="697.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│                                                │ │                                       │ │╰─────────────────╯╰─────────────────╯╰─────────────────╯│</text>
+<text x="0.0" y="715.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│                                                │ │                                       │ │                                                         │</text>
+<text x="0.0" y="733.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰────────────────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯</text>
+<text x="0.0" y="751.5" fill="#d0d4dc" textLength="1276.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> lowlvl-cli │ ✔ 0 err                                                               ⚠0 F8 │ Cmd+R: Compile • Cmd+U: Upload │ F1: Palette  │ Lowlvl Dark </text>
 </g></svg>

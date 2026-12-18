@@ -34,18 +34,19 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
     };
     let mut v = vec![
         act("Quick Actions", "New Arduino Sketch", Action::NewSketch),
-        act("Quick Actions", "New C/C++ Project", Action::NewProject),
         act("Quick Actions", "New Single C/C++ File", Action::NewFile),
-        act("Quick Actions", "Open Project / Sketchbook…", Action::Open),
         act("Quick Actions", "Theme Picker", Action::ThemePicker),
         act("Quick Actions", "Environment Doctor", Action::Doctor),
+        act(
+            "Quick Actions",
+            "Check / Install Update",
+            Action::CheckUpdates,
+        ),
         act("Quick Actions", "Preferences", Action::Preferences),
-        act("Tools", "Import platformio.ini…", Action::ImportPio),
     ];
     v.extend([
         act("Tools", "Boards Manager", Action::BoardsManager),
         act("Tools", "Library Manager", Action::LibraryManager),
-        act("Tools", "Select Board & Port", Action::SelectBoardPort),
         act("Tools", "Serial Monitor", Action::SerialMonitor),
         act("Tools", "Serial Plotter", Action::SerialPlotter),
         act(
@@ -53,11 +54,14 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
             "Firmware Memory Inspector",
             Action::MemoryInspector,
         ),
+        act("Tools", "Import platformio.ini", Action::ImportPio),
+        act("Tools", "Shortcuts", Action::KeyHelp),
+        act("Tools", "About", Action::About),
+        act("Tools", "New C/C++ Project", Action::NewProject),
+        act("Tools", "Open Project / Sketchbook…", Action::Open),
+        act("Tools", "Select Board & Port", Action::SelectBoardPort),
         act("Tools", "Theme Creator / Duplicator", Action::ThemeCreator),
         act("Tools", "Download Theme", Action::ThemeDownload),
-        act("Tools", "Keyboard Shortcuts", Action::KeyHelp),
-        act("Tools", "Check for Updates", Action::CheckUpdates),
-        act("Tools", "About, License & Disclaimer", Action::About),
     ]);
     // last, so Down from HELP continues into the RECENT PROJECTS card
     for (path, badge) in recent.iter().take(8) {
@@ -165,7 +169,7 @@ pub struct HomeStatus {
 }
 
 /// Below this width the dashboard collapses to a single column.
-pub const NARROW: u16 = 95;
+pub const NARROW: u16 = 90;
 
 fn card<'a>(pal: &Palette, title: &'a str) -> Block<'a> {
     Block::default()
@@ -279,6 +283,10 @@ pub fn render(
     if area.width < 24 || area.height < 6 {
         return;
     }
+    if area.width >= NARROW && area.height >= 30 {
+        dashboard(f, area, pal, list, sel, km, status);
+        return;
+    }
     // The pinned hero keeps the brand and environment summary visible.
     let hero_h = if area.height >= 16 { 6 } else { 0 };
     let rows = Layout::default()
@@ -381,6 +389,267 @@ pub fn render(
                 Paragraph::new(status_rows).block(card(pal, "SYSTEM STATUS")),
                 parts[1],
             );
+        }
+    }
+}
+
+fn dashboard(
+    f: &mut Frame,
+    r: Rect,
+    p: &Palette,
+    list: &[HomeItem],
+    sel: usize,
+    km: &Keymap,
+    st: &HomeStatus,
+) {
+    use ratatui::style::Modifier;
+    let alt = p.bg(Slot::UiBgAlt).patch(p.fg(Slot::UiFg));
+    let elev = p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiFg));
+    let accent = p.fg(Slot::UiAccent).add_modifier(Modifier::BOLD);
+    let panel = |title: &str| {
+        Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(p.border(false))
+            .style(alt)
+            .title(Span::styled(format!(" {title} "), accent))
+    };
+    let hero = Rect { height: 10, ..r };
+    f.render_widget(
+        panel(&format!("LOWLVL-CLI v{}  {}", st.version, st.mood.eyes())),
+        hero,
+    );
+    let w = (r.width * 55 / 100).max(58);
+    let logo = [
+        r" _     _____        ___     __ _        ____ _     ___",
+        r"| |   / _ \ \      / / |   / /| |      / ___| |   |_ _|",
+        r"| |  | | | \ \ /\ / /| |  / / | |  ___| |   | |    | |",
+        r"| |__| |_| |\ V  V / | |_/ /  | |_|___| |___| |___ | |",
+        r"|_____\___/  \_/\_/  |____/   |____|   \____|_____|___|",
+    ];
+    for (i, line) in logo.iter().enumerate() {
+        f.render_widget(
+            Paragraph::new(*line).style(accent),
+            Rect::new(r.x + 2, r.y + 2 + i as u16, w - 2, 1),
+        );
+    }
+    f.render_widget(
+        Paragraph::new("Ultra-Fast Rust TUI IDE for Arduino & C/C++ • Zero Electron Bloat")
+            .style(p.fg(Slot::UiMuted))
+            .wrap(ratatui::widgets::Wrap { trim: true }),
+        Rect::new(r.x + 2, r.y + 7, w - 3, 2),
+    );
+    let env = Rect::new(r.x + w, r.y + 1, r.width - w - 1, 8);
+    f.render_widget(
+        panel("ENVIRONMENT STATUS")
+            .style(elev)
+            .title_style(p.fg(Slot::UiAccent2)),
+        env,
+    );
+    let find = |prefix: &str, default: &str| {
+        st.lines
+            .iter()
+            .find_map(|(l, _)| l.strip_prefix(prefix))
+            .unwrap_or(default)
+            .to_string()
+    };
+    let values = [
+        find("Board: ", "No board connected"),
+        find("Port: ", "Disconnected"),
+        find("host C/C++: ", "Not detected"),
+        find("arduino-cli ", "Not detected"),
+        st.manifest.clone(),
+        st.update.0.clone(),
+    ];
+    for (i, k) in ["Board", "Port", "SDK", "CLI", "Conf", "Update"]
+        .iter()
+        .enumerate()
+    {
+        let style = if i == 5 && st.update.1 == Health::Ok {
+            p.fg(Slot::UiOk)
+        } else if i == 5 {
+            p.fg(Slot::UiAccent2)
+        } else {
+            p.fg(Slot::UiFg)
+        };
+        f.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled(format!("{k:<6}: "), p.fg(Slot::UiMuted)),
+                Span::styled(clip(&values[i], (env.width - 12) as usize), style),
+            ])),
+            Rect::new(env.x + 2, env.y + 1 + i as u16, env.width - 4, 1),
+        );
+    }
+    let cols = Layout::horizontal([
+        Constraint::Percentage(34),
+        Constraint::Percentage(27),
+        Constraint::Percentage(39),
+    ])
+    .spacing(1)
+    .split(Rect {
+        y: r.y + 10,
+        height: r.height - 10,
+        ..r
+    });
+    for (n, title) in [
+        "QUICK ACTIONS",
+        "RECENT PROJECTS",
+        "EMBEDDED & PLATFORMIO TOOLS",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let block = panel(title);
+        let a = block.inner(cols[n]);
+        f.render_widget(block, cols[n]);
+        let indices: Vec<_> = list
+            .iter()
+            .enumerate()
+            .filter_map(|(i, it)| {
+                (it.section == ["Quick Actions", "Recent", "Tools"][n]).then_some(i)
+            })
+            .collect();
+        let button = |f: &mut Frame, b: Rect, i: usize, label: &str, hint: &str| {
+            let hot = i == sel;
+            let base = if hot {
+                p.bg(Slot::UiSelectionBg).patch(accent)
+            } else {
+                elev
+            };
+            let block = Block::bordered()
+                .border_type(BorderType::Rounded)
+                .style(base)
+                .border_style(p.border(hot));
+            let inner = block.inner(b);
+            f.render_widget(block, b);
+            let label = if label.chars().count() > inner.width as usize && label.starts_with('[') {
+                label.split_once("] ").map_or(label, |(_, name)| name)
+            } else {
+                label
+            };
+            let mut lines = vec![Line::styled(
+                clip(label, inner.width as usize),
+                if hot { accent } else { p.fg(Slot::UiFg) },
+            )];
+            if inner.height > 1 {
+                lines.push(Line::styled(
+                    clip(hint, inner.width as usize),
+                    p.fg(Slot::UiAccent2),
+                ));
+            } else if label.len() + hint.len() + 2 <= inner.width as usize {
+                lines[0]
+                    .spans
+                    .push(Span::styled(format!("  {hint}"), p.fg(Slot::UiAccent2)));
+            }
+            let offset = inner.height.saturating_sub(lines.len() as u16) / 2;
+            f.render_widget(
+                Paragraph::new(lines).centered(),
+                Rect {
+                    y: inner.y + offset,
+                    height: inner.height - offset,
+                    ..inner
+                },
+            );
+        };
+        let pos = indices.iter().position(|i| *i == sel).unwrap_or(0);
+        if n == 2 && pos < 8 {
+            let h = (a.height - 3) / 3;
+            for (j, i) in indices.iter().take(8).enumerate() {
+                let (row, col, count) = match j {
+                    0..=3 => (j / 2, j % 2, 2),
+                    4 => (2, 0, 1),
+                    _ => (3, j - 5, 3),
+                };
+                let bw = a.width / count;
+                let b = Rect::new(
+                    a.x + col as u16 * bw,
+                    a.y + row as u16 * h,
+                    bw,
+                    if j < 5 { h } else { 3 },
+                );
+                let hint = match j {
+                    0 => format!("ESP32 · {}", chord(km, Action::BoardsManager)),
+                    1 => chord(km, Action::LibraryManager),
+                    2 => "Smart Filters + ESP".into(),
+                    3 => "Live 3-Ch Graph".into(),
+                    4 => "Flash/RAM bars & ELF symbol breakdown".into(),
+                    _ => String::new(),
+                };
+                button(
+                    f,
+                    b,
+                    *i,
+                    [
+                        "Boards Mgr",
+                        "Library Mgr",
+                        "Serial Monitor",
+                        "Braille Plotter",
+                        "Firmware Memory Inspector",
+                        "Import .ini",
+                        "Shortcuts",
+                        "About",
+                    ][j],
+                    &hint,
+                );
+            }
+            continue;
+        }
+        if indices.is_empty() {
+            button(
+                f,
+                Rect { height: 5, ..a },
+                usize::MAX,
+                "No recent projects",
+                "Open a sketch to get started",
+            );
+        }
+        let height = if n == 0 { (a.height / 6).min(5) } else { 4 };
+        let count = (a.height / height) as usize;
+        let start = pos.saturating_sub(count - 1);
+        for (j, &i) in indices.iter().skip(start).take(count).enumerate() {
+            let it = &list[i];
+            let b = Rect {
+                y: a.y + j as u16 * height,
+                height,
+                ..a
+            };
+            if n == 0 {
+                let hint = match i {
+                    0 => chord(km, Action::NewSketch),
+                    1 => "C++20".into(),
+                    2 => "9 Themes".into(),
+                    3 => "--doctor".into(),
+                    4 if st.update.0.contains("available") => st.update.0.clone(),
+                    4 => "Update".into(),
+                    _ => chord(km, Action::Preferences),
+                };
+                button(
+                    f,
+                    b,
+                    i,
+                    [
+                        "[+] New / Edit Arduino Sketch",
+                        "[+] New / Edit C/C++ File",
+                        "[*] Live Theme Picker",
+                        "[?] Environment Doctor",
+                        "[↑] Check / Install Update",
+                        "[=] Preferences & Error UI",
+                    ][i],
+                    &hint,
+                );
+            } else if n == 1 {
+                let name = it.label.rsplit(['/', '\\']).next().unwrap_or(&it.label);
+                let path = std::env::home_dir()
+                    .and_then(|h| {
+                        std::path::Path::new(&it.label)
+                            .strip_prefix(h)
+                            .ok()
+                            .map(|s| format!("~/{}", s.display()))
+                    })
+                    .unwrap_or_else(|| it.label.clone());
+                button(f, b, i, &format!("{name}  {}", it.badge), &path);
+            } else {
+                button(f, b, i, &it.label, "");
+            }
         }
     }
 }
@@ -740,6 +1009,15 @@ mod tests {
     }
 
     #[test]
+    fn dashboard_keeps_update_and_port_visible() {
+        for width in [90, 110, 152] {
+            let text = screen(width, 42, &status(false), 4);
+            assert!(text.contains("Check / Install Update"), "{text}");
+            assert!(text.contains("Board : No board connected"), "{text}");
+            assert!(text.contains("Port  : Disconnected"), "{text}");
+        }
+    }
+    #[test]
     fn hero_separates_status_columns_and_keeps_speech_at_word_boundaries() {
         let mut status = status(false);
         status.lines = vec![
@@ -749,7 +1027,7 @@ mod tests {
             ("no boards connected".into(), Health::Info),
         ];
         status.speech = "Plug in a board, or open a sketch to get started.".into();
-        let text = screen(110, 32, &status, 0);
+        let text = screen(110, 28, &status, 0);
         assert!(text.contains("Board / Port no boards connected"), "{text}");
         // the whole sentence is shown, wrapped beside the robot, not cut off
         let hero: String = text.lines().take(6).collect::<Vec<_>>().join("\n");

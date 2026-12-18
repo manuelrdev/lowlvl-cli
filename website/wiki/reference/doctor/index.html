@@ -88,11 +88,12 @@
 <p class="crumb">Reference</p>
 <h1>Environment Doctor &amp; Troubleshooting</h1>
 <p class="lead">Check your whole setup with one command, read its report, and fix the most common problems.</p>
+<figure class="screen"><img src="../../../assets/screenshots/doctor.svg" alt="Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools."><figcaption>Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools.</figcaption></figure>
 <h2 id="run-the-doctor">Run the Doctor<a class="anchor" href="#run-the-doctor" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --doctor</code></pre></div>
 <p>Or from inside the app: Home → Quick Actions → <strong>Environment Doctor</strong>. The report checks your compilers, board tools, drivers, permissions and settings, and for anything that's wrong it prints the fix <strong>for your system</strong> on the next line.</p>
 <p>In the interactive view, use <strong>↑ / ↓</strong> or <strong>j / k</strong> to select a dependency. <strong>Enter</strong> runs a supported install or repair plan after showing the exact command; <strong>D / Delete</strong> offers removal only for files recorded in <code translate="no">config/installed-manifest.toml</code>. Shared files trigger an additional confirmation, and <code translate="no">config/</code>, <code translate="no">themes/</code> and <code translate="no">sketches/</code> are protected. Tools not owned by lowlvl-cli are shown as <strong>System Managed</strong> rather than removed. Linux package plans never prompt for a password or run an interactive <code translate="no">sudo</code>.</p>
-<div class="code out"><div class="code-head"><span>A healthy setup</span></div><pre translate="no"><code translate="no">lowlvl-cli 0.3.1 environment doctor (aarch64-apple-darwin, macOS)
+<div class="code out"><div class="code-head"><span>A healthy setup</span></div><pre translate="no"><code translate="no">lowlvl-cli 0.3.2 environment doctor (aarch64-apple-darwin, macOS)
 
 [ OK ] Config file          ~/Developer/lowlvl-cli/config/config.toml — loaded
 [ OK ] Themes               9 available, active: Lowlvl Dark

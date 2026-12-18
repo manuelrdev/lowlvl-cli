@@ -196,8 +196,9 @@ impl Os {
             (Os::Windows, "clangd" | "clang-format" | "clang-tidy" | "clang" | "clang++") => {
                 "winget install LLVM.LLVM".into()
             }
-            (Os::MacOs, "clangd" | "clang-format" | "clang-tidy") => {
-                "xcode-select --install   (or: brew install llvm)".into()
+            (Os::MacOs, "clang-format") => "brew install clang-format".into(),
+(Os::MacOs, "clangd" | "clang-tidy") => {
+                "brew install llvm   (add $(brew --prefix llvm)/bin to PATH)".into()
             }
             (Os::MacOs, "clang" | "clang++" | "gcc" | "g++") => "xcode-select --install".into(),
             (Os::Arch, "clangd" | "clang-format" | "clang-tidy" | "clang" | "clang++") => {
@@ -242,6 +243,26 @@ pub struct InstallCommand {
     pub args: Vec<String>,
 }
 
+impl InstallCommand {
+    /// Resolve both the launcher and the nested package manager without a shell.
+    pub fn resolve(
+        &self,
+        path: Option<&std::ffi::OsStr>,
+        dirs: &[PathBuf],
+    ) -> Result<(PathBuf, Vec<std::ffi::OsString>), String> {
+        let find = |name: &str| {
+            crate::toolchain::which_in(name, path, dirs)
+                .ok_or_else(|| format!("{name} not found on PATH or in standard tool folders"))
+        };
+        let program = find(&self.program)?;
+        let mut args: Vec<_> = self.args.iter().map(std::ffi::OsString::from).collect();
+        if self.program == "sudo" {
+            let manager = self.args.get(1).ok_or("missing package manager")?;
+            args[1] = find(manager)?.into_os_string();
+        }
+        Ok((program, args))
+    }
+}
 impl InstallPlan {
     pub fn display_command(&self) -> String {
         self.steps
@@ -284,6 +305,15 @@ pub fn install_plan(os: Os, tool: &str) -> Option<InstallPlan> {
         "cppcheck" => ("cppcheck", Some("Cppcheck.Cppcheck")),
         "gdb" => ("gdb", None),
         _ => return None,
+    };
+    let package = match (os, tool) {
+        (Os::MacOs, "clang-format") => "clang-format",
+        (Os::MacOs, "clang-tidy" | "clangd") => "llvm",
+        (Os::Debian, "clang-format" | "clang-tidy" | "clangd" | "g++") => tool,
+        (Os::Fedora, "clang-format" | "clang-tidy" | "clangd") => "clang-tools-extra",
+        (Os::Fedora, "g++") => "gcc-c++",
+        (Os::Debian | Os::Fedora, "arduino-cli") => return None,
+        _ => package,
     };
     let (program, args) = match os {
         Os::Windows => {
@@ -1024,6 +1054,57 @@ mod tests {
         );
     }
 
+    #[test]
+    fn resolves_installers_in_isolated_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dirs = [tmp.path().join("folder with spaces")];
+        std::fs::create_dir(&dirs[0]).unwrap();
+        for name in [
+            "brew",
+            "sudo",
+            "apt-get",
+            "dnf",
+            "pacman",
+            "winget",
+            "arduino-cli",
+        ] {
+            let dest = dirs[0].join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+            std::fs::write(&dest, b"mock").unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+        }
+        for os in [Os::MacOs, Os::Debian, Os::Arch, Os::Fedora, Os::Windows] {
+            let plan = install_plan(os, "clang-format").unwrap();
+            let step = &plan.steps[0];
+            assert!(step.resolve(None, &[]).is_err());
+            let (program, args) = step.resolve(None, &dirs).unwrap();
+            assert!(program.starts_with(&dirs[0]));
+            if step.program == "sudo" {
+                assert!(Path::new(&args[1]).starts_with(&dirs[0]));
+            }
+        }
+    }
+    #[test]
+    fn platform_packages() {
+        for (os, tool, pkg) in [
+            (Os::MacOs, "clang-format", "clang-format"),
+            (Os::MacOs, "clang-tidy", "llvm"),
+            (Os::Fedora, "g++", "gcc-c++"),
+            (Os::Debian, "clangd", "clangd"),
+            (Os::Arch, "clang-format", "clang"),
+            (Os::Windows, "clang-format", "LLVM.LLVM"),
+        ] {
+            assert!(
+                install_plan(os, tool).unwrap().steps[0]
+                    .args
+                    .iter()
+                    .any(|s| s == pkg)
+            );
+        }
+    }
     #[test]
     fn install_plans_use_fixed_argument_arrays_and_explicit_privilege() {
         let linux = install_plan(Os::Arch, "cppcheck").unwrap();

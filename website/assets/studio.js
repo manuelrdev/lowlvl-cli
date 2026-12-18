@@ -523,7 +523,7 @@ int main() {
     // hero
     out.push(...box("1: Home", W));
     const right = [
-      [`<span class="c-acc c-b">lowlvl-cli v0.3.1</span><span class="c-mut">  Arduino &amp; C/C++ Terminal IDE</span>`, "lowlvl-cli v0.3.0  Arduino & C/C++ Terminal IDE"],
+      [`<span class="c-acc c-b">lowlvl-cli v0.3.2</span><span class="c-mut">  Arduino &amp; C/C++ Terminal IDE</span>`, "lowlvl-cli v0.3.0  Arduino & C/C++ Terminal IDE"],
       [esc(`"${say}"`), `"${say}"`],
       [`<span class="c-mut">Updates  </span><span class="c-acc">up to date</span>`, "Updates  up to date"],
       [`<span class="c-mut">Folder   </span>~/Developer/lowlvl-cli`, "Folder   ~/Developer/lowlvl-cli"],

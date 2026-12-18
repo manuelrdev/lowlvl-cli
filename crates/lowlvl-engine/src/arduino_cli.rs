@@ -606,6 +606,24 @@ impl ArduinoCli {
         platform: &str,
         index_url: Option<&str>,
     ) -> Result<(), CliError> {
+        for cmd in self.platform_commands(platform, index_url)? {
+            let out = cmd.run().await?;
+            if !out.success() {
+                return Err(CliError::Failed(error_message(&out)));
+            }
+        }
+        Ok(())
+    }
+    pub fn library_command(&self, spec: &LibrarySpec) -> ToolCommand {
+        self.cmd()
+            .args(["lib", "install", "--", &spec.to_arg()])
+            .timeout(NETWORK)
+    }
+    pub fn platform_commands(
+        &self,
+        platform: &str,
+        index_url: Option<&str>,
+    ) -> Result<Vec<ToolCommand>, CliError> {
         let ok = !platform.starts_with('-')
             && platform
                 .split_once(':')
@@ -621,21 +639,15 @@ impl ArduinoCli {
         let urls: Vec<&str> = index_url.into_iter().collect();
         let mut upd: Vec<String> = vec!["core".into(), "update-index".into()];
         push_urls(&mut upd, &urls);
-        let out = self.cmd().args(&upd).timeout(NETWORK).run().await?;
-        if !out.success() {
-            return Err(CliError::Failed(error_message(&out)));
-        }
         let mut inst: Vec<String> = vec!["core".into(), "install".into()];
         push_urls(&mut inst, &urls);
         inst.push("--".into());
         inst.push(platform.into());
-        let out = self.cmd().args(&inst).timeout(NETWORK).run().await?;
-        if !out.success() {
-            return Err(CliError::Failed(error_message(&out)));
-        }
-        Ok(())
+        Ok(vec![
+            self.cmd().args(&upd).timeout(NETWORK),
+            self.cmd().args(&inst).timeout(NETWORK),
+        ])
     }
-
     /// `arduino-cli board details` as readable text.
     pub async fn board_details(&self, fqbn: &str, programmers: bool) -> Result<String, CliError> {
         if !is_valid_fqbn(fqbn) {

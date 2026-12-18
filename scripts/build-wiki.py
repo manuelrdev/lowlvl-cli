@@ -174,6 +174,14 @@ class Renderer:
             if not st:
                 i += 1
                 continue
+            image = re.fullmatch(r"!\[([^]]+)\]\(screenshots/([a-z-]+)\.svg\)", st)
+            if image:
+                caption, name = image.groups()
+                src = rel(self.page.path, "../assets/screenshots/" + name + ".svg")
+                label = html.escape(caption)
+                out.append(f'<figure class="screen"><img src="{src}" alt="{label}"><figcaption>{label}</figcaption></figure>')
+                i += 1
+                continue
             # fenced code
             m = re.match(r"^```(\w*)\s*(?:title=\"([^\"]*)\")?\s*$", st)
             if m:

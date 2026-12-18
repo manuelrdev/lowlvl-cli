@@ -191,7 +191,13 @@ pub fn extra_search_dirs(
     env: &dyn Fn(&str) -> Option<PathBuf>,
 ) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = Vec::new();
+    if let Some(h) = home {
+        v.push(h.join("Developer/lowlvl-cli/bin"));
+    }
     if cfg!(windows) {
+        if let Some(local) = env("LOCALAPPDATA") {
+            v.push(local.join("Microsoft/WindowsApps"));
+        }
         let pf = env("ProgramFiles").unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
         v.push(pf.join("Arduino CLI"));
         v.push(pf.join("LLVM").join("bin"));
@@ -209,6 +215,8 @@ pub fn extra_search_dirs(
     } else {
         for d in [
             "/opt/homebrew/bin",
+            "/usr/bin",
+            "/bin",
             "/usr/local/bin",
             "/opt/homebrew/opt/llvm/bin",
             "/usr/local/opt/llvm/bin",

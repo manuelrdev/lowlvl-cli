@@ -36,7 +36,7 @@ import time
 
 import pyte
 
-COLS, ROWS = 110, 32
+COLS, ROWS = 152, 42
 CELL_W, CELL_H = 8.4, 18
 FONT = "'Cascadia Mono','JetBrains Mono','SF Mono',Menlo,'DejaVu Sans Mono',Consolas,monospace"
 # Palette used for ANSI colors and the terminal's default colors (Terminal Native).
@@ -253,7 +253,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--website-out", default="website/assets/showcase")
+    ap.add_argument("--website-out", default="website/assets/screenshots")
     args = ap.parse_args()
     binary = str(pathlib.Path(args.bin).resolve())
     out = pathlib.Path(args.out)
@@ -285,17 +285,13 @@ def main() -> int:
         print(out / f"{name}.svg", flush=True)
 
     try:
-        scene("theme-picker", "lowlvl-cli first-run theme picker with live preview",
-              "Terminal Native", False, [(DOWN, 0.3)] * 4)
         scene("home", "lowlvl-cli Home window", "Lowlvl Dark", True, [])
-        scene("preferences", "lowlvl-cli Preferences, including the update checks",
-              "Lowlvl Dark", True, [(F10, 0.8)])
         proj = tmp / "blink-host"
         proj.mkdir()
         (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
         scene("doctor", "lowlvl-cli interactive Environment Doctor",
               "Lowlvl Dark", True,
-              [(DOWN, 0.2)] * 5 + [(ENTER, 2.0)])
+              [(DOWN, 0.2)] * 3 + [(ENTER, 2.0)])
         scene("editor-error", "lowlvl-cli editor with the error banner after Verify",
               "Lowlvl Dark", True, [(F5, 4.0), (ALT_2, 0.8)], argv=[str(proj / "main.cpp")])
 
@@ -303,15 +299,17 @@ def main() -> int:
         # port (no baud-rate ioctl), so this frame comes from the real PlotView
         # fed with label:value lines, printed by the plotter_snapshot example.
         snapshot = pathlib.Path(binary).parent / "examples" / "plotter_snapshot"
-        if not snapshot.exists():
+        if not snapshot.exists() or snapshot.stat().st_mtime < pathlib.Path(binary).stat().st_mtime:
             subprocess.run(["cargo", "build", "--release", "--locked", "-p", "lowlvl-tui",
                             "--example", "plotter_snapshot"], check=True)
         scene("plotter", "lowlvl-cli live Unicode Braille Serial Plotter",
               "Lowlvl Dark", True, [], wait=1.5, program=str(snapshot))
 
+        scene("progress", "Board SDK download progress", "Lowlvl Dark", True, [],
+              argv=["progress"], program=str(snapshot))
         website_out = pathlib.Path(args.website_out)
         website_out.mkdir(parents=True, exist_ok=True)
-        for name in ("home", "editor-error", "doctor", "plotter"):
+        for name in ("home", "editor-error", "doctor", "plotter", "progress"):
             shutil.copyfile(out / f"{name}.svg", website_out / f"{name}.svg")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -29,6 +29,14 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+fn platform_hint(text: &'static str) -> std::borrow::Cow<'static, str> {
+    if cfg!(target_os = "macos") {
+        text.replace("Ctrl+", "Cmd+").into()
+    } else {
+        text.into()
+    }
+}
+
 /// Run the external program with the real terminal (TUI suspended).
 fn run_external(cmd: &ExternalCmd) -> Result<Option<i32>, String> {
     if !cmd.program.is_absolute() {

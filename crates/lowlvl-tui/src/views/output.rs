@@ -22,6 +22,7 @@ pub enum LineKind {
 }
 
 pub struct OutputView {
+    pub progress: super::progress::TaskProgressView,
     pub title: String,
     lines: VecDeque<(String, LineKind)>,
     /// Lines scrolled up from the bottom (0 = follow).
@@ -37,6 +38,7 @@ pub struct OutputView {
 impl OutputView {
     pub fn new(title: impl Into<String>) -> Self {
         Self {
+            progress: Default::default(),
             title: title.into(),
             lines: VecDeque::new(),
             scroll_back: 0,
@@ -50,6 +52,7 @@ impl OutputView {
 
     pub fn clear(&mut self) {
         self.lines.clear();
+        self.progress = Default::default();
         self.scroll_back = 0;
     }
 
@@ -62,6 +65,9 @@ impl OutputView {
                 .map(|c| if c == '\t' { ' ' } else { c })
                 .filter(|c| !c.is_control())
                 .collect();
+            if self.busy {
+                self.progress.observe(&clean);
+            }
             self.lines.push_back((clean, kind));
         }
         while self.lines.len() > MAX_LINES {
@@ -105,6 +111,18 @@ impl OutputView {
         focused: bool,
         spinner: &str,
     ) {
+        let area =
+            if self.job.is_some() && area.height >= 14 && area.width >= 32 && !self.accepts_input {
+                self.progress
+                    .draw(f, Rect { height: 9, ..area }, pal, &self.title);
+                Rect {
+                    y: area.y + 9,
+                    height: area.height - 9,
+                    ..area
+                }
+            } else {
+                area
+            };
         let input_rows = u16::from(self.accepts_input);
         let body = Rect {
             height: area.height.saturating_sub(input_rows + 1),

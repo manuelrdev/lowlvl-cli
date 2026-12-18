@@ -20,62 +20,17 @@ Think of the windows as one workspace: a sketch, its monitor and its plotter sid
 
 ## The Home screen
 
-```output title="Home (wide terminal)"
-╭─ 1: Home ──────────────────────────────────────────────────────────────╮
-│  .-----.   lowlvl-cli   Arduino & C/C++ Terminal IDE                   │
-│  | ^_^ |   "XIAO ESP32S3 on /dev/cu.usbmodem1101 - ready to build & fla│
-│ /|_____|\  Updates  up to date                                         │
-│   d   b    Folder   ~/Developer/lowlvl-cli                             │
-╰────────────────────────────────────────────────────────────────────────╯
-╭─ START ──────────────────────────╮╭─ SYSTEM STATUS ────────────────────╮
-│ ── CREATE ───────────────────────││ ● arduino-cli 1.6.1                 │
-│ ▸ New Arduino Sketch       Ctrl+N││ ● host C/C++: clang                 │
-│   New C/C++ Project              ││ ● clangd: running                   │
-│   New Single C/C++ File          │╰─────────────────────────────────────╯
-│ ── OPEN ─────────────────────────│╭─ QUICK KEYS ───────────────────────╮
-│   Open Project / Sketchbook…     ││ Ctrl+1..9     switch window         │
-│   Import platformio.ini…         ││ Ctrl+W        close, back to Home   │
-```
-
-It has four parts.
-
-### The robot
-
-The little robot at the top tells you, in one line, what's going on. Its face changes with it:
-
-| Face | Means |
-|---|---|
-| `o_o` | idle: nothing connected yet, or a tool is missing (it tells you which) |
-| `^_^` | a board is connected and ready to build and flash |
-| `o.O` | busy: a build, upload or program is running |
-| `x_x` | the last build has errors. It tells you how many, and which key jumps to the first |
-
-Next to it: whether a lowlvl-cli update is available, and which Developer folder is in use.
-
-### START
-
-The actions you need most, grouped as **Create**, **Open**, **Tools** and **Help**, then your **Recent** projects. Move with [[↑]] / [[↓]] and press [[Enter]]. The shortcut for each item is shown on the right, so you learn the keys as you go.
-
-### System status
-
-A quick health check: arduino-cli, your C/C++ compiler, clangd, and the connected board. A `○` marks something to look at; run **Environment Doctor** from START → Tools for the details.
-
-### Quick keys
-
-The six keys worth remembering. They're shown as your terminal can send them: if your terminal can't send [[Ctrl+1]], it shows [[Alt+1]] instead. On macOS it adds a short note about [[⌘+Q]] and [[⌘+W]] (see [Keybindings](wiki:using/keybindings#macos-and-the-cmd-key)).
-
-> [!TIP]
-> Narrow terminal? Home switches to a single column below about 90 columns, and the robot's banner shortens. Everything is still there; scroll the START list with the arrow keys.
+![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
 
 ## Opening things
 
 | You want to… | Do this |
 |---|---|
-| start a new Arduino sketch | [[Ctrl+N]], or START → New Arduino Sketch |
-| start a C/C++ program for your computer | START → New C/C++ Project (a folder with `src/`) or New Single C/C++ File |
+| start a new Arduino sketch | [[Ctrl+N]], or Home → New Arduino Sketch |
+| start a C/C++ program for your computer | Home → New C/C++ Project (a folder with `src/`) or New Single C/C++ File |
 | open an existing sketch or project | [[Ctrl+O]]. Pick a sketch folder, a project folder, or a single `.ino`/`.c`/`.cpp` file |
 | open from the command line | `lowlvl-cli path/to/Blink` opens it as window 2 |
-| bring in a PlatformIO project | START → Import platformio.ini… (see [PlatformIO Migration](wiki:hardware/platformio)) |
+| bring in a PlatformIO project | Home → Import platformio.ini… (see [PlatformIO Migration](wiki:hardware/platformio)) |
 | run any command by name | [[F1]] or [[Ctrl+Shift+P]] opens the Command Palette; type part of a name |
 
 ## Quitting

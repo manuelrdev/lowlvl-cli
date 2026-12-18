@@ -516,7 +516,10 @@ pub fn render_creator(f: &mut Frame, screen: Rect, pal: &Palette, st: &CreatorSt
     let mut lines = vec![
         Line::from(Span::styled(" Theme Creator", pal.fg(Slot::UiAccent))),
         Line::from(Span::styled(
-            " Enter edit · values: reset, ANSI name, 0-255, #RRGGBB · Ctrl+S save · Esc cancel",
+            crate::platform_hint(
+                " Enter edit · values: reset, ANSI name, 0-255, #RRGGBB · Ctrl+S save · Esc cancel",
+            )
+            .into_owned(),
             pal.fg(Slot::UiMuted),
         )),
         Line::from(""),

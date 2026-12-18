@@ -122,7 +122,8 @@ impl App {
     pub(crate) fn start_job(&mut self, window: &str, title: String) -> Option<JobTx> {
         if self.job.is_some() {
             self.set_status(
-                "a job is already running (Ctrl+. or Alt+. cancels it)",
+                crate::platform_hint("a job is already running (Ctrl+. or Alt+. cancels it)")
+                    .into_owned(),
                 true,
             );
             return None;
@@ -167,9 +168,24 @@ impl App {
 
     pub fn cancel_job(&mut self) {
         if let Some(j) = self.job.take() {
+            if matches!(&j.window,WindowKey::Output(name) if name=="Update"||name=="Doctor Removal")
+            {
+                self.job = Some(j);
+                self.set_status("Finishing the file operation…", false);
+                return;
+            }
+            if matches!(&j.window,WindowKey::Output(name) if name=="Manager") {
+                for window in self.ws.windows_mut() {
+                    if let Content::Manager(m) = &mut window.content {
+                        m.busy = false;
+                        m.message = "Install cancelled".into();
+                    }
+                }
+            }
             j.abort.abort();
             self.restore_handoff();
             if let Some(o) = self.output_mut(&j.window) {
+                o.progress.finish(false);
                 o.busy = false;
                 o.accepts_input = false;
                 o.push("■ cancelled", LineKind::Error);
@@ -582,6 +598,7 @@ impl App {
                 }
                 self.job = None;
                 if let Some(o) = self.output_mut(&key) {
+                    o.progress.finish(outcome.success);
                     o.busy = false;
                     o.accepts_input = false;
                     o.push(

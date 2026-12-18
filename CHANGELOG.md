@@ -7,6 +7,15 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.3.2]
+
+### Changed
+
+- Home puts Check / Install Update alongside sketches, themes and Doctor. Wide terminals show recent projects and tool cards beside the actions.
+- Board updates, builds, uploads and package installs share a scrollable log with elapsed time, progress and a completion summary.
+- Doctor resolves installer paths before launch and selects separate Homebrew packages for clang-format and clang-tidy.
+- The updater reports download speed and verification before restart. The website and Wiki include five terminal captures.
+
 ## [0.3.1]
 
 ### Changed

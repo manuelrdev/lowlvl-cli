@@ -9,14 +9,19 @@
 
 use std::fmt::Write as _;
 
-use lowlvl_tui::style::Palette;
 use lowlvl_tui::views::serial::PlotView;
+use lowlvl_tui::{
+    LaunchOptions,
+    app::App,
+    views::output::{LineKind, OutputView},
+    workspace::{Content, WindowKey},
+};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::{Color, Modifier};
 
-const COLS: u16 = 110;
-const ROWS: u16 = 32;
+const COLS: u16 = 152;
+const ROWS: u16 = 42;
 
 fn sgr_color(out: &mut String, color: Color, fg: bool) {
     let (base, bright, ext) = if fg { (30, 90, 38) } else { (40, 100, 48) };
@@ -54,21 +59,52 @@ fn sgr_color(out: &mut String, color: Color, fg: bool) {
 }
 
 fn main() {
-    let registry = lowlvl_core::theme::ThemeRegistry::load(None);
-    let pal = Palette::new(registry.resolve("Lowlvl Dark").0);
+    let (tx, _rx) = App::channel();
+    let (serial, _) = tokio::sync::mpsc::channel(4);
+    let mut app = App::new(
+        LaunchOptions {
+            path: None,
+            theme: Some("Lowlvl Dark".into()),
+            paths: None,
+            target: String::new(),
+            offline: true,
+        },
+        tx,
+        serial,
+        true,
+    );
+    if std::env::args().nth(1).as_deref() == Some("progress") {
+        let mut o = OutputView::new("Board update · ESP32 Dev Module on /dev/cu.usbserial-110");
+        o.busy = true;
+        o.job = Some(1);
+        for l in [
+            "▶ Board Core SDK esp32:esp32: not installed → 4.0.0",
+            "Downloading packages...",
+            "esp32:esptool_py  5.0 MB / 5.0 MB  100%",
+            "esp32:esp32-libs  142.4 MB / 284.0 MB • 50% • 18.2 MB/s",
+        ] {
+            o.push(l, LineKind::Normal);
+        }
+        app.open_window(
+            WindowKey::Output("Board update".into()),
+            Content::Output(Box::new(o)),
+        );
+    } else {
+        let mut view = PlotView::new("/dev/cu.usbmodem1101");
+        for sample in 0..420 {
+            let t = f64::from(sample);
+            let temp = 23.0 + 4.0 * (t / 18.0).sin();
+            let humidity = 50.0 + 12.0 * (t / 25.0).cos();
+            view.feed(format!("temp:{temp:.2},humidity:{humidity:.2},target:25.00\r\n").as_bytes());
+        }
 
-    let mut view = PlotView::new("/dev/cu.usbmodem1101");
-    for sample in 0..420 {
-        let t = f64::from(sample);
-        let temp = 23.0 + 4.0 * (t / 18.0).sin();
-        let humidity = 50.0 + 12.0 * (t / 25.0).cos();
-        view.feed(format!("temp:{temp:.2},humidity:{humidity:.2},target:25.00\r\n").as_bytes());
+        app.open_window(
+            WindowKey::Plot(view.port.clone()),
+            Content::Plot(Box::new(view)),
+        );
     }
-
     let mut terminal = Terminal::new(TestBackend::new(COLS, ROWS)).expect("test backend");
-    terminal
-        .draw(|f| view.render(f, f.area(), &pal, true))
-        .expect("draw");
+    terminal.draw(|f| app.render(f)).expect("draw");
 
     let buffer = terminal.backend().buffer();
     let mut out = String::from("\x1b[2J\x1b[H");

@@ -252,3 +252,7 @@ td code { white-space: nowrap; }
   .welcome .welcome-grid { grid-template-columns: 1fr; }
   .w-footer { padding: .8rem 1rem; font-size: .78rem; }
 }
+
+.doc .screen { margin: 1.5rem 0; }
+.doc .screen img { display: block; width: 100%; height: auto; border: 1px solid #43506a; border-radius: 10px; }
+.doc .screen figcaption { margin-top: .55rem; font-size: .92rem; }

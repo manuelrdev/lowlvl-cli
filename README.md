@@ -20,11 +20,35 @@
 
 ## See it in action
 
-| Home · quick actions, status and tools | Editor · diagnostics and error banner |
-|---|---|
-| ![lowlvl-cli Home](docs/assets/home.svg) | ![C++ editor with an error banner](docs/assets/editor-error.svg) |
-| Interactive Environment Doctor | Live Unicode Braille Serial Plotter |
-| ![Environment Doctor report](docs/assets/doctor.svg) | ![Serial Plotter waiting for serial input](docs/assets/plotter.svg) |
+### Home
+
+Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.
+
+![Home](docs/assets/home.svg)
+
+### Editor and diagnostics
+
+The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.
+
+![Editor and diagnostics](docs/assets/editor-error.svg)
+
+### Environment Doctor
+
+Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools.
+
+![Environment Doctor](docs/assets/doctor.svg)
+
+### Board updates
+
+Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.
+
+![Board updates](docs/assets/progress.svg)
+
+### Serial Plotter
+
+Filter serial messages in the monitor or plot named values as separate Braille traces.
+
+![Serial Plotter](docs/assets/plotter.svg)
 
 Try the [browser playground](https://manuelrdev.github.io/lowlvl-cli/#playground) to
 edit a sketch, switch themes, verify code, upload to a virtual board, and explore
@@ -43,22 +67,10 @@ the Serial Monitor and Plotter.
 
 ## Pretty, yet lightweight
 
-Measured on an Apple Silicon laptop with a release build in a 110×34 terminal:
+The terminal redraws on changes. Active jobs request a frame every 80 ms and
+the visible plotter requests one every 50 ms. Actual throughput depends on the
+terminal and the workload.
 
-| Measure | Observed |
-|---|---:|
-| First full frame | ~12 ms warm launch; ~160 ms on the first launch after install |
-| Memory | ~9 MB RSS with a sketch and Serial Monitor open |
-| Stripped binary | ~8 MB |
-| Rendering | Event-driven while idle; the visible Plotter refreshes at 20 FPS |
-| Graphics requirement | No GPU required by the terminal application |
-
-These are local measurements, not performance guarantees. The idle CPU figure
-and archive download size have not been independently benchmarked, so no
-percentage or fixed download-size claim is made. Unlike Electron-based desktop
-IDEs, `lowlvl-cli` is a native Rust terminal application; see the
-[Arduino IDE 2 source](https://github.com/arduino/arduino-ide) for its
-Electron-based architecture. No comparative resource numbers are implied.
 
 ## Quick install
 
@@ -88,7 +100,14 @@ intercept Command. On Linux TTYs, `Alt+1..9` is also available when Control
 digit events are unavailable. See the full
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
-## Recent updates · v0.3.1
+## Recent updates · v0.3.2
+
+- Home puts Check / Install Update alongside sketches, themes and Doctor. Wide terminals show recent projects and tool cards beside the actions.
+- Board updates, builds, uploads and package installs share a scrollable log with elapsed time, progress and a completion summary.
+- Doctor resolves installer paths before launch and selects separate Homebrew packages for clang-format and clang-tidy.
+- The updater reports download speed and verification before restart. The website and Wiki include five terminal captures.
+
+### v0.3.1
 
 - The website and Wiki translate in place into 8 languages from bundles shipped
   with the site; code, commands and the playground editor are never translated.

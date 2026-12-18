@@ -412,7 +412,7 @@ impl App {
         let Some(new) = new else {
             for v in self.serial_views(old) {
                 v.link = Link::Disconnected { auto: true };
-                v.note("── the board did not come back within 12 s; will reconnect when it does (Ctrl+K to retry) ──", true);
+                v.note(crate::platform_hint("── the board did not come back within 12 s; will reconnect when it does (Ctrl+K to retry) ──").into_owned(), true);
             }
             return;
         };
@@ -506,7 +506,10 @@ impl App {
                     v.scroll_back = 0;
                     match self.serial.get(&port) {
                         Some(c) => c.session.write(bytes),
-                        None => self.set_status("not connected — Ctrl+K to connect", true),
+                        None => self.set_status(
+                            crate::platform_hint("not connected — Ctrl+K to connect").into_owned(),
+                            true,
+                        ),
                     }
                 }
             }
@@ -787,11 +790,30 @@ impl App {
                 return;
             }
         };
-        self.set_status(format!("downloading lowlvl-cli {}…", rel.version), false);
+        let Some(job) = self.start_job(
+            "Update",
+            format!(
+                "lowlvl-cli  v{} → v{}",
+                env!("CARGO_PKG_VERSION"),
+                rel.version
+            ),
+        ) else {
+            return;
+        };
         let target = self.target.clone();
         let tx = self.tx.clone();
         tokio::spawn(async move {
-            let r = updater::install(&rel, &target, &exe).await;
+            let r =
+                updater::install_with_progress(&rel, &target, &exe, |s| job.line(s, false)).await;
+            job.done(crate::msg::JobOutcome {
+                success: r.is_ok(),
+                summary: match &r {
+                    Ok(v) => format!("Installed v{v}"),
+                    Err(e) => e.clone(),
+                },
+                diagnostics: None,
+                follow: crate::msg::FollowUp::None,
+            });
             let _ = tx.send(AppEvent::Update(UpdateMsg::Installed(r)));
         });
     }

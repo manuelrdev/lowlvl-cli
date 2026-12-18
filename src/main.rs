@@ -264,9 +264,9 @@ async fn self_update() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match updater::install(&rel, TARGET, &exe).await {
+    match lowlvl_tui::views::progress::update_cli(&rel, TARGET, &exe).await {
         Ok(version) => {
-            println!("✔ Updated to v{version} — Restarting lowlvl-cli...");
+            println!("✔ Updated to v{version} — Restarting lowlvl-cli in 1 second…");
             let _ = std::io::stdout().flush();
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
             let args = std::env::args_os()

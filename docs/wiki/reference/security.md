@@ -38,11 +38,11 @@ shasum -a 256 -c checksums.txt --ignore-missing
 ```
 
 ```output
-lowlvl-cli-0.3.1-aarch64-apple-darwin.tar.gz: OK
+lowlvl-cli-0.3.2-aarch64-apple-darwin.tar.gz: OK
 ```
 @@ Windows
 ```powershell
-Get-FileHash .\lowlvl-cli-0.3.1-x86_64-pc-windows-msvc.zip
+Get-FileHash .\lowlvl-cli-0.3.2-x86_64-pc-windows-msvc.zip
 ```
 
 ```output
@@ -58,7 +58,7 @@ sha256sum -c checksums.txt --ignore-missing
 ```
 
 ```output
-lowlvl-cli-0.3.1-x86_64-unknown-linux-musl.tar.gz: OK
+lowlvl-cli-0.3.2-x86_64-unknown-linux-musl.tar.gz: OK
 ```
 :::
 

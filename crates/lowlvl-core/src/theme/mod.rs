@@ -43,6 +43,10 @@ macro_rules! slots {
 
 slots! {
     UiBg => "ui.bg",
+    UiBgAlt => "ui.bg_alt",
+    UiBgElev => "ui.bg_elev",
+    UiAccent2 => "ui.accent2",
+    UiOk => "ui.ok",
     UiFg => "ui.fg",
     UiBorder => "ui.border",
     UiBorderFocused => "ui.border_focused",
@@ -161,8 +165,10 @@ const fn ansi(i: u8) -> SlotStyle {
 pub fn native_style(slot: Slot) -> SlotStyle {
     use Slot::*;
     match slot {
-        UiBg | UiFg | UiStatusBg | UiCursorLineBg | SynIdentifier | SynOperator
-        | SynPunctuation => SlotStyle::color(Color::Reset),
+        UiOk => ansi(10),
+        UiAccent2 => ansi(11),
+        UiBgAlt | UiBgElev | UiBg | UiFg | UiStatusBg | UiCursorLineBg | SynIdentifier
+        | SynOperator | SynPunctuation => SlotStyle::color(Color::Reset),
         UiBorder | UiMuted | UiLineNumber | PlotAxis => ansi(8),
         UiBorderFocused | UiAccent | SynArduinoBuiltin => ansi(6),
         UiTabActiveBg => ansi(4),

@@ -113,7 +113,19 @@ impl App {
         match a {
             FocusWindow(n) => {
                 if !self.ws.focus(usize::from(n)) {
-                    self.set_status(format!("no window {n}"), false);
+                    match (self.ws.len(), n) {
+                        (1, 2) => self.dispatch(Open),
+                        (1, 3) => self.dispatch(SerialMonitor),
+                        (1, 4) => self.dispatch(SerialPlotter),
+                        (1, 5) => {
+                            self.home_sel = self
+                                .home_items()
+                                .iter()
+                                .position(|it| it.section == "Tools")
+                                .unwrap_or_default();
+                        }
+                        _ => self.set_status(format!("no window {n}"), false),
+                    }
                 }
             }
             NextWindow => self.ws.next(),
@@ -300,7 +312,7 @@ impl App {
                 for act in Action::all() {
                     text.push_str(&format!("{:<34} {}\n", act.title(), self.keymap.hint(act)));
                 }
-                text.push_str("\nEditor: Ctrl+A select all · Ctrl+C/X/V copy/cut/paste · Shift+arrows select · Ctrl+arrows word · Tab/Shift+Tab indent\n");
+                text.push_str(crate::platform_hint("\nEditor: Ctrl+A select all · Ctrl+C/X/V copy/cut/paste · Shift+arrows select · Ctrl+arrows word · Tab/Shift+Tab indent\n").as_ref());
                 self.overlays.push(Overlay::Info {
                     title: "Keyboard Shortcuts".into(),
                     text,
@@ -782,6 +794,9 @@ impl App {
                 return;
             }
         };
+        let Some(job) = self.start_job("Manager", format!("Installing {what}")) else {
+            return;
+        };
         for name in ["boards", "libraries"] {
             if let Some(m) = self.manager_mut(name) {
                 m.busy = true;
@@ -789,23 +804,47 @@ impl App {
             }
         }
         let tx = self.tx.clone();
-        tokio::spawn(async move {
-            let res = match action {
-                ItemAction::InstallPreset(i) => cli.install_preset(&BOARD_PRESETS[i]).await,
+        let task = tokio::spawn(async move {
+            let commands = match action {
+                ItemAction::InstallPreset(i) => {
+                    cli.platform_commands(BOARD_PRESETS[i].platform, BOARD_PRESETS[i].index_url)
+                }
                 ItemAction::InstallPlatform(p) => {
                     // Third-party platforms need their index URL to resolve.
                     let url = BOARD_PRESETS
                         .iter()
                         .find(|x| p.starts_with(x.platform.split(':').next().unwrap_or("")))
                         .and_then(|x| x.index_url);
-                    cli.install_platform(&p, url).await
+                    cli.platform_commands(&p, url)
                 }
                 ItemAction::InstallLibrary(l) => match LibrarySpec::parse(&l) {
-                    Ok(spec) => cli.lib_install(&spec).await,
+                    Ok(spec) => Ok(vec![cli.library_command(&spec)]),
                     Err(e) => Err(lowlvl_engine::arduino_cli::CliError::Invalid(e)),
                 },
-                ItemAction::None => Ok(()),
+                ItemAction::None => Ok(vec![]),
             };
+            let res = async {
+                for cmd in commands.map_err(|e| e.to_string())? {
+                    let (send, recv) = tokio::sync::mpsc::channel(256);
+                    let forward = tokio::spawn(crate::jobs::forward(recv, job.clone()));
+                    let result = cmd.stream(send).await;
+                    let _ = forward.await;
+                    if result.map_err(|e| e.to_string())? != Some(0) {
+                        return Err(format!("Failed to install {what}"));
+                    }
+                }
+                Ok::<(), String>(())
+            }
+            .await;
+            job.done(JobOutcome {
+                success: res.is_ok(),
+                summary: res
+                    .clone()
+                    .map(|()| format!("Installed {what}"))
+                    .unwrap_or_else(|e| e),
+                diagnostics: None,
+                follow: FollowUp::None,
+            });
             let _ = tx.send(AppEvent::Manager(ManagerMsg::Installed(
                 res.map(|()| format!("installed {what}"))
                     .map_err(|e| e.to_string()),
@@ -817,6 +856,7 @@ impl App {
                 cli.lib_list().await.map_err(|e| e.to_string()),
             )));
         });
+        self.set_job_task(task.abort_handle());
     }
 
     fn open_board_picker(&mut self) {
@@ -1101,12 +1141,32 @@ impl App {
         let task = tokio::spawn(async move {
             let mut success = true;
             let mut failure = String::new();
+            let home = std::env::home_dir();
+            let mut dirs = lowlvl_engine::toolchain::extra_search_dirs(home.as_deref(), &|key| {
+                std::env::var_os(key).map(PathBuf::from)
+            });
+            if let Some(root) = options
+                .paths
+                .as_ref()
+                .and_then(|p| p.portable_root.as_ref())
+            {
+                dirs.insert(0, root.join("bin"));
+            }
             for step in &plan.steps {
                 job.line(format!("$ {} {}", step.program, step.args.join(" ")), false);
+                let (program, args) = match step.resolve(std::env::var_os("PATH").as_deref(), &dirs)
+                {
+                    Ok(resolved) => resolved,
+                    Err(error) => {
+                        success = false;
+                        failure = error;
+                        break;
+                    }
+                };
                 let (tx, rx) = tokio::sync::mpsc::channel(256);
                 let forward = tokio::spawn(crate::jobs::forward(rx, job.clone()));
-                let result = lowlvl_engine::proc::ToolCommand::new(&step.program)
-                    .args(&step.args)
+                let result = lowlvl_engine::proc::ToolCommand::new(program)
+                    .args(&args)
                     .timeout(std::time::Duration::from_secs(1800))
                     .stream(tx)
                     .await;
@@ -1162,25 +1222,48 @@ impl App {
             }
         };
         let manifest_path = lowlvl_engine::doctor::install_manifest_path(&root);
-        match lowlvl_engine::doctor::uninstall_managed(
-            &root,
-            &manifest_path,
-            &mut manifest,
-            &target,
-            true,
-        ) {
-            Ok(report) => {
-                self.set_status(
-                    format!(
-                        "removed {} tracked files for {target}",
-                        report.removed.len()
-                    ),
-                    false,
-                );
-                self.run_doctor();
-            }
-            Err(error) => self.set_status(format!("uninstall failed: {error}"), true),
-        }
+        let Some(job) = self.start_job("Doctor Removal", format!("Remove · {target}")) else {
+            return;
+        };
+        let options = lowlvl_engine::doctor::DoctorOptions {
+            paths: self.paths.clone(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            target: self.target.clone(),
+        };
+        tokio::spawn(async move {
+            job.line(format!("Removing tracked files for {target}…"), false);
+            let result = tokio::task::spawn_blocking(move || {
+                lowlvl_engine::doctor::uninstall_managed(
+                    &root,
+                    &manifest_path,
+                    &mut manifest,
+                    &target,
+                    true,
+                )
+            })
+            .await
+            .map_err(|e| e.to_string())
+            .and_then(|r| r.map_err(|e| e.to_string()));
+            let success = result.is_ok();
+            let summary = match result {
+                Ok(report) => {
+                    for file in &report.removed {
+                        job.line(format!("Removed {}", file.display()), false);
+                    }
+                    format!("Removed {} tracked files", report.removed.len())
+                }
+                Err(error) => format!("Uninstall failed: {error}"),
+            };
+            job.done(JobOutcome {
+                success,
+                summary,
+                diagnostics: None,
+                follow: FollowUp::None,
+            });
+            job.event(AppEvent::Doctor(Box::new(
+                lowlvl_engine::doctor::run(&options).await,
+            )));
+        });
     }
 
     // ---- themes ----------------------------------------------------------

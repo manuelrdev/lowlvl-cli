@@ -3,6 +3,8 @@ title: Auto Updates & Board Firmware
 nav: Auto Updates & Board Firmware
 description: How lowlvl-cli updates itself safely, and how it offers core and firmware updates for the boards you plug in.
 ---
+![Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.](screenshots/progress.svg)
+
 ## Updating lowlvl-cli
 
 ### The update banner
@@ -10,16 +12,16 @@ description: How lowlvl-cli updates itself safely, and how it offers core and fi
 A little after start-up, lowlvl-cli checks whether a newer version exists (at most every 6 hours, giving up after 4 seconds if the network is slow). If there is one, a `⬆` badge appears in the status bar and the Home screen shows:
 
 ```output title="Home"
-⬆ Update available: lowlvl-cli v0.3.0 (current v0.2.0) — [U] Update Now  [S] Skip Version  [Esc] Later
+⬆ Update available: lowlvl-cli v0.3.2 (current v0.3.1) — [U] Update Now  [S] Skip Version  [Esc] Later
 ```
 
 | Key | Does |
 |---|---|
-| [[U]] | downloads, verifies and installs the update, then offers to restart |
+| [[U]] | downloads, verifies and installs the update, then restarts automatically |
 | [[S]] | skips this version; you're told again only when a newer one comes out |
 | [[Esc]] | later; the `⬆` badge stays as a reminder |
 
-You can also update any time with Help → **Check for Updates**, or from a terminal:
+Choose Home → **Check / Install Update** or run the following command in a terminal.
 
 ```sh
 lowlvl-cli --update

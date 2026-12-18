@@ -87,6 +87,14 @@ fn accept_for(url: &reqwest::Url) -> &'static str {
 }
 
 async fn download(client: &reqwest::Client, url: &str, cap: usize) -> Result<Vec<u8>, String> {
+    download_with(client, url, cap, &mut |_| {}).await
+}
+async fn download_with(
+    client: &reqwest::Client,
+    url: &str,
+    cap: usize,
+    report: &mut (dyn FnMut(String) + Send),
+) -> Result<Vec<u8>, String> {
     let parsed = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
     if !host_allowed(&parsed) {
         return Err(format!("refusing to download from {url}"));
@@ -104,9 +112,27 @@ async fn download(client: &reqwest::Client, url: &str, cap: usize) -> Result<Vec
     if resp.content_length().is_some_and(|n| n > cap as u64) {
         return Err(format!("{url}: larger than {cap} bytes"));
     }
+    let start = std::time::Instant::now();
+    let mut last = start;
+    let total = resp.content_length().filter(|n| *n > 0);
     let mut body = Vec::new();
     while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
         body.extend_from_slice(&chunk);
+        if last.elapsed().as_millis() >= 100 || total == Some(body.len() as u64) {
+            last = std::time::Instant::now();
+            let mb = body.len() as f64 / 1e6;
+            let speed = mb / start.elapsed().as_secs_f64().max(0.001);
+            let size = total
+                .map(|n| {
+                    format!(
+                        " / {:.2} MB • {:.1}%",
+                        n as f64 / 1e6,
+                        100. * body.len() as f64 / n as f64
+                    )
+                })
+                .unwrap_or_default();
+            report(format!("Downloading  {mb:.2} MB{size} • {speed:.2} MB/s"));
+        }
         if body.len() > cap {
             return Err(format!("{url}: larger than {cap} bytes"));
         }
@@ -452,6 +478,15 @@ pub fn cleanup_previous(exe: &Path) {
 
 /// Download, verify and install `release` over the running executable.
 pub async fn install(release: &Release, target: &str, exe: &Path) -> Result<String, String> {
+    install_with_progress(release, target, exe, |_| {}).await
+}
+pub async fn install_with_progress(
+    release: &Release,
+    target: &str,
+    exe: &Path,
+    mut report: impl FnMut(String) + Send,
+) -> Result<String, String> {
+    report("Checking release signature…".into());
     check_configured(REPO, RELEASE_PUBLIC_KEY)?;
     let name = asset_name(&release.version, target);
     let find = |n: &str| release.assets.iter().find(|a| a.name == n).cloned();
@@ -469,13 +504,16 @@ pub async fn install(release: &Release, target: &str, exe: &Path) -> Result<Stri
         .map_err(|_| "signature is not UTF-8")?;
     let expected = verified_checksum(RELEASE_PUBLIC_KEY, &sums_bytes, &sig_text, &name)?;
     let big = client(Duration::from_secs(600))?;
-    let archive = download(&big, &asset.url, MAX_ASSET_BYTES).await?;
+    report(format!("Downloading {name}…"));
+    let archive = download_with(&big, &asset.url, MAX_ASSET_BYTES, &mut report).await?;
+    report("Verifying SHA-256…".into());
     if sha256(&archive) != expected {
         return Err(format!(
             "SHA-256 MISMATCH for {name}: download corrupted or tampered with; nothing was changed"
         ));
     }
     let bin = extract_binary(&archive, &name)?;
+    report("Installing verified executable…".into());
     swap_in(exe, &bin)?;
     Ok(release.version.clone())
 }

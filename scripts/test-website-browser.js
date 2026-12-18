@@ -67,6 +67,12 @@ async function setLanguage(page, lang) {
   await page.waitForFunction((code) => document.documentElement.lang === code, lang);
 }
 
+async function checkImages(page) {
+  const broken = await page.locator("img").evaluateAll((images) =>
+    images.filter((image) => !image.complete || !image.naturalWidth).map((image) => image.src));
+  assert.deepEqual(broken, [], "screenshots and icons must load");
+}
+
 async function verifyTranslationPage(browser, origin, prefix, pageName) {
   const isWiki = pageName === "wiki";
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
@@ -105,6 +111,7 @@ async function verifyTranslationPage(browser, origin, prefix, pageName) {
       assert.equal(await page.locator("#st-code").evaluate((el) => el.getAttribute("translate")), "no");
     }
   }
+  await checkImages(page);
   assert.deepEqual(errors, [], `${pageName} page emitted browser errors`);
   await page.close();
 }
@@ -140,6 +147,7 @@ async function verifyWikiCoverage(browser, origin, prefix, route) {
     assert.equal(await page.title(), bundle.strings[titleBefore], `${route}: ${lang} title not translated`);
     assert.deepEqual(await codeText(), codeBefore, `${route}: ${lang} changed a code block`);
   }
+  await checkImages(page);
   assert.deepEqual(errors, [], `${route} emitted browser errors`);
   await page.close();
 }

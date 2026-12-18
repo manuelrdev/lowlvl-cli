@@ -3,3 +3,9 @@
 name = "Terminal Native"
 schema_version = 1
 min_colors = "16"
+
+[ui]
+bg_alt = "reset"
+bg_elev = "reset"
+accent2 = "bright_yellow"
+ok = "bright_green"

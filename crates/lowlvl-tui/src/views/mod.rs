@@ -6,4 +6,5 @@ pub mod home;
 pub mod manager;
 pub mod memory;
 pub mod output;
+pub mod progress;
 pub mod serial;

@@ -318,6 +318,8 @@ pub fn render_drawer(store: &DiagStore, f: &mut Frame, area: Rect, pal: &Palette
         store.count(Severity::Warning),
         if store.drawer_focused {
             "· type to filter · Enter jump · Esc close "
+        } else if cfg!(target_os = "macos") {
+            "· Cmd+J focus "
         } else {
             "· Ctrl+J focus "
         }

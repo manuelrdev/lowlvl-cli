@@ -266,6 +266,15 @@ impl App {
         let plotter_visible = matches!(self.ws.active().content, Content::Plot(_))
             && self.overlays.is_empty()
             && !self.diags.drawer_open;
+        if self.job.is_some()
+            || self
+                .ws
+                .windows()
+                .iter()
+                .any(|w| matches!(&w.content,Content::Manager(m) if m.busy))
+        {
+            return Duration::from_millis(80);
+        }
         if plotter_visible {
             return Duration::from_millis(50);
         }
@@ -282,6 +291,9 @@ impl App {
 
     pub fn on_tick(&mut self) {
         self.frame = self.frame.wrapping_add(1);
+        if self.tick_interval() <= Duration::from_millis(80) {
+            self.dirty = true;
+        }
         if matches!(self.ws.active().content, Content::Plot(_))
             && self.overlays.is_empty()
             && !self.diags.drawer_open
@@ -502,8 +514,39 @@ impl App {
         let items = self.home_items();
         let n = items.len();
         match k.code {
-            KeyCode::Up | KeyCode::Char('k') => self.home_sel = self.home_sel.saturating_sub(1),
-            KeyCode::Down | KeyCode::Char('j') => {
+            KeyCode::Left | KeyCode::Right => {
+                let range = |section: &str| {
+                    items
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, it)| (it.section == section).then_some(i))
+                        .collect::<Vec<_>>()
+                };
+                let quick = range("Quick Actions");
+                let tools = range("Tools");
+                let recent = range("Recent");
+                let groups = [quick, recent, tools];
+                let columns: Vec<_> = groups.iter().filter(|v| !v.is_empty()).collect();
+                let col = columns
+                    .iter()
+                    .position(|v| v.contains(&self.home_sel))
+                    .unwrap_or_default();
+                let row = columns[col]
+                    .iter()
+                    .position(|i| *i == self.home_sel)
+                    .unwrap_or_default();
+                let delta = if k.code == KeyCode::Right {
+                    1
+                } else {
+                    columns.len() - 1
+                };
+                let target = columns[(col + delta) % columns.len()];
+                self.home_sel = target[row.min(target.len() - 1)];
+            }
+            KeyCode::BackTab | KeyCode::Up | KeyCode::Char('k') => {
+                self.home_sel = self.home_sel.saturating_sub(1)
+            }
+            KeyCode::Tab | KeyCode::Down | KeyCode::Char('j') => {
                 self.home_sel = (self.home_sel + 1).min(n.saturating_sub(1))
             }
             KeyCode::Home => self.home_sel = 0,
@@ -696,6 +739,9 @@ impl App {
             return;
         };
         match k.code {
+            KeyCode::Enter | KeyCode::Esc if !o.busy && o.job.is_some() => {
+                self.dispatch(Action::CloseWindow)
+            }
             KeyCode::Up => o.scroll(1),
             KeyCode::Down => o.scroll(-1),
             KeyCode::PageUp => o.scroll(o.page()),
@@ -836,12 +882,15 @@ impl App {
             let text = if narrow {
                 format!(" {} ", i + 1)
             } else {
-                format!(" {}: {} ", i + 1, clip(&title, limit))
+                format!(" [{}: {}] ", i + 1, clip(&title, limit))
             };
             let st = if i == self.ws.active_index() {
                 self.pal
-                    .bg(Slot::UiTabActiveBg)
-                    .patch(self.pal.fg(Slot::UiTabActiveFg))
+                    .bg(Slot::UiSelectionBg)
+                    .patch(self.pal.fg(Slot::UiAccent))
+                    .add_modifier(
+                        ratatui::style::Modifier::BOLD | ratatui::style::Modifier::UNDERLINED,
+                    )
             } else {
                 self.pal
                     .bg(Slot::UiStatusBg)
@@ -850,8 +899,26 @@ impl App {
             spans.push(Span::styled(text, st));
             spans.push(Span::styled(" ", self.pal.bg(Slot::UiStatusBg)));
         }
+        if self.ws.len() == 1 && area.width >= 90 {
+            spans.push(Span::styled(
+                " [2: Open file]   [3: Serial]   [4: Plotter]   [5: Tools] ",
+                self.pal.fg(Slot::UiTabInactiveFg),
+            ));
+        }
+        let hint = if cfg!(target_os = "macos") {
+            "Cmd+1..5  "
+        } else {
+            "Ctrl+1..5 / Alt+1..5  "
+        };
+        let used = spans.iter().map(Span::width).sum::<usize>() + hint.len();
+        if used < area.width as usize {
+            spans.push(Span::styled(
+                format!("{}{hint}", " ".repeat(area.width as usize - used)),
+                self.pal.fg(Slot::UiMuted),
+            ));
+        }
         f.render_widget(
-            Paragraph::new(Line::from(spans)).style(self.pal.bg(Slot::UiStatusBg)),
+            Paragraph::new(Line::from(spans)).style(self.pal.bg(Slot::UiBgAlt)),
             area,
         );
     }
@@ -1047,6 +1114,23 @@ impl App {
             },
             Health::Info,
         ));
+        if let Some(port) = self
+            .selected_port
+            .as_ref()
+            .or_else(|| self.ports.first().map(|p| &p.name))
+        {
+            let board = self
+                .ports
+                .iter()
+                .find(|p| p.name == *port)
+                .and_then(|p| p.chip)
+                .unwrap_or("Serial device");
+            lines.push((format!("Board: {board}"), Health::Ok));
+            lines.push((
+                format!("Port: {port} @ {}", self.config.serial.default_baud),
+                Health::Ok,
+            ));
+        }
         let (mood, speech) = self.robot_says();
         let update = match (&self.cli_update, self.offline, u.auto_check_updates) {
             (Some(rel), _, _) => (
@@ -1055,7 +1139,10 @@ impl App {
             ),
             (None, true, _) => ("checks off (--offline)".into(), Health::Info),
             (None, false, false) => ("automatic checks off".into(), Health::Info),
-            (None, false, true) => ("up to date".into(), Health::Ok),
+            (None, false, true) => (
+                format!("Up to date (v{})", env!("CARGO_PKG_VERSION")),
+                Health::Ok,
+            ),
         };
         let manifest = match self.project.as_ref() {
             Some(project) if project.manifest.is_some() => "lowlvl.toml loaded",
@@ -1089,7 +1176,14 @@ impl App {
             .pal
             .bg(Slot::UiStatusBg)
             .patch(self.pal.fg(Slot::UiStatusFg));
-        let mut left = String::from(" lowlvl-cli");
+        let mut left = format!(
+            " {}",
+            self.ports
+                .iter()
+                .find(|p| Some(&p.name) == self.selected_port.as_ref())
+                .and_then(|p| p.chip)
+                .unwrap_or("lowlvl-cli")
+        );
         if let Some(p) = &self.project
             && let Some((name, env)) = p.env(self.env_name.as_deref())
         {
@@ -1130,6 +1224,12 @@ impl App {
         if !self.serial.is_empty() {
             left.push_str(&format!(" │ ⇄ {}", self.serial.len()));
         }
+        let errors = self.diags.count(lowlvl_core::diag::Severity::Error);
+        let error_label = if errors == 0 {
+            " │ ✔ 0 err".to_string()
+        } else {
+            format!(" │ ✖ {errors} err")
+        };
         let mut right = String::new();
         if let Some(rel) = &self.cli_update {
             right.push_str(&format!("⬆ v{} │ ", rel.version));
@@ -1144,8 +1244,7 @@ impl App {
             .map(|chord| chord.to_string())
             .unwrap_or_else(|| "F8".into());
         right.push_str(&format!(
-            "✖{} ⚠{} {next_diagnostic}",
-            self.diags.count(lowlvl_core::diag::Severity::Error),
+            "⚠{} {next_diagnostic}",
             self.diags.count(lowlvl_core::diag::Severity::Warning)
         ));
         if let Some(l) = &self.lsp {
@@ -1158,9 +1257,17 @@ impl App {
         if self.job.is_some() {
             right.push_str(&format!(" │ {} busy", self.spinner()));
         }
-        right.push_str(&format!(" │ {}", self.pal.theme.name));
+        if area.width >= 120 {
+            let m = if cfg!(target_os = "macos") {
+                "Cmd"
+            } else {
+                "Ctrl"
+            };
+            right.push_str(&format!(" │ {m}+R: Compile • {m}+U: Upload"));
+        }
+
         right.push_str(&format!(
-            " │ {} ",
+            " │ {}: Palette ",
             self.keymap
                 .chords_for(Action::CommandPalette)
                 .last()
@@ -1179,16 +1286,33 @@ impl App {
             ),
             None => (String::new(), bar),
         };
-        let right_w = display_width(&right);
+        let theme = format!(" │ {} ", self.pal.theme.name);
+        if w < 100 {
+            right.clear();
+        }
+        let right_w = display_width(&right) + display_width(&theme) + display_width(&error_label);
         let left = clip(&left, w.saturating_sub(right_w + 1));
         let mid = clip(&mid, w.saturating_sub(display_width(&left) + right_w + 1));
         let pad = w.saturating_sub(display_width(&left) + display_width(&mid) + right_w);
         f.render_widget(
             Paragraph::new(Line::from(vec![
-                Span::styled(left, bar),
+                Span::styled(
+                    left,
+                    bar.patch(self.pal.fg(Slot::UiAccent))
+                        .add_modifier(ratatui::style::Modifier::BOLD),
+                ),
+                Span::styled(
+                    error_label,
+                    bar.patch(self.pal.fg(if errors == 0 {
+                        Slot::UiOk
+                    } else {
+                        Slot::DiagError
+                    })),
+                ),
                 Span::styled(mid, mid_style),
                 Span::styled(" ".repeat(pad), bar),
                 Span::styled(right, bar),
+                Span::styled(theme, bar.patch(self.pal.fg(Slot::UiAccent2))),
             ])),
             area,
         );

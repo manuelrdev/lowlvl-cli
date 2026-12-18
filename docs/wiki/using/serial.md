@@ -3,6 +3,8 @@ title: Serial Monitor & Braille Plotter
 nav: Serial Monitor & Plotter
 description: Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.
 ---
+![Filter serial messages in the monitor or plot named values as separate Braille traces.](screenshots/plotter.svg)
+
 ## Serial Monitor
 
 Open it with [[Ctrl+Shift+M]] or [[Alt+M]]. It connects to the port chosen for the current sketch (*Select Board & Port*, [[Alt+P]]) at the sketch's speed.

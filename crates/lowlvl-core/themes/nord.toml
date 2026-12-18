@@ -5,6 +5,10 @@ schema_version = 1
 min_colors = "truecolor"
 
 [ui]
+bg_alt = "#3b4252"
+bg_elev = "#434c5e"
+accent2 = "#ebcb8b"
+ok = "#a3be8c"
 bg = "#2e3440"
 fg = "#d8dee9"
 border = "#4c566a"
