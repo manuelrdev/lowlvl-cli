@@ -37,6 +37,8 @@ section[id] { scroll-margin-top: 72px; }
 .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 1rem; }
 .brand { font: 700 1.08rem/1 var(--mono); color: var(--fg); display: inline-flex; align-items: center; gap: .1rem; }
 .brand:hover { text-decoration: none; }
+.brand-icon { display: block; width: 138px; height: auto; }
+.hero-logo { display: block; width: min(100%, 360px); height: auto; margin: 0 0 1.1rem; }
 .prompt { color: var(--accent); margin-right: .35rem; }
 .cursor { display: inline-block; width: .55em; height: 1.05em; margin-left: .15rem; background: var(--accent); animation: blink 1.1s steps(1) infinite; vertical-align: -.15em; }
 @keyframes blink { 50% { opacity: 0; } }

@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="wiki-root" content="../../">
-<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../../assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/wiki.css">
 <script src="../../assets/theme.js"></script>
 <script src="../../assets/wiki.js" defer></script>
@@ -24,9 +24,32 @@
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
   <nav class="w-links" aria-label="Site">
-    <a href="../../../">Website</a>
-    <a href="https://github.com/manuelrdev/lowlvl-cli" rel="noopener">GitHub</a>
-    <button type="button" class="theme-btn" id="theme-btn" aria-label="Color theme: auto">◐</button>
+    <a href="https://github.com/manuelrdev/lowlvl-cli" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .7a7.3 7.3 0 0 0-2.3 14.2c.36.07.5-.16.5-.35v-1.3c-2 .44-2.43-.85-2.43-.85-.33-.84-.8-1.07-.8-1.07-.65-.45.05-.44.05-.44.72.05 1.1.74 1.1.74.64 1.1 1.68.78 2.1.6.06-.47.25-.78.46-.96-1.6-.18-3.28-.8-3.28-3.57 0-.79.28-1.43.74-1.94-.08-.18-.32-.92.07-1.91 0 0 .6-.19 2 .74a6.9 6.9 0 0 1 3.64 0c1.39-.93 1.99-.74 1.99-.74.4.99.15 1.73.08 1.91.46.51.74 1.15.74 1.94 0 2.78-1.69 3.39-3.3 3.57.26.22.49.66.49 1.33v1.96c0 .2.13.42.5.35A7.3 7.3 0 0 0 8 .7Z"/></svg>GitHub</a>
+    <a href="https://github.com/manuelrdev/lowlvl-cli/releases" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 3.5a5 5 0 1 1-10 0 .75.75 0 0 1 1.5 0 3.5 3.5 0 1 0 7 0 .75.75 0 0 1 1.5 0Z"/></svg>Releases</a>
+    <a href="../../../#playground"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm5.7 6.5h-2.1a11.5 11.5 0 0 0-1.03-4.1 5.77 5.77 0 0 1 3.13 4.1ZM8 2.25c.7 0 1.65 1.8 2.05 5H5.95c.4-3.2 1.35-5 2.05-5ZM5.43 3.15A11.5 11.5 0 0 0 4.4 7.25H2.3a5.77 5.77 0 0 1 3.13-4.1ZM2.3 8.75h2.1c.1 1.5.47 2.94 1.03 4.1a5.77 5.77 0 0 1-3.13-4.1ZM8 13.75c-.7 0-1.65-1.8-2.05-5h4.1c-.4 3.2-1.35 5-2.05 5Zm2.57-.9a11.5 11.5 0 0 0 1.03-4.1h2.1a5.77 5.77 0 0 1-3.13 4.1Z"/></svg>Website</a>
+    <a href="../../"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.25A1.25 1.25 0 0 1 3.25 1h9.5A1.25 1.25 0 0 1 14 2.25v11.5A1.25 1.25 0 0 1 12.75 15h-9.5A1.25 1.25 0 0 1 2 13.75Zm1.5.25v10.5h4V2.5Zm5.5 0V13h3.5V2.5Z"/></svg>Docs</a>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <label class="theme-select-wrap" aria-label="Color theme">
+      <span aria-hidden="true">◐</span>
+      <select id="theme-select" aria-label="Color theme">
+        <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
+      </select>
+    </label>
+    <div class="translate-wrap">
+      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span>⌄</button>
+      <div class="translate-menu" id="translate-menu" hidden>
+        <p>Translate this page</p>
+        <button type="button" data-translate="en">English</button>
+        <button type="button" data-translate="es">Español</button>
+        <button type="button" data-translate="pt">Português</button>
+        <button type="button" data-translate="fr">Français</button>
+        <button type="button" data-translate="de">Deutsch</button>
+        <button type="button" data-translate="ja">日本語</button>
+        <button type="button" data-translate="zh-CN">中文</button>
+        <button type="button" data-translate="ko">한국어</button>
+        <p class="translate-hint">Use your browser's native translate control to translate in place.</p>
+      </div>
+    </div>
   </nav>
 </header>
 <div class="w-shell">
@@ -59,14 +82,14 @@
 <li><a href="../../reference/security/">Security &amp; Checksums</a></li>
 </ul></details>
 </nav>
-<main id="content" class="w-main">
+<main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
 <p class="crumb">Using lowlvl-cli</p>
 <h1>Home Screen &amp; Workspaces</h1>
 <p class="lead">How windows work in lowlvl-cli, what the Home screen shows, and how to move between sketches, monitors and tools.</p>
 <h2 id="windows-not-menus">Windows, not menus<a class="anchor" href="#windows-not-menus" aria-label="Link to this section">#</a></h2>
 <p>Everything in lowlvl-cli opens as a numbered <strong>window</strong>, shown as a tab along the top:</p>
-<div class="code out"><div class="code-head"><span>Tabs</span></div><pre><code> 1: Home   2: Blink.ino   3: Serial Monitor   4: Serial Plotter</code></pre></div>
+<div class="code out"><div class="code-head"><span>Tabs</span></div><pre translate="no"><code translate="no"> 1: Home   2: Blink.ino   3: Serial Monitor   4: Serial Plotter</code></pre></div>
 <ul>
 <li><strong>Window 1 is always Home.</strong> It can't be closed.</li>
 <li>Each sketch, file, Serial Monitor, Serial Plotter, Boards Manager and so on opens as the next window.</li>
@@ -75,7 +98,7 @@
 </ul>
 <p>Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.</p>
 <h2 id="the-home-screen">The Home screen<a class="anchor" href="#the-home-screen" aria-label="Link to this section">#</a></h2>
-<div class="code out"><div class="code-head"><span>Home (wide terminal)</span></div><pre><code>╭─ 1: Home ──────────────────────────────────────────────────────────────╮
+<div class="code out"><div class="code-head"><span>Home (wide terminal)</span></div><pre translate="no"><code translate="no">╭─ 1: Home ──────────────────────────────────────────────────────────────╮
 │  .-----.   lowlvl-cli   Arduino &amp; C/C++ Terminal IDE                   │
 │  | ^_^ |   "XIAO ESP32S3 on /dev/cu.usbmodem1101 - ready to build &amp; fla│
 │ /|_____|\  Updates  up to date                                         │
@@ -92,27 +115,30 @@
 <p>It has four parts.</p>
 <h3 id="the-robot">The robot<a class="anchor" href="#the-robot" aria-label="Link to this section">#</a></h3>
 <p>The little robot at the top tells you, in one line, what's going on. Its face changes with it:</p>
-<div class="table"><table><thead><tr><th>Face</th><th>Means</th></tr></thead><tbody><tr><td><code>o_o</code></td><td>idle: nothing connected yet, or a tool is missing (it tells you which)</td></tr><tr><td><code>^_^</code></td><td>a board is connected and ready to build and flash</td></tr><tr><td><code>o.O</code></td><td>busy: a build, upload or program is running</td></tr><tr><td><code>x_x</code></td><td>the last build has errors. It tells you how many, and which key jumps to the first</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Face</th><th>Means</th></tr></thead><tbody><tr><td><code translate="no">o_o</code></td><td>idle: nothing connected yet, or a tool is missing (it tells you which)</td></tr><tr><td><code translate="no">^_^</code></td><td>a board is connected and ready to build and flash</td></tr><tr><td><code translate="no">o.O</code></td><td>busy: a build, upload or program is running</td></tr><tr><td><code translate="no">x_x</code></td><td>the last build has errors. It tells you how many, and which key jumps to the first</td></tr></tbody></table></div>
 <p>Next to it: whether a lowlvl-cli update is available, and which Developer folder is in use.</p>
 <h3 id="start">START<a class="anchor" href="#start" aria-label="Link to this section">#</a></h3>
 <p>The actions you need most, grouped as <strong>Create</strong>, <strong>Open</strong>, <strong>Tools</strong> and <strong>Help</strong>, then your <strong>Recent</strong> projects. Move with <kbd>↑</kbd> / <kbd>↓</kbd> and press <kbd>Enter</kbd>. The shortcut for each item is shown on the right, so you learn the keys as you go.</p>
 <h3 id="system-status">System status<a class="anchor" href="#system-status" aria-label="Link to this section">#</a></h3>
-<p>A quick health check: arduino-cli, your C/C++ compiler, clangd, and the connected board. A <code>○</code> marks something to look at; run <strong>Environment Doctor</strong> from START → Tools for the details.</p>
+<p>A quick health check: arduino-cli, your C/C++ compiler, clangd, and the connected board. A <code translate="no">○</code> marks something to look at; run <strong>Environment Doctor</strong> from START → Tools for the details.</p>
 <h3 id="quick-keys">Quick keys<a class="anchor" href="#quick-keys" aria-label="Link to this section">#</a></h3>
 <p>The six keys worth remembering. They're shown as your terminal can send them: if your terminal can't send <kbd>Ctrl</kbd>+<kbd>1</kbd>, it shows <kbd>Alt</kbd>+<kbd>1</kbd> instead. On macOS it adds a short note about <kbd>⌘</kbd>+<kbd>Q</kbd> and <kbd>⌘</kbd>+<kbd>W</kbd> (see <a href="../../using/keybindings/#macos-and-the-cmd-key">Keybindings</a>).</p>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>Narrow terminal? Home switches to a single column below about 90 columns, and the robot's banner shortens. Everything is still there; scroll the START list with the arrow keys.</p></aside>
 <h2 id="opening-things">Opening things<a class="anchor" href="#opening-things" aria-label="Link to this section">#</a></h2>
-<div class="table"><table><thead><tr><th>You want to…</th><th>Do this</th></tr></thead><tbody><tr><td>start a new Arduino sketch</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, or START → New Arduino Sketch</td></tr><tr><td>start a C/C++ program for your computer</td><td>START → New C/C++ Project (a folder with <code>src/</code>) or New Single C/C++ File</td></tr><tr><td>open an existing sketch or project</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd>. Pick a sketch folder, a project folder, or a single <code>.ino</code>/<code>.c</code>/<code>.cpp</code> file</td></tr><tr><td>open from the command line</td><td><code>lowlvl-cli path/to/Blink</code> opens it as window 2</td></tr><tr><td>bring in a PlatformIO project</td><td>START → Import platformio.ini… (see <a href="../../hardware/platformio/">PlatformIO Migration</a>)</td></tr><tr><td>run any command by name</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the Command Palette; type part of a name</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>You want to…</th><th>Do this</th></tr></thead><tbody><tr><td>start a new Arduino sketch</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, or START → New Arduino Sketch</td></tr><tr><td>start a C/C++ program for your computer</td><td>START → New C/C++ Project (a folder with <code translate="no">src/</code>) or New Single C/C++ File</td></tr><tr><td>open an existing sketch or project</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd>. Pick a sketch folder, a project folder, or a single <code translate="no">.ino</code>/<code translate="no">.c</code>/<code translate="no">.cpp</code> file</td></tr><tr><td>open from the command line</td><td><code translate="no">lowlvl-cli path/to/Blink</code> opens it as window 2</td></tr><tr><td>bring in a PlatformIO project</td><td>START → Import platformio.ini… (see <a href="../../hardware/platformio/">PlatformIO Migration</a>)</td></tr><tr><td>run any command by name</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the Command Palette; type part of a name</td></tr></tbody></table></div>
 <h2 id="quitting">Quitting<a class="anchor" href="#quitting" aria-label="Link to this section">#</a></h2>
 <p><kbd>Ctrl</kbd>+<kbd>Q</kbd> quits. If any file has unsaved changes, you're asked first. Quitting also stops everything lowlvl-cli started: builds, uploads, the language server and programs you ran, including their child processes. The same happens if you close the terminal window, or the system shuts it down.</p>
 <h2 id="preferences">Preferences<a class="anchor" href="#preferences" aria-label="Link to this section">#</a></h2>
-<p><kbd>Ctrl</kbd>+<kbd>,</kbd> (or <kbd>F10</kbd>) opens <strong>Preferences</strong>: theme, error styles, tab width, Serial Monitor defaults and the update checks. Changes apply immediately and are saved in <code>config/config.toml</code> in your <a href="../../installation/developer-folder/">Developer folder</a>.</p>
-<p class="edit"><a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/home-screen.md" rel="noopener">✎ Edit this page on GitHub</a></p>
+<p><kbd>Ctrl</kbd>+<kbd>,</kbd> (or <kbd>F10</kbd>) opens <strong>Preferences</strong>: theme, error styles, tab width, Serial Monitor defaults and the update checks. Changes apply immediately and are saved in <code translate="no">config/config.toml</code> in your <a href="../../installation/developer-folder/">Developer folder</a>.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/components/"><span>← Previous</span><b>Installed Components &amp; Why</b></a><a class="next" href="../../using/keybindings/"><span>Next →</span><b>Keybindings</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#windows-not-menus">Windows, not menus</a></li><li class="l2"><a href="#the-home-screen">The Home screen</a></li><li class="l3"><a href="#the-robot">The robot</a></li><li class="l3"><a href="#start">START</a></li><li class="l3"><a href="#system-status">System status</a></li><li class="l3"><a href="#quick-keys">Quick keys</a></li><li class="l2"><a href="#opening-things">Opening things</a></li><li class="l2"><a href="#quitting">Quitting</a></li><li class="l2"><a href="#preferences">Preferences</a></li></ul></aside>
 </div>
+<footer class="w-footer" lang="en" translate="yes">
+  <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/home-screen.md" rel="noopener">Edit page on GitHub</a>
+  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+</footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">
     <div class="search-input"><span class="ic" aria-hidden="true">⌕</span>

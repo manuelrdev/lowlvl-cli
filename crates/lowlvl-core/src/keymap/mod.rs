@@ -299,6 +299,7 @@ pub const MACOS_CMD: &[(&str, &str)] = &[
     ("file.save", "cmd+s"),
     ("file.save_as", "cmd+shift+s"),
     ("app.preferences", "cmd+,"),
+    ("edit.format", "cmd+t"),
     ("edit.undo", "cmd+z"),
     ("edit.redo", "cmd+shift+z"),
     ("edit.find", "cmd+f"),
@@ -573,6 +574,7 @@ mod tests {
         assert_eq!(km.lookup(cmd("cmd+w")), Some(Action::CloseWindow));
         assert_eq!(km.lookup(cmd("ctrl+w")), Some(Action::CloseWindow));
         assert_eq!(km.lookup(cmd("cmd+q")), Some(Action::Quit));
+        assert_eq!(km.lookup(cmd("cmd+t")), Some(Action::AutoFormat));
         assert_eq!(km.hint(Action::Verify), "Cmd+R / Ctrl+R / F5");
         // a terminal without the kitty protocol can't send Cmd: advertise Ctrl
         assert_eq!(km.best_chord(Action::Quit, true), Some(cmd("ctrl+q")));

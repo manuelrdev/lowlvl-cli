@@ -136,11 +136,15 @@ fn main() -> ExitCode {
 
 /// Start the freshly installed executable with the same arguments.
 fn restart(exe: Option<PathBuf>) -> ExitCode {
+    let args = std::env::args_os().skip(1).collect();
+    restart_with_args(exe, args)
+}
+
+fn restart_with_args(exe: Option<PathBuf>, args: Vec<std::ffi::OsString>) -> ExitCode {
     let Some(exe) = exe else {
         eprintln!("lowlvl-cli: updated; start lowlvl-cli again to use the new version");
         return ExitCode::SUCCESS;
     };
-    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt as _;
@@ -150,8 +154,8 @@ fn restart(exe: Option<PathBuf>) -> ExitCode {
     }
     #[cfg(not(unix))]
     {
-        match std::process::Command::new(&exe).args(&args).status() {
-            Ok(s) => ExitCode::from(u8::try_from(s.code().unwrap_or(1)).unwrap_or(1)),
+        match std::process::Command::new(&exe).args(&args).spawn() {
+            Ok(_) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!(
                     "lowlvl-cli: could not restart ({e}); start it again to use the new version"
@@ -261,9 +265,15 @@ async fn self_update() -> ExitCode {
         }
     };
     match updater::install(&rel, TARGET, &exe).await {
-        Ok(msg) => {
-            println!("{msg}");
-            ExitCode::SUCCESS
+        Ok(version) => {
+            println!("✔ Updated to v{version} — Restarting lowlvl-cli...");
+            let _ = std::io::stdout().flush();
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+            let args = std::env::args_os()
+                .skip(1)
+                .filter(|arg| arg != std::ffi::OsStr::new("--update"))
+                .collect();
+            restart_with_args(Some(exe), args)
         }
         Err(e) => {
             eprintln!("lowlvl-cli: update failed: {e}");

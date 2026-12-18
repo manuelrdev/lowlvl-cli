@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="wiki-root" content="../../">
-<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../../assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/wiki.css">
 <script src="../../assets/theme.js"></script>
 <script src="../../assets/wiki.js" defer></script>
@@ -24,9 +24,32 @@
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
   <nav class="w-links" aria-label="Site">
-    <a href="../../../">Website</a>
-    <a href="https://github.com/manuelrdev/lowlvl-cli" rel="noopener">GitHub</a>
-    <button type="button" class="theme-btn" id="theme-btn" aria-label="Color theme: auto">◐</button>
+    <a href="https://github.com/manuelrdev/lowlvl-cli" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .7a7.3 7.3 0 0 0-2.3 14.2c.36.07.5-.16.5-.35v-1.3c-2 .44-2.43-.85-2.43-.85-.33-.84-.8-1.07-.8-1.07-.65-.45.05-.44.05-.44.72.05 1.1.74 1.1.74.64 1.1 1.68.78 2.1.6.06-.47.25-.78.46-.96-1.6-.18-3.28-.8-3.28-3.57 0-.79.28-1.43.74-1.94-.08-.18-.32-.92.07-1.91 0 0 .6-.19 2 .74a6.9 6.9 0 0 1 3.64 0c1.39-.93 1.99-.74 1.99-.74.4.99.15 1.73.08 1.91.46.51.74 1.15.74 1.94 0 2.78-1.69 3.39-3.3 3.57.26.22.49.66.49 1.33v1.96c0 .2.13.42.5.35A7.3 7.3 0 0 0 8 .7Z"/></svg>GitHub</a>
+    <a href="https://github.com/manuelrdev/lowlvl-cli/releases" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 3.5a5 5 0 1 1-10 0 .75.75 0 0 1 1.5 0 3.5 3.5 0 1 0 7 0 .75.75 0 0 1 1.5 0Z"/></svg>Releases</a>
+    <a href="../../../#playground"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm5.7 6.5h-2.1a11.5 11.5 0 0 0-1.03-4.1 5.77 5.77 0 0 1 3.13 4.1ZM8 2.25c.7 0 1.65 1.8 2.05 5H5.95c.4-3.2 1.35-5 2.05-5ZM5.43 3.15A11.5 11.5 0 0 0 4.4 7.25H2.3a5.77 5.77 0 0 1 3.13-4.1ZM2.3 8.75h2.1c.1 1.5.47 2.94 1.03 4.1a5.77 5.77 0 0 1-3.13-4.1ZM8 13.75c-.7 0-1.65-1.8-2.05-5h4.1c-.4 3.2-1.35 5-2.05 5Zm2.57-.9a11.5 11.5 0 0 0 1.03-4.1h2.1a5.77 5.77 0 0 1-3.13 4.1Z"/></svg>Website</a>
+    <a href="../../"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.25A1.25 1.25 0 0 1 3.25 1h9.5A1.25 1.25 0 0 1 14 2.25v11.5A1.25 1.25 0 0 1 12.75 15h-9.5A1.25 1.25 0 0 1 2 13.75Zm1.5.25v10.5h4V2.5Zm5.5 0V13h3.5V2.5Z"/></svg>Docs</a>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <label class="theme-select-wrap" aria-label="Color theme">
+      <span aria-hidden="true">◐</span>
+      <select id="theme-select" aria-label="Color theme">
+        <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
+      </select>
+    </label>
+    <div class="translate-wrap">
+      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span>⌄</button>
+      <div class="translate-menu" id="translate-menu" hidden>
+        <p>Translate this page</p>
+        <button type="button" data-translate="en">English</button>
+        <button type="button" data-translate="es">Español</button>
+        <button type="button" data-translate="pt">Português</button>
+        <button type="button" data-translate="fr">Français</button>
+        <button type="button" data-translate="de">Deutsch</button>
+        <button type="button" data-translate="ja">日本語</button>
+        <button type="button" data-translate="zh-CN">中文</button>
+        <button type="button" data-translate="ko">한국어</button>
+        <p class="translate-hint">Use your browser's native translate control to translate in place.</p>
+      </div>
+    </div>
   </nav>
 </header>
 <div class="w-shell">
@@ -59,52 +82,55 @@
 <li><a href="../../reference/security/" aria-current="page" class="active">Security &amp; Checksums</a></li>
 </ul></details>
 </nav>
-<main id="content" class="w-main">
+<main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
 <p class="crumb">Reference</p>
 <h1>Security, Checksums &amp; Minisign</h1>
 <p class="lead">How lowlvl-cli protects your computer and your boards, and how to check that a download is genuine.</p>
 <h2 id="how-lowlvl-cli-keeps-you-safe">How lowlvl-cli keeps you safe<a class="anchor" href="#how-lowlvl-cli-keeps-you-safe" aria-label="Link to this section">#</a></h2>
-<div class="table"><table><thead><tr><th>Area</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Memory safety</strong></td><td>written in Rust with <code>unsafe</code> code forbidden throughout, which rules out whole classes of crashes and exploits</td></tr><tr><td><strong>Running tools</strong></td><td>compilers, arduino-cli and uploaders are started directly with a fixed list of arguments, never through a shell, so a file or board name can't sneak in a command</td></tr><tr><td><strong>Cleaning up</strong></td><td>everything lowlvl-cli starts is stopped when its window closes or when you quit, including if the terminal window is closed or the system asks it to stop, so nothing keeps running in the background</td></tr><tr><td><strong>Network</strong></td><td>HTTPS only, with modern TLS (rustls), for update checks and downloads you ask for. No telemetry, no accounts</td></tr><tr><td><strong>Updates</strong></td><td>signed; the signature is checked before anything is replaced (<a href="../../hardware/updates/#what-makes-it-safe">details</a>)</td></tr><tr><td><strong>Themes</strong></td><td>color data only, max 64 KB, checked before saving; a theme can't run anything</td></tr><tr><td><strong>Your terminal</strong></td><td>control codes a board sends (cursor moves, window titles) are removed from the Serial Monitor, so a board can't take over your terminal</td></tr><tr><td><strong>Your rights</strong></td><td>nothing needs administrator access. On Linux, <code>sudo</code> is used only in the installer, only for the step it shows you, and only after you agree</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Area</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Memory safety</strong></td><td>written in Rust with <code translate="no">unsafe</code> code forbidden throughout, which rules out whole classes of crashes and exploits</td></tr><tr><td><strong>Running tools</strong></td><td>compilers, arduino-cli and uploaders are started directly with a fixed list of arguments, never through a shell, so a file or board name can't sneak in a command</td></tr><tr><td><strong>Cleaning up</strong></td><td>everything lowlvl-cli starts is stopped when its window closes or when you quit, including if the terminal window is closed or the system asks it to stop, so nothing keeps running in the background</td></tr><tr><td><strong>Network</strong></td><td>HTTPS only, with modern TLS (rustls), for update checks and downloads you ask for. No telemetry, no accounts</td></tr><tr><td><strong>Updates</strong></td><td>signed; the signature is checked before anything is replaced (<a href="../../hardware/updates/#what-makes-it-safe">details</a>)</td></tr><tr><td><strong>Themes</strong></td><td>color data only, max 64 KB, checked before saving; a theme can't run anything</td></tr><tr><td><strong>Your terminal</strong></td><td>control codes a board sends (cursor moves, window titles) are removed from the Serial Monitor, so a board can't take over your terminal</td></tr><tr><td><strong>Your rights</strong></td><td>nothing needs administrator access. On Linux, <code translate="no">sudo</code> is used only in the installer, only for the step it shows you, and only after you agree</td></tr></tbody></table></div>
 <h2 id="checking-a-download">Checking a download<a class="anchor" href="#checking-a-download" aria-label="Link to this section">#</a></h2>
 <p>Every release comes with two extra files:</p>
-<div class="table"><table><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody><tr><td><code>checksums.txt</code></td><td>the SHA-256 fingerprint of every archive in the release</td></tr><tr><td><code>checksums.txt.minisig</code></td><td>a signature over <code>checksums.txt</code>, made with the project's private release key</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody><tr><td><code translate="no">checksums.txt</code></td><td>the SHA-256 fingerprint of every archive in the release</td></tr><tr><td><code translate="no">checksums.txt.minisig</code></td><td>a signature over <code translate="no">checksums.txt</code>, made with the project's private release key</td></tr></tbody></table></div>
 <p>The install script and the built-in updater do both checks for you. To check a manual download:</p>
 <h3 id="1-the-fingerprint-sha-256">1. The fingerprint (SHA-256)<a class="anchor" href="#1-the-fingerprint-sha-256" aria-label="Link to this section">#</a></h3>
 <p>A SHA-256 is a 64-character fingerprint of a file. If even one byte changes, it's completely different. The website's download card shows the fingerprint for each archive, and you can click it to copy it.</p>
-<div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>shasum -a 256 -c checksums.txt --ignore-missing</code></pre></div>
-<div class="code out"><div class="code-head"><span>Output</span></div><pre><code>lowlvl-cli-0.2.0-aarch64-apple-darwin.tar.gz: OK</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>Get-FileHash .\lowlvl-cli-0.2.0-x86_64-pc-windows-msvc.zip</code></pre></div>
-<div class="code out"><div class="code-head"><span>Output</span></div><pre><code>Algorithm  Hash
+<div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">shasum -a 256 -c checksums.txt --ignore-missing</code></pre></div>
+<div class="code out"><div class="code-head"><span>Output</span></div><pre translate="no"><code translate="no">lowlvl-cli-0.3.0-aarch64-apple-darwin.tar.gz: OK</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Get-FileHash .\lowlvl-cli-0.3.0-x86_64-pc-windows-msvc.zip</code></pre></div>
+<div class="code out"><div class="code-head"><span>Output</span></div><pre translate="no"><code translate="no">Algorithm  Hash
 ---------  ----
 SHA256     4B9F2C0E…  (64 characters)</code></pre></div>
-<p>Compare the hash with the archive's line in <code>checksums.txt</code> (upper or lower case doesn't matter).</p></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>sha256sum -c checksums.txt --ignore-missing</code></pre></div>
-<div class="code out"><div class="code-head"><span>Output</span></div><pre><code>lowlvl-cli-0.2.0-x86_64-unknown-linux-musl.tar.gz: OK</code></pre></div></div></div>
-<p>A matching fingerprint proves the file is the one listed in <code>checksums.txt</code>. The next step proves <code>checksums.txt</code> itself came from the project.</p>
+<p>Compare the hash with the archive's line in <code translate="no">checksums.txt</code> (upper or lower case doesn't matter).</p></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">sha256sum -c checksums.txt --ignore-missing</code></pre></div>
+<div class="code out"><div class="code-head"><span>Output</span></div><pre translate="no"><code translate="no">lowlvl-cli-0.3.0-x86_64-unknown-linux-musl.tar.gz: OK</code></pre></div></div></div>
+<p>A matching fingerprint proves the file is the one listed in <code translate="no">checksums.txt</code>. The next step proves <code translate="no">checksums.txt</code> itself came from the project.</p>
 <h3 id="2-the-signature-minisign">2. The signature (minisign)<a class="anchor" href="#2-the-signature-minisign" aria-label="Link to this section">#</a></h3>
 <p><a href="https://jedisct1.github.io/minisign/" rel="noopener" class="ext">minisign</a> is a small, simple tool for signing files. lowlvl-cli's release key is a <strong>post-quantum</strong> key (SLH-DSA), so you need <strong>minisign 2.0 or newer</strong>. Older versions, such as Ubuntu's 0.11 package, can't read it.</p>
-<p>Install it with <code>brew install minisign</code> on macOS, or from the <a href="https://github.com/jedisct1/minisign/releases" rel="noopener" class="ext">minisign releases page</a> on Windows and Linux. Then, in the folder with the downloads:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>minisign -Vm checksums.txt -x checksums.txt.minisig -P U0x5clqZ9iV9vIF3jprfb/PE86io0bFeRFCwfDmEUSkE5a0RWeEjqens</code></pre></div>
-<div class="code out"><div class="code-head"><span>Output</span></div><pre><code>Signature and comment signature verified</code></pre></div>
+<p>Install it with <code translate="no">brew install minisign</code> on macOS, or from the <a href="https://github.com/jedisct1/minisign/releases" rel="noopener" class="ext">minisign releases page</a> on Windows and Linux. Then, in the folder with the downloads:</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">minisign -Vm checksums.txt -x checksums.txt.minisig -P U0x5clqZ9iV9vIF3jprfb/PE86io0bFeRFCwfDmEUSkE5a0RWeEjqens</code></pre></div>
+<div class="code out"><div class="code-head"><span>Output</span></div><pre translate="no"><code translate="no">Signature and comment signature verified</code></pre></div>
 <p>The release public key is:</p>
-<div class="code" data-lang="text"><div class="code-head"><span>minisign.pub</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>untrusted comment: minisign2 public key BC7D25F6995A7279
+<div class="code" data-lang="text"><div class="code-head"><span>minisign.pub</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">untrusted comment: minisign2 public key BC7D25F6995A7279
 U0x5clqZ9iV9vIF3jprfb/PE86io0bFeRFCwfDmEUSkE5a0RWeEjqens</code></pre></div>
-<p>It's also in <code>minisign.pub</code> at the root of the repository and in every release's notes. Getting the same key from two places is a good habit.</p>
+<p>It's also in <code translate="no">minisign.pub</code> at the root of the repository and in every release's notes. Getting the same key from two places is a good habit.</p>
 <aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>Caution</p><p>If either check fails, <strong>don't run the file</strong>. Download it again from the <a href="https://github.com/manuelrdev/lowlvl-cli/releases" rel="noopener" class="ext">releases page</a>, and if it still fails, please report it.</p></aside>
 <h3 id="3-optional-built-by-this-repository">3. Optional: built by this repository<a class="anchor" href="#3-optional-built-by-this-repository" aria-label="Link to this section">#</a></h3>
 <p>Releases also carry GitHub build attestations. With the GitHub CLI you can confirm an archive was built by this repository's own CI:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>gh attestation verify lowlvl-cli-*.tar.gz --repo manuelrdev/lowlvl-cli</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">gh attestation verify lowlvl-cli-*.tar.gz --repo manuelrdev/lowlvl-cli</code></pre></div>
 <h2 id="safety-with-real-hardware">Safety with real hardware<a class="anchor" href="#safety-with-real-hardware" aria-label="Link to this section">#</a></h2>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Warning</p><p>lowlvl-cli uses the same upload tools as the Arduino IDE, through arduino-cli. As with any tool, <strong>burning a bootloader, changing fuses or flashing the wrong board</strong> can make a chip unusable until it's recovered with a programmer. Double-check the board and programmer before using <em>Burn Bootloader</em>. lowlvl-cli is provided "as is", without warranty; see the license and disclaimer in the repository.</p></aside>
 <h2 id="reporting-a-security-problem">Reporting a security problem<a class="anchor" href="#reporting-a-security-problem" aria-label="Link to this section">#</a></h2>
 <p>Please don't open a public issue for security problems. Use GitHub's <strong>private vulnerability reporting</strong> on the repository (<em>Security → Report a vulnerability</em>), and include steps to reproduce.</p>
 <h2 id="license">License<a class="anchor" href="#license" aria-label="Link to this section">#</a></h2>
-<p>lowlvl-cli is licensed under <strong>Apache-2.0</strong>. It runs arduino-cli (GPL-3.0) and arduino-fwuploader (AGPL-3.0) as separate programs and never includes or links their code. The full list of the libraries built into lowlvl-cli, with their licenses, is in <code>THIRD_PARTY_LICENSES.md</code> in every release archive.</p>
-<p class="edit"><a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/reference/security.md" rel="noopener">✎ Edit this page on GitHub</a></p>
+<p>lowlvl-cli is licensed under <strong>Apache-2.0</strong>. It runs arduino-cli (GPL-3.0) and arduino-fwuploader (AGPL-3.0) as separate programs and never includes or links their code. The full list of the libraries built into lowlvl-cli, with their licenses, is in <code translate="no">THIRD_PARTY_LICENSES.md</code> in every release archive.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../reference/doctor/"><span>← Previous</span><b>Doctor &amp; Troubleshooting</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#how-lowlvl-cli-keeps-you-safe">How lowlvl-cli keeps you safe</a></li><li class="l2"><a href="#checking-a-download">Checking a download</a></li><li class="l3"><a href="#1-the-fingerprint-sha-256">1. The fingerprint (SHA-256)</a></li><li class="l3"><a href="#2-the-signature-minisign">2. The signature (minisign)</a></li><li class="l3"><a href="#3-optional-built-by-this-repository">3. Optional: built by this repository</a></li><li class="l2"><a href="#safety-with-real-hardware">Safety with real hardware</a></li><li class="l2"><a href="#reporting-a-security-problem">Reporting a security problem</a></li><li class="l2"><a href="#license">License</a></li></ul></aside>
 </div>
+<footer class="w-footer" lang="en" translate="yes">
+  <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/reference/security.md" rel="noopener">Edit page on GitHub</a>
+  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+</footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">
     <div class="search-input"><span class="ic" aria-hidden="true">⌕</span>

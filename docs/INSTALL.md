@@ -126,7 +126,7 @@ Environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LOWLVL_VERSION` | latest | e.g. `0.2.0` |
+| `LOWLVL_VERSION` | latest | e.g. `0.3.0` |
 | `LOWLVL_HOME` | — | same as `--install-dir` |
 | `LOWLVL_YES` | — | `1` = same as `--yes` |
 | `LOWLVL_ALL_OPTIONAL`, `LOWLVL_NO_DEPS`, `LOWLVL_NO_PROFILE` | — | `1` = the option of the same name |

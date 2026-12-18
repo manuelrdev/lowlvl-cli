@@ -7,6 +7,41 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+
+- Interactive Environment Doctor with keyboard navigation, consent-gated
+  package installation, streamed command output, and manifest-only removal of
+  owned files. Linux package commands use non-interactive `sudo -n`; the Doctor
+  never requests or collects a password. Shared files and dependencies are
+  retained, and `config/`, `themes/` and `sketches/` are protected.
+- A three-column Home hub for Quick Actions, Environment Status, Recent
+  Projects, and Embedded / PlatformIO tools, with a responsive single-column
+  layout on narrow terminals.
+- A dedicated Wiki welcome page, shared header icons and theme selector,
+  language menu that delegates page translation to Google Translate, per-page
+  edit links, and scalable `LOWLVL-CLI` SVG branding.
+- A README hero, platform download badges, keybinding table, refreshed
+  screenshots, and measured startup / memory / binary-size observations.
+
+### Changed
+
+- macOS Auto Format now follows the `Cmd+T` primary keybinding.
+- Idle TUI rendering is event-driven; the visible Serial Plotter is the only
+  view that requests a periodic 20 FPS redraw.
+- Successful self-updates now show a brief restart status and automatically
+  relaunch the replacement binary with the original arguments (without
+  repeating `--update`).
+- Home status now includes the active theme and serial baud rate when relevant.
+
+### Fixed
+
+- Theme loading ignores hidden files and `index.toml` / `index.json` registry
+  manifests rather than reporting them as malformed user themes.
+- Doctor-owned-file removal rejects paths outside the portable install and
+  never removes user configuration, themes, or sketches.
+
 ## [0.2.0]
 
 ### Added
@@ -128,7 +163,8 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/manuelrdev/lowlvl-cli/releases/tag/v0.1.0

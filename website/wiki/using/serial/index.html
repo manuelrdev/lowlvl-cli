@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="wiki-root" content="../../">
-<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../../assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/wiki.css">
 <script src="../../assets/theme.js"></script>
 <script src="../../assets/wiki.js" defer></script>
@@ -24,9 +24,32 @@
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
   <nav class="w-links" aria-label="Site">
-    <a href="../../../">Website</a>
-    <a href="https://github.com/manuelrdev/lowlvl-cli" rel="noopener">GitHub</a>
-    <button type="button" class="theme-btn" id="theme-btn" aria-label="Color theme: auto">◐</button>
+    <a href="https://github.com/manuelrdev/lowlvl-cli" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .7a7.3 7.3 0 0 0-2.3 14.2c.36.07.5-.16.5-.35v-1.3c-2 .44-2.43-.85-2.43-.85-.33-.84-.8-1.07-.8-1.07-.65-.45.05-.44.05-.44.72.05 1.1.74 1.1.74.64 1.1 1.68.78 2.1.6.06-.47.25-.78.46-.96-1.6-.18-3.28-.8-3.28-3.57 0-.79.28-1.43.74-1.94-.08-.18-.32-.92.07-1.91 0 0 .6-.19 2 .74a6.9 6.9 0 0 1 3.64 0c1.39-.93 1.99-.74 1.99-.74.4.99.15 1.73.08 1.91.46.51.74 1.15.74 1.94 0 2.78-1.69 3.39-3.3 3.57.26.22.49.66.49 1.33v1.96c0 .2.13.42.5.35A7.3 7.3 0 0 0 8 .7Z"/></svg>GitHub</a>
+    <a href="https://github.com/manuelrdev/lowlvl-cli/releases" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 3.5a5 5 0 1 1-10 0 .75.75 0 0 1 1.5 0 3.5 3.5 0 1 0 7 0 .75.75 0 0 1 1.5 0Z"/></svg>Releases</a>
+    <a href="../../../#playground"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm5.7 6.5h-2.1a11.5 11.5 0 0 0-1.03-4.1 5.77 5.77 0 0 1 3.13 4.1ZM8 2.25c.7 0 1.65 1.8 2.05 5H5.95c.4-3.2 1.35-5 2.05-5ZM5.43 3.15A11.5 11.5 0 0 0 4.4 7.25H2.3a5.77 5.77 0 0 1 3.13-4.1ZM2.3 8.75h2.1c.1 1.5.47 2.94 1.03 4.1a5.77 5.77 0 0 1-3.13-4.1ZM8 13.75c-.7 0-1.65-1.8-2.05-5h4.1c-.4 3.2-1.35 5-2.05 5Zm2.57-.9a11.5 11.5 0 0 0 1.03-4.1h2.1a5.77 5.77 0 0 1-3.13 4.1Z"/></svg>Website</a>
+    <a href="../../"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.25A1.25 1.25 0 0 1 3.25 1h9.5A1.25 1.25 0 0 1 14 2.25v11.5A1.25 1.25 0 0 1 12.75 15h-9.5A1.25 1.25 0 0 1 2 13.75Zm1.5.25v10.5h4V2.5Zm5.5 0V13h3.5V2.5Z"/></svg>Docs</a>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <label class="theme-select-wrap" aria-label="Color theme">
+      <span aria-hidden="true">◐</span>
+      <select id="theme-select" aria-label="Color theme">
+        <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
+      </select>
+    </label>
+    <div class="translate-wrap">
+      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span>⌄</button>
+      <div class="translate-menu" id="translate-menu" hidden>
+        <p>Translate this page</p>
+        <button type="button" data-translate="en">English</button>
+        <button type="button" data-translate="es">Español</button>
+        <button type="button" data-translate="pt">Português</button>
+        <button type="button" data-translate="fr">Français</button>
+        <button type="button" data-translate="de">Deutsch</button>
+        <button type="button" data-translate="ja">日本語</button>
+        <button type="button" data-translate="zh-CN">中文</button>
+        <button type="button" data-translate="ko">한국어</button>
+        <p class="translate-hint">Use your browser's native translate control to translate in place.</p>
+      </div>
+    </div>
   </nav>
 </header>
 <div class="w-shell">
@@ -59,14 +82,14 @@
 <li><a href="../../reference/security/">Security &amp; Checksums</a></li>
 </ul></details>
 </nav>
-<main id="content" class="w-main">
+<main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
 <p class="crumb">Using lowlvl-cli</p>
 <h1>Serial Monitor &amp; Braille Plotter</h1>
 <p class="lead">Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.</p>
 <h2 id="serial-monitor">Serial Monitor<a class="anchor" href="#serial-monitor" aria-label="Link to this section">#</a></h2>
 <p>Open it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> or <kbd>Alt</kbd>+<kbd>M</kbd>. It connects to the port chosen for the current sketch (<em>Select Board &amp; Port</em>, <kbd>Alt</kbd>+<kbd>P</kbd>) at the sketch's speed.</p>
-<div class="code out"><div class="code-head"><span>Serial Monitor</span></div><pre><code>╭─ 3: Serial Monitor · /dev/cu.usbmodem1101 · 115200 ──────────────────╮
+<div class="code out"><div class="code-head"><span>Serial Monitor</span></div><pre translate="no"><code translate="no">╭─ 3: Serial Monitor · /dev/cu.usbmodem1101 · 115200 ──────────────────╮
 │[    0.512] XIAO ESP32S3 temperature logger                           │
 │[    0.633] temp:23.81,raw:23.90,limit:30.0                           │
 │[    0.754] temp:23.84,raw:23.99,limit:30.0                           │
@@ -78,16 +101,16 @@
 <li><kbd>Ctrl</kbd>+<kbd>L</kbd> clears, <kbd>Ctrl</kbd>+<kbd>K</kbd> disconnects and reconnects.</li>
 <li><kbd>PgUp</kbd> / <kbd>PgDn</kbd> scroll back. The newest 10,000 lines are kept.</li>
 </ul>
-<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Garbage characters?</p><p>The baud rate doesn't match <code>Serial.begin(…)</code> in your sketch. Press <kbd>F3</kbd> and pick the same number. To make it stick, set <code>monitor_baud</code> in the project's <code>lowlvl.toml</code>, or the default in Preferences.</p></aside>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Garbage characters?</p><p>The baud rate doesn't match <code translate="no">Serial.begin(…)</code> in your sketch. Press <kbd>F3</kbd> and pick the same number. To make it stick, set <code translate="no">monitor_baud</code> in the project's <code translate="no">lowlvl.toml</code>, or the default in Preferences.</p></aside>
 <h3 id="uploading-while-the-monitor-is-open">Uploading while the monitor is open<a class="anchor" href="#uploading-while-the-monitor-is-open" aria-label="Link to this section">#</a></h3>
 <p>You don't have to close anything. When you upload, lowlvl-cli releases the port, flashes the board, waits for it to come back (up to 12 seconds, even if it reappears under a new name, as native-USB boards like the ESP32-S3 and RP2040 do) and reconnects. You see the first lines your sketch prints after the reset.</p>
 <h3 id="views-and-logging">Views and logging<a class="anchor" href="#views-and-logging" aria-label="Link to this section">#</a></h3>
-<div class="table"><table><thead><tr><th>Key</th><th>Toggle</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td><strong>timestamps</strong>: seconds since connecting, in front of each line</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd></td><td><strong>hex view</strong>: raw bytes, 16 per row, with a text column. For binary protocols</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td><strong>log to file</strong>: saves everything received to <code>.lowlvl/logs/</code> in the project</td></tr></tbody></table></div>
-<p>Lines that look like errors or warnings (ESP-IDF's <code>E (…)</code>, <code>[E]</code>, words like <code>error</code> and <code>panic</code>) are colored. Control codes a board sends to move the cursor or change the window title are removed, so a misbehaving board can't mess up your terminal.</p>
-<p>These are also available as <code>monitor_filters</code> in <code>lowlvl.toml</code>: <code>time</code>, <code>hexlify</code>, <code>colorize</code>, <code>nocontrol</code>, <code>log2file</code> and <code>esp_exception_decoder</code>.</p>
+<div class="table"><table><thead><tr><th>Key</th><th>Toggle</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td><strong>timestamps</strong>: seconds since connecting, in front of each line</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd></td><td><strong>hex view</strong>: raw bytes, 16 per row, with a text column. For binary protocols</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td><strong>log to file</strong>: saves everything received to <code translate="no">.lowlvl/logs/</code> in the project</td></tr></tbody></table></div>
+<p>Lines that look like errors or warnings (ESP-IDF's <code translate="no">E (…)</code>, <code translate="no">[E]</code>, words like <code translate="no">error</code> and <code translate="no">panic</code>) are colored. Control codes a board sends to move the cursor or change the window title are removed, so a misbehaving board can't mess up your terminal.</p>
+<p>These are also available as <code translate="no">monitor_filters</code> in <code translate="no">lowlvl.toml</code>: <code translate="no">time</code>, <code translate="no">hexlify</code>, <code translate="no">colorize</code>, <code translate="no">nocontrol</code>, <code translate="no">log2file</code> and <code translate="no">esp_exception_decoder</code>.</p>
 <h2 id="esp32-crash-backtraces">ESP32 crash backtraces<a class="anchor" href="#esp32-crash-backtraces" aria-label="Link to this section">#</a></h2>
 <p>When an ESP32 crashes, it prints a "Guru Meditation Error" and a list of addresses. lowlvl-cli decodes them for you:</p>
-<div class="code out"><div class="code-head"><span>Serial Monitor, after a crash</span></div><pre><code>Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+<div class="code out"><div class="code-head"><span>Serial Monitor, after a crash</span></div><pre translate="no"><code translate="no">Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
 …
 Backtrace: 0x400d1a2c:0x3ffb1f70 0x400d1b05:0x3ffb1f90 0x400e3a1d:0x3ffb1fb0
 decoding crash backtrace…
@@ -95,7 +118,7 @@ decoded backtrace:
   0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18
   0x400d1b05: loop() at xiao_esp32s3_temp.ino:27
   0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74</code></pre></div>
-<p>The top line is where it crashed: here, line 18 of the sketch, inside <code>readSensor()</code>.</p>
+<p>The top line is where it crashed: here, line 18 of the sketch, inside <code translate="no">readSensor()</code>.</p>
 <ul>
 <li>It's on automatically for ESP32 and ESP8266 boards, both the Xtensa and the RISC-V (C3, C6) chips.</li>
 <li>It needs the firmware from your <strong>latest build</strong> of the same sketch. If you changed the code since uploading, Verify and upload again, then reproduce the crash.</li>
@@ -103,14 +126,14 @@ decoded backtrace:
 </ul>
 <h2 id="serial-plotter">Serial Plotter<a class="anchor" href="#serial-plotter" aria-label="Link to this section">#</a></h2>
 <p>Open it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> or <kbd>Alt</kbd>+<kbd>L</kbd>. It draws numbers your board prints as live lines, using Braille dots for a resolution of 2×4 dots per character.</p>
-<div class="code out"><div class="code-head"><span>Serial Plotter</span></div><pre><code> ● temp 24.31   ● raw 24.92   ● limit 30
+<div class="code out"><div class="code-head"><span>Serial Plotter</span></div><pre translate="no"><code translate="no"> ● temp 24.31   ● raw 24.92   ● limit 30
  31.1┤                              ⢀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀
      ┤
  23.4┤⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒
      └──────────────────────────────────────────────────────────────────</code></pre></div>
 <h3 id="what-to-print">What to print<a class="anchor" href="#what-to-print" aria-label="Link to this section">#</a></h3>
-<p>One line per sample. Separate values with spaces, tabs or commas. Give each a label with <code>label:value</code> to name the lines in the legend:</p>
-<div class="code" data-lang="cpp"><div class="code-head"><span>Plot two values</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>void loop() {
+<p>One line per sample. Separate values with spaces, tabs or commas. Give each a label with <code translate="no">label:value</code> to name the lines in the legend:</p>
+<div class="code" data-lang="cpp"><div class="code-head"><span>Plot two values</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">void loop() {
   Serial.print("temp:");
   Serial.print(readTemp(), 2);
   Serial.print(",humidity:");
@@ -129,12 +152,15 @@ decoded backtrace:
 <li><strong>"Port is busy":</strong> another program (Arduino IDE, a 3D-printer slicer, another terminal) has it open. Close it.</li>
 <li><strong>"N bytes dropped" in the header:</strong> the board sends faster than the terminal can draw. Print less often or lower the baud rate.</li>
 </ul>
-<p class="edit"><a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/serial.md" rel="noopener">✎ Edit this page on GitHub</a></p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/sdk-errors/"><span>← Previous</span><b>C/C++ SDK &amp; Error Warnings</b></a><a class="next" href="../../using/themes/"><span>Next →</span><b>Themes &amp; Live Preview</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#serial-monitor">Serial Monitor</a></li><li class="l3"><a href="#uploading-while-the-monitor-is-open">Uploading while the monitor is open</a></li><li class="l3"><a href="#views-and-logging">Views and logging</a></li><li class="l2"><a href="#esp32-crash-backtraces">ESP32 crash backtraces</a></li><li class="l2"><a href="#serial-plotter">Serial Plotter</a></li><li class="l3"><a href="#what-to-print">What to print</a></li><li class="l2"><a href="#when-nothing-shows-up">When nothing shows up</a></li></ul></aside>
 </div>
+<footer class="w-footer" lang="en" translate="yes">
+  <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/serial.md" rel="noopener">Edit page on GitHub</a>
+  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+</footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">
     <div class="search-input"><span class="ic" aria-hidden="true">⌕</span>

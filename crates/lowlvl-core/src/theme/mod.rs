@@ -483,7 +483,11 @@ impl ThemeRegistry {
         files.sort();
         for path in files {
             let fname = path.file_name().and_then(|f| f.to_str()).unwrap_or("");
-            if !fname.ends_with(".toml") {
+            if fname.starts_with('.')
+                || fname.eq_ignore_ascii_case("index.toml")
+                || fname.eq_ignore_ascii_case("index.json")
+                || !fname.ends_with(".toml")
+            {
                 continue;
             }
             if !crate::paths::is_safe_theme_filename(fname) {
@@ -699,5 +703,18 @@ mod tests {
         assert_eq!(t.name, NATIVE_THEME);
         assert!(warn.is_some());
         assert_eq!(reg.find("gruvbox-dark").unwrap().name, "Gruvbox Dark");
+    }
+
+    #[test]
+    fn registry_ignores_manifest_and_dotfiles() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("index.toml"), "version = 1\n").unwrap();
+        std::fs::write(dir.path().join("index.json"), r#"{"themes":[]}"#).unwrap();
+        std::fs::write(dir.path().join(".private.toml"), "not = valid [toml").unwrap();
+
+        let reg = ThemeRegistry::load(Some(dir.path()));
+
+        assert!(reg.warnings.is_empty(), "{:?}", reg.warnings);
+        assert_eq!(reg.themes.len(), BUILTIN_SOURCES.len());
     }
 }

@@ -49,19 +49,39 @@ pub fn is_press(k: &KeyEvent) -> bool {
     matches!(k.kind, KeyEventKind::Press | KeyEventKind::Repeat)
 }
 
+pub fn has_control(k: &KeyEvent) -> bool {
+    k.modifiers.contains(KeyModifiers::CONTROL)
+}
+
+pub fn has_alt(k: &KeyEvent) -> bool {
+    k.modifiers.contains(KeyModifiers::ALT)
+}
+
+pub fn has_meta(k: &KeyEvent) -> bool {
+    k.modifiers.contains(KeyModifiers::META)
+}
+
+pub fn has_shift(k: &KeyEvent) -> bool {
+    k.modifiers.contains(KeyModifiers::SHIFT)
+}
+
+pub fn has_command(k: &KeyEvent) -> bool {
+    k.modifiers.contains(KeyModifiers::SUPER)
+}
+
 /// Map a crossterm key event to a keymap chord.
 pub fn to_chord(k: &KeyEvent) -> Option<KeyChord> {
     let mut mods = 0u8;
-    if k.modifiers.contains(KeyModifiers::CONTROL) {
+    if has_control(k) {
         mods |= CTRL;
     }
-    if k.modifiers.contains(KeyModifiers::ALT) || k.modifiers.contains(KeyModifiers::META) {
+    if has_alt(k) || has_meta(k) {
         mods |= ALT;
     }
-    if k.modifiers.contains(KeyModifiers::SHIFT) {
+    if has_shift(k) {
         mods |= SHIFT;
     }
-    if k.modifiers.contains(KeyModifiers::SUPER) {
+    if has_command(k) {
         mods |= CMD;
     }
     let key = match k.code {
@@ -104,9 +124,9 @@ pub fn typed_char(k: &KeyEvent) -> Option<char> {
     let KeyCode::Char(c) = k.code else {
         return None;
     };
-    let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
-    let alt = k.modifiers.contains(KeyModifiers::ALT);
-    if k.modifiers.contains(KeyModifiers::SUPER) {
+    let ctrl = has_control(k);
+    let alt = has_alt(k);
+    if has_command(k) {
         return None;
     }
     let altgr = ctrl && alt && cfg!(windows);

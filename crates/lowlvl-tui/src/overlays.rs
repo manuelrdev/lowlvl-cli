@@ -34,13 +34,11 @@ pub enum PromptKind {
 pub enum ConfirmKind {
     CloseDirty(u64),
     QuitDirty,
-    BurnBootloader {
-        programmer: String,
-    },
+    BurnBootloader { programmer: String },
     ImportPio(std::path::PathBuf),
     InstallUpdate(Box<lowlvl_engine::updater::Release>),
-    /// Restart into the freshly installed version.
-    Restart,
+    DoctorInstall(Box<lowlvl_engine::doctor::InstallPlan>),
+    DoctorUninstall(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

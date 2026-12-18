@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" role="img" aria-labelledby="title">
+  <title id="title">LOWLVL-CLI</title>
+  <rect x="18" y="24" width="8" height="164" rx="4" fill="#2ec4b6"/>
+  <text x="50" y="132" fill="#2ec4b6" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="108" font-weight="800" letter-spacing="3">LOWLVL-CLI</text>
+  <path d="M52 157h855" stroke="#2ec4b6" stroke-opacity=".48" stroke-width="3"/>
+  <text x="54" y="194" fill="#91a2ae" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="22" letter-spacing="5">ARDUINO · C/C++ · TERMINAL IDE</text>
+</svg>
