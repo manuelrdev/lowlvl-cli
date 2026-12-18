@@ -76,11 +76,7 @@ async function checkImages(page) {
 async function verifyTranslationPage(browser, origin, prefix, pageName, viewport) {
   const isWiki = pageName === "wiki";
   const page = await browser.newPage({ viewport });
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
+  const errors = watchErrors(page);
   page.on("request", r => {
     if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== origin) errors.push("external request");
   });
@@ -131,11 +127,7 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
 // blocks and commands stay byte-for-byte, and the page still loads cleanly.
 async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
   const page = await browser.newPage({ viewport });
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
+  const errors = watchErrors(page);
   const url = `${origin}${prefix}${route}`;
   // Sorted: translations may reorder inline <code> within a sentence, never change it.
   const codeText = () => page.$$eval("pre, code, kbd", (els) => els.map((el) => el.textContent).sort());
@@ -165,6 +157,15 @@ async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
   await page.close();
 }
 
+function watchErrors(page) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+  });
+  return errors;
+}
+
 async function checkWidth(page) {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(extra <= 0, `${page.url()} overflows by ${extra}px at ${page.viewportSize().width}`);
@@ -180,15 +181,15 @@ async function checkStudio(page) {
   const sizes = new Set(), widths = new Set(), sources = new Set();
   for (const [os, target, suffix] of [["macos","apple-darwin","macOS_arm64.dmg"],
     ["windows","pc-windows-msvc","Windows_64bit.exe"],["linux","linux-musl","Linux_64bit.AppImage"]]) {
-    await click(`[data-os="${os}"]`);
+    await click(`button[data-os="${os}"]`);
     const hardware = await page.locator("#hardware").textContent();
     assert.ok(hardware.includes("bench-"+os));
     assert.equal(await page.locator("#stat-frame").textContent(), "Pending local run");
     assert.equal(await page.locator("#stat-download").textContent(), await page.locator("#b-ours-v").textContent());
-    await click('[data-os="cargo"]');
+    await click('button[data-os="cargo"]');
     assert.equal(await page.locator("#hardware").textContent(), hardware);
     await click(`[data-platform="${os}"]`);
-    assert.equal(await page.locator(`[data-os="${os}"]`).getAttribute("aria-selected"), "true");
+    assert.equal(await page.locator(`button[data-os="${os}"]`).getAttribute("aria-selected"), "true");
     await page.waitForFunction(() => document.querySelector("#b-ours").style.getPropertyValue("--w"));
     const source = await page.locator("#bench-src").textContent();
     assert.ok(source.includes(target) && source.includes(suffix),source);
@@ -256,11 +257,7 @@ async function checkStudio(page) {
 
 async function verifyPlayground(browser, origin, viewport) {
   const page = await browser.newPage({ viewport });
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
-  });
+  const errors = watchErrors(page);
   // Test-only release metadata. Never simulate a hardware measurement.
   const fixture = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets/benchmarks.json")));
   fixture.measurements = {};
@@ -346,6 +343,7 @@ async function verifyPlayground(browser, origin, viewport) {
 
 async function verifyCrossNavigation(browser, origin, prefix) {
   const page = await browser.newPage({ viewport: {width:1440,height:900} });
+  const errors = watchErrors(page);
   await page.goto(`${origin}${prefix}/`);
   await page.waitForFunction(() => window.lowlvlI18n);
   await setLanguage(page, "pt");
@@ -357,7 +355,53 @@ async function verifyCrossNavigation(browser, origin, prefix) {
   await page.waitForURL((url) => url.pathname === `${prefix}/` && url.searchParams.get("lang") === "pt");
   await page.waitForFunction(() => document.documentElement.lang === "pt");
   assert.equal(await page.locator("#playground h2").innerText(), TRANSLATED.pt.main);
+  assert.deepEqual(errors, []);
   await page.close();
+}
+
+async function checkComparison(page, measurements) {
+  const track = page.locator("#bench-track");
+  const section = page.locator("#benchmarks");
+  await page.waitForSelector("#hardware:not(:empty)");
+  assert.equal(await section.getAttribute("data-os"),
+    await page.getAttribute("[data-platform][aria-pressed=true]", "data-platform"));
+  await track.evaluate(el => {
+    el.dataset.starts = "0";
+    el.addEventListener("animationstart", event => {
+      if (event.animationName === "sweep") el.dataset.starts = String(Number(el.dataset.starts) + 1);
+    });
+  });
+  const waitForSweep = count => page.waitForFunction(n =>
+    Number(document.querySelector("#bench-track.sweep")?.dataset.starts) > n, count, {timeout:3000});
+  await track.scrollIntoViewIfNeeded();
+  await waitForSweep(0);
+  const colors = new Set(), glows = new Set(), streaks = new Set();
+  for (const os of ["macos", "macos", "windows", "windows", "linux", "linux"]) {
+    const before = Number(await track.getAttribute("data-starts"));
+    await page.click(`[data-platform="${os}"]`);
+    await waitForSweep(before);
+    assert.equal(await section.getAttribute("data-os"), os);
+    const [color, glow, streak, width] = await track.evaluate(el => {
+      const fill = getComputedStyle(el.firstElementChild);
+      return [fill.backgroundColor, fill.boxShadow, getComputedStyle(el, "::after").backgroundImage,
+        el.firstElementChild.offsetWidth];
+    });
+    assert.ok(width >= 16 && glow !== "none" && streak !== "none");
+    colors.add(color);
+    glows.add(glow);
+    streaks.add(streak);
+    const ram = page.locator("#stat-ram");
+    const log = measurements[os + (os === "macos" ? "-arm64" : "-x64")];
+    assert.ok(await ram.isVisible() && log.ram_monitor_open_mb.median > 0);
+    assert.equal(await ram.innerText(), log.ram_monitor_open_mb.median.toFixed(2) + " MB");
+    assert.doesNotMatch(await page.locator(".stats").innerText(), /undefined|NaN/);
+  }
+  for (const set of [colors, glows, streaks]) assert.equal(set.size, 3);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.click('[data-platform="macos"]');
+  assert.equal(await track.evaluate(el => getComputedStyle(el, "::after").animationName), "none");
+  assert.equal(await page.locator("#b-ours").evaluate(el => getComputedStyle(el).boxShadow), [...glows][0]);
+  await page.emulateMedia({reducedMotion:"no-preference"});
 }
 
 async function main() {
@@ -377,6 +421,7 @@ async function main() {
         await verifyWikiCoverage(browser, origin, prefix, route, {width:1440,height:900});
       }
       const page = await browser.newPage();
+      const errors = watchErrors(page);
       for (const route of ["/wiki/","/wiki/using/themes/","/wiki/features/updater-benchmarks/"]) {
         await page.goto(origin+prefix+route);
         for (const width of [375,1023,1024,1199,1200,1280,1440,1920,2560,3440,5120]) {
@@ -401,6 +446,7 @@ async function main() {
         await checkWidth(page);
       }
       const real = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets/benchmarks.json")));
+      await checkComparison(page, real.measurements);
       for (const log of Object.values(real.measurements)) {
         await page.click("#os-"+log.os_family);
         if (log.os_family !== "windows") {
@@ -411,6 +457,7 @@ async function main() {
         assert.equal(await page.textContent("#stat-frame"),log.first_frame_ms.median.toFixed(2)+" ms");
         assert.equal(await page.textContent("#stat-ram"),log.ram_monitor_open_mb ? log.ram_monitor_open_mb.median.toFixed(2)+" MB" : "—");
       }
+      assert.deepEqual(errors, []);
       await page.close();
     }
     console.log("Website and Wiki translations pass at root and /lowlvl-cli/; playground interactions pass with no browser errors.");

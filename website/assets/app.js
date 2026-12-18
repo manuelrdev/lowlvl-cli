@@ -126,7 +126,7 @@ function renderDownload() {
     const cpu = (TARGETS[os].find(([t]) => t === state.target) || TARGETS[os][0])[1];
     strong.textContent = `${OS_NAME[os]} · ${cpu}`;
     strong.translate = false; // a product name: keeps one sentence key for every OS
-    const isDetected = d && !d.mobile && d.os === os;
+    const isDetected = d && !d.mobile && d.os === os && state.target.startsWith(d.arch);
     det.append(isDetected ? "Detected " : d && d.mobile ? "For your computer: " : "Selected ", strong);
   }
   const cmd = os === "windows" ? `irm ${SITE}install.ps1 | iex`
@@ -192,6 +192,7 @@ function setupDownload() {
         state.target = (TARGETS[state.os].find(([t]) => pref && t.startsWith(pref)) || TARGETS[state.os][0])[0];
       }
       renderDownload();
+      if (TARGETS[state.os]) sweepBench();
     });
     b.addEventListener("keydown", (e) => {
       const i = tabs.indexOf(b);
@@ -214,6 +215,7 @@ let catalog = {};
 function paintBench() {
   const os = Object.keys(TARGETS).find(o => TARGETS[o].some(([t]) => t === state.target));
   const arch = state.target.startsWith("aarch64") ? "arm64" : "x64";
+  $("benchmarks").dataset.os = os;
   const key = os + "-" + arch;
   const platform = OS_NAME[os] + " · " + arch;
   const log = catalog.measurements?.[key];
@@ -245,13 +247,32 @@ function paintBench() {
   for (const [id, size] of [["b-ours",x],["b-ide",y]]) {
     $(id+"-v").textContent = size ? fmtSize(size) : "–";
     $(id).style.setProperty("--w", (size ? size / Math.max(x || 0, y || 0) * 100 : 0) + "%");
-    $(id).classList.add("sweep");
   }
 }
 
+function sweepBench() {
+  const track = $("bench-track");
+  track.classList.remove("sweep");
+  void track.offsetWidth;
+  track.classList.add("sweep");
+}
+
 async function setupBench() {
-  document.querySelectorAll("[data-platform]").forEach(b => b.addEventListener("click", () =>
-    document.querySelector(`[data-os="${b.dataset.platform}"]`).click()));
+  document.querySelectorAll("[data-platform]").forEach(b => b.addEventListener("click", () => {
+    // Compare the published desktop targets even on Intel Macs and ARM Linux.
+    state.os = b.dataset.platform;
+    state.target = TARGETS[state.os][0][0];
+    renderDownload();
+    sweepBench();
+  }));
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) sweepBench();
+    });
+    observer.observe($("bench-track"));
+  } else {
+    sweepBench();
+  }
   document.addEventListener("lowlvl:languagechange", paintBench);
   try {
     const response = await fetch("assets/benchmarks.json");

@@ -240,7 +240,21 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .who { font-weight: 600; font-size: .92rem; }
 .track { height: 22px; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .fill { display: block; height: 100%; width: var(--w, 0%); min-width: 4px; transition: width .8s cubic-bezier(.2, .8, .2, 1); }
-.fill.ours { background: var(--accent); } .fill.theirs { background: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
+.bench[data-os="macos"] { --bar: #24edab; --flash: #91fff5; }
+.bench[data-os="windows"] { --bar: #349cff; --flash: #c2edff; }
+.bench[data-os="linux"] { --bar: #ffb627; --flash: #fff39b; }
+#bench-switch, #bench-factor { --highlight: var(--bar); }
+@media (prefers-color-scheme: light) {
+  #bench-switch, #bench-factor { --highlight: color-mix(in srgb, var(--bar) 48%, black); }
+}
+#bench-track { position: relative; }
+.fill.ours {
+  min-width: min(18px, 100%);
+  border-radius: 4px;
+  background: var(--bar);
+  box-shadow: 0 0 4px var(--flash), 0 0 14px var(--bar);
+}
+.fill.theirs { background: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
 .val { font: 600 .9rem var(--mono); text-align: right; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.6rem 0 .6rem; }
 .facts > div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.2rem; }
@@ -285,13 +299,21 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 #bench-switch button { display: inline-flex; gap: .55rem; align-items: center; justify-content: center; border: 1px solid var(--line2); background: var(--panel); color: var(--fg); padding: .6rem 1.1rem; font: inherit; cursor: pointer; }
 #bench-switch button:first-of-type { border-radius: .65rem 0 0 .65rem; }
 #bench-switch button:last-child { border-radius: 0 .65rem .65rem 0; }
-#bench-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb,var(--accent) 10%,var(--bg)); }
-#bench-factor { color: var(--accent); font: bold 1.2rem var(--mono); }
+#bench-switch button[aria-pressed=true] { border-color: var(--highlight); color: var(--highlight); background: color-mix(in srgb,var(--bar) 10%,var(--bg)); }
+#bench-factor { color: var(--highlight); font: bold 1.2rem var(--mono); }
 #bench-src { overflow-wrap: anywhere; }
-.fill.ours { position: relative; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .fill.ours.sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent, #c4ffffb0, transparent); animation: sweep .95s ease-out both; }
-  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  #bench-track.sweep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 32%, var(--bar) 47%,
+      var(--flash) 49%, white 50%, var(--flash) 51%, transparent 58%);
+    filter: drop-shadow(0 0 5px var(--bar));
+    animation: sweep .95s ease-in-out both;
+  }
+  @keyframes sweep { from { transform: translateX(-65%); } to { transform: translateX(75%); } }
   .wave { animation: wave 2.8s linear infinite; }
   @keyframes wave { to { transform: translateX(-12ch); } }
 }

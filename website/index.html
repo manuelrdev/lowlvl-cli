@@ -316,7 +316,7 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
 </section>
 
 <!-- ============================== benchmarks ============================== -->
-<section id="benchmarks" class="wrap bench">
+<section id="benchmarks" class="wrap bench" data-os="macos">
   <h2>Small on purpose</h2>
   <div id="bench-switch" translate="no">
     <p class="sub" id="bench-title"></p>
@@ -325,7 +325,7 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
     <button type="button" data-platform="linux" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path fill="#172130" stroke="#97a8b8" stroke-width=".6" d="M12 1C7 1 8 6 7 9 6 12 1 16 4 20Q12 25 20 20C23 16 18 12 17 9 16 5 17 1 12 1Z"/><ellipse fill="white" cx="12" cy="14" rx="5.2" ry="6.8"/><path fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" d="M10 6v1m4-1v1"/><path stroke="#12171e" stroke-width="1.6" stroke-linecap="round" d="M10.5 6.8v.4m3-0.4v.4"/><path fill="#ffbc33" d="M8.5 9 12 7.5 15.5 9 12 11ZM1 21l4-5 5 6-2 1zm22 0-4-5-5 6 2 1z"/></svg>Linux</button>
   </div>
   <div class="bars" aria-label="Download size comparison">
-    <div class="bar-row"><span class="who">lowlvl-cli</span><div class="track"><span class="fill ours" id="b-ours"></span></div><span class="val" id="b-ours-v" translate="no">–</span></div>
+    <div class="bar-row"><span class="who">lowlvl-cli</span><div class="track" id="bench-track"><span class="fill ours" id="b-ours"></span></div><span class="val" id="b-ours-v" translate="no">–</span></div>
     <div class="bar-row"><span class="who">Arduino IDE 2.x</span><div class="track"><span class="fill theirs" id="b-ide"></span></div><span class="val" id="b-ide-v" translate="no">–</span></div>
   </div>
   <div translate="no" aria-live="polite"><strong id="bench-factor"></strong><p class="note" id="bench-src"></p></div>
