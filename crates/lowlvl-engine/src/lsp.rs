@@ -229,7 +229,7 @@ impl LspClient {
             "--pch-storage=memory".to_string(),
         ];
         args.extend(extra_args.iter().cloned());
-        let mut child = ToolCommand::new(clangd)
+        let (mut child, guard) = ToolCommand::new(clangd)
             .args(&args)
             .cwd(root)
             .spawn_piped()?;
@@ -334,7 +334,9 @@ impl LspClient {
                 }
             };
             let _ = events.send(LspEvent::Exited(reason));
-            // keep `child` alive until the reader ends; dropping kills it.
+            // keep `child` alive until the reader ends; dropping kills it
+            // (the guard first, so anything clangd started goes too).
+            drop(guard);
             drop(child);
         });
 

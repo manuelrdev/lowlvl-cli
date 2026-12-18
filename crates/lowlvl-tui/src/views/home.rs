@@ -39,14 +39,6 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
         act("Open", "Open Project / Sketchbook…", Action::Open),
         act("Open", "Import platformio.ini…", Action::ImportPio),
     ];
-    for (path, badge) in recent.iter().take(8) {
-        v.push(HomeItem {
-            section: "Recent",
-            label: path.clone(),
-            badge: badge.clone(),
-            action: HomeAction::Recent(path.clone()),
-        });
-    }
     v.extend([
         act("Tools", "Boards Manager", Action::BoardsManager),
         act("Tools", "Library Manager", Action::LibraryManager),
@@ -67,6 +59,15 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
         act("Help", "Check for Updates", Action::CheckUpdates),
         act("Help", "About, License & Disclaimer", Action::About),
     ]);
+    // last, so Down from HELP continues into the RECENT PROJECTS card
+    for (path, badge) in recent.iter().take(8) {
+        v.push(HomeItem {
+            section: "Recent",
+            label: path.clone(),
+            badge: badge.clone(),
+            action: HomeAction::Recent(path.clone()),
+        });
+    }
     v
 }
 
@@ -118,11 +119,94 @@ pub fn wrap_hanging(text: &str, width: usize, indent: usize) -> Vec<String> {
     out
 }
 
+/// The robot's face follows what is going on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mood {
+    Idle,
+    Happy,
+    Busy,
+    Oops,
+}
+
+impl Mood {
+    fn eyes(self) -> &'static str {
+        match self {
+            Mood::Idle => "o_o",
+            Mood::Happy => "^_^",
+            Mood::Busy => "o.O",
+            Mood::Oops => "x_x",
+        }
+    }
+}
+
+/// The mascot: pure ASCII, so it is the same in PowerShell, a Linux console
+/// and every font. Four lines; the face is filled in by [`robot`].
+const ROBOT: [&str; 4] = ["  .-----.  ", "  | EYE |  ", " /|_____|\\ ", "   d   b   "];
+pub const ROBOT_WIDTH: usize = 11;
+
+pub fn robot(mood: Mood) -> [String; 4] {
+    ROBOT.map(|l| l.replace("EYE", mood.eyes()))
+}
+
 pub struct HomeStatus {
-    /// lowlvl-cli update banner shown above everything.
+    /// lowlvl-cli update banner shown above everything, and the short form
+    /// used when the long one does not fit.
     pub banner: Option<String>,
+    pub banner_short: Option<String>,
     pub lines: Vec<(String, Health)>,
     pub enhanced_keys: bool,
+    pub version: String,
+    pub mood: Mood,
+    /// What the robot says: the most useful next step.
+    pub speech: String,
+    /// `lowlvl-cli 0.2.0 available — press U` / `up to date` / `checks off`.
+    pub update: (String, Health),
+    /// The Developer folder (or config folder), shortened with `~`.
+    pub workspace: String,
+    /// macOS: remind that the terminal may keep Cmd+Q / Cmd+W for itself.
+    pub macos: bool,
+}
+
+/// Below this width the two columns stack.
+pub const NARROW: u16 = 90;
+
+fn card<'a>(pal: &Palette, title: &'a str) -> Block<'a> {
+    Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(pal.border(false))
+        .title(Line::from(vec![
+            Span::styled("─ ", pal.border(false)),
+            Span::styled(
+                title,
+                pal.fg(Slot::UiAccent)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            ),
+            Span::styled(" ", pal.border(false)),
+        ]))
+        .style(pal.base())
+}
+
+/// `── TOOLS ─────────` across `w` columns.
+fn rule(pal: &Palette, name: &str, w: usize) -> Line<'static> {
+    let head = format!("── {name} ");
+    let fill = w.saturating_sub(crate::editor::view::display_width(&head) + 2);
+    Line::from(vec![
+        Span::styled(" ", pal.base()),
+        Span::styled("── ", pal.border(false)),
+        Span::styled(
+            format!("{name} "),
+            pal.fg(Slot::UiMuted)
+                .add_modifier(ratatui::style::Modifier::BOLD),
+        ),
+        Span::styled("─".repeat(fill), pal.border(false)),
+    ])
+}
+
+fn chord(km: &Keymap, a: Action, legacy: bool) -> String {
+    km.best_chord(a, legacy)
+        .map(|c| c.to_string())
+        .unwrap_or_default()
 }
 
 pub fn render(
@@ -148,6 +232,11 @@ pub fn render(
                 .patch(pal.fg(Slot::UiAccent))
                 .add_modifier(ratatui::style::Modifier::BOLD);
             let w = rows[0].width as usize;
+            let fits = crate::editor::view::display_width(text) < w;
+            let text = match &status.banner_short {
+                Some(short) if !fits => short,
+                _ => text,
+            };
             let t = clip(&format!(" {text}"), w);
             let pad = w.saturating_sub(crate::editor::view::display_width(&t));
             f.render_widget(
@@ -161,89 +250,251 @@ pub fn render(
         }
         _ => area,
     };
-    let cols = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
+    if area.width < 24 || area.height < 6 {
+        return;
+    }
+    // hero: robot + who/what/where; dropped only on very short terminals
+    let hero_h = if area.height >= 16 { 6 } else { 0 };
+    let rows = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(hero_h), Constraint::Min(3)])
         .split(area);
+    if hero_h > 0 {
+        render_hero(f, rows[0], pal, status);
+    }
+    let body = rows[1];
+    let legacy = !status.enhanced_keys;
+    let split = list
+        .iter()
+        .position(|it| it.section == "Recent")
+        .unwrap_or(list.len());
+    if body.width >= NARROW {
+        let cols = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
+            .split(body);
+        render_menu(f, cols[0], pal, &list[..split], sel, km, legacy);
+        let status_rows = status_lines(pal, status, cols[1].width.saturating_sub(2) as usize);
+        let keys = quick_keys(pal, km, status, cols[1].width.saturating_sub(2) as usize);
+        let right = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Length(status_rows.len() as u16 + 2),
+                Constraint::Length(keys.len() as u16 + 2),
+                Constraint::Min(3),
+            ])
+            .split(cols[1]);
+        f.render_widget(
+            Paragraph::new(status_rows).block(card(pal, "SYSTEM STATUS")),
+            right[0],
+        );
+        f.render_widget(
+            Paragraph::new(keys).block(card(pal, "QUICK KEYS")),
+            right[1],
+        );
+        render_recent(
+            f,
+            right[2],
+            pal,
+            &list[split..],
+            sel.checked_sub(split),
+            km,
+            legacy,
+        );
+    } else {
+        // one column: the menu (with recent projects in it), status below
+        let status_rows = status_lines(pal, status, body.width.saturating_sub(2) as usize);
+        let status_h = if body.height >= 18 {
+            (status_rows.len() as u16 + 2).min(body.height / 3)
+        } else {
+            0
+        };
+        let parts = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(3), Constraint::Length(status_h)])
+            .split(body);
+        render_menu(f, parts[0], pal, list, sel, km, legacy);
+        if status_h > 0 {
+            f.render_widget(
+                Paragraph::new(status_rows).block(card(pal, "SYSTEM STATUS")),
+                parts[1],
+            );
+        }
+    }
+}
 
-    // left: actions
-    let mut lines = vec![
-        Line::from(Span::styled(
-            " ▌lowlvl-cli",
-            pal.fg(Slot::UiAccent).patch(pal.fg(Slot::UiTabActiveFg)),
-        )),
-        Line::from(Span::styled(
-            " Arduino & C/C++ in your terminal",
-            pal.fg(Slot::UiMuted),
-        )),
-        Line::from(""),
+fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
+    let block = card(pal, "1: Home");
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+    let art = robot(st.mood);
+    let face = match st.mood {
+        Mood::Oops => pal.fg(Slot::DiagError),
+        Mood::Busy => pal.fg(Slot::DiagWarning),
+        _ => pal.fg(Slot::UiAccent),
+    };
+    let w = inner.width as usize;
+    let show_robot = w >= ROBOT_WIDTH + 30;
+    let text_w = if show_robot {
+        w - ROBOT_WIDTH - 2
+    } else {
+        w - 1
+    };
+    let bold = ratatui::style::Modifier::BOLD;
+    let (upd, upd_health) = &st.update;
+    let upd_style = match upd_health {
+        Health::Warn => pal.fg(Slot::DiagWarning).add_modifier(bold),
+        Health::Ok => pal.fg(Slot::UiAccent),
+        Health::Info => pal.fg(Slot::UiMuted),
+    };
+    let right: [Vec<Span>; 4] = [
+        vec![
+            Span::styled(
+                clip(&format!("lowlvl-cli v{}", st.version), text_w),
+                pal.fg(Slot::UiAccent).add_modifier(bold),
+            ),
+            Span::styled(
+                clip("  Arduino & C/C++ Terminal IDE", text_w.saturating_sub(18)),
+                pal.fg(Slot::UiMuted),
+            ),
+        ],
+        vec![Span::styled(
+            clip(&format!("\"{}\"", st.speech), text_w),
+            pal.fg(Slot::UiFg),
+        )],
+        vec![
+            Span::styled("Updates  ", pal.fg(Slot::UiMuted)),
+            Span::styled(clip(upd, text_w.saturating_sub(9)), upd_style),
+        ],
+        vec![
+            Span::styled("Folder   ", pal.fg(Slot::UiMuted)),
+            Span::styled(
+                clip(&st.workspace, text_w.saturating_sub(9)),
+                pal.fg(Slot::UiFg),
+            ),
+        ],
     ];
+    let lines: Vec<Line> = right
+        .into_iter()
+        .enumerate()
+        .map(|(i, spans)| {
+            let mut v = Vec::new();
+            if show_robot {
+                v.push(Span::styled(art[i].clone(), face.add_modifier(bold)));
+                v.push(Span::raw(" "));
+            } else {
+                v.push(Span::raw(" "));
+            }
+            v.extend(spans);
+            Line::from(v)
+        })
+        .collect();
+    f.render_widget(Paragraph::new(lines).style(pal.base()), inner);
+}
+
+fn item_line(
+    pal: &Palette,
+    it: &HomeItem,
+    selected: bool,
+    w: usize,
+    km: &Keymap,
+    legacy: bool,
+) -> Line<'static> {
+    let right = match (&it.action, it.badge.is_empty()) {
+        (_, false) => format!("[{}]", it.badge),
+        (HomeAction::Act(a), true) => chord(km, *a, legacy),
+        _ => String::new(),
+    };
+    let rw = crate::editor::view::display_width(&right);
+    // one free column before the right border
+    let label = clip(&it.label, w.saturating_sub(rw + 6));
+    let pad = w.saturating_sub(crate::editor::view::display_width(&label) + rw + 5);
+    let st = if selected {
+        pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
+    } else {
+        pal.fg(Slot::UiFg)
+    };
+    Line::from(vec![
+        Span::styled(if selected { " ▸ " } else { "   " }, pal.fg(Slot::UiAccent)),
+        Span::styled(format!("{label}{} ", " ".repeat(pad)), st),
+        Span::styled(right, pal.fg(Slot::UiMuted)),
+    ])
+}
+
+fn render_menu(
+    f: &mut Frame,
+    area: Rect,
+    pal: &Palette,
+    list: &[HomeItem],
+    sel: usize,
+    km: &Keymap,
+    legacy: bool,
+) {
+    let block = card(pal, "START");
+    let inner = block.inner(area);
+    let w = inner.width as usize;
+    let mut lines = Vec::new();
     let mut row_of_sel = 0usize;
-    let mut last_section = "";
-    let w = cols[0].width.saturating_sub(2) as usize;
+    let mut last = "";
     for (i, it) in list.iter().enumerate() {
-        if it.section != last_section {
-            if !last_section.is_empty() {
+        if it.section != last {
+            if !last.is_empty() {
                 lines.push(Line::from(""));
             }
-            lines.push(Line::from(Span::styled(
-                format!(" {}", it.section.to_uppercase()),
-                pal.fg(Slot::UiMuted),
-            )));
-            last_section = it.section;
+            lines.push(rule(pal, &it.section.to_uppercase(), w));
+            last = it.section;
         }
-        let hint = match &it.action {
-            HomeAction::Act(a) => km
-                .best_chord(*a, !status.enhanced_keys)
-                .map(|c| c.to_string())
-                .unwrap_or_default(),
-            _ => String::new(),
-        };
-        let right = if it.badge.is_empty() {
-            hint
-        } else {
-            format!("[{}]", it.badge)
-        };
-        let label = clip(&it.label, w.saturating_sub(right.chars().count() + 6));
-        let pad = w.saturating_sub(label.chars().count() + right.chars().count() + 4);
-        let selected = i == sel;
-        let st = if selected {
-            pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-        } else {
-            pal.fg(Slot::UiFg)
-        };
-        if selected {
+        if i == sel {
             row_of_sel = lines.len();
         }
-        lines.push(Line::from(vec![
-            Span::styled(if selected { " ▸ " } else { "   " }, pal.fg(Slot::UiAccent)),
-            Span::styled(format!("{label}{} ", " ".repeat(pad)), st),
-            Span::styled(right, pal.fg(Slot::UiMuted)),
-        ]));
+        lines.push(item_line(pal, it, i == sel, w, km, legacy));
     }
-    let h = cols[0].height as usize;
-    let scroll = row_of_sel.saturating_sub(h.saturating_sub(3)) as u16;
-    f.render_widget(
-        Paragraph::new(lines).style(base).scroll((scroll, 0)),
-        cols[0],
-    );
+    let h = inner.height as usize;
+    // keep the selection visible, with its section heading when possible
+    let scroll = (row_of_sel + 2).saturating_sub(h) as u16;
+    f.render_widget(Paragraph::new(lines).block(block).scroll((scroll, 0)), area);
+}
 
-    // right: status
-    let block = Block::default()
-        .borders(Borders::LEFT)
-        .border_type(BorderType::Plain)
-        .border_style(pal.border(false))
-        .style(base);
-    let mut s = vec![Line::from(Span::styled(" STATUS", pal.fg(Slot::UiMuted)))];
-    // inside the left border; wrapped lines hang under the text, not the icon
-    let width = (cols[1].width as usize).saturating_sub(2);
+fn render_recent(
+    f: &mut Frame,
+    area: Rect,
+    pal: &Palette,
+    list: &[HomeItem],
+    sel: Option<usize>,
+    km: &Keymap,
+    legacy: bool,
+) {
+    let block = card(pal, "RECENT PROJECTS");
+    let w = block.inner(area).width as usize;
+    let h = block.inner(area).height as usize;
+    let lines: Vec<Line> = if list.is_empty() {
+        vec![Line::from(Span::styled(
+            format!(
+                " Nothing yet. {} starts a sketch.",
+                chord(km, Action::NewSketch, legacy)
+            ),
+            pal.fg(Slot::UiMuted),
+        ))]
+    } else {
+        list.iter()
+            .enumerate()
+            .map(|(i, it)| item_line(pal, it, sel == Some(i), w, km, legacy))
+            .collect()
+    };
+    let scroll = sel.map_or(0, |s| (s + 1).saturating_sub(h)) as u16;
+    f.render_widget(Paragraph::new(lines).block(block).scroll((scroll, 0)), area);
+}
+
+fn status_lines(pal: &Palette, status: &HomeStatus, width: usize) -> Vec<Line<'static>> {
+    let mut s = Vec::new();
     for (text, health) in &status.lines {
         let (icon, st, text_st) = match health {
             Health::Ok => ("●", pal.fg(Slot::UiAccent), pal.fg(Slot::UiFg)),
             Health::Warn => ("○", pal.fg(Slot::DiagWarning), pal.fg(Slot::UiFg)),
             Health::Info => ("·", pal.fg(Slot::UiMuted), pal.fg(Slot::UiMuted)),
         };
-        for (i, part) in wrap_hanging(text, width.saturating_sub(3), 0)
+        // wrapped lines hang under the text, not the icon
+        for (i, part) in wrap_hanging(text, width.saturating_sub(4), 0)
             .into_iter()
             .enumerate()
         {
@@ -260,37 +511,59 @@ pub fn render(
             ]));
         }
     }
-    s.push(Line::from(""));
-    s.push(Line::from(Span::styled(" KEYS", pal.fg(Slot::UiMuted))));
-    for (k, what) in [
+    s
+}
+
+fn quick_keys(pal: &Palette, km: &Keymap, status: &HomeStatus, width: usize) -> Vec<Line<'static>> {
+    let legacy = !status.enhanced_keys;
+    let windows = {
+        let c = chord(km, Action::FocusWindow(1), legacy);
+        match c.strip_suffix('1') {
+            Some(p) => format!("{p}1..9"),
+            None => c,
+        }
+    };
+    let pairs = [
+        (windows, "switch window"),
         (
-            format!("{} / {}", km.hint(Action::FocusWindow(1)), "…9"),
-            "switch windows",
+            chord(km, Action::CloseWindow, legacy),
+            "close, back to Home",
         ),
-        (km.hint(Action::CommandPalette), "command palette"),
-        (km.hint(Action::Verify), "verify / compile"),
-        (km.hint(Action::Upload), "upload / run"),
-        (km.hint(Action::Quit), "quit"),
-    ] {
-        s.push(Line::from(vec![
-            Span::styled(format!(" {k:<22}"), pal.fg(Slot::UiAccent)),
-            Span::styled(what, pal.fg(Slot::UiFg)),
-        ]));
-    }
-    if !status.enhanced_keys {
-        s.push(Line::from(""));
-        for part in wrap_hanging(
-            "This terminal does not report Ctrl+digit or Ctrl+Shift keys: use Alt+1..9 and the Alt/F-key fallbacks.",
-            width.saturating_sub(1),
-            0,
-        ) {
-            s.push(Line::from(Span::styled(
+        (chord(km, Action::Verify, legacy), "verify"),
+        (chord(km, Action::Upload, legacy), "upload / run"),
+        (chord(km, Action::CommandPalette, legacy), "every command"),
+        (chord(km, Action::Quit, legacy), "quit, stop all tasks"),
+    ];
+    let kw = pairs
+        .iter()
+        .map(|(k, _)| crate::editor::view::display_width(k))
+        .max()
+        .unwrap_or(0);
+    let mut out: Vec<Line> = pairs
+        .into_iter()
+        .map(|(k, what)| {
+            Line::from(vec![
+                Span::styled(format!(" {k:<kw$}  "), pal.fg(Slot::UiAccent)),
+                Span::styled(what, pal.fg(Slot::UiFg)),
+            ])
+        })
+        .collect();
+    let note = if legacy {
+        Some("This terminal can't send Ctrl+digit: use Alt+1..9 and the F-keys.")
+    } else if status.macos {
+        Some("Cmd+Q/W closing the terminal? Use Ctrl, or see wiki: Keybindings.")
+    } else {
+        None
+    };
+    if let Some(n) = note {
+        for part in wrap_hanging(n, width.saturating_sub(2), 0) {
+            out.push(Line::from(Span::styled(
                 format!(" {part}"),
-                pal.fg(Slot::DiagWarning),
+                pal.fg(Slot::UiMuted),
             )));
         }
     }
-    f.render_widget(Paragraph::new(s).block(block), cols[1]);
+    out
 }
 
 #[cfg(test)]
@@ -309,5 +582,98 @@ mod tests {
         assert_eq!(long.len(), 1);
         assert_eq!(crate::editor::view::display_width(&long[0]), 20);
         assert_eq!(wrap_hanging("", 20, 0), vec![String::new()]);
+    }
+
+    #[test]
+    fn robot_is_ascii_and_square() {
+        for mood in [Mood::Idle, Mood::Happy, Mood::Busy, Mood::Oops] {
+            for line in robot(mood) {
+                assert!(line.is_ascii(), "{line:?}");
+                assert_eq!(line.len(), ROBOT_WIDTH, "{line:?}");
+            }
+        }
+    }
+
+    fn screen(w: u16, h: u16, status: &HomeStatus, sel: usize) -> String {
+        let reg = lowlvl_core::theme::ThemeRegistry::load(None);
+        let pal = Palette::new(reg.resolve("Lowlvl Dark").0);
+        let km = Keymap::build_for(&Default::default(), false).unwrap();
+        let list = items(&[(
+            "~/Developer/lowlvl-cli/sketches/Blink".into(),
+            "Arduino".into(),
+        )]);
+        let mut t = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+        t.draw(|f| render(f, f.area(), &pal, &list, sel, &km, status))
+            .unwrap();
+        let buf = t.backend().buffer().clone();
+        let text = (0..h)
+            .map(|y| {
+                (0..w)
+                    .map(|x| buf[(x, y)].symbol().to_string())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        if std::env::var_os("LOWLVL_SHOW").is_some() {
+            println!("{w}x{h}\n{text}\n");
+        }
+        text
+    }
+
+    fn status(banner: bool) -> HomeStatus {
+        HomeStatus {
+            banner: banner.then(|| "⬆ Update available: lowlvl-cli v0.3.0 (current v0.2.0) — [U] Update Now  [S] Skip Version  [Esc] Later".into()),
+            banner_short: banner.then(|| "⬆ lowlvl-cli v0.3.0 — [U] Update  [S] Skip  [Esc] Later".into()),
+            lines: vec![
+                ("arduino-cli 1.6.1".into(), Health::Ok),
+                ("host C/C++: clang".into(), Health::Ok),
+                ("clangd: available".into(), Health::Ok),
+                ("Seeed XIAO ESP32S3 on /dev/cu.usbmodem1101".into(), Health::Ok),
+                ("update checks: lowlvl-cli + boards".into(), Health::Info),
+            ],
+            enhanced_keys: true,
+            version: "0.2.0".into(),
+            mood: Mood::Happy,
+            speech: "XIAO_ESP32S3 on usbmodem1101 - ready to build & flash!".into(),
+            update: ("up to date".into(), Health::Ok),
+            workspace: "~/Developer/lowlvl-cli".into(),
+            macos: false,
+        }
+    }
+
+    #[test]
+    fn home_fits_every_size_without_overlap() {
+        for (w, h) in [
+            (160, 45),
+            (120, 36),
+            (100, 30),
+            (89, 30),
+            (80, 24),
+            (60, 20),
+            (40, 12),
+            (30, 8),
+        ] {
+            for banner in [false, true] {
+                // last item selected: the recent card / scrolling must cope
+                let n = items(&[("x".into(), "Arduino".into())]).len();
+                let text = screen(w, h, &status(banner), n - 1);
+                assert!(!text.is_empty());
+                if w >= 60 && h >= 20 {
+                    assert!(text.contains("lowlvl-cli v0.2.0"), "{w}x{h} lost the title");
+                    assert!(text.contains("START"), "{w}x{h}");
+                }
+                if banner && w >= 60 {
+                    assert!(text.contains("[Esc] Later"), "{w}x{h}: banner cut off");
+                }
+                // nothing touches a right border
+                assert!(!text.contains("N│") && !text.contains("─│"), "{w}x{h}");
+                if w >= NARROW {
+                    for t in ["SYSTEM STATUS", "QUICK KEYS", "RECENT PROJECTS", "^_^"] {
+                        assert!(text.contains(t), "{w}x{h} lost {t}");
+                    }
+                    assert!(text.contains("Ctrl+1..9"), "{w}x{h}");
+                }
+            }
+        }
     }
 }

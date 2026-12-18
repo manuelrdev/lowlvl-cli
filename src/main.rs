@@ -86,6 +86,15 @@ struct Cli {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let paths = AppPaths::detect();
+    // first run of a Developer-folder install: bring over ~/.config settings
+    if let (Some(p), Some(old)) = (&paths, AppPaths::standard_location()) {
+        for f in p.migrate_from(&old) {
+            eprintln!(
+                "lowlvl-cli: copied {} from your previous settings",
+                f.display()
+            );
+        }
+    }
     lowlvl_engine::portable::init(paths.as_ref());
     install_panic_hook(paths.clone());
     // Remove the previous executable left behind by a completed self-update.

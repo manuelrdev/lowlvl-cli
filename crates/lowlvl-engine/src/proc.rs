@@ -6,7 +6,8 @@
 //! * the program must be an **absolute path** produced by toolchain
 //!   detection or explicit config, so a planted `arduino-cli.exe` in a sketch
 //!   folder can never run (Windows searches the CWD first otherwise);
-//! * children are killed when their handle is dropped or a timeout fires.
+//! * children are killed when their handle is dropped or a timeout fires,
+//!   together with everything they started (see [`crate::process_registry`]).
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -16,6 +17,8 @@ use thiserror::Error;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Command;
 use tokio::sync::mpsc;
+
+use crate::process_registry::{self, ProcGuard};
 
 /// Cap on captured output per stream to keep memory bounded.
 pub const MAX_CAPTURE_BYTES: usize = 32 * 1024 * 1024;
@@ -154,6 +157,7 @@ impl ToolCommand {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
+        process_registry::own_group(&mut cmd);
         if let Some(d) = &self.cwd {
             cmd.current_dir(d);
         }
@@ -163,16 +167,22 @@ impl ToolCommand {
         Ok(cmd)
     }
 
+    fn spawn(
+        &self,
+        mut cmd: Command,
+    ) -> Result<(tokio::process::Child, ProcGuard<'static>), ProcError> {
+        let child = cmd.spawn().map_err(|source| ProcError::Spawn {
+            program: self.name(),
+            source,
+        })?;
+        let guard = process_registry::global().register(child.id().unwrap_or(0), self.name());
+        Ok((child, guard))
+    }
+
     /// Run to completion, capturing stdout/stderr (each capped).
     pub async fn run(&self) -> Result<Output, ProcError> {
         let name = self.name();
-        let mut child = self
-            .build(Stdio::null())?
-            .spawn()
-            .map_err(|source| ProcError::Spawn {
-                program: name.clone(),
-                source,
-            })?;
+        let (mut child, guard) = self.spawn(self.build(Stdio::null())?)?;
         let out = child.stdout.take();
         let err = child.stderr.take();
         let io = |source| ProcError::Io {
@@ -196,6 +206,7 @@ impl ToolCommand {
             },
             None => work.await.map_err(io)?,
         };
+        guard.exited();
         Ok(Output {
             code: status.code(),
             stdout,
@@ -208,13 +219,7 @@ impl ToolCommand {
     /// Dropping the returned future kills the child.
     pub async fn stream(&self, tx: mpsc::Sender<ProcEvent>) -> Result<Option<i32>, ProcError> {
         let name = self.name();
-        let mut child = self
-            .build(Stdio::null())?
-            .spawn()
-            .map_err(|source| ProcError::Spawn {
-                program: name.clone(),
-                source,
-            })?;
+        let (mut child, guard) = self.spawn(self.build(Stdio::null())?)?;
         let out = child.stdout.take();
         let err = child.stderr.take();
         let tx_out = tx.clone();
@@ -242,6 +247,7 @@ impl ToolCommand {
             program: name,
             source,
         })?;
+        guard.exited();
         let code = status.code();
         let _ = tx.send(ProcEvent::Exited(code)).await;
         Ok(code)
@@ -257,26 +263,18 @@ pub struct Interactive {
 
 impl ToolCommand {
     /// Spawn with piped stdin/stdout and discarded stderr (LSP servers).
-    pub fn spawn_piped(&self) -> Result<tokio::process::Child, ProcError> {
+    /// Keep the guard as long as the child; drop it first.
+    pub fn spawn_piped(&self) -> Result<(tokio::process::Child, ProcGuard<'static>), ProcError> {
         let mut cmd = self.build(Stdio::piped())?;
         cmd.stderr(Stdio::null());
-        cmd.spawn().map_err(|source| ProcError::Spawn {
-            program: self.name(),
-            source,
-        })
+        self.spawn(cmd)
     }
 
     /// Run with `input` written to stdin (e.g. clang-format on a buffer).
     pub async fn run_with_input(&self, input: Vec<u8>) -> Result<Output, ProcError> {
         use tokio::io::AsyncWriteExt;
         let name = self.name();
-        let mut child = self
-            .build(Stdio::piped())?
-            .spawn()
-            .map_err(|source| ProcError::Spawn {
-                program: name.clone(),
-                source,
-            })?;
+        let (mut child, guard) = self.spawn(self.build(Stdio::piped())?)?;
         let stdin = child.stdin.take();
         let out = child.stdout.take();
         let err = child.stderr.take();
@@ -307,6 +305,7 @@ impl ToolCommand {
                 });
             }
         };
+        guard.exited();
         Ok(Output {
             code: status.code(),
             stdout,
@@ -317,13 +316,7 @@ impl ToolCommand {
     /// Spawn with piped stdin, streaming output lines into `tx`.
     pub fn spawn_interactive(&self, tx: mpsc::Sender<ProcEvent>) -> Result<Interactive, ProcError> {
         let name = self.name();
-        let mut child = self
-            .build(Stdio::piped())?
-            .spawn()
-            .map_err(|source| ProcError::Spawn {
-                program: name.clone(),
-                source,
-            })?;
+        let (mut child, guard) = self.spawn(self.build(Stdio::piped())?)?;
         let stdin = child.stdin.take();
         let out = child.stdout.take();
         let err = child.stderr.take();
@@ -338,6 +331,7 @@ impl ToolCommand {
                 program: name,
                 source,
             })?;
+            guard.exited();
             let code = status.code();
             let _ = tx.send(ProcEvent::Exited(code)).await;
             Ok(code)
@@ -390,6 +384,49 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A cancelled job (its future dropped, as when the user presses Cancel or
+    /// quits) takes everything it started with it, not just the direct child.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cancelled_stream_kills_grandchildren_and_unregisters() {
+        let (tx, mut rx) = mpsc::channel(16);
+        let cmd = ToolCommand::new("/bin/sh").args(["-c", "sleep 30 & echo $!; wait"]);
+        let before = process_registry::global()
+            .snapshot()
+            .iter()
+            .filter(|t| t.label == "sh")
+            .count();
+        let job = tokio::spawn(async move { cmd.stream(tx).await });
+        let Some(ProcEvent::Stdout(line)) = rx.recv().await else {
+            panic!("no pid line");
+        };
+        let grandchild: u32 = line.trim().parse().unwrap();
+        let alive = |pid: u32| {
+            std::process::Command::new("/bin/kill")
+                .args(["-0", &pid.to_string()])
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+        };
+        assert!(alive(grandchild));
+        job.abort();
+        let _ = job.await;
+        let t = std::time::Instant::now();
+        while alive(grandchild) && t.elapsed() < Duration::from_secs(3) {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(
+            !alive(grandchild),
+            "grandchild {grandchild} outlived its job"
+        );
+        let after = process_registry::global()
+            .snapshot()
+            .iter()
+            .filter(|t| t.label == "sh")
+            .count();
+        assert_eq!(after, before, "the guard unregistered");
+    }
 
     #[tokio::test]
     async fn relative_program_is_refused() {

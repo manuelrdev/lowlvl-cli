@@ -2,7 +2,7 @@
 //! Terminal input: a dedicated reader thread and crossterm → [`KeyChord`] mapping.
 
 use crate::msg::AppEvent;
-use lowlvl_core::keymap::{ALT, CTRL, Key, KeyChord, SHIFT};
+use lowlvl_core::keymap::{ALT, CMD, CTRL, Key, KeyChord, SHIFT};
 use ratatui::crossterm::event::{self, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -61,12 +61,15 @@ pub fn to_chord(k: &KeyEvent) -> Option<KeyChord> {
     if k.modifiers.contains(KeyModifiers::SHIFT) {
         mods |= SHIFT;
     }
+    if k.modifiers.contains(KeyModifiers::SUPER) {
+        mods |= CMD;
+    }
     let key = match k.code {
         KeyCode::Char(' ') => Key::Space,
         KeyCode::Char(c) => {
             if c.is_ascii_uppercase() {
                 mods |= SHIFT;
-            } else if !c.is_ascii_alphabetic() && mods & (CTRL | ALT) == 0 {
+            } else if !c.is_ascii_alphabetic() && mods & (CTRL | ALT | CMD) == 0 {
                 // A shifted symbol (`?`, `+`) carries its own meaning.
                 mods &= !SHIFT;
             }
@@ -103,6 +106,9 @@ pub fn typed_char(k: &KeyEvent) -> Option<char> {
     };
     let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
     let alt = k.modifiers.contains(KeyModifiers::ALT);
+    if k.modifiers.contains(KeyModifiers::SUPER) {
+        return None;
+    }
     let altgr = ctrl && alt && cfg!(windows);
     if (ctrl || alt) && !altgr {
         return None;

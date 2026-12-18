@@ -20,6 +20,52 @@ works in your terminal.
 On macOS, `Alt` is the Option key. In Terminal.app enable *Profiles → Keyboard →
 Use Option as Meta key*; in iTerm2 set *Left Option key: Esc+*.
 
+## macOS: Cmd keys
+
+On macOS the common actions also answer to **Cmd**, placed in front of the
+Ctrl/Alt chords below (which keep working with no setup):
+
+| Cmd | Action | Cmd | Action |
+|---|---|---|---|
+| `Cmd+1..9` | go to window 1-9 | `Cmd+W` | close window, back to Home |
+| `Cmd+Q` | quit and stop every task | `Cmd+N` | new sketch |
+| `Cmd+O` | open | `Cmd+S` / `Cmd+Shift+S` | save / save as |
+| `Cmd+R` | verify | `Cmd+U` | upload / run |
+| `Cmd+F` | find | `Cmd+Z` / `Cmd+Shift+Z` | undo / redo |
+| `Cmd+,` | preferences | `Cmd+Shift+P` | command palette |
+
+A terminal passes Cmd on only if it speaks the kitty keyboard protocol (Ghostty,
+kitty, WezTerm, iTerm2 with *Report keys using CSI u*) **and** doesn't use the
+key itself. Most terminals keep Cmd+Q, Cmd+W and Cmd+1..9 for their own
+windows and tabs. The Home screen shows `Cmd+…` labels only when the terminal
+reports enhanced keys; otherwise it shows the Ctrl chords.
+
+To let lowlvl-cli have them, unbind them in the terminal:
+
+```text
+# Ghostty (~/.config/ghostty/config)
+keybind = cmd+w=unbind
+keybind = cmd+q=unbind
+keybind = cmd+digit_1=unbind   # ... through cmd+digit_9
+
+-- WezTerm (~/.wezterm.lua)
+config.keys = { { key = "w", mods = "CMD", action = wezterm.action.DisableDefaultAssignment } }
+```
+
+In iTerm2, remove the shortcuts under *Settings → Keys → Key Bindings* and turn
+on *Settings → Profiles → Keys → Report keys using CSI u*.
+
+## Process cleanup
+
+**Close Window** (`Ctrl+W`, `Cmd+W`) never closes Window 1 (Home); in any other
+window it asks to save unsaved changes, releases that window's serial port,
+stops its job, renumbers the other windows and returns to Home.
+
+**Quit** (`Ctrl+Q`, `Cmd+Q`), a SIGTERM/SIGHUP, or closing the terminal stops
+everything lowlvl-cli started: clangd, arduino-cli and the compilers or
+uploaders it launched, and programs you ran from the IDE together with their
+own child processes. Then it restores the terminal.
+
 ## Remapping
 
 Add a `[keys]` table to `config.toml` (see [REFERENCE.md](REFERENCE.md#configtoml)).

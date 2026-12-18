@@ -847,6 +847,58 @@ impl App {
         }
     }
 
+    /// The robot's face and line: the single most useful thing to say now.
+    fn robot_says(&self) -> (home::Mood, String) {
+        use lowlvl_core::diag::Severity;
+        let errors = self.diags.count(Severity::Error);
+        if errors > 0 {
+            let key = self
+                .keymap
+                .best_chord(Action::NextDiagnostic, !self.enhanced_keys)
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| "F8".into());
+            let s = if errors == 1 { "" } else { "s" };
+            return (
+                home::Mood::Oops,
+                format!("{errors} error{s} to fix - {key} jumps to the first one."),
+            );
+        }
+        if self.job.is_some() {
+            return (
+                home::Mood::Busy,
+                "Working on it... output is in its window.".into(),
+            );
+        }
+        if let Some(p) = self.ports.iter().find(|p| p.usb.is_some()) {
+            let board = p
+                .usb
+                .as_ref()
+                .and_then(|u| lowlvl_engine::boards::identify_usb(u.vid, u.pid))
+                .map(|b| b.name.to_string())
+                .or_else(|| p.chip.map(str::to_string))
+                .unwrap_or_else(|| "A board".into());
+            let port = p.name.rsplit(['/', '\\']).next().unwrap_or(&p.name);
+            return (
+                home::Mood::Happy,
+                format!("{board} on {port} - ready to build & flash!"),
+            );
+        }
+        if self
+            .toolchains
+            .as_ref()
+            .is_some_and(|t| t.get("arduino-cli").is_none())
+        {
+            return (
+                home::Mood::Idle,
+                "arduino-cli is missing - Environment Doctor shows the fix.".into(),
+            );
+        }
+        (
+            home::Mood::Idle,
+            "Plug in a board, or open a sketch to get started.".into(),
+        )
+    }
+
     pub fn home_status(&self) -> HomeStatus {
         let mut lines = Vec::new();
         match &self.toolchains {
@@ -933,10 +985,41 @@ impl App {
             },
             Health::Info,
         ));
+        let (mood, speech) = self.robot_says();
+        let update = match (&self.cli_update, self.offline, u.auto_check_updates) {
+            (Some(rel), _, _) => (
+                format!("v{} available — press U on Home", rel.version),
+                Health::Warn,
+            ),
+            (None, true, _) => ("checks off (--offline)".into(), Health::Info),
+            (None, false, false) => ("automatic checks off".into(), Health::Info),
+            (None, false, true) => ("up to date".into(), Health::Ok),
+        };
+        let workspace = self
+            .paths
+            .as_ref()
+            .map(|p| tilde(p.portable_root.as_deref().unwrap_or(p.config_dir.as_path())))
+            .unwrap_or_else(|| "-".into());
+        let banner_short = self
+            .cli_update_banner()
+            .and(self.cli_update.as_ref())
+            .map(|rel| {
+                format!(
+                    "⬆ lowlvl-cli v{} — [U] Update  [S] Skip  [Esc] Later",
+                    rel.version
+                )
+            });
         HomeStatus {
             banner: self.cli_update_banner(),
+            banner_short,
             lines,
             enhanced_keys: self.enhanced_keys,
+            version: env!("CARGO_PKG_VERSION").into(),
+            mood,
+            speech,
+            update,
+            workspace,
+            macos: cfg!(target_os = "macos"),
         }
     }
 
@@ -1158,4 +1241,124 @@ mod version_tests {
         assert_eq!(short_version("v1.2.0-rc1"), "1.2.0-rc1");
         assert_eq!(short_version("found"), "found");
     }
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::*;
+    use crate::overlays::ConfirmKind;
+    use crate::workspace::{Content, WindowKey};
+    use ratatui::crossterm::event::KeyModifiers;
+
+    fn app(dir: &std::path::Path) -> App {
+        let paths = AppPaths::resolve(
+            |k: &str| (k == "LOWLVL_CONFIG_DIR").then(|| dir.to_path_buf()),
+            None,
+        );
+        let (tx, _rx) = App::channel();
+        let (serial_tx, _srx) = tokio::sync::mpsc::channel(4);
+        App::new(
+            LaunchOptions {
+                path: None,
+                theme: Some("Lowlvl Dark".into()),
+                paths,
+                target: String::new(),
+                offline: true,
+            },
+            tx,
+            serial_tx,
+            true,
+        )
+    }
+
+    fn open_output(a: &mut App, name: &str) {
+        let key = WindowKey::Output(name.into());
+        let view = crate::views::output::OutputView::new(name);
+        a.open_window(key, Content::Output(Box::new(view)));
+    }
+
+    fn press(a: &mut App, code: KeyCode, m: KeyModifiers) {
+        a.handle_key(KeyEvent::new(code, m));
+    }
+
+    #[test]
+    fn close_on_home_is_a_strict_no_op() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        open_output(&mut a, "Build");
+        a.ws.focus(1);
+        press(&mut a, KeyCode::Char('w'), KeyModifiers::CONTROL);
+        assert_eq!(a.ws.len(), 2, "Home and Build both still open");
+        assert_eq!(a.ws.active_index(), 0);
+        assert!(!a.quit);
+        assert!(a.overlays.is_empty());
+    }
+
+    #[test]
+    fn close_on_window_two_returns_to_home() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        open_output(&mut a, "Build");
+        open_output(&mut a, "Doctor");
+        open_output(&mut a, "Tests");
+        a.ws.focus(2);
+        press(&mut a, KeyCode::Char('w'), KeyModifiers::CONTROL);
+        assert_eq!(a.ws.active_index(), 0, "focus is back on Home");
+        assert_eq!(a.ws.len(), 3);
+        // the windows after it moved down one number
+        assert_eq!(a.ws.windows()[1].content.title(), "Doctor");
+        assert_eq!(a.ws.windows()[2].content.title(), "Tests");
+        // closing the last window also lands on Home, not on its neighbour
+        a.ws.focus(3);
+        press(&mut a, KeyCode::Char('w'), KeyModifiers::CONTROL);
+        assert_eq!(a.ws.active_index(), 0);
+        assert!(!a.quit);
+    }
+
+    #[test]
+    fn unsaved_editor_asks_before_closing() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.cpp");
+        std::fs::write(&file, "int x;\n").unwrap();
+        let mut a = app(dir.path());
+        let mut e = crate::editor::Editor::open(&file).unwrap();
+        e.insert_char('y');
+        a.open_window(WindowKey::File(file), Content::Editor(Box::new(e)));
+        press(&mut a, KeyCode::Char('w'), KeyModifiers::CONTROL);
+        assert_eq!(a.ws.len(), 2, "not closed yet");
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::Confirm {
+                kind: ConfirmKind::CloseDirty(_),
+                ..
+            })
+        ));
+        press(&mut a, KeyCode::Char('n'), KeyModifiers::NONE);
+        assert_eq!(a.ws.len(), 1);
+        assert_eq!(a.ws.active_index(), 0);
+    }
+
+    #[test]
+    fn cmd_chords_follow_the_platform() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        open_output(&mut a, "Build");
+        press(&mut a, KeyCode::Char('w'), KeyModifiers::SUPER);
+        if cfg!(target_os = "macos") {
+            assert_eq!(a.ws.len(), 1, "Cmd+W closes on macOS");
+        } else {
+            assert_eq!(a.ws.len(), 2, "Cmd is not bound elsewhere");
+        }
+    }
+}
+
+/// `/Users/me/Developer/x` → `~/Developer/x`.
+pub fn tilde(p: &std::path::Path) -> String {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+    if let Some(home) = home.filter(|h| !h.is_empty())
+        && let Ok(rest) = p.strip_prefix(std::path::Path::new(&home))
+    {
+        return format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display());
+    }
+    p.display().to_string()
 }

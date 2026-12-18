@@ -28,12 +28,34 @@ section matching the tag as the GitHub release notes.
   `C:\Developer`), `/Developer` or `~/Developer` on Linux and macOS (explains the
   read-only macOS root), `--yes` / `-Yes`, `--install-dir` / `-InstallDir`, and
   optional SHA-256-checked downloads of arduino-cli and arduino-fwuploader.
+- Installers now set up everything required so `lowlvl-cli --doctor` is clean
+  right after installing: arduino-cli, arduino-fwuploader, an arduino-cli
+  config inside the Developer folder, and a C/C++ compiler with clangd,
+  clang-format and clang-tidy (Apple Command Line Tools + LLVM builds on macOS,
+  the package manager with consent on Linux, portable WinLibs GCC + LLVM on
+  Windows). An optional add-ons menu offers cppcheck, gdb/OpenOCD, PlatformIO
+  Core and starter board cores (`--all-optional`, `-AllOptional`). The
+  installers write `LOWLVL_HOME` to your shell profiles / user environment and
+  finish by running the doctor.
+- A Developer-folder install copies your previous `config.toml` and themes on
+  its first run, and finds tools in `<root>/tools/*/bin`.
+- macOS: `Cmd` shortcuts (Cmd+1..9, Cmd+W, Cmd+Q, Cmd+S, Cmd+R, Cmd+U, …) in
+  terminals that pass Cmd through; Ctrl and Alt keep working.
+- Quitting (or SIGTERM/SIGHUP, or closing the terminal) stops every process
+  lowlvl-cli started, including what those started (compilers, uploaders,
+  programs run from the IDE); cancelling a job stops its whole process tree.
+- New Home screen: an ASCII robot that shows what is going on, boxed menu
+  sections, and System Status, Quick Keys and Recent Projects cards; one column
+  below 90 columns.
 - Website: in-browser playground (an Arduino C++ subset interpreter with a
   virtual board, Serial Monitor, plotter and GCC-style errors, seven examples),
   and a download card with an OS/CPU picker, archive size and SHA-256.
 
 ### Changed
 
+- Close Window never touches Home and always returns to it.
+- The doctor reports "no board cores yet" as information, and a fresh
+  serial-group membership as "log in again" instead of a warning.
 - `updates.check_on_start` is now `updates.auto_check_updates` and defaults to
   on (old configs still load).
 - Home status lines wrap under their text instead of at the window edge;

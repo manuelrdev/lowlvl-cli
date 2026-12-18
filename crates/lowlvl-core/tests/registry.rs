@@ -8,7 +8,7 @@
 //! Regenerate the generated files with `LOWLVL_BLESS=1 cargo test -p lowlvl-core --test registry`.
 //! Skipped when the crate is built outside the repository (e.g. from crates.io).
 
-use lowlvl_core::keymap::{Action, default_bindings};
+use lowlvl_core::keymap::{Action, default_bindings_for};
 use lowlvl_core::paths::{is_safe_theme_filename, slugify};
 use lowlvl_core::theme::{Color, MAX_THEME_BYTES, Slot, Theme, ThemeRegistry};
 use std::collections::BTreeSet;
@@ -205,7 +205,8 @@ fn group(id: &str) -> &'static str {
 }
 
 fn keymap_table() -> String {
-    let bindings = default_bindings();
+    // the cheat sheet documents the Windows/Linux table; macOS adds Cmd chords
+    let bindings = default_bindings_for(false);
     let chords_of = |a: Action| -> String {
         bindings
             .iter()

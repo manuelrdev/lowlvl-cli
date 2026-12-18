@@ -507,7 +507,7 @@ impl App {
     fn close_active(&mut self) {
         let idx = self.ws.active_index();
         if idx == 0 {
-            self.set_status("Window 1 (Home) is pinned", false);
+            // Home is never closed, and closing it never quits: a strict no-op.
             return;
         }
         let w = &self.ws.windows()[idx];
@@ -537,6 +537,8 @@ impl App {
         self.lsp_close(id);
         self.ws.close(idx);
         self.release_unused_ports();
+        // back to Home, whichever window was closed
+        self.ws.focus(1);
     }
 
     fn request_quit(&mut self) {

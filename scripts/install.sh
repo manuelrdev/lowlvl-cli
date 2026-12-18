@@ -12,25 +12,38 @@
 # read-only (System Integrity Protection), so ~/Developer is used there.
 # sudo is only ever used if you pick option 1 on Linux and / is not writable.
 #
+# What it installs (skipping whatever is already there):
+#   required  lowlvl-cli, arduino-cli, arduino-fwuploader (into bin/, SHA-256
+#             checked), an arduino-cli config that keeps cores in arduino-data/,
+#             a C/C++ compiler, clangd, clang-format and clang-tidy
+#   optional  cppcheck, gdb/OpenOCD, PlatformIO Core, starter board cores
+#             (a menu; Enter skips them all)
+# A C/C++ toolchain comes from Apple's Command Line Tools on macOS and from
+# your package manager on Linux (sudo only after you say yes, showing the exact
+# command). clang-format/clang-tidy fall back to LLVM's official wheels from
+# PyPI, unpacked into bin/ (no admin rights needed).
+#
 # Options (after `sh -s --`):
-#   -y, --yes               accept the defaults, ask nothing
+#   -y, --yes               ask nothing: required components only
+#   --all-optional          also install every optional add-on
 #   --install-dir DIR       the lowlvl-cli root folder (e.g. ~/Developer/lowlvl-cli)
-#   --with-arduino-cli      also download arduino-cli into bin/ (asked otherwise)
-#   --with-fwuploader       also download arduino-fwuploader into bin/
-#   --no-extras             download neither
+#   --no-extras             skip the optional add-ons (no menu)
+#   --no-deps               only lowlvl-cli and the folder layout (offline use)
+#   --no-profile            don't add LOWLVL_HOME/PATH to your shell profiles
 #
 # Environment overrides:
 #   LOWLVL_VERSION       version to install (default: latest release)
 #   LOWLVL_HOME          same as --install-dir
 #   LOWLVL_YES=1         same as --yes
+#   LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_NO_PROFILE=1
 #   LOWLVL_INSTALL_DIR   legacy: put only the binary in this directory (no layout)
 #   LOWLVL_ARCHIVE_DIR   install offline from a folder holding the archive and
 #                        checksums.txt (air-gapped machines, testing)
 #
 # Verification: the archive's SHA-256 must match checksums.txt. If minisign
 # 2.0+ is installed, checksums.txt.minisig is verified against the pinned
-# release key first (strongly recommended). Optional extras are checked
-# against their own release's published SHA-256 list.
+# release key first (strongly recommended). Every other download is checked
+# against the SHA-256 its publisher lists (GitHub release checksums, PyPI).
 set -eu
 
 REPO="manuelrdev/lowlvl-cli"
@@ -41,7 +54,12 @@ die() { printf '%s\n' "lowlvl-cli: error: $*" >&2; exit 1; }
 
 yes=${LOWLVL_YES:-}
 root=${LOWLVL_HOME:-}
-extras=ask # ask | cli | fw | both | none
+optional=ask # ask | all | none
+[ -n "${LOWLVL_ALL_OPTIONAL:-}" ] && optional=all
+deps=1
+[ -n "${LOWLVL_NO_DEPS:-}" ] && deps=
+profile=1
+[ -n "${LOWLVL_NO_PROFILE:-}" ] && profile=
 while [ $# -gt 0 ]; do
     case "$1" in
         -y | --yes) yes=1 ;;
@@ -51,10 +69,13 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         --install-dir=*) root=${1#--install-dir=} ;;
-        --with-arduino-cli) case $extras in fw | both) extras=both ;; *) extras=cli ;; esac ;;
-        --with-fwuploader) case $extras in cli | both) extras=both ;; *) extras=fw ;; esac ;;
-        --no-extras) extras=none ;;
-        -h | --help) sed -n '2,33p' "$0" 2>/dev/null || true; exit 0 ;;
+        --all-optional) optional=all ;;
+        --no-extras) optional=none ;;
+        --no-deps) deps='' ;;
+        --no-profile) profile='' ;;
+        # arduino-cli and arduino-fwuploader are always installed now
+        --with-arduino-cli | --with-fwuploader) ;;
+        -h | --help) sed -n '2,45p' "$0" 2>/dev/null || true; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
     shift
@@ -83,13 +104,26 @@ expand_path() { # ~ and relative paths -> absolute
     esac
 }
 
-fetch() { # fetch <url> <file>
+fetch() { # fetch <url> <file> [progress]: a progress bar for big files on a terminal
     if command -v curl >/dev/null 2>&1; then
-        curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+        if [ -n "${3:-}" ] && [ -t 2 ]; then
+            curl --proto '=https' --tlsv1.2 -fL --retry 3 --progress-bar -o "$2" "$1"
+        else
+            curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+        fi
     elif command -v wget >/dev/null 2>&1; then
         wget --https-only -q -O "$2" "$1"
     else
         die "need curl or wget"
+    fi
+}
+
+api() { # api <url> <file>: GitHub API, with GITHUB_TOKEN if set (CI rate limits)
+    case "$1" in https://api.github.com/*) ;; *) die "api() is for api.github.com only" ;; esac
+    if [ -n "${GITHUB_TOKEN:-}" ] && command -v curl >/dev/null 2>&1; then
+        curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" -o "$2" "$1"
+    else
+        fetch "$1" "$2"
     fi
 }
 
@@ -141,7 +175,7 @@ if [ -n "${LOWLVL_ARCHIVE_DIR:-}" ]; then
 else
     case "$REPO" in *"[YOUR_"*) die "this installer was not configured with a repository (run scripts/set-identity.sh)" ;; esac
     if [ -z "$version" ]; then
-        fetch "https://api.github.com/repos/$REPO/releases/latest" "$tmp/latest.json"
+        api "https://api.github.com/repos/$REPO/releases/latest" "$tmp/latest.json"
         version=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$tmp/latest.json" | head -n1)
         [ -n "$version" ] || die "could not determine the latest release"
     fi
@@ -278,83 +312,372 @@ if [ -d "$old_cfg/themes" ]; then
     done
 fi
 
-# ---- optional: arduino-cli / arduino-fwuploader into bin/ -------------------
-fetch_tool() { # fetch_tool <name> <owner/repo>
+
+sys=$(uname -s)
+# where installed tools are found: our own bin/ and tools/*/bin first
+export PATH="$root/bin:$PATH"
+
+finish() { # PATH, profile and summary; also used by --no-deps
+    profile_block
+    case ":$ORIG_PATH:" in
+        *":$root/bin:"*) ;;
+        *)
+            if [ -d "$HOME/.local/bin" ] && case ":$ORIG_PATH:" in *":$HOME/.local/bin:"*) true ;; *) false ;; esac; then
+                # replaces an older ~/.local/bin/lowlvl-cli, so only one copy remains
+                ln -sf "$root/bin/lowlvl-cli" "$HOME/.local/bin/lowlvl-cli"
+                say "linked ~/.local/bin/lowlvl-cli -> $root/bin/lowlvl-cli"
+            elif [ -z "$profile" ]; then
+                say "add it to your PATH:  echo 'export PATH=\"$root/bin:\$PATH\"' >> ~/.profile"
+            fi
+            ;;
+    esac
+    say "settings: $root/config   sketches: $root/sketches   Arduino cores: $root/arduino-data"
+}
+ORIG_PATH=${PATH#"$root/bin:"}
+
+# ---- shell profiles: LOWLVL_HOME + PATH ------------------------------------
+profile_block() {
+    [ -n "$profile" ] || return 0
+    case $root in
+        *[\"\$\`\\]*) say "not adding $root to your shell profiles (it contains quotes or \$); set LOWLVL_HOME yourself"; return 0 ;;
+    esac
+    begin='# >>> lowlvl-cli >>>'
+    end='# <<< lowlvl-cli <<<'
+    for rc in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.config/fish/config.fish"; do
+        case $rc in
+            *.zshrc) [ -f "$rc" ] || [ "$sys" = Darwin ] || command -v zsh >/dev/null 2>&1 || continue ;;
+            *.bashrc) [ -f "$rc" ] || [ "${SHELL##*/}" = bash ] || continue ;;
+            *.fish) command -v fish >/dev/null 2>&1 || continue ;;
+        esac
+        mkdir -p "$(dirname "$rc")"
+        touch "$rc"
+        # replace an earlier block, keep everything else byte for byte
+        awk -v b="$begin" -v e="$end" '$0 == b { skip = 1 } !skip { print } $0 == e { skip = 0 }' "$rc" >"$rc.lowlvl.tmp"
+        # shellcheck disable=SC2016 # $PATH is expanded by the profile, not now
+        case $rc in
+            *.fish) printf '%s\nset -gx LOWLVL_HOME "%s"\nfish_add_path -g "%s/bin"\n%s\n' "$begin" "$root" "$root" "$end" >>"$rc.lowlvl.tmp" ;;
+            *) printf '%s\nexport LOWLVL_HOME="%s"\ncase ":$PATH:" in *":$LOWLVL_HOME/bin:"*) ;; *) export PATH="$LOWLVL_HOME/bin:$PATH" ;; esac\n%s\n' "$begin" "$root" "$end" >>"$rc.lowlvl.tmp" ;;
+        esac
+        cat "$rc.lowlvl.tmp" >"$rc" && rm -f "$rc.lowlvl.tmp"
+        say "set LOWLVL_HOME and PATH in ${rc#"$HOME"/} (open a new terminal to use them)"
+    done
+}
+
+if [ -z "$deps" ]; then
+    finish
+    say "--no-deps: skipped arduino-cli, the C/C++ tools and add-ons; run 'lowlvl-cli --doctor' to see what is missing"
+    exit 0
+fi
+
+# ---- downloads into bin/ and tools/ ------------------------------------------
+verify_sha() { # verify_sha <file> <expected>
+    [ -n "$2" ] && [ "$2" = "$(sha256_of "$1")" ]
+}
+
+gh_tool() { # gh_tool <name> <owner/repo>: arduino-cli style release into bin/
     name=$1
-    case "$(uname -s)-$arch" in
+    if [ -x "$root/bin/$name" ]; then
+        say "$name: already in $root/bin"
+        return 0
+    fi
+    case "$sys-$arch" in
         Darwin-aarch64) plat=macOS_ARM64 ;;
         Darwin-x86_64) plat=macOS_64bit ;;
         Linux-aarch64) plat=Linux_ARM64 ;;
         Linux-x86_64) plat=Linux_64bit ;;
-        *) say "no $name build for this system; skipping"; return 0 ;;
+        *) say "no $name build for this system; skipping"; return 1 ;;
     esac
-    fetch "https://api.github.com/repos/$2/releases/latest" "$tmp/$name.json" || { say "could not reach GitHub for $name; skipping"; return 0; }
+    api "https://api.github.com/repos/$2/releases/latest" "$tmp/$name.json" || { say "could not reach GitHub for $name"; return 1; }
     tag=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tmp/$name.json" | head -n1)
     tv=${tag#v}
-    case "$tv" in "" | *[!0-9A-Za-z.+-]*) say "unexpected $name release '$tag'; skipping"; return 0 ;; esac
+    case "$tv" in "" | *[!0-9A-Za-z.+-]*) say "unexpected $name release '$tag'"; return 1 ;; esac
     a="${name}_${tv}_${plat}.tar.gz"
     base="https://github.com/$2/releases/download/$tag"
     say "downloading $a"
-    if ! { fetch "$base/$a" "$tmp/$a" && fetch "$base/$tv-checksums.txt" "$tmp/$name-sums.txt"; }; then
-        say "download failed; skipping $name"
-        return 0
-    fi
-    want=$(awk -v f="$a" '$2 == f { print $1 }' "$tmp/$name-sums.txt")
-    if [ -z "$want" ] || [ "$want" != "$(sha256_of "$tmp/$a")" ]; then
-        say "SHA-256 mismatch for $a; not installing $name"
-        return 0
-    fi
+    { fetch "$base/$a" "$tmp/$a" progress && fetch "$base/$tv-checksums.txt" "$tmp/$name-sums.txt"; } || { say "download of $name failed"; return 1; }
+    verify_sha "$tmp/$a" "$(awk -v f="$a" '$2 == f { print $1 }' "$tmp/$name-sums.txt")" || { say "SHA-256 mismatch for $a; not installing $name"; return 1; }
     mkdir -p "$tmp/$name.x"
     tar -xzf "$tmp/$a" -C "$tmp/$name.x"
     found=$(find "$tmp/$name.x" -type f -name "$name" | head -n1)
-    [ -n "$found" ] || { say "$a has no $name binary; skipping"; return 0; }
+    [ -n "$found" ] || { say "$a has no $name binary"; return 1; }
     install_file "$found" "$root/bin" "$name"
-    say "installed $name $tv to $root/bin (sha256 ok)"
+    say "installed $name $tv (sha256 ok)"
 }
 
-want_cli=''
-want_fw=''
-case $extras in
-    cli) want_cli=1 ;;
-    fw) want_fw=1 ;;
-    both) want_cli=1 want_fw=1 ;;
-    none) ;;
-    ask)
-        if [ -n "$interactive" ]; then
-            if [ -x "$root/bin/arduino-cli" ] || command -v arduino-cli >/dev/null 2>&1; then
-                ask "Update arduino-cli in $root/bin to the latest release? [y/N]" N
-                case $answer in [Yy]*) want_cli=1 ;; esac
-            else
-                ask "Download arduino-cli (needed for Arduino boards) into $root/bin? [Y/n]" Y
-                case $answer in [Nn]*) ;; *) want_cli=1 ;; esac
-            fi
-            ask "Download arduino-fwuploader (Wi-Fi/BLE module firmware updates for Uno R4 WiFi, MKR, Nano 33 IoT…)? [y/N]" N
-            case $answer in [Yy]*) want_fw=1 ;; esac
-        fi
-        ;;
-esac
-[ -n "$want_cli" ] && fetch_tool arduino-cli arduino/arduino-cli
-[ -n "$want_fw" ] && fetch_tool arduino-fwuploader arduino/arduino-fwuploader
+unzip_to() { # unzip_to <zip> <dir>
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -q -o "$1" -d "$2"
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 -I -m zipfile -e "$1" "$2"
+    else
+        return 1
+    fi
+}
 
-# ---- PATH --------------------------------------------------------------------
-case ":$PATH:" in
-    *":$root/bin:"*) ;;
-    *)
-        if [ -d "$HOME/.local/bin" ] && case ":$PATH:" in *":$HOME/.local/bin:"*) true ;; *) false ;; esac; then
-            # replaces an older ~/.local/bin/lowlvl-cli, so only one copy remains
-            ln -sf "$root/bin/lowlvl-cli" "$HOME/.local/bin/lowlvl-cli"
-            say "linked ~/.local/bin/lowlvl-cli -> $root/bin/lowlvl-cli"
+# LLVM's own static clang-format / clang-tidy builds, as published on PyPI
+# (github.com/ssciwr/clang-format-wheel). Pinned versions; the SHA-256 comes
+# from PyPI's index.
+CLANG_FORMAT_VERSION=23.1.8
+CLANG_TIDY_VERSION=23.1.7
+wheel_tool() { # wheel_tool <clang-format|clang-tidy> <version>
+    name=$1
+    if [ -x "$root/bin/$name" ]; then return 0; fi
+    case "$sys-$arch" in
+        Darwin-aarch64) tag=macosx_11_0_arm64 ;;
+        Darwin-x86_64) tag=macosx_10_9_x86_64 ;;
+        Linux-x86_64) tag=manylinux_2_27_x86_64.manylinux_2_28_x86_64 ;;
+        Linux-aarch64) tag=manylinux_2_26_aarch64.manylinux_2_28_aarch64 ;;
+        *) return 1 ;;
+    esac
+    # glibc builds: not for musl systems (Alpine)
+    if [ "$sys" = Linux ] && ldd --version 2>&1 | grep -qi musl; then return 1; fi
+    py=$(printf '%s' "$name" | tr - _)
+    file="$py-$2-py2.py3-none-$tag.whl"
+    fetch "https://pypi.org/simple/$name/" "$tmp/$name.html" || return 1
+    link=$(grep -o "https://files.pythonhosted.org/[^\"#]*/$file#sha256=[0-9a-f]*" "$tmp/$name.html" | head -n1)
+    [ -n "$link" ] || { say "$file is not on PyPI"; return 1; }
+    say "downloading $name $2 (LLVM build from PyPI)"
+    fetch "${link%%#*}" "$tmp/$file" progress || return 1
+    verify_sha "$tmp/$file" "${link##*=}" || { say "SHA-256 mismatch for $file"; return 1; }
+    mkdir -p "$tmp/$py.x"
+    unzip_to "$tmp/$file" "$tmp/$py.x" || { say "need unzip or python3 to unpack $file"; return 1; }
+    found=$(find "$tmp/$py.x" -type f -name "$name" | head -n1)
+    [ -n "$found" ] || return 1
+    install_file "$found" "$root/bin" "$name"
+    say "installed $name $2 into $root/bin (sha256 ok)"
+}
+
+# ---- package manager (Linux) ---------------------------------------------------
+pm=
+if [ "$sys" = Linux ]; then
+    # shellcheck disable=SC1091 # the running system's file
+    ids=$(. /etc/os-release 2>/dev/null && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")
+    case " $ids " in
+        *" arch "* | *" cachyos "* | *" manjaro "* | *" endeavouros "*) pm=pacman ;;
+        *" fedora "* | *" rhel "* | *" centos "*) pm=dnf ;;
+        *" debian "* | *" ubuntu "*) pm=apt ;;
+        *" suse "* | *" opensuse "*) pm=zypper ;;
+    esac
+fi
+pkg_cmd() { # the command line, for showing and running
+    case $pm in
+        pacman) printf 'pacman -S --needed --noconfirm %s' "$*" ;;
+        dnf) printf 'dnf install -y %s' "$*" ;;
+        apt) printf 'apt-get install -y %s' "$*" ;;
+        zypper) printf 'zypper --non-interactive install %s' "$*" ;;
+    esac
+}
+as_root() { # as_root <cmd...>: directly when root, else sudo
+    if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi
+}
+root_ok() { # may we use sudo? asks once; --yes only with passwordless sudo
+    [ "$(id -u)" = 0 ] && return 0
+    command -v sudo >/dev/null 2>&1 || return 1
+    if [ -n "$interactive" ]; then
+        ask "Run this with sudo now? [Y/n]" Y
+        case $answer in [Nn]*) return 1 ;; esac
+        return 0
+    fi
+    sudo -n true 2>/dev/null
+}
+pkg_install() { # pkg_install <why> <pkgs...>
+    why=$1
+    shift
+    [ -n "$pm" ] || { say "$why: install $* with your package manager"; return 1; }
+    say "$why needs:  sudo $(pkg_cmd "$@")"
+    [ "$pm" = apt ] && say "  (after: sudo apt-get update)"
+    root_ok || { say "skipped; run that command yourself later"; return 1; }
+    if [ "$pm" = apt ]; then as_root apt-get update -qq || true; fi
+    case $pm in
+        pacman) as_root pacman -S --needed --noconfirm "$@" ;;
+        dnf) as_root dnf install -y "$@" ;;
+        apt) as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" ;;
+        zypper) as_root zypper --non-interactive install "$@" ;;
+    esac
+}
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---- required: Arduino tools ------------------------------------------------------
+say "-- required components --"
+gh_tool arduino-cli arduino/arduino-cli || true
+gh_tool arduino-fwuploader arduino/arduino-fwuploader || true
+
+cli_cfg="$root/arduino-data/arduino-cli.yaml"
+if [ -x "$root/bin/arduino-cli" ]; then
+    export ARDUINO_DIRECTORIES_DATA="$root/arduino-data" ARDUINO_DIRECTORIES_DOWNLOADS="$root/arduino-data/staging" ARDUINO_DIRECTORIES_USER="$root/sketches"
+    if [ ! -f "$cli_cfg" ]; then
+        "$root/bin/arduino-cli" config init --dest-file "$cli_cfg" >/dev/null &&
+            "$root/bin/arduino-cli" config set directories.data "$root/arduino-data" --config-file "$cli_cfg" &&
+            "$root/bin/arduino-cli" config set directories.downloads "$root/arduino-data/staging" --config-file "$cli_cfg" &&
+            "$root/bin/arduino-cli" config set directories.user "$root/sketches" --config-file "$cli_cfg" &&
+            say "arduino-cli: config in $cli_cfg (cores go to arduino-data/, sketches to sketches/)"
+    fi
+    export ARDUINO_CONFIG_FILE="$cli_cfg"
+    say "arduino-cli: updating the board index"
+    "$root/bin/arduino-cli" core update-index >/dev/null 2>&1 || say "arduino-cli: index update failed (offline?); lowlvl-cli retries later"
+fi
+
+# ---- required: C/C++ compiler, clangd, clang-format, clang-tidy ---------------------
+if [ "$sys" = Darwin ]; then
+    if ! xcode-select -p >/dev/null 2>&1; then
+        say "Apple's Command Line Tools (clang, clangd, git) are missing; opening Apple's installer"
+        xcode-select --install 2>/dev/null || true
+        if [ -n "$interactive" ]; then
+            while ! xcode-select -p >/dev/null 2>&1; do
+                ask "Finish the Command Line Tools install in the dialog, then press Enter (or type s to skip):" ""
+                [ "$answer" = s ] && break
+            done
         else
-            say "add it to your PATH:  echo 'export PATH=\"$root/bin:\$PATH\"' >> ~/.profile"
+            say "finish that install, then re-run this installer"
         fi
-        ;;
-esac
-say "settings: $root/config   sketches: $root/sketches   Arduino cores: $root/arduino-data"
-if [ "$os" = unknown-linux-musl ]; then
+    fi
+    # Homebrew's llvm, if already installed, has both; otherwise LLVM's wheels
+    llvm=$(brew --prefix llvm 2>/dev/null || true)
+    for t in clang-format clang-tidy; do
+        have "$t" && continue
+        if [ -n "$llvm" ] && [ -x "$llvm/bin/$t" ]; then
+            ln -sf "$llvm/bin/$t" "$root/bin/$t" && say "$t: linked from Homebrew's llvm"
+        fi
+    done
+else
+    need=
+    have gcc || have clang || need="$need compiler"
+    have clangd || need="$need clangd"
+    have clang-format || need="$need clang-format"
+    have clang-tidy || need="$need clang-tidy"
     group=dialout
     grep -q '^uucp:' /etc/group 2>/dev/null && ! grep -q '^dialout:' /etc/group && group='uucp'
-    if ! id -nG 2>/dev/null | tr ' ' '\n' | grep -qx "$group"; then
-        say "serial ports: run  sudo usermod -aG $group \"\$USER\"  and log in again"
+    in_group=1
+    id -nG 2>/dev/null | tr ' ' '\n' | grep -qx "$group" || in_group=
+    if [ -n "$need" ]; then
+        case $pm in
+            pacman) pkgs="clang gcc" ;;
+            dnf) pkgs="clang clang-tools-extra gcc-c++" ;;
+            apt) pkgs="clang clangd clang-format clang-tidy g++" ;;
+            zypper) pkgs="clang clang-tools gcc-c++" ;;
+            *) pkgs="clang clangd clang-format clang-tidy g++" ;;
+        esac
+        # shellcheck disable=SC2086 # word splitting is the point
+        pkg_install "C/C++ ($need )" $pkgs || true
+    fi
+    if [ -z "$in_group" ] && [ "$(id -u)" != 0 ]; then
+        say "serial ports: uploads need you in the '$group' group:  sudo usermod -aG $group $(id -un)"
+        if root_ok; then
+            as_root usermod -aG "$group" "$(id -un)" && say "added you to '$group' (takes effect at your next login)"
+        fi
     fi
 fi
-say "run 'lowlvl-cli --doctor' to check compilers, arduino-cli and permissions"
+# no package manager, or declined: LLVM's static builds need no admin rights
+for t in clang-format clang-tidy; do
+    if ! have "$t"; then
+        v=$CLANG_FORMAT_VERSION
+        [ "$t" = clang-tidy ] && v=$CLANG_TIDY_VERSION
+        wheel_tool "$t" "$v" || say "$t: could not install it; the doctor shows how"
+    fi
+done
+
+# ---- optional add-ons -------------------------------------------------------------
+xpack_openocd() {
+    v=0.12.0-7
+    case "$sys-$arch" in
+        Darwin-aarch64) p=darwin-arm64 ;;
+        Darwin-x86_64) p=darwin-x64 ;;
+        Linux-aarch64) p=linux-arm64 ;;
+        Linux-x86_64) p=linux-x64 ;;
+        *) return 1 ;;
+    esac
+    [ -x "$root/tools/openocd/bin/openocd" ] && { say "openocd: already installed"; return 0; }
+    a="xpack-openocd-$v-$p.tar.gz"
+    base="https://github.com/xpack-dev-tools/openocd-xpack/releases/download/v$v"
+    say "downloading $a (xPack OpenOCD)"
+    fetch "$base/$a" "$tmp/$a" progress && fetch "$base/$a.sha" "$tmp/$a.sha" || return 1
+    verify_sha "$tmp/$a" "$(awk '{ print $1; exit }' "$tmp/$a.sha")" || { say "SHA-256 mismatch for $a"; return 1; }
+    mkdir -p "$root/tools" && rm -rf "$root/tools/openocd" "$root/tools/xpack-openocd-$v"
+    tar -xzf "$tmp/$a" -C "$root/tools" && mv "$root/tools/xpack-openocd-$v" "$root/tools/openocd"
+    say "installed OpenOCD $v into $root/tools/openocd (sha256 ok)"
+}
+
+pio_venv() {
+    have python3 || { say "PlatformIO needs python3"; return 1; }
+    [ -x "$root/bin/pio" ] && { say "pio: already installed"; return 0; }
+    say "installing PlatformIO Core into $root/tools/platformio"
+    python3 -m venv "$root/tools/platformio" &&
+        "$root/tools/platformio/bin/python" -m pip install -q --disable-pip-version-check platformio &&
+        ln -sf "$root/tools/platformio/bin/pio" "$root/bin/pio" &&
+        say "installed $("$root/bin/pio" --version 2>/dev/null)"
+}
+
+ESP32_URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+starter_cores() { # starter_cores <letters: a r e>
+    [ -x "$root/bin/arduino-cli" ] || { say "starter cores need arduino-cli"; return 1; }
+    cli="$root/bin/arduino-cli"
+    case $1 in *e*)
+        "$cli" config add board_manager.additional_urls "$ESP32_URL" --config-file "$cli_cfg" 2>/dev/null || true
+        "$cli" core update-index >/dev/null 2>&1 || true ;;
+    esac
+    for c in $(printf '%s' "$1" | sed 's/./& /g'); do
+        case $c in
+            a) core=arduino:avr ;;
+            r) core=arduino:renesas_uno ;;
+            e) core=esp32:esp32 ;;
+            *) continue ;;
+        esac
+        say "installing board core $core"
+        "$cli" core install "$core" || say "$core failed; try again from the Boards Manager"
+    done
+}
+
+addon() { # addon <n>
+    case $1 in
+        1)
+            if [ "$sys" = Darwin ]; then
+                if have brew; then brew install cppcheck; else say "cppcheck: install Homebrew (brew.sh), then: brew install cppcheck"; fi
+            else
+                pkg_install "cppcheck" cppcheck || true
+            fi
+            ;;
+        2)
+            xpack_openocd || say "openocd: download failed"
+            if [ "$sys" = Linux ]; then
+                pkg_install "gdb" gdb || true
+            else
+                say "gdb: macOS uses lldb (Command Line Tools); board debuggers come with their cores"
+            fi
+            ;;
+        3) pio_venv || true ;;
+        4)
+            cores=are
+            if [ -n "$interactive" ] && [ "$optional" != all ]; then
+                ask "Cores: a = Arduino AVR (Uno, Nano, Mega), r = Uno R4, e = ESP32 / XIAO ESP32. Letters (are):" are
+                cores=$answer
+            fi
+            starter_cores "$cores"
+            ;;
+    esac
+}
+
+picks=
+case $optional in
+    all) picks="1 2 3 4" ;;
+    ask)
+        if [ -n "$interactive" ]; then
+            cat >/dev/tty <<'MENU'
+
+Optional add-ons (type numbers separated by spaces, a = all, Enter = skip):
+  1  cppcheck        Extra C/C++ static bug scanner (alternative/companion to clang-tidy).
+  2  gdb / openocd   Hardware step-by-step debugger for Uno R4, ESP32-S3, RP2040 and SAMD boards.
+  3  PlatformIO Core Optional bridge to run native pio builds/tests on existing PlatformIO projects.
+  4  Starter cores   Pre-install Arduino AVR, Uno R4 (renesas_uno) or ESP32 right now.
+MENU
+            ask ">" ""
+            case $answer in [Aa]*) picks="1 2 3 4" ;; *) picks=$answer ;; esac
+        fi
+        ;;
+esac
+for n in $picks; do
+    case $n in [1-4]) addon "$n" ;; *) say "ignoring '$n'" ;; esac
+done
+
+finish
+say "-- environment doctor --"
+LOWLVL_HOME="$root" "$root/bin/lowlvl-cli" --doctor | tail -n 30 || true
