@@ -98,8 +98,10 @@ The C/C++ tools come from:
   with sudo only after you answer yes. On Arch/CachyOS it is
   `pacman -S --needed clang gcc`, on Fedora `dnf install clang clang-tools-extra gcc-c++`,
   on Debian/Ubuntu `apt-get install clang clangd clang-format clang-tidy g++`.
-  The same step offers to add you to the serial-port group (`uucp` or
-  `dialout`). If you decline, clang-format and clang-tidy still come from PyPI
+  The same single sudo question covers adding you to the serial-port group
+  (`uucp` or `dialout`) and installing `60-lowlvl-arduino.rules` into
+  `/etc/udev/rules.d/`, which gives you access to boards and keeps ModemManager
+  from grabbing them. If you decline, clang-format and clang-tidy still come from PyPI
   without sudo, and the doctor shows the remaining command.
 
 The installer adds `LOWLVL_HOME` and `<root>/bin` to `~/.zshrc`, `~/.bashrc`
@@ -157,7 +159,8 @@ is **WinLibs** (GCC 16.2 + LLVM 23.1: gcc, g++, clang, clangd, clang-format,
 clang-tidy, gdb), a 424 MB portable zip unpacked into `tools\mingw64`, so no
 administrator rights are needed. Its SHA-256 is pinned in the script, and
 `curl.exe` shows the download's progress. It is skipped if clang or gcc,
-clangd, clang-format and clang-tidy are all found already.
+clangd, clang-format and clang-tidy are all found already (`-WithToolchain`
+installs it anyway).
 
 `<root>\bin` and the toolchain's `bin` are added to your **user** PATH and
 `LOWLVL_HOME` is set (an older `%LOCALAPPDATA%\Programs\lowlvl-cli` entry is

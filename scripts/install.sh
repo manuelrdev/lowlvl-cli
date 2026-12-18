@@ -540,30 +540,63 @@ if [ "$sys" = Darwin ]; then
         fi
     done
 else
+    # one question for everything that needs root: packages, serial group, udev rules
     need=
     have gcc || have clang || need="$need compiler"
     have clangd || need="$need clangd"
     have clang-format || need="$need clang-format"
     have clang-tidy || need="$need clang-tidy"
-    group=dialout
-    grep -q '^uucp:' /etc/group 2>/dev/null && ! grep -q '^dialout:' /etc/group && group='uucp'
-    in_group=1
-    id -nG 2>/dev/null | tr ' ' '\n' | grep -qx "$group" || in_group=
+    pkgs=
     if [ -n "$need" ]; then
         case $pm in
             pacman) pkgs="clang gcc" ;;
             dnf) pkgs="clang clang-tools-extra gcc-c++" ;;
             apt) pkgs="clang clangd clang-format clang-tidy g++" ;;
             zypper) pkgs="clang clang-tools gcc-c++" ;;
-            *) pkgs="clang clangd clang-format clang-tidy g++" ;;
+            *) say "C/C++ ($need ): install clang, clangd, clang-format, clang-tidy and g++ with your package manager" ;;
         esac
-        # shellcheck disable=SC2086 # word splitting is the point
-        pkg_install "C/C++ ($need )" $pkgs || true
     fi
-    if [ -z "$in_group" ] && [ "$(id -u)" != 0 ]; then
-        say "serial ports: uploads need you in the '$group' group:  sudo usermod -aG $group $(id -un)"
+    group=dialout
+    grep -q '^uucp:' /etc/group 2>/dev/null && ! grep -q '^dialout:' /etc/group && group='uucp'
+    me=$(id -un)
+    # the account's groups (a usermod shows here before the next login)
+    add_group=
+    if [ "$(id -u)" != 0 ] && ! id -nG "$me" 2>/dev/null | tr ' ' '\n' | grep -qx "$group"; then
+        add_group=1
+    fi
+    rules_src="$tmp/lowlvl-cli-$version-$target/60-lowlvl-arduino.rules"
+    rules=
+    if [ -f "$rules_src" ] && command -v udevadm >/dev/null 2>&1 &&
+        ! cmp -s "$rules_src" /etc/udev/rules.d/60-lowlvl-arduino.rules &&
+        ! cmp -s "$rules_src" /usr/lib/udev/rules.d/60-lowlvl-arduino.rules; then
+        rules=1
+    fi
+    if [ -n "$pkgs" ] || [ -n "$add_group" ] || [ -n "$rules" ]; then
+        say "system setup (needs sudo):"
+        [ -n "$pkgs" ] && say "  C/C++ tools ($need ):  sudo $(pkg_cmd "$pkgs")"
+        [ -n "$add_group" ] && say "  serial ports for your user:  sudo usermod -aG $group $me"
+        [ -n "$rules" ] && say "  board access, keep ModemManager away from boards:  sudo install -m 644 60-lowlvl-arduino.rules /etc/udev/rules.d/"
         if root_ok; then
-            as_root usermod -aG "$group" "$(id -un)" && say "added you to '$group' (takes effect at your next login)"
+            if [ -n "$pkgs" ]; then
+                [ "$pm" = apt ] && { as_root apt-get update -qq || true; }
+                # shellcheck disable=SC2086 # word splitting is the point
+                case $pm in
+                    pacman) as_root pacman -S --needed --noconfirm $pkgs ;;
+                    dnf) as_root dnf install -y $pkgs ;;
+                    apt) as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y $pkgs ;;
+                    zypper) as_root zypper --non-interactive install $pkgs ;;
+                esac || say "package install failed; the doctor shows what is missing"
+            fi
+            if [ -n "$add_group" ]; then
+                as_root usermod -aG "$group" "$me" && say "added you to '$group' (log out and back in once to use it)"
+            fi
+            if [ -n "$rules" ]; then
+                as_root install -m 644 "$rules_src" /etc/udev/rules.d/60-lowlvl-arduino.rules &&
+                    as_root udevadm control --reload-rules && { as_root udevadm trigger --subsystem-match=tty 2>/dev/null || true; } &&
+                    say "installed /etc/udev/rules.d/60-lowlvl-arduino.rules"
+            fi
+        else
+            say "skipped; run those commands yourself later (the doctor lists them too)"
         fi
     fi
 fi

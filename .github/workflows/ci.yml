@@ -135,6 +135,7 @@ jobs:
           d="lowlvl-cli-0.0.0-$target"
           mkdir -p "dist/$d"
           cp target/debug/lowlvl-cli LICENSE NOTICE THIRD_PARTY_LICENSES.md README.md "dist/$d/"
+          [ "$(uname -s)" = Linux ] && cp scripts/60-lowlvl-arduino.rules "dist/$d/"
           tar -czf "dist/$d.tar.gz" -C dist "$d"
           (cd dist && shasum -a 256 "$d.tar.gz" > checksums.txt)
           realhome=$HOME
@@ -175,7 +176,8 @@ jobs:
           pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoDeps -NoPathUpdate
           if ($LASTEXITCODE -ne 0) { throw 'install.ps1 -NoDeps failed' }
           foreach ($run in 'fresh', 'upgrade') {
-            pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoPathUpdate
+            # -WithToolchain: the runner has LLVM already; install WinLibs anyway to test it
+            pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoPathUpdate -WithToolchain
             if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed ($run)" }
           }
           $root = 'C:\Developer\lowlvl-cli'
