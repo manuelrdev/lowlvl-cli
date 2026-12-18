@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# PlatformIO `board` id -> arduino-cli FQBN. Best-effort; unknown boards are
+# never guessed: the importer asks the user to pick an FQBN instead.
+# Contributions welcome: keep entries sorted by key.
+
+[boards]
+bluepill_f103c8 = "STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8"
+d1_mini = "esp8266:esp8266:d1_mini"
+due = "arduino:sam:arduino_due_x_dbg"
+esp01_1m = "esp8266:esp8266:generic"
+esp32-c3-devkitm-1 = "esp32:esp32:esp32c3"
+esp32-s2-saola-1 = "esp32:esp32:esp32s2"
+esp32-s3-devkitc-1 = "esp32:esp32:esp32s3"
+esp32dev = "esp32:esp32:esp32"
+leonardo = "arduino:avr:leonardo"
+megaatmega2560 = "arduino:avr:mega:cpu=atmega2560"
+micro = "arduino:avr:micro"
+nanoatmega328 = "arduino:avr:nano:cpu=atmega328old"
+nanoatmega328new = "arduino:avr:nano:cpu=atmega328"
+nano_every = "arduino:megaavr:nona4809"
+nano33ble = "arduino:mbed_nano:nano33ble"
+nodemcu-32s = "esp32:esp32:nodemcu-32s"
+nodemcuv2 = "esp8266:esp8266:nodemcuv2"
+nucleo_f401re = "STMicroelectronics:stm32:Nucleo_64:pnum=NUCLEO_F401RE"
+nucleo_f411re = "STMicroelectronics:stm32:Nucleo_64:pnum=NUCLEO_F411RE"
+pico = "arduino:mbed_rp2040:pico"
+rpipico = "rp2040:rp2040:rpipico"
+rpipicow = "rp2040:rp2040:rpipicow"
+seeed_xiao = "Seeeduino:samd:seeed_XIAO_m0"
+seeed_xiao_esp32c3 = "esp32:esp32:XIAO_ESP32C3"
+seeed_xiao_esp32s3 = "esp32:esp32:XIAO_ESP32S3"
+teensy40 = "teensy:avr:teensy40"
+teensy41 = "teensy:avr:teensy41"
+uno = "arduino:avr:uno"
+uno_r4_minima = "arduino:renesas_uno:minima"
+uno_r4_wifi = "arduino:renesas_uno:unor4wifi"

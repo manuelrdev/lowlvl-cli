@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Palette: gruvbox by Pavel Pertsev (MIT).
+name = "Gruvbox Dark"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#282828"
+fg = "#ebdbb2"
+border = "#504945"
+border_focused = "#fabd2f"
+accent = "#fabd2f"
+muted = "#a89984"
+tab_active_bg = "#3c3836"
+tab_active_fg = { color = "#fabd2f", bold = true }
+tab_inactive_fg = "#a89984"
+status_bg = "#3c3836"
+status_fg = "#ebdbb2"
+selection_bg = "#504945"
+cursor_line_bg = "#32302f"
+line_number = "#504945"
+line_number_active = "#ebdbb2"
+
+[diagnostics]
+error = { color = "#fb4934", bold = true }
+warning = "#fabd2f"
+info = "#83a598"
+banner_error_bg = "#cc241d"
+banner_error_fg = { color = "#fbf1c7", bold = true }
+banner_warning_bg = "#d79921"
+banner_warning_fg = { color = "#282828", bold = true }
+inline_text = { color = "#a89984", italic = true }
+
+[syntax]
+keyword = { color = "#fb4934", bold = true }
+type = "#fabd2f"
+function = "#b8bb26"
+string = "#b8bb26"
+number = "#d3869b"
+comment = { color = "#928374", italic = true }
+preprocessor = "#8ec07c"
+arduino_builtin = "#83a598"
+operator = "#ebdbb2"
+punctuation = "#bdae93"
+identifier = "#ebdbb2"
+
+[plotter]
+axis = "#504945"
+label = "#a89984"
+series = ["#fb4934", "#b8bb26", "#83a598", "#fabd2f", "#d3869b", "#8ec07c"]

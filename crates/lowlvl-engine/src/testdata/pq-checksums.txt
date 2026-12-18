@@ -1,0 +1,2 @@
+348a629f5ceed032c3e8706ec47d9bfafb00fb4250b018dd965435ca50cb836e  lowlvl-cli-1.0.0-aarch64-apple-darwin.tar.gz
+823a3180dad3c9c3c4dea43ab2baf9f04bac9c3a7711745ff5f702551496d735  lowlvl-cli-1.0.0-x86_64-pc-windows-msvc.zip

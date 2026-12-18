@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Inherits your terminal's background and ANSI palette. Every unset key uses the built-in defaults.
+name = "Terminal Native"
+schema_version = 1
+min_colors = "16"

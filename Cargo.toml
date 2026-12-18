@@ -1,0 +1,73 @@
+[workspace]
+members = ["crates/lowlvl-core", "crates/lowlvl-engine", "crates/lowlvl-tui"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/manuelrdev/lowlvl-cli"
+authors = ["Emanuel Ramos"]
+
+[workspace.dependencies]
+lowlvl-core = { path = "crates/lowlvl-core", version = "0.1.0" }
+lowlvl-engine = { path = "crates/lowlvl-engine", version = "0.1.0" }
+lowlvl-tui = { path = "crates/lowlvl-tui", version = "0.1.0" }
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+ropey = "1.6"
+unicode-width = "0.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+thiserror = "2.0.21"
+directories = "6.0.0"
+clap = { version = "4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt", "macros", "process", "io-util", "sync", "time", "fs"] }
+serialport = { version = "4.10.1", default-features = false }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+sha2 = { version = "0.10", default-features = false }
+minisign-verify = "0.3"
+tar = { version = "0.4", default-features = false }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2"] }
+proptest = "1.12.0"
+tempfile = "3.27.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[package]
+name = "lowlvl-cli"
+description = "Ultra-lightweight terminal IDE for Arduino and C/C++"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "lowlvl-cli"
+path = "src/main.rs"
+
+[dependencies]
+lowlvl-core.workspace = true
+lowlvl-engine.workspace = true
+lowlvl-tui.workspace = true
+clap.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"

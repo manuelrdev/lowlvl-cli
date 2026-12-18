@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Amber CRT"
+author = "lowlvl-cli contributors"
+description = "Retro amber phosphor monitor: one hue, meaning carried by brightness and bold."
+schema_version = 1
+min_colors = "256"
+
+[ui]
+bg = "#120c00"
+fg = "#ffb000"
+border = "#7a5200"
+border_focused = "#ffcc33"
+accent = "#ffcc33"
+muted = "#a67400"
+tab_active_bg = "#2a1c00"
+tab_active_fg = { color = "#ffcc33", bold = true }
+tab_inactive_fg = "#a67400"
+status_bg = "#2a1c00"
+status_fg = "#ffb000"
+selection_bg = "#4d3400"
+cursor_line_bg = "#1c1300"
+line_number = "#7a5200"
+line_number_active = "#ffb000"
+
+[diagnostics]
+error = { color = "#ff5f1f", bold = true }
+warning = "#ffd966"
+info = "#ffcc33"
+banner_error_bg = "#ff5f1f"
+banner_error_fg = { color = "#120c00", bold = true }
+banner_warning_bg = "#ffd966"
+banner_warning_fg = { color = "#120c00", bold = true }
+inline_text = { color = "#a67400", italic = true }
+
+[syntax]
+keyword = { color = "#ffd966", bold = true }
+type = "#ffc233"
+function = "#ffcc33"
+string = "#ffe08a"
+number = "#ffbf40"
+comment = { color = "#8c6200", italic = true }
+preprocessor = "#ffd966"
+arduino_builtin = "#ffc233"
+operator = "#ffb000"
+punctuation = "#cc8c00"
+identifier = "#ffb000"
+
+[plotter]
+axis = "#7a5200"
+label = "#a67400"
+series = ["#ffb000", "#ffd966", "#cc8c00", "#ffe08a", "#ff8c1a", "#ffcc33"]

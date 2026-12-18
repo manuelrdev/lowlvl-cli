@@ -1,0 +1,197 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tag-driven release: push a tag `vX.Y.Z` that matches Cargo.toml's version.
+#
+# Trust chain (see docs/RELEASING.md):
+#   archives -> checksums.txt (SHA-256) -> checksums.txt.minisig (minisign,
+#   key pinned in crates/lowlvl-engine/src/updater.rs) + GitHub build
+#   provenance attestations.
+#
+# Required repository secrets:
+#   MINISIGN_SECRET_KEY  contents of the minisign secret key file
+#   MINISIGN_PASSWORD    its password (empty for a key made with `minisign -G -W`)
+# The key may be minisign 2's default SLH-DSA (post-quantum) or Ed25519 (`-E`).
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and sign everything but do not publish a release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  version:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match Cargo.toml version $version"
+            exit 1
+          fi
+          if grep -q '\[YOUR_GITHUB_USERNAME\]\|\[MINISIGN_PUBLIC_KEY\]' crates/lowlvl-engine/src/updater.rs; then
+            echo "::error::run scripts/set-identity.sh before releasing (updater placeholders still present)"
+            exit 1
+          fi
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no [$version] section"; exit 1; }
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc,      os: windows-latest }
+          - { target: aarch64-apple-darwin,        os: macos-latest }
+          - { target: x86_64-apple-darwin,         os: macos-latest }
+          - { target: x86_64-unknown-linux-gnu,    os: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu,   os: ubuntu-22.04-arm }
+          - { target: x86_64-unknown-linux-musl,   os: ubuntu-latest, musl: true }
+          - { target: aarch64-unknown-linux-musl,  os: ubuntu-24.04-arm, musl: true }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Smoke test
+        shell: bash
+        run: |
+          exe=target/${{ matrix.target }}/release/lowlvl-cli
+          [ -f "$exe.exe" ] && exe="$exe.exe"
+          "$exe" --version
+          "$exe" --version | grep -q "${{ matrix.target }}"
+      - name: Package
+        id: pkg
+        shell: bash
+        run: |
+          exe=target/${{ matrix.target }}/release/lowlvl-cli
+          [ -f "$exe.exe" ] && exe="$exe.exe"
+          archive=$(sh scripts/package.sh "${{ matrix.target }}" "${{ needs.version.outputs.version }}" "$exe" dist)
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@v2
+        if: github.event_name == 'push'
+        with:
+          subject-path: ${{ steps.pkg.outputs.archive }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Sign and publish
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: checksums.txt
+        working-directory: dist
+        run: |
+          sha256sum lowlvl-cli-* | sort -k2 > checksums.txt
+          cat checksums.txt
+      - name: Sign checksums.txt with minisign
+        working-directory: dist
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # The release key is a minisign 2 (SLH-DSA, post-quantum) key; Ubuntu's
+          # packaged minisign (0.11) cannot use it. Homebrew ships minisign 2.
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install minisign
+          minisign -v
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          printf '%s\n' "$MINISIGN_PASSWORD" | minisign -S -s "$key" -m checksums.txt \
+            -x checksums.txt.minisig -t "lowlvl-cli $VERSION checksums.txt"
+          pub=$(sed -n 's/^pub const RELEASE_PUBLIC_KEY: &str = "\(.*\)";/\1/p' ../crates/lowlvl-engine/src/updater.rs)
+          minisign -V -P "$pub" -m checksums.txt -x checksums.txt.minisig
+      - name: Packaging files (Homebrew, AUR, RPM)
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          src=()
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            sum=$(curl -fsSL --proto '=https' "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v$VERSION.tar.gz" | sha256sum | cut -d' ' -f1)
+            src=(--source-sha256 "$sum")
+          fi
+          python3 scripts/render-packaging.py --version "$VERSION" \
+            --checksums dist/checksums.txt "${src[@]}" --out packaging-out
+          ls -l packaging-out
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "### Verify your download"
+            echo
+            echo '```sh'
+            echo "sha256sum -c checksums.txt --ignore-missing"
+            echo "# minisign 2.0 or newer"
+            echo "minisign -Vm checksums.txt -x checksums.txt.minisig -P $(sed -n 's/^pub const RELEASE_PUBLIC_KEY: &str = "\(.*\)";/\1/p' crates/lowlvl-engine/src/updater.rs)"
+            echo "gh attestation verify <archive> --repo ${GITHUB_REPOSITORY}"
+            echo '```'
+          } >> notes.md
+          cat notes.md
+      - name: Create GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "v$VERSION" --verify-tag --title "lowlvl-cli $VERSION" \
+            --notes-file notes.md $prerelease \
+            dist/lowlvl-cli-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*
+      - name: Dry-run artifacts
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run
+          path: |
+            dist/
+            packaging-out/
+            notes.md

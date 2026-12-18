@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Capture lowlvl-cli screens as SVG (the fallback for docs/assets/demo.tape).
+
+    python3 -m venv .venv && .venv/bin/pip install pyte
+    .venv/bin/python scripts/capture-svg.py --bin target/release/lowlvl-cli --out docs/assets
+
+Runs the real binary in a pseudo-terminal (macOS/Linux), drives it with key
+presses, reads the screen through the `pyte` terminal emulator and writes one
+SVG per scene. No network access; config and projects live in a temp folder.
+"""
+import argparse
+import fcntl
+import html
+import os
+import pathlib
+import pty
+import select
+import shutil
+import signal
+import struct
+import tempfile
+import termios
+import time
+
+import pyte
+
+COLS, ROWS = 110, 32
+CELL_W, CELL_H = 8.4, 18
+FONT = "'Cascadia Mono','JetBrains Mono','SF Mono',Menlo,'DejaVu Sans Mono',Consolas,monospace"
+# Palette used for ANSI colors and the terminal's default colors (Terminal Native).
+DEFAULT_FG, DEFAULT_BG = "#d0d4dc", "#16181d"
+ANSI = {
+    "black": "#1d1f24", "red": "#e06c75", "green": "#98c379", "brown": "#e5c07b",
+    "yellow": "#e5c07b", "blue": "#61afef", "magenta": "#c678dd", "cyan": "#56b6c2",
+    "white": "#c8ccd4", "brightblack": "#5c6370", "brightred": "#ff7b86",
+    "brightgreen": "#b5e890", "brightbrown": "#ffd68a", "brightyellow": "#ffd68a",
+    "brightblue": "#7cc4ff", "brightmagenta": "#de95f0", "brightcyan": "#7fd8e2",
+    "brightwhite": "#ffffff",
+}
+
+ESC = "\x1b"
+DOWN, ENTER = f"{ESC}[B", "\r"
+F5 = f"{ESC}[15~"
+ALT_2 = f"{ESC}2"
+
+
+def color(value: str, default: str) -> str:
+    if value in ("default", "", None):
+        return default
+    if value in ANSI:
+        return ANSI[value]
+    v = value.lower()
+    if len(v) == 6 and all(c in "0123456789abcdef" for c in v):
+        return "#" + v
+    return default
+
+
+class Term:
+    def __init__(self, binary, args, env):
+        self.screen = pyte.Screen(COLS, ROWS)
+        self.stream = pyte.ByteStream(self.screen)
+        self.pid, self.fd = pty.fork()
+        if self.pid == 0:
+            os.environ.update(env)
+            os.execv(binary, [binary, *args])
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
+
+    def pump(self, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            r, _, _ = select.select([self.fd], [], [], 0.05)
+            if not r:
+                continue
+            try:
+                data = os.read(self.fd, 65536)
+            except OSError:
+                return
+            if not data:
+                return
+            self.stream.feed(data)
+            if b"\x1b[6n" in data:  # cursor position query
+                os.write(self.fd, b"\x1b[1;1R")
+            if b"\x1b[c" in data:  # device attributes query
+                os.write(self.fd, b"\x1b[?62;c")
+
+    def keys(self, text, wait=0.5):
+        os.write(self.fd, text.encode())
+        self.pump(wait)
+
+    def close(self):
+        try:
+            os.kill(self.pid, signal.SIGTERM)
+            os.waitpid(self.pid, 0)
+        except (ProcessLookupError, ChildProcessError):
+            pass
+        os.close(self.fd)
+
+    def svg(self, title):
+        w, h = COLS * CELL_W, ROWS * CELL_H
+        out = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w + 24:.0f} {h + 52:.0f}" '
+            f'font-family="{FONT}" font-size="14" role="img" aria-label="{html.escape(title)}">',
+            f"<title>{html.escape(title)}</title>",
+            f'<rect width="100%" height="100%" rx="10" fill="{DEFAULT_BG}"/>',
+            '<circle cx="20" cy="16" r="6" fill="#ff5f57"/><circle cx="40" cy="16" r="6" fill="#febc2e"/>'
+            '<circle cx="60" cy="16" r="6" fill="#28c840"/>',
+            '<g transform="translate(12 36)">',
+        ]
+        texts = []
+        for y in range(ROWS):
+            row = self.screen.buffer[y]
+            x = 0
+            while x < COLS:
+                ch = row[x]
+                fg = color(ch.fg, DEFAULT_FG)
+                bg = color(ch.bg, DEFAULT_BG)
+                if ch.reverse:
+                    fg, bg = bg, fg
+                key = (fg, bg, ch.bold, ch.italics, ch.underscore)
+                start, run = x, []
+                while x < COLS:
+                    c = row[x]
+                    cf, cb = color(c.fg, DEFAULT_FG), color(c.bg, DEFAULT_BG)
+                    if c.reverse:
+                        cf, cb = cb, cf
+                    if (cf, cb, c.bold, c.italics, c.underscore) != key:
+                        break
+                    run.append(c.data or " ")
+                    x += 1
+                if bg != DEFAULT_BG:
+                    out.append(
+                        f'<rect x="{start * CELL_W:.1f}" y="{y * CELL_H:.1f}" width="{len(run) * CELL_W:.1f}" '
+                        f'height="{CELL_H}" fill="{bg}"/>'
+                    )
+                text = "".join(run)
+                if text.strip():
+                    attrs = f'fill="{fg}"'
+                    if key[2]:
+                        attrs += ' font-weight="bold"'
+                    if key[3]:
+                        attrs += ' font-style="italic"'
+                    if key[4]:
+                        attrs += ' text-decoration="underline"'
+                    texts.append(
+                        f'<text x="{start * CELL_W:.1f}" y="{y * CELL_H + 13.5:.1f}" {attrs} '
+                        f'textLength="{len(run) * CELL_W:.1f}" lengthAdjust="spacingAndGlyphs" '
+                        f'xml:space="preserve">{html.escape(text)}</text>'
+                    )
+        out.extend(texts)
+        out.append("</g></svg>")
+        return "\n".join(out) + "\n"
+
+
+def config(dir_: pathlib.Path, theme: str, first_run_done: bool):
+    dir_.mkdir(parents=True, exist_ok=True)
+    (dir_ / "config.toml").write_text(
+        "schema_version = 1\n"
+        f"first_run_completed = {'true' if first_run_done else 'false'}\n"
+        f'theme = "{theme}"\n'
+        "[diagnostics]\nstyles = [\"banner\", \"inline\"]\nlsp = \"off\"\n",
+        encoding="utf-8",
+    )
+
+
+BROKEN_CPP = """#include <cstdio>
+
+// Blink-style state machine, compiled and run on this computer.
+static int ledState = 0;
+
+int toggle(int pin) {
+    ledState = !ledState;
+    std::printf("pin %d -> %s\\n", pin, ledState ? "HIGH" : "LOW");
+    return ledState
+}
+
+int main() {
+    for (int i = 0; i < 4; ++i) {
+        toggle(13);
+    }
+    return 0;
+}
+"""
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bin", required=True)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    binary = str(pathlib.Path(args.bin).resolve())
+    out = pathlib.Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    # Short path: it appears in compiler messages on screen.
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="ll-", dir="/tmp" if os.path.isdir("/tmp") else None))
+    base_env = {"TERM": "xterm-256color", "COLORTERM": "truecolor",
+                "LINES": str(ROWS), "COLUMNS": str(COLS), "HOME": str(tmp / "home")}
+    (tmp / "home").mkdir()
+
+    def scene(name, title, cfg_theme, first_run_done, steps, argv=()):
+        cfg = tmp / f"cfg-{name}"
+        config(cfg, cfg_theme, first_run_done)
+        t = Term(binary, list(argv), {**base_env, "LOWLVL_CONFIG_DIR": str(cfg)})
+        t.pump(1.5)
+        for keys, wait in steps:
+            t.keys(keys, wait)
+        (out / f"{name}.svg").write_text(t.svg(title), encoding="utf-8")
+        t.close()
+        print(out / f"{name}.svg")
+
+    try:
+        scene("theme-picker", "lowlvl-cli first-run theme picker with live preview",
+              "Terminal Native", False, [(DOWN, 0.3)] * 4)
+        scene("home", "lowlvl-cli Home window", "Lowlvl Dark", True, [])
+        proj = tmp / "blink-host"
+        proj.mkdir()
+        (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
+        scene("editor-error", "lowlvl-cli editor with the error banner after Verify",
+              "Lowlvl Dark", True, [(F5, 4.0), (ALT_2, 0.8)], argv=[str(proj / "main.cpp")])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

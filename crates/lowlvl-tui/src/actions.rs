@@ -1,0 +1,1905 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Action dispatch, overlay key handling, file/project operations,
+//! preferences and theme management.
+
+use crate::app::{App, ExternalCmd};
+use crate::diag::{Origin, canon};
+use crate::editor::{Editor, FindState};
+use crate::msg::{AppEvent, ManagerMsg};
+use crate::overlays::{ConfirmKind, CreatorState, Overlay, PREF_ROWS, PickerKind, PromptKind};
+use crate::style::Palette;
+use crate::views::manager::{ItemAction, ManagerKind, ManagerView};
+use crate::views::output::{LineKind, OutputView};
+use crate::widgets::{InputResult, LineInput};
+use crate::workspace::{Content, OpenError, WindowKey};
+use lowlvl_core::config::{DiagnosticStyle, LspMode};
+use lowlvl_core::keymap::Action;
+use lowlvl_core::manifest::pio::{PioIni, translate};
+use lowlvl_core::manifest::{LibrarySpec, MANIFEST_FILE};
+use lowlvl_core::paths::slugify;
+use lowlvl_core::theme::{Color, Slot, SlotStyle, Theme};
+use lowlvl_engine::arduino_cli::{ArduinoCli, BOARD_PRESETS};
+use lowlvl_engine::project::{self, Project, ProjectKind};
+use lowlvl_engine::toolchain::which_in;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::path::{Path, PathBuf};
+
+type ManagerUpdate = Box<dyn FnOnce(&mut ManagerView)>;
+
+const ABOUT: &str = "lowlvl-cli — ultra-lightweight terminal IDE for Arduino and C/C++
+
+Copyright Emanuel Ramos. Licensed under the Apache License, Version 2.0.
+
+DISCLAIMER: This software is provided \"AS IS\", WITHOUT WARRANTY OF ANY KIND, express or
+implied. The authors are not liable for bricked microcontrollers, hardware damage, electrical
+hazards or data loss. Intended strictly for lawful educational, hobbyist, research and
+engineering use; the authors do not endorse or support illegal activity.
+
+Third-party tools (arduino-cli GPL-3.0, GCC toolchains GPL-3.0 with runtime exception,
+clangd/clang-format/clang-tidy Apache-2.0 WITH LLVM-exception, cppcheck GPL-3.0,
+PlatformIO Core Apache-2.0) are never bundled or linked: lowlvl-cli only runs them as
+separate programs when you have installed them. See THIRD_PARTY_LICENSES.md.
+
+Theme palettes: Gruvbox, Catppuccin, Dracula, Nord and Solarized are MIT-licensed by
+their authors. \"Arduino\" is a trademark of Arduino SA; lowlvl-cli is not affiliated.";
+
+pub fn expand_home(s: &str) -> PathBuf {
+    let s = s.trim();
+    if let Some(rest) = s.strip_prefix("~/").or_else(|| s.strip_prefix("~\\")) {
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+            .map(PathBuf::from)
+            .unwrap_or_default();
+        return home.join(rest);
+    }
+    if s == "~" {
+        return std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+            .map(PathBuf::from)
+            .unwrap_or_default();
+    }
+    PathBuf::from(s)
+}
+
+/// Find the system "open" helper (Finder / Explorer / xdg-open).
+pub fn opener() -> Option<PathBuf> {
+    if cfg!(target_os = "macos") {
+        Some(PathBuf::from("/usr/bin/open"))
+    } else if cfg!(windows) {
+        let root = std::env::var_os("SystemRoot")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+        Some(root.join("explorer.exe"))
+    } else {
+        which_in("xdg-open", std::env::var_os("PATH").as_deref(), &[])
+    }
+}
+
+impl App {
+    pub fn save_config(&mut self) {
+        let Some(p) = &self.paths else { return };
+        if let Err(e) = self.config.save(&p.config_file()) {
+            self.set_status(format!("could not save config: {e}"), true);
+        }
+    }
+
+    pub fn apply_theme(&mut self, theme: &Theme) {
+        self.pal = Palette::new(theme.for_depth(self.depth));
+    }
+
+    pub fn apply_theme_name(&mut self, name: &str) {
+        let (t, _) = self.registry.resolve(name);
+        self.apply_theme(&t);
+    }
+
+    fn cli(&mut self) -> Option<ArduinoCli> {
+        match self.toolchains.as_ref().and_then(|t| t.path("arduino-cli")) {
+            Some(p) => Some(ArduinoCli::new(p)),
+            None => {
+                let hint = if self.toolchains.is_none() {
+                    "still detecting toolchains…"
+                } else {
+                    "arduino-cli not found — see Environment Doctor for the install command"
+                };
+                self.set_status(hint, true);
+                None
+            }
+        }
+    }
+
+    // ---- dispatch --------------------------------------------------------
+
+    pub fn dispatch(&mut self, a: Action) {
+        use Action::*;
+        match a {
+            FocusWindow(n) => {
+                if !self.ws.focus(usize::from(n)) {
+                    self.set_status(format!("no window {n}"), false);
+                }
+            }
+            NextWindow => self.ws.next(),
+            PrevWindow => self.ws.prev(),
+            CloseWindow => self.close_active(),
+            CommandPalette => self.overlays.push(Overlay::Palette {
+                input: LineInput::default(),
+                sel: 0,
+            }),
+            NewSketch => self.prompt(
+                "New Arduino Sketch",
+                "",
+                PromptKind::NewSketch,
+                format!("created in {}", project::sketchbook_dir().display()),
+            ),
+            NewProject => self.prompt(
+                "New C/C++ Project",
+                "",
+                PromptKind::NewProject,
+                format!(
+                    "created in {} (src/, include/, test/, lowlvl.toml)",
+                    project::sketchbook_dir().display()
+                ),
+            ),
+            NewFile => {
+                let dir = self
+                    .project
+                    .as_ref()
+                    .map(|p| p.root.clone())
+                    .or_else(|| std::env::current_dir().ok())
+                    .unwrap_or_default();
+                let default = format!("{}/", dir.display());
+                self.prompt(
+                    "New File",
+                    &default,
+                    PromptKind::NewFile,
+                    ".c .cpp .h .hpp .ino — templates included".into(),
+                );
+            }
+            ImportPio => {
+                let dir = std::env::current_dir()
+                    .map(|d| format!("{}/", d.display()))
+                    .unwrap_or_default();
+                self.prompt(
+                    "Import platformio.ini from folder",
+                    &dir,
+                    PromptKind::ImportPio,
+                    "writes lowlvl.toml next to platformio.ini".into(),
+                );
+            }
+            NewCloudSketch => self.open_url(
+                "https://app.arduino.cc/sketches",
+                "Opened Arduino Cloud in your browser (cloud sketches are not synced locally)",
+            ),
+            Open => {
+                let start = self
+                    .project
+                    .as_ref()
+                    .map(|p| p.root.clone())
+                    .unwrap_or_else(project::sketchbook_dir);
+                self.prompt(
+                    "Open file or folder",
+                    &format!("{}/", start.display()),
+                    PromptKind::Open,
+                    "~ is your home folder".into(),
+                );
+            }
+            Save => self.save_active(false),
+            SaveAs => {
+                let cur = self
+                    .ws
+                    .active()
+                    .content_path()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                self.prompt("Save As", &cur, PromptKind::SaveAs, String::new());
+            }
+            ArchiveSketch => match &self.project {
+                Some(p) => match project::archive(p) {
+                    Ok(z) => self.set_status(format!("archived to {}", z.display()), false),
+                    Err(e) => self.set_status(e, true),
+                },
+                None => self.set_status("open a project first", true),
+            },
+            ShowSketchFolder => {
+                if let Some(root) = self.project.as_ref().map(|p| p.root.clone()) {
+                    self.open_url(&root.display().to_string(), "opened project folder");
+                } else {
+                    self.set_status("open a project first", true);
+                }
+            }
+            Preferences => self.overlays.push(Overlay::Prefs { sel: 0 }),
+            Quit => self.request_quit(),
+            Undo | Redo => {
+                let id = self.ws.active().id;
+                if let Some(e) = self.active_editor() {
+                    let ok = if a == Undo { e.undo() } else { e.redo() };
+                    if ok {
+                        self.lsp_changed(id);
+                    }
+                }
+            }
+            Find | Replace => {
+                if let Some(e) = self.active_editor() {
+                    let query = e
+                        .selected_text()
+                        .filter(|t| !t.contains('\n'))
+                        .unwrap_or_else(|| {
+                            e.find.as_ref().map(|f| f.query.clone()).unwrap_or_default()
+                        });
+                    let mut fs = e.find.take().unwrap_or_default();
+                    fs.query = query;
+                    fs.replace_mode = a == Replace;
+                    fs.field = 0;
+                    e.find = Some(FindState { ..fs });
+                }
+            }
+            GotoLine => self.prompt("Go to line", "", PromptKind::GotoLine, String::new()),
+            ToggleComment => {
+                let id = self.ws.active().id;
+                if let Some(e) = self.active_editor() {
+                    e.toggle_comment();
+                    self.lsp_changed(id);
+                }
+            }
+            AutoFormat => self.format_active(false),
+            ExternalEditor => self.external_editor(),
+            Verify => self.build(crate::jobs::Intent::Verify),
+            Upload => self.build(crate::jobs::Intent::Upload),
+            UploadProgrammer => self.prompt(
+                "Upload using programmer",
+                "",
+                PromptKind::Programmer { burn: false },
+                "e.g. usbasp, avrisp, arduinoasisp, atmel_ice".into(),
+            ),
+            ExportBinary => self.build(crate::jobs::Intent::Export),
+            BurnBootloader => self.prompt(
+                "Burn bootloader with programmer",
+                "",
+                PromptKind::Programmer { burn: true },
+                "e.g. usbasp, avrisp, arduinoasisp".into(),
+            ),
+            CancelJob => self.cancel_job(),
+            Debug => self.build(crate::jobs::Intent::Debug),
+            SerialMonitor => self.open_serial(false),
+            SerialPlotter => self.open_serial(true),
+            MemoryInspector => self.memory_inspector(),
+            CheckUpdates => self.check_updates(false),
+            Reference => self.set_status(
+                "the offline Arduino & C/C++ reference arrives in Phase 5",
+                false,
+            ),
+            LibraryManager => self.open_manager(ManagerKind::Libraries),
+            BoardsManager => self.open_manager(ManagerKind::Boards),
+            SelectBoardPort => self.open_board_picker(),
+            SelectPort => self.open_port_picker(),
+            BoardInfo => self.board_info(),
+            ReloadBoards => self.reload_boards(),
+            CodeCheck => self.code_check(),
+            RunTests => self.run_tests(),
+            Doctor => self.run_doctor(),
+            ThemePicker => {
+                let names = self.theme_names();
+                let sel = names
+                    .iter()
+                    .position(|n| *n == self.pal.theme.name)
+                    .unwrap_or(0);
+                self.overlays.push(Overlay::ThemePicker {
+                    sel,
+                    first_run: false,
+                    previous: self.pal.theme.name.clone(),
+                });
+            }
+            ThemeCreator => self.open_creator(self.pal.theme.clone()),
+            ThemeDownload => self.prompt(
+                "Download theme",
+                "",
+                PromptKind::ThemeDownload,
+                "registry name (e.g. tokyo-night) or https:// URL to a .toml (max 64 KiB)".into(),
+            ),
+            KeyHelp => {
+                let mut text =
+                    String::from("All actions can be remapped in config.toml under [keys].\n\n");
+                for act in Action::all() {
+                    text.push_str(&format!("{:<34} {}\n", act.title(), self.keymap.hint(act)));
+                }
+                text.push_str("\nEditor: Ctrl+A select all · Ctrl+C/X/V copy/cut/paste · Shift+arrows select · Ctrl+arrows word · Tab/Shift+Tab indent\n");
+                self.overlays.push(Overlay::Info {
+                    title: "Keyboard Shortcuts".into(),
+                    text,
+                    scroll: 0,
+                });
+            }
+            About => self.overlays.push(Overlay::Info {
+                title: format!("About lowlvl-cli {}", env!("CARGO_PKG_VERSION")),
+                text: ABOUT.into(),
+                scroll: 0,
+            }),
+            NextDiagnostic | PrevDiagnostic => {
+                if self.diags.step(a == NextDiagnostic).is_some() {
+                    self.jump_to_current_diag();
+                    self.banner_armed = true;
+                } else {
+                    self.set_status("no problems", false);
+                }
+            }
+            ToggleDiagnosticsDrawer => {
+                if !self.diags.drawer_open {
+                    self.diags.drawer_open = true;
+                    self.diags.drawer_focused = true;
+                } else if !self.diags.drawer_focused {
+                    self.diags.drawer_focused = true;
+                } else {
+                    self.diags.drawer_open = false;
+                    self.diags.drawer_focused = false;
+                }
+            }
+            Complete => self.lsp_complete(),
+            GotoDefinition => self.lsp_definition(),
+            Hover => self.lsp_hover(),
+        }
+    }
+
+    fn prompt(&mut self, title: &str, initial: &str, kind: PromptKind, hint: String) {
+        self.overlays.push(Overlay::Prompt {
+            title: title.into(),
+            input: LineInput::new(initial),
+            kind,
+            hint,
+        });
+    }
+
+    fn open_url(&mut self, target: &str, ok: &str) {
+        let Some(op) = opener() else {
+            self.set_status("no system opener found (install xdg-utils)", true);
+            return;
+        };
+        let cmd = lowlvl_engine::proc::ToolCommand::new(op)
+            .arg(target)
+            .timeout(std::time::Duration::from_secs(10));
+        tokio::spawn(async move {
+            let _ = cmd.run().await;
+        });
+        self.set_status(ok, false);
+    }
+
+    // ---- windows & files ---------------------------------------------------
+
+    pub fn open_window(&mut self, key: WindowKey, content: Content) -> Option<u64> {
+        match self.ws.open(key, content) {
+            Ok(i) => Some(self.ws.windows()[i].id),
+            Err(OpenError::Full) => {
+                self.set_status(
+                    "all 9 windows hold unsaved files — save or close one first",
+                    true,
+                );
+                None
+            }
+        }
+    }
+
+    pub fn open_path(&mut self, path: PathBuf) {
+        let path = if path.is_absolute() {
+            path
+        } else {
+            std::env::current_dir().unwrap_or_default().join(path)
+        };
+        if !path.exists() {
+            self.set_status(format!("{} does not exist", path.display()), true);
+            return;
+        }
+        if path.is_dir()
+            && path.join("platformio.ini").is_file()
+            && !path.join(MANIFEST_FILE).is_file()
+        {
+            self.overlays.push(Overlay::Confirm {
+                title: "PlatformIO project".into(),
+                body: "This folder has platformio.ini but no lowlvl.toml.\nImport it now? (y = translate to lowlvl.toml, n = open as-is and build with `pio`)".into(),
+                kind: ConfirmKind::ImportPio(path),
+            });
+            return;
+        }
+        match Project::detect(&path) {
+            Ok((proj, file)) => {
+                let changed = self.project.as_ref().is_none_or(|p| p.root != proj.root);
+                let root = proj.root.display().to_string();
+                self.config.push_recent(&root);
+                self.save_config();
+                if changed {
+                    self.env_name = proj.env(None).map(|(n, _)| n);
+                    self.project = Some(proj);
+                    self.diags.clear_origin(&Origin::Build);
+                    self.diags.clear_origin(&Origin::Check);
+                    self.lsp_restart();
+                }
+                if let Some(f) = file {
+                    self.open_file(&f);
+                } else {
+                    self.set_status(format!("opened {root} (no sources yet)"), false);
+                }
+            }
+            Err(e) => self.set_status(e, true),
+        }
+    }
+
+    pub fn open_file(&mut self, path: &Path) {
+        let path = canon(path);
+        if let Some(i) = self.ws.index_of(&WindowKey::File(path.clone())) {
+            self.ws.focus(i + 1);
+            return;
+        }
+        match Editor::open(&path) {
+            Ok(mut e) => {
+                e.tab_width = usize::from(self.config.editor.tab_width);
+                e.insert_spaces = self.config.editor.insert_spaces;
+                let ro = e.read_only;
+                if let Some(id) =
+                    self.open_window(WindowKey::File(path.clone()), Content::Editor(Box::new(e)))
+                {
+                    self.lsp_open(id);
+                    if ro {
+                        self.set_status("opened read-only: file is not valid UTF-8", true);
+                    }
+                }
+                if self
+                    .project
+                    .as_ref()
+                    .is_none_or(|p| !path.starts_with(&p.root))
+                {
+                    // A file outside the current project switches project context.
+                    if let Ok((proj, _)) = Project::detect(&path) {
+                        self.env_name = proj.env(None).map(|(n, _)| n);
+                        self.project = Some(proj);
+                        self.lsp_restart();
+                    }
+                }
+            }
+            Err(e) => self.set_status(e, true),
+        }
+    }
+
+    pub fn save_active(&mut self, skip_format: bool) {
+        let id = self.ws.active().id;
+        if !skip_format
+            && self.config.editor.format_on_save
+            && self
+                .toolchains
+                .as_ref()
+                .is_some_and(|t| t.get("clang-format").is_some())
+        {
+            self.format_active(true);
+            return;
+        }
+        let Some(e) = self.active_editor() else {
+            return;
+        };
+        if e.path.is_none() {
+            self.dispatch(Action::SaveAs);
+            return;
+        }
+        match e.save(None) {
+            Ok(p) => {
+                self.set_status(format!("saved {}", p.display()), false);
+                self.lsp_saved(id);
+            }
+            Err(err) => self.set_status(err, true),
+        }
+    }
+
+    /// Save every dirty editor that belongs to the current project.
+    pub fn save_project_files(&mut self) -> Result<(), String> {
+        let root = self.project.as_ref().map(|p| p.root.clone());
+        let mut errors = Vec::new();
+        for w in self.ws.windows_mut() {
+            if let Content::Editor(e) = &mut w.content
+                && e.is_dirty()
+                && e.path
+                    .as_ref()
+                    .is_some_and(|p| root.as_ref().is_none_or(|r| p.starts_with(r)))
+                && let Err(err) = e.save(None)
+            {
+                errors.push(err);
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors.join("; "))
+        }
+    }
+
+    fn close_active(&mut self) {
+        let idx = self.ws.active_index();
+        if idx == 0 {
+            self.set_status("Window 1 (Home) is pinned", false);
+            return;
+        }
+        let w = &self.ws.windows()[idx];
+        if w.content.is_dirty() {
+            let id = w.id;
+            let title = w.content.title();
+            self.overlays.push(Overlay::Confirm {
+                title: "Unsaved changes".into(),
+                body: format!(
+                    "Save changes to {}?\ny = save and close · n = discard and close",
+                    title.trim_end_matches('●')
+                ),
+                kind: ConfirmKind::CloseDirty(id),
+            });
+            return;
+        }
+        self.close_index(idx);
+    }
+
+    fn close_index(&mut self, idx: usize) {
+        let id = self.ws.windows()[idx].id;
+        if let Some(job) = &self.job
+            && self.ws.windows()[idx].key == job.window
+        {
+            self.cancel_job();
+        }
+        self.lsp_close(id);
+        self.ws.close(idx);
+        self.release_unused_ports();
+    }
+
+    fn request_quit(&mut self) {
+        let dirty = self.ws.dirty_windows();
+        if dirty.is_empty() {
+            self.quit = true;
+            return;
+        }
+        let names: Vec<String> = dirty
+            .iter()
+            .map(|&i| self.ws.windows()[i].content.title())
+            .collect();
+        self.overlays.push(Overlay::Confirm {
+            title: "Quit with unsaved changes?".into(),
+            body: format!(
+                "{}\ny = save all and quit · n = quit without saving",
+                names.join(", ")
+            ),
+            kind: ConfirmKind::QuitDirty,
+        });
+    }
+
+    pub fn jump_to_current_diag(&mut self) {
+        let Some(d) = self.diags.current().cloned() else {
+            return;
+        };
+        let Some(path) = d.path.clone() else {
+            self.set_status(format!("{}: {}", d.severity.label(), d.message), true);
+            return;
+        };
+        if !path.is_file() {
+            self.set_status(format!("{} is not a file on disk", path.display()), true);
+            return;
+        }
+        self.open_file(&path);
+        if let Some(span) = d.span
+            && let Some(e) = self.active_editor()
+        {
+            e.set_cursor_line_col(
+                span.line.saturating_sub(1) as usize,
+                span.col.unwrap_or(1).saturating_sub(1) as usize,
+            );
+            let h = e.view_height.max(1);
+            e.scroll_top = (span.line as usize).saturating_sub(h / 3 + 1);
+        }
+    }
+
+    fn external_editor(&mut self) {
+        let id = self.ws.active().id;
+        let var = std::env::var(if std::env::var_os("VISUAL").is_some() {
+            "VISUAL"
+        } else {
+            "EDITOR"
+        })
+        .unwrap_or_default();
+        let var = if self.config.editor.external_editor.is_empty() {
+            var
+        } else {
+            self.config.editor.external_editor.clone()
+        };
+        let parts = lowlvl_core::manifest::pio::split_flags(&var);
+        let Some((prog, rest)) = parts.split_first() else {
+            self.set_status(
+                "set $EDITOR (or editor.external_editor in config.toml)",
+                true,
+            );
+            return;
+        };
+        let program = if Path::new(prog).is_absolute() {
+            Some(PathBuf::from(prog))
+        } else {
+            which_in(prog, std::env::var_os("PATH").as_deref(), &[])
+        };
+        let Some(program) = program else {
+            self.set_status(format!("editor '{prog}' not found on PATH"), true);
+            return;
+        };
+        let Some(e) = self.active_editor() else {
+            return;
+        };
+        let Some(path) = e.path.clone() else {
+            self.set_status("save the file first", true);
+            return;
+        };
+        if e.is_dirty()
+            && let Err(err) = e.save(None)
+        {
+            self.set_status(err, true);
+            return;
+        }
+        let mut args: Vec<String> = rest.to_vec();
+        args.push(path.display().to_string());
+        self.suspend = Some(ExternalCmd {
+            program,
+            args,
+            cwd: path.parent().map(Path::to_path_buf),
+            reload: Some(id),
+        });
+    }
+
+    pub fn after_external(&mut self, cmd: &ExternalCmd, result: Result<Option<i32>, String>) {
+        match result {
+            Ok(code) => self.set_status(
+                format!(
+                    "{} exited ({})",
+                    cmd.program.display(),
+                    code.map_or("signal".into(), |c| c.to_string())
+                ),
+                false,
+            ),
+            Err(e) => self.set_status(e, true),
+        }
+        if let Some(id) = cmd.reload
+            && let Some(e) = self.editor_by_id(id)
+            && let Some(p) = e.path.clone()
+            && let Ok(text) = std::fs::read_to_string(&p)
+        {
+            let text = text.replace("\r\n", "\n");
+            if text != e.text() {
+                e.replace_all_text(&text);
+                e.mark_saved();
+                self.lsp_changed(id);
+            }
+        }
+    }
+
+    // ---- managers ----------------------------------------------------------
+
+    fn open_manager(&mut self, kind: ManagerKind) {
+        let name = match kind {
+            ManagerKind::Boards => "boards",
+            ManagerKind::Libraries => "libraries",
+        };
+        if self.ws.index_of(&WindowKey::Manager(name)).is_some() {
+            self.open_window(WindowKey::Manager(name), Content::Home);
+            return;
+        }
+        let Some(cli) = self.cli() else { return };
+        self.open_window(
+            WindowKey::Manager(name),
+            Content::Manager(Box::new(ManagerView::new(kind))),
+        );
+        let tx = self.tx.clone();
+        tokio::spawn(async move {
+            let msg = match kind {
+                ManagerKind::Boards => {
+                    ManagerMsg::Platforms(cli.core_list().await.map_err(|e| e.to_string()))
+                }
+                ManagerKind::Libraries => {
+                    ManagerMsg::Libraries(cli.lib_list().await.map_err(|e| e.to_string()))
+                }
+            };
+            let _ = tx.send(AppEvent::Manager(msg));
+        });
+    }
+
+    pub fn manager_key(&mut self, k: &KeyEvent) {
+        let alt = k.modifiers.contains(KeyModifiers::ALT);
+        let Content::Manager(m) = &mut self.ws.active_mut().content else {
+            return;
+        };
+        let kind = m.kind;
+        match k.code {
+            KeyCode::Up => m.sel = m.sel.saturating_sub(1),
+            KeyCode::Down => m.sel = (m.sel + 1).min(m.items.len().saturating_sub(1)),
+            KeyCode::PageUp => m.sel = m.sel.saturating_sub(10),
+            KeyCode::PageDown => m.sel = (m.sel + 10).min(m.items.len().saturating_sub(1)),
+            KeyCode::Char('h') if alt && kind == ManagerKind::Libraries => {
+                let name = m
+                    .selected()
+                    .map(|i| i.label.split("  ").next().unwrap_or("").to_string())
+                    .unwrap_or_default();
+                let header = format!("#include <{}.h>\n", name.replace(' ', "_"));
+                if let Some(idx) = (1..self.ws.len())
+                    .rev()
+                    .find(|&i| matches!(self.ws.windows()[i].content, Content::Editor(_)))
+                {
+                    let id = self.ws.windows()[idx].id;
+                    if let Some(e) = self.editor_by_id(id) {
+                        e.set_cursor_line_col(0, 0);
+                        e.insert_text(&header);
+                    }
+                    self.lsp_changed(id);
+                    self.set_status(format!("inserted {}", header.trim()), false);
+                }
+            }
+            KeyCode::Esc => {
+                m.query.set("");
+                m.show_installed();
+            }
+            KeyCode::Enter => {
+                let q = m.query.text.trim().to_string();
+                if !q.is_empty() && q != m.last_query {
+                    m.last_query = q.clone();
+                    m.busy = true;
+                    m.message = format!("searching '{q}'…");
+                    self.manager_search(kind, q);
+                } else if let Some(item) = m.selected().cloned() {
+                    self.manager_install(item.action);
+                }
+            }
+            _ => {
+                let r = m.query.handle(k);
+                if r == InputResult::Changed && m.query.text.is_empty() {
+                    m.last_query.clear();
+                    m.show_installed();
+                }
+            }
+        }
+    }
+
+    fn manager_search(&mut self, kind: ManagerKind, q: String) {
+        let Some(cli) = self.cli() else { return };
+        let tx = self.tx.clone();
+        tokio::spawn(async move {
+            let msg = match kind {
+                ManagerKind::Boards => {
+                    let urls: Vec<&str> =
+                        BOARD_PRESETS.iter().filter_map(|p| p.index_url).collect();
+                    ManagerMsg::PlatformSearch(
+                        cli.core_search(&q, &urls).await.map_err(|e| e.to_string()),
+                    )
+                }
+                ManagerKind::Libraries => {
+                    ManagerMsg::LibrarySearch(cli.lib_search(&q).await.map_err(|e| e.to_string()))
+                }
+            };
+            let _ = tx.send(AppEvent::Manager(msg));
+        });
+    }
+
+    fn manager_install(&mut self, action: ItemAction) {
+        let Some(cli) = self.cli() else { return };
+        let what = match &action {
+            ItemAction::InstallPreset(i) => BOARD_PRESETS[*i].label.to_string(),
+            ItemAction::InstallPlatform(p) => p.clone(),
+            ItemAction::InstallLibrary(l) => l.clone(),
+            ItemAction::None => {
+                self.set_status("already installed", false);
+                return;
+            }
+        };
+        for name in ["boards", "libraries"] {
+            if let Some(m) = self.manager_mut(name) {
+                m.busy = true;
+                m.message = format!("installing {what}… (this can take a few minutes)");
+            }
+        }
+        let tx = self.tx.clone();
+        tokio::spawn(async move {
+            let res = match action {
+                ItemAction::InstallPreset(i) => cli.install_preset(&BOARD_PRESETS[i]).await,
+                ItemAction::InstallPlatform(p) => {
+                    // Third-party platforms need their index URL to resolve.
+                    let url = BOARD_PRESETS
+                        .iter()
+                        .find(|x| p.starts_with(x.platform.split(':').next().unwrap_or("")))
+                        .and_then(|x| x.index_url);
+                    cli.install_platform(&p, url).await
+                }
+                ItemAction::InstallLibrary(l) => match LibrarySpec::parse(&l) {
+                    Ok(spec) => cli.lib_install(&spec).await,
+                    Err(e) => Err(lowlvl_engine::arduino_cli::CliError::Invalid(e)),
+                },
+                ItemAction::None => Ok(()),
+            };
+            let _ = tx.send(AppEvent::Manager(ManagerMsg::Installed(
+                res.map(|()| format!("installed {what}"))
+                    .map_err(|e| e.to_string()),
+            )));
+            let _ = tx.send(AppEvent::Manager(ManagerMsg::Platforms(
+                cli.core_list().await.map_err(|e| e.to_string()),
+            )));
+            let _ = tx.send(AppEvent::Manager(ManagerMsg::Libraries(
+                cli.lib_list().await.map_err(|e| e.to_string()),
+            )));
+        });
+    }
+
+    fn open_board_picker(&mut self) {
+        if self.project.is_none() {
+            self.set_status("open a sketch or project first", true);
+            return;
+        }
+        match self.boards_cache.clone() {
+            Some(boards) => {
+                let items = boards
+                    .into_iter()
+                    .map(|b| (b.name.clone(), b.fqbn.clone(), b.fqbn))
+                    .collect();
+                self.overlays.push(Overlay::Picker {
+                    title: "Select Board".into(),
+                    input: LineInput::default(),
+                    items,
+                    sel: 0,
+                    kind: PickerKind::Board,
+                });
+            }
+            None => {
+                let Some(cli) = self.cli() else { return };
+                self.pending_board_picker = true;
+                self.set_status("loading board list…", false);
+                let tx = self.tx.clone();
+                tokio::spawn(async move {
+                    let _ = tx.send(AppEvent::Manager(ManagerMsg::Boards(
+                        cli.board_listall().await.map_err(|e| e.to_string()),
+                    )));
+                });
+            }
+        }
+    }
+
+    pub fn open_port_picker(&mut self) {
+        let mut items: Vec<(String, String, String)> = self
+            .ports
+            .iter()
+            .map(|p| (p.describe(), p.kind.to_string(), p.name.clone()))
+            .collect();
+        items.push((
+            "auto (first matching board)".into(),
+            String::new(),
+            "auto".into(),
+        ));
+        self.overlays.push(Overlay::Picker {
+            title: "Select Port".into(),
+            input: LineInput::default(),
+            items,
+            sel: 0,
+            kind: PickerKind::Port,
+        });
+    }
+
+    fn board_info(&mut self) {
+        let Some(fqbn) = self
+            .project
+            .as_ref()
+            .and_then(|p| p.env(self.env_name.as_deref()))
+            .and_then(|(_, e)| e.fqbn)
+        else {
+            self.set_status("no board selected (Select Board & Port)", true);
+            return;
+        };
+        let Some(cli) = self.cli() else { return };
+        let key = WindowKey::Output("Board Info".into());
+        let mut view = OutputView::new(format!("Board Info · {fqbn}"));
+        view.busy = true;
+        self.open_window(key.clone(), Content::Output(Box::new(view)));
+        let tx = self.tx.clone();
+        tokio::spawn(async move {
+            let text = match cli.board_details(&fqbn, false).await {
+                Ok(t) => t,
+                Err(e) => format!("error: {e}"),
+            };
+            let progs = cli.board_details(&fqbn, true).await.unwrap_or_default();
+            let _ = tx.send(AppEvent::Output {
+                window: "Board Info".into(),
+                text: format!("{text}\n{progs}"),
+                done: true,
+            });
+        });
+    }
+
+    fn reload_boards(&mut self) {
+        let Some(cli) = self.cli() else { return };
+        self.boards_cache = None;
+        self.set_status("updating board & library indexes…", false);
+        let tx = self.tx.clone();
+        tokio::spawn(async move {
+            let r = cli.update_index().await;
+            let _ = tx.send(AppEvent::Status {
+                text: match &r {
+                    Ok(()) => "board & library indexes updated".into(),
+                    Err(e) => e.to_string(),
+                },
+                error: r.is_err(),
+            });
+        });
+    }
+
+    fn run_doctor(&mut self) {
+        let key = WindowKey::Output("Doctor".into());
+        let mut view = OutputView::new("Environment Doctor");
+        view.busy = true;
+        view.push("running checks…", LineKind::Info);
+        if self.ws.index_of(&key).is_some()
+            && let Some(o) = self.output_mut(&key)
+        {
+            o.clear();
+            o.busy = true;
+        }
+        self.open_window(key, Content::Output(Box::new(view)));
+        let tx = self.tx.clone();
+        let opts = lowlvl_engine::doctor::DoctorOptions {
+            paths: self.paths.clone(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            target: format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS),
+        };
+        tokio::spawn(async move {
+            let r = lowlvl_engine::doctor::run(&opts).await;
+            let _ = tx.send(AppEvent::Doctor(Box::new(r)));
+        });
+    }
+
+    // ---- themes ----------------------------------------------------------
+
+    fn open_creator(&mut self, base: Theme) {
+        let mut theme = base.clone();
+        // materialise inherited values so every slot is editable
+        for slot in Slot::ALL {
+            if theme.own_style(*slot).is_none() {
+                theme.set_style(*slot, base.style(*slot));
+            }
+        }
+        let name = if base.name.ends_with("(custom)") {
+            base.name.clone()
+        } else {
+            format!("{} (custom)", base.name)
+        };
+        theme.name = name.clone();
+        self.apply_theme(&theme);
+        self.overlays.push(Overlay::Creator(Box::new(CreatorState {
+            theme,
+            name: LineInput::new(name),
+            sel: 0,
+            editing: None,
+            error: None,
+        })));
+    }
+
+    fn finish_creator(&mut self, st: &CreatorState) -> Result<String, String> {
+        let mut theme = st.theme.clone();
+        theme.name = st.name.text.trim().to_string();
+        let src = theme.to_toml();
+        Theme::from_toml(&src).map_err(|e| e.to_string())?;
+        let dir = self
+            .paths
+            .as_ref()
+            .map(lowlvl_core::paths::AppPaths::themes_dir)
+            .ok_or("no config directory")?;
+        let file = format!("{}.toml", slugify(&theme.name));
+        let path = lowlvl_engine::net::save_theme(&dir, &file, &src)?;
+        self.registry = lowlvl_core::theme::ThemeRegistry::load(Some(&dir));
+        self.config.theme = theme.name.clone();
+        self.save_config();
+        self.apply_theme_name(&theme.name);
+        Ok(path.display().to_string())
+    }
+
+    // ---- preferences -------------------------------------------------------
+
+    pub fn pref_rows(&self) -> Vec<(String, String)> {
+        let c = &self.config;
+        let on = |b: bool| {
+            if b {
+                "[x]".to_string()
+            } else {
+                "[ ]".to_string()
+            }
+        };
+        let has = |s: DiagnosticStyle| c.diagnostics.styles.contains(&s);
+        vec![
+            ("Theme".into(), c.theme.clone()),
+            (
+                "Errors: bottom alert banner".into(),
+                on(has(DiagnosticStyle::Banner)),
+            ),
+            (
+                "Errors: inline text + gutter icons".into(),
+                on(has(DiagnosticStyle::Inline)),
+            ),
+            (
+                "Errors: floating toast card".into(),
+                on(has(DiagnosticStyle::Toast)),
+            ),
+            (
+                "Errors: diagnostics drawer".into(),
+                on(has(DiagnosticStyle::Drawer)),
+            ),
+            (
+                "clangd live diagnostics".into(),
+                format!("{:?}", c.diagnostics.lsp).to_lowercase(),
+            ),
+            ("Tab width".into(), c.editor.tab_width.to_string()),
+            ("Indent with spaces".into(), on(c.editor.insert_spaces)),
+            ("Auto Format on save".into(), on(c.editor.format_on_save)),
+            (
+                "Check for updates on start".into(),
+                on(c.updates.check_on_start),
+            ),
+            (
+                "Default serial baud".into(),
+                c.serial.default_baud.to_string(),
+            ),
+            ("Keyboard shortcuts…".into(), String::new()),
+        ]
+    }
+
+    fn pref_change(&mut self, row: usize, dir: i32) {
+        let toggle = |styles: &mut Vec<DiagnosticStyle>, s: DiagnosticStyle| {
+            if let Some(i) = styles.iter().position(|x| *x == s) {
+                styles.remove(i);
+            } else {
+                styles.push(s);
+            }
+        };
+        let c = &mut self.config;
+        match row {
+            0 => {
+                self.dispatch(Action::ThemePicker);
+                return;
+            }
+            1 => toggle(&mut c.diagnostics.styles, DiagnosticStyle::Banner),
+            2 => toggle(&mut c.diagnostics.styles, DiagnosticStyle::Inline),
+            3 => toggle(&mut c.diagnostics.styles, DiagnosticStyle::Toast),
+            4 => {
+                toggle(&mut c.diagnostics.styles, DiagnosticStyle::Drawer);
+                self.diags.drawer_open = c.diagnostics.styles.contains(&DiagnosticStyle::Drawer);
+                self.diags.drawer_focused = false;
+            }
+            5 => {
+                c.diagnostics.lsp = match (c.diagnostics.lsp, dir < 0) {
+                    (LspMode::Auto, false) | (LspMode::Off, true) => LspMode::On,
+                    (LspMode::On, false) | (LspMode::Auto, true) => LspMode::Off,
+                    _ => LspMode::Auto,
+                };
+                self.save_config();
+                self.lsp_restart();
+                return;
+            }
+            6 => {
+                c.editor.tab_width = (i32::from(c.editor.tab_width) + if dir < 0 { -1 } else { 1 })
+                    .clamp(1, 16) as u8
+            }
+            7 => c.editor.insert_spaces = !c.editor.insert_spaces,
+            8 => c.editor.format_on_save = !c.editor.format_on_save,
+            9 => c.updates.check_on_start = !c.updates.check_on_start,
+            10 => {
+                const BAUDS: [u32; 9] = [
+                    9600, 19200, 38400, 57600, 74880, 115_200, 230_400, 460_800, 921_600,
+                ];
+                let i = BAUDS
+                    .iter()
+                    .position(|b| *b == c.serial.default_baud)
+                    .unwrap_or(5) as i32;
+                c.serial.default_baud = BAUDS
+                    [(i + if dir < 0 { -1 } else { 1 }).rem_euclid(BAUDS.len() as i32) as usize];
+            }
+            _ => {
+                self.dispatch(Action::KeyHelp);
+                return;
+            }
+        }
+        let (tw, sp) = (
+            usize::from(self.config.editor.tab_width),
+            self.config.editor.insert_spaces,
+        );
+        for w in self.ws.windows_mut() {
+            if let Content::Editor(e) = &mut w.content {
+                e.tab_width = tw;
+                e.insert_spaces = sp;
+            }
+        }
+        self.save_config();
+    }
+
+    // ---- overlay keys ------------------------------------------------------
+
+    /// Handle a key for overlay `ov`. Returns the overlay to keep, or `None`.
+    pub fn overlay_key(&mut self, ov: Overlay, k: &KeyEvent) -> Option<Overlay> {
+        let up = matches!(k.code, KeyCode::Up)
+            || (k.code == KeyCode::Char('k') && k.modifiers.is_empty());
+        let down = matches!(k.code, KeyCode::Down)
+            || (k.code == KeyCode::Char('j') && k.modifiers.is_empty());
+        match ov {
+            Overlay::Palette { mut input, mut sel } => {
+                let n = self.palette_items(&input.text).len();
+                match k.code {
+                    KeyCode::Up => sel = sel.saturating_sub(1),
+                    KeyCode::Down => sel = (sel + 1).min(n.saturating_sub(1)),
+                    _ => match input.handle(k) {
+                        InputResult::Cancel => return None,
+                        InputResult::Submit => {
+                            if let Some((a, _)) = self.palette_items(&input.text).get(sel).copied()
+                            {
+                                self.dispatch(a);
+                            }
+                            return None;
+                        }
+                        InputResult::Changed => sel = 0,
+                        _ => {}
+                    },
+                }
+                Some(Overlay::Palette { input, sel })
+            }
+            Overlay::ThemePicker {
+                mut sel,
+                first_run,
+                previous,
+            } => {
+                let names = self.theme_names();
+                match k.code {
+                    _ if up => sel = sel.saturating_sub(1),
+                    _ if down => sel = (sel + 1).min(names.len().saturating_sub(1)),
+                    KeyCode::Enter => {
+                        self.config.theme = names.get(sel).cloned().unwrap_or_default();
+                        self.config.first_run_completed = true;
+                        self.save_config();
+                        self.set_status(format!("theme: {}", self.config.theme), false);
+                        return None;
+                    }
+                    KeyCode::Esc => {
+                        if first_run {
+                            self.config.theme = lowlvl_core::theme::NATIVE_THEME.into();
+                            self.config.first_run_completed = true;
+                            self.save_config();
+                        }
+                        let t = if first_run {
+                            lowlvl_core::theme::NATIVE_THEME.to_string()
+                        } else {
+                            previous
+                        };
+                        self.apply_theme_name(&t);
+                        return None;
+                    }
+                    KeyCode::Char('c') => {
+                        let (t, _) = self
+                            .registry
+                            .resolve(names.get(sel).map_or("", String::as_str));
+                        self.open_creator(t);
+                        return None;
+                    }
+                    KeyCode::Char('d') => {
+                        self.dispatch(Action::ThemeDownload);
+                        return Some(Overlay::ThemePicker {
+                            sel,
+                            first_run,
+                            previous,
+                        });
+                    }
+                    _ => {}
+                }
+                if let Some(n) = names.get(sel) {
+                    self.apply_theme_name(n);
+                }
+                Some(Overlay::ThemePicker {
+                    sel,
+                    first_run,
+                    previous,
+                })
+            }
+            Overlay::Prompt {
+                title,
+                mut input,
+                kind,
+                hint,
+            } => match input.handle(k) {
+                InputResult::Cancel => None,
+                InputResult::Submit => {
+                    self.prompt_submit(kind, input.text.trim().to_string());
+                    None
+                }
+                _ => Some(Overlay::Prompt {
+                    title,
+                    input,
+                    kind,
+                    hint,
+                }),
+            },
+            Overlay::Confirm { title, body, kind } => match k.code {
+                KeyCode::Char('y' | 'Y') => {
+                    self.confirm(kind, true);
+                    None
+                }
+                KeyCode::Char('n' | 'N') => {
+                    self.confirm(kind, false);
+                    None
+                }
+                KeyCode::Esc => None,
+                _ => Some(Overlay::Confirm { title, body, kind }),
+            },
+            Overlay::Picker {
+                title,
+                mut input,
+                items,
+                mut sel,
+                kind,
+            } => {
+                let filtered = Self::picker_filter(&items, &input.text);
+                match k.code {
+                    KeyCode::Up => sel = sel.saturating_sub(1),
+                    KeyCode::Down => sel = (sel + 1).min(filtered.len().saturating_sub(1)),
+                    KeyCode::PageUp => sel = sel.saturating_sub(10),
+                    KeyCode::PageDown => sel = (sel + 10).min(filtered.len().saturating_sub(1)),
+                    _ => match input.handle(k) {
+                        InputResult::Cancel => return None,
+                        InputResult::Submit => {
+                            if let Some(&i) = filtered.get(sel) {
+                                let value = items[i].2.clone();
+                                self.picker_submit(kind, value);
+                            }
+                            return None;
+                        }
+                        InputResult::Changed => sel = 0,
+                        _ => {}
+                    },
+                }
+                Some(Overlay::Picker {
+                    title,
+                    input,
+                    items,
+                    sel,
+                    kind,
+                })
+            }
+            Overlay::Prefs { mut sel } => {
+                match k.code {
+                    KeyCode::Esc => return None,
+                    _ if up => sel = sel.saturating_sub(1),
+                    _ if down => sel = (sel + 1).min(PREF_ROWS - 1),
+                    KeyCode::Enter | KeyCode::Char(' ') | KeyCode::Right => {
+                        self.pref_change(sel, 1)
+                    }
+                    KeyCode::Left => self.pref_change(sel, -1),
+                    _ => {}
+                }
+                Some(Overlay::Prefs { sel })
+            }
+            Overlay::Creator(mut st) => {
+                let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+                if let Some(mut ed) = st.editing.take() {
+                    match ed.handle(k) {
+                        InputResult::Cancel => {}
+                        InputResult::Submit => {
+                            if st.sel == 0 {
+                                st.name = LineInput::new(ed.text.trim());
+                            } else {
+                                let slot = Slot::ALL[st.sel - 1];
+                                match Color::parse_str(&ed.text).or_else(|_| {
+                                    ed.text
+                                        .trim()
+                                        .parse::<i64>()
+                                        .map_err(|e| e.to_string())
+                                        .and_then(Color::from_index)
+                                }) {
+                                    Ok(c) => {
+                                        let mut s: SlotStyle = st.theme.style(slot);
+                                        s.color = Some(c);
+                                        st.theme.set_style(slot, s);
+                                        st.error = None;
+                                        self.apply_theme(&st.theme);
+                                    }
+                                    Err(e) => st.error = Some(e),
+                                }
+                            }
+                        }
+                        _ => st.editing = Some(ed),
+                    }
+                    return Some(Overlay::Creator(st));
+                }
+                let total = Slot::ALL.len() + 1;
+                match k.code {
+                    KeyCode::Esc => {
+                        let t = self.config.theme.clone();
+                        self.apply_theme_name(&t);
+                        return None;
+                    }
+                    KeyCode::Char('s') if ctrl => match self.finish_creator(&st) {
+                        Ok(p) => {
+                            self.set_status(format!("saved theme to {p}"), false);
+                            return None;
+                        }
+                        Err(e) => st.error = Some(e),
+                    },
+                    _ if up => st.sel = st.sel.saturating_sub(1),
+                    _ if down => st.sel = (st.sel + 1).min(total - 1),
+                    KeyCode::PageUp => st.sel = st.sel.saturating_sub(10),
+                    KeyCode::PageDown => st.sel = (st.sel + 10).min(total - 1),
+                    KeyCode::Enter => {
+                        let current = if st.sel == 0 {
+                            st.name.text.clone()
+                        } else {
+                            st.theme
+                                .style(Slot::ALL[st.sel - 1])
+                                .color
+                                .map(|c| c.to_string().trim_matches('"').to_string())
+                                .unwrap_or_default()
+                        };
+                        st.editing = Some(LineInput::new(current));
+                    }
+                    _ => {}
+                }
+                Some(Overlay::Creator(st))
+            }
+            Overlay::Completion {
+                items,
+                mut sel,
+                prefix,
+            } => match k.code {
+                KeyCode::Esc => None,
+                KeyCode::Up => {
+                    sel = sel.saturating_sub(1);
+                    Some(Overlay::Completion { items, sel, prefix })
+                }
+                KeyCode::Down => {
+                    sel = (sel + 1).min(items.len().saturating_sub(1));
+                    Some(Overlay::Completion { items, sel, prefix })
+                }
+                KeyCode::Enter | KeyCode::Tab => {
+                    if let Some(item) = items.get(sel) {
+                        let id = self.ws.active().id;
+                        let n = prefix.chars().count();
+                        if let Some(e) = self.active_editor() {
+                            for _ in 0..n {
+                                e.move_left(true, false);
+                            }
+                            e.insert_text(&item.insert);
+                        }
+                        self.lsp_changed(id);
+                    }
+                    None
+                }
+                _ => {
+                    // keep typing: close and let the editor handle the key
+                    self.editor_key_passthrough(k);
+                    None
+                }
+            },
+            Overlay::Info {
+                title,
+                text,
+                mut scroll,
+            } => match k.code {
+                KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => None,
+                _ => {
+                    if up {
+                        scroll = scroll.saturating_sub(1);
+                    } else if down {
+                        scroll = scroll.saturating_add(1);
+                    } else if k.code == KeyCode::PageDown {
+                        scroll = scroll.saturating_add(10);
+                    } else if k.code == KeyCode::PageUp {
+                        scroll = scroll.saturating_sub(10);
+                    }
+                    Some(Overlay::Info {
+                        title,
+                        text,
+                        scroll,
+                    })
+                }
+            },
+        }
+    }
+
+    fn editor_key_passthrough(&mut self, k: &KeyEvent) {
+        if matches!(self.ws.active().content, Content::Editor(_)) {
+            let id = self.ws.active().id;
+            if let Some(c) = crate::input::typed_char(k)
+                && let Some(e) = self.active_editor()
+            {
+                e.insert_char(c);
+                self.lsp_changed(id);
+            } else if k.code == KeyCode::Backspace
+                && let Some(e) = self.active_editor()
+            {
+                e.backspace();
+                self.lsp_changed(id);
+            }
+        }
+    }
+
+    fn prompt_submit(&mut self, kind: PromptKind, text: String) {
+        if text.is_empty() && !matches!(kind, PromptKind::Programmer { .. }) {
+            return;
+        }
+        match kind {
+            PromptKind::NewSketch => {
+                match project::create_sketch(&project::sketchbook_dir(), &text) {
+                    Ok(ino) => self.open_path(ino),
+                    Err(e) => self.set_status(e, true),
+                }
+            }
+            PromptKind::NewProject => {
+                match project::create_cpp_project(&project::sketchbook_dir(), &text) {
+                    Ok(main) => self.open_path(main),
+                    Err(e) => self.set_status(e, true),
+                }
+            }
+            PromptKind::NewFile => {
+                let p = expand_home(&text);
+                match project::create_file(&p) {
+                    Ok(()) => self.open_path(p),
+                    Err(e) => self.set_status(e, true),
+                }
+            }
+            PromptKind::Open => self.open_path(expand_home(&text)),
+            PromptKind::SaveAs => {
+                let target = expand_home(&text);
+                let id = self.ws.active().id;
+                let Some(e) = self.active_editor() else {
+                    return;
+                };
+                match e.save(Some(&target)) {
+                    Ok(p) => {
+                        let key = WindowKey::File(canon(&p));
+                        if let Some(w) = self.ws.get_mut_by_id(id) {
+                            w.key = key;
+                        }
+                        self.set_status(format!("saved {}", p.display()), false);
+                        self.lsp_open(id);
+                    }
+                    Err(err) => self.set_status(err, true),
+                }
+            }
+            PromptKind::GotoLine => match text.parse::<usize>() {
+                Ok(n) => {
+                    if let Some(e) = self.active_editor() {
+                        e.goto_line(n);
+                    }
+                }
+                Err(_) => self.set_status("enter a line number", true),
+            },
+            PromptKind::ImportPio => self.import_pio(expand_home(&text)),
+            PromptKind::ThemeDownload => {
+                self.set_status(format!("downloading theme '{text}'…"), false);
+                let tx = self.tx.clone();
+                tokio::spawn(async move {
+                    let r = lowlvl_engine::net::fetch_theme(&text).await;
+                    let _ = tx.send(AppEvent::ThemeFetched(r));
+                });
+            }
+            PromptKind::Programmer { burn } => {
+                if text.is_empty()
+                    || text.starts_with('-')
+                    || !text
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+                {
+                    self.set_status("enter a programmer id such as usbasp", true);
+                    return;
+                }
+                if burn {
+                    self.overlays.push(Overlay::Confirm {
+                        title: "Burn bootloader?".into(),
+                        body: format!("This erases the board's flash and rewrites fuses/bootloader using '{text}'.\nA wrong board or programmer can brick the chip. Continue?"),
+                        kind: ConfirmKind::BurnBootloader { programmer: text },
+                    });
+                } else {
+                    self.build(crate::jobs::Intent::UploadProgrammer(text));
+                }
+            }
+        }
+    }
+
+    fn import_pio(&mut self, dir: PathBuf) {
+        let ini = dir.join("platformio.ini");
+        let res = std::fs::read_to_string(&ini)
+            .map_err(|e| format!("{}: {e}", ini.display()))
+            .and_then(|src| PioIni::parse(&src))
+            .and_then(|parsed| {
+                let name = dir
+                    .file_name()
+                    .map(|f| f.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "project".into());
+                translate(&parsed, &name)
+            });
+        match res {
+            Ok(imp) => {
+                let out = dir.join(MANIFEST_FILE);
+                if out.exists() {
+                    self.set_status(format!("{} already exists", out.display()), true);
+                    return;
+                }
+                match imp
+                    .manifest
+                    .to_toml()
+                    .map(|t| std::fs::write(&out, format!("# Imported from platformio.ini\n{t}")))
+                {
+                    Ok(Ok(())) => {
+                        let note = if imp.warnings.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" ({} notes — see Output)", imp.warnings.len())
+                        };
+                        if !imp.warnings.is_empty() {
+                            let mut v = OutputView::new("Import notes");
+                            for w in &imp.warnings {
+                                v.push(w.clone(), LineKind::Info);
+                            }
+                            self.open_window(
+                                WindowKey::Output("Import".into()),
+                                Content::Output(Box::new(v)),
+                            );
+                        }
+                        self.open_path(dir);
+                        self.set_status(
+                            format!("imported platformio.ini → lowlvl.toml{note}"),
+                            false,
+                        );
+                    }
+                    Ok(Err(e)) => self.set_status(e.to_string(), true),
+                    Err(e) => self.set_status(e, true),
+                }
+            }
+            Err(e) => self.set_status(e, true),
+        }
+    }
+
+    fn confirm(&mut self, kind: ConfirmKind, yes: bool) {
+        match kind {
+            ConfirmKind::CloseDirty(id) => {
+                if yes && let Some(e) = self.editor_by_id(id) {
+                    if e.path.is_none() {
+                        self.set_status("use Save As first", true);
+                        return;
+                    }
+                    if let Err(err) = e.save(None) {
+                        self.set_status(err, true);
+                        return;
+                    }
+                }
+                if let Some(i) = self.ws.windows().iter().position(|w| w.id == id) {
+                    self.close_index(i);
+                }
+            }
+            ConfirmKind::QuitDirty => {
+                if yes {
+                    let mut failed = false;
+                    for w in self.ws.windows_mut() {
+                        if let Content::Editor(e) = &mut w.content
+                            && e.is_dirty()
+                            && e.save(None).is_err()
+                        {
+                            failed = true;
+                        }
+                    }
+                    if failed {
+                        self.set_status(
+                            "some files could not be saved (untitled?) — not quitting",
+                            true,
+                        );
+                        return;
+                    }
+                }
+                self.quit = true;
+            }
+            ConfirmKind::BurnBootloader { programmer } => {
+                if yes {
+                    self.burn_bootloader(programmer);
+                }
+            }
+            ConfirmKind::InstallUpdate(rel) => {
+                if yes {
+                    self.install_update(*rel);
+                }
+            }
+            ConfirmKind::ImportPio(dir) => {
+                if yes {
+                    self.import_pio(dir);
+                } else if let Ok((proj, file)) = Project::detect(&dir) {
+                    self.env_name = None;
+                    self.project = Some(proj);
+                    if let Some(f) = file {
+                        self.open_file(&f);
+                    }
+                }
+            }
+        }
+    }
+
+    fn picker_submit(&mut self, kind: PickerKind, value: String) {
+        match kind {
+            PickerKind::Board => {
+                let env_name = match (&self.project, &self.env_name) {
+                    (Some(p), Some(n))
+                        if p.manifest.as_ref().is_some_and(|m| m.env.contains_key(n)) =>
+                    {
+                        n.clone()
+                    }
+                    _ => value
+                        .rsplit(':')
+                        .next()
+                        .unwrap_or("default")
+                        .chars()
+                        .map(|c| {
+                            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                                c
+                            } else {
+                                '_'
+                            }
+                        })
+                        .collect(),
+                };
+                let Some(p) = self.project.as_mut() else {
+                    return;
+                };
+                match p.set_board(&env_name, &value) {
+                    Ok(path) => {
+                        self.env_name = Some(env_name);
+                        self.set_status(
+                            format!("board {value} saved to {}", path.display()),
+                            false,
+                        );
+                        self.lsp_restart();
+                        self.open_port_picker();
+                    }
+                    Err(e) => self.set_status(e, true),
+                }
+            }
+            PickerKind::Port => {
+                self.selected_port = (value != "auto").then_some(value.clone());
+                self.set_status(format!("port: {value}"), false);
+                if let Some(plot) = self.pending_serial.take() {
+                    if value == "auto" {
+                        self.open_serial(plot);
+                    } else {
+                        self.open_serial_on(&value, plot);
+                    }
+                }
+            }
+            PickerKind::Baud(port) => self.set_baud(&port, &value),
+            PickerKind::Env => {
+                self.env_name = Some(value.clone());
+                self.set_status(format!("environment: {value}"), false);
+                self.lsp_restart();
+            }
+        }
+    }
+
+    // ---- background results ------------------------------------------------
+
+    pub fn handle_background(&mut self, ev: AppEvent) {
+        match ev {
+            AppEvent::Toolchains(tc) => {
+                self.toolchains = Some(*tc);
+                if self.config.updates.check_on_start && !self.update_checked {
+                    self.update_checked = true;
+                    self.check_updates(true);
+                }
+                if let Some(p) = self.launch_path.take() {
+                    self.open_path(p);
+                } else {
+                    self.lsp_restart();
+                }
+            }
+            AppEvent::Ports(p) => {
+                self.ports = p;
+                self.ports_changed();
+            }
+            AppEvent::Serial(ev) => self.serial_event(ev),
+            AppEvent::PortBack { old, new } => self.port_back(&old, new),
+            AppEvent::Decoded { port, lines } => self.decoded(&port, lines),
+            AppEvent::BuildSizes(s) => self.build_sizes = s,
+            AppEvent::Memory(r) => self.memory_ready(r),
+            AppEvent::Update(m) => self.update_message(m),
+            AppEvent::Job(msg) => self.job_message(msg),
+            AppEvent::Lsp(ev) => self.lsp_event(ev),
+            AppEvent::Doctor(report) => {
+                if let Some(o) = self.output_mut(&WindowKey::Output("Doctor".into())) {
+                    o.clear();
+                    o.busy = false;
+                    for line in report.render_text().lines() {
+                        let kind = if line.starts_with("[FAIL]") {
+                            LineKind::Error
+                        } else if line.starts_with("[ OK ]") {
+                            LineKind::Success
+                        } else if line.trim_start().starts_with('↳') {
+                            LineKind::Info
+                        } else {
+                            LineKind::Normal
+                        };
+                        o.push(line.to_string(), kind);
+                    }
+                }
+            }
+            AppEvent::Manager(m) => self.manager_message(m),
+            AppEvent::ThemeFetched(r) => match r {
+                Ok((file, text)) => {
+                    let dir = self
+                        .paths
+                        .as_ref()
+                        .map(lowlvl_core::paths::AppPaths::themes_dir);
+                    match dir
+                        .ok_or_else(|| "no config directory".to_string())
+                        .and_then(|d| {
+                            lowlvl_engine::net::save_theme(&d, &file, &text).map(|p| (d, p))
+                        }) {
+                        Ok((d, p)) => {
+                            self.registry = lowlvl_core::theme::ThemeRegistry::load(Some(&d));
+                            if let Ok((t, _)) = Theme::from_toml(&text) {
+                                self.set_status(
+                                    format!("installed theme '{}' ({})", t.name, p.display()),
+                                    false,
+                                );
+                                let names = self.theme_names();
+                                let sel = names.iter().position(|n| *n == t.name).unwrap_or(0);
+                                self.apply_theme(&t);
+                                self.overlays
+                                    .retain(|o| !matches!(o, Overlay::ThemePicker { .. }));
+                                self.overlays.push(Overlay::ThemePicker {
+                                    sel,
+                                    first_run: false,
+                                    previous: self.config.theme.clone(),
+                                });
+                            }
+                        }
+                        Err(e) => self.set_status(e, true),
+                    }
+                }
+                Err(e) => self.set_status(format!("theme download failed: {e}"), true),
+            },
+            AppEvent::Formatted {
+                window,
+                version,
+                result,
+            } => {
+                let save = self.format_then_save.remove(&window);
+                match result {
+                    Ok(text) => {
+                        let mut applied = false;
+                        if let Some(e) = self.editor_by_id(window)
+                            && e.version == version
+                        {
+                            if text != e.text() {
+                                e.replace_all_text(&text);
+                                applied = true;
+                            }
+                        } else {
+                            self.set_status("buffer changed while formatting; skipped", true);
+                            return;
+                        }
+                        if applied {
+                            self.lsp_changed(window);
+                        }
+                        if save {
+                            if self.ws.active().id == window {
+                                self.save_active(true);
+                            }
+                        } else {
+                            self.set_status(
+                                if applied {
+                                    "formatted"
+                                } else {
+                                    "already formatted"
+                                },
+                                false,
+                            );
+                        }
+                    }
+                    Err(e) => {
+                        self.set_status(format!("clang-format: {e}"), true);
+                        if save && self.ws.active().id == window {
+                            self.save_active(true);
+                        }
+                    }
+                }
+            }
+            AppEvent::LspDbReady(r) => self.lsp_db_ready(r),
+            AppEvent::Output { window, text, done } => {
+                if let Some(o) = self.output_mut(&WindowKey::Output(window)) {
+                    o.push(text, LineKind::Normal);
+                    if done {
+                        o.busy = false;
+                    }
+                }
+            }
+            AppEvent::Status { text, error } => self.set_status(text, error),
+            AppEvent::Term(_) => {}
+        }
+    }
+
+    fn manager_message(&mut self, msg: ManagerMsg) {
+        match msg {
+            ManagerMsg::Boards(r) => match r {
+                Ok(b) => {
+                    self.boards_cache = Some(b);
+                    if std::mem::take(&mut self.pending_board_picker) {
+                        self.open_board_picker();
+                    }
+                }
+                Err(e) => self.set_status(format!("board list: {e}"), true),
+            },
+            ManagerMsg::DetectedPorts(_) => {}
+            ManagerMsg::Installed(r) => {
+                let (text, err) = match r {
+                    Ok(t) => (t, false),
+                    Err(e) => (e, true),
+                };
+                for name in ["boards", "libraries"] {
+                    if let Some(m) = self.manager_mut(name) {
+                        m.busy = false;
+                        m.message = text.clone();
+                    }
+                }
+                self.boards_cache = None;
+                self.set_status(text, err);
+            }
+            other => {
+                let (name, apply): (&'static str, ManagerUpdate) = match other {
+                    ManagerMsg::Platforms(r) => (
+                        "boards",
+                        Box::new(move |m: &mut ManagerView| match r {
+                            Ok(l) => {
+                                m.installed_platforms = l;
+                                if m.last_query.is_empty() {
+                                    m.show_installed();
+                                }
+                                m.message =
+                                    format!("{} platforms installed", m.installed_platforms.len());
+                            }
+                            Err(e) => m.message = e,
+                        }),
+                    ),
+                    ManagerMsg::PlatformSearch(r) => (
+                        "boards",
+                        Box::new(move |m: &mut ManagerView| match r {
+                            Ok(l) => {
+                                m.message = format!("{} results", l.len());
+                                m.set_platform_results(l);
+                            }
+                            Err(e) => m.message = e,
+                        }),
+                    ),
+                    ManagerMsg::Libraries(r) => (
+                        "libraries",
+                        Box::new(move |m: &mut ManagerView| match r {
+                            Ok(l) => {
+                                m.installed_libs = l;
+                                if m.last_query.is_empty() {
+                                    m.show_installed();
+                                }
+                                m.message =
+                                    format!("{} libraries installed", m.installed_libs.len());
+                            }
+                            Err(e) => m.message = e,
+                        }),
+                    ),
+                    ManagerMsg::LibrarySearch(r) => (
+                        "libraries",
+                        Box::new(move |m: &mut ManagerView| match r {
+                            Ok(l) => {
+                                m.message = format!("{} results", l.len());
+                                m.set_library_results(l);
+                            }
+                            Err(e) => m.message = e,
+                        }),
+                    ),
+                    _ => return,
+                };
+                if let Some(m) = self.manager_mut(name) {
+                    m.busy = false;
+                    apply(m);
+                }
+            }
+        }
+    }
+
+    /// Recent-project helper used by tests and Home.
+    pub fn project_kind_label(kind: ProjectKind) -> &'static str {
+        match kind {
+            ProjectKind::Sketch => "Arduino",
+            ProjectKind::Manifest => "lowlvl.toml",
+            ProjectKind::PlatformIo => "PlatformIO",
+            ProjectKind::Plain => "C/C++",
+        }
+    }
+}

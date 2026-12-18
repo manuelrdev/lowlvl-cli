@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Everforest Dark"
+author = "lowlvl-cli contributors"
+description = "Soft green forest tones that are easy on the eyes."
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#2d353b"
+fg = "#d3c6aa"
+border = "#475258"
+border_focused = "#a7c080"
+accent = "#a7c080"
+muted = "#859289"
+tab_active_bg = "#343f44"
+tab_active_fg = { color = "#a7c080", bold = true }
+tab_inactive_fg = "#859289"
+status_bg = "#232a2e"
+status_fg = "#d3c6aa"
+selection_bg = "#475258"
+cursor_line_bg = "#343f44"
+line_number = "#56635f"
+line_number_active = "#d3c6aa"
+
+[diagnostics]
+error = { color = "#e67e80", bold = true }
+warning = "#dbbc7f"
+info = "#7fbbb3"
+banner_error_bg = "#e67e80"
+banner_error_fg = { color = "#2d353b", bold = true }
+banner_warning_bg = "#dbbc7f"
+banner_warning_fg = { color = "#2d353b", bold = true }
+inline_text = { color = "#859289", italic = true }
+
+[syntax]
+keyword = { color = "#e67e80", bold = true }
+type = "#dbbc7f"
+function = "#a7c080"
+string = "#83c092"
+number = "#d699b6"
+comment = { color = "#859289", italic = true }
+preprocessor = "#e69875"
+arduino_builtin = "#7fbbb3"
+operator = "#e69875"
+punctuation = "#9da9a0"
+identifier = "#d3c6aa"
+
+[plotter]
+axis = "#475258"
+label = "#859289"
+series = ["#e67e80", "#a7c080", "#7fbbb3", "#dbbc7f", "#d699b6", "#a7c080"]

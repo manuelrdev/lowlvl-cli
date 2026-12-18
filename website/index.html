@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lowlvl-cli: Arduino &amp; C/C++ IDE for your terminal</title>
+<meta name="description" content="A keyboard-driven terminal IDE for Arduino and C/C++. Single static binary, ~12 ms startup, ~9 MB RAM. Windows, macOS, Linux.">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta property="og:title" content="lowlvl-cli">
+<meta property="og:description" content="Arduino &amp; C/C++ IDE for your terminal: single binary, tiny footprint.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="#"><span class="logo" aria-hidden="true">▍</span>lowlvl-cli</a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#release">Release</a></li>
+      <li><a href="#docs">Docs</a></li>
+      <li><a class="gh" data-repo-link="" href="https://github.com/">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero wrap">
+  <div class="pitch">
+    <h1>Arduino &amp; C/C++,<br><span class="accent">in your terminal.</span></h1>
+    <p class="lede">A keyboard-driven IDE in one static binary that starts in milliseconds:
+      edit, verify, upload, serial monitor and plotter, board and library managers.
+      Built for old laptops, Raspberry Pis and SSH sessions.</p>
+    <div class="cta">
+      <a id="dl-primary" class="btn primary" href="#install">Download</a>
+      <a class="btn" data-repo-link="/releases/latest" href="https://github.com/">All releases</a>
+    </div>
+    <p id="dl-note" class="note">Detecting your system…</p>
+    <div class="cmd" id="hero-cmd">
+      <code id="hero-cmd-text">curl -fsSL …/install.sh | sh</code>
+      <button class="copy" type="button" data-copy="hero-cmd-text" aria-label="Copy install command">Copy</button>
+    </div>
+    <ul class="stats" aria-label="Measured performance">
+      <li><strong>~12 ms</strong><span>to first frame</span></li>
+      <li><strong>~9 MB</strong><span>RAM with monitor open</span></li>
+      <li><strong>~8 MB</strong><span>single binary</span></li>
+    </ul>
+  </div>
+
+  <figure class="demo" aria-label="Interactive preview of the lowlvl-cli interface">
+    <div class="demo-bar">
+      <label>Theme <select id="theme-select" aria-label="Preview theme"></select></label>
+      <label class="check"><input type="checkbox" id="banner-toggle" checked> Error banner</label>
+    </div>
+    <div class="term" id="term" tabindex="0" role="application" aria-roledescription="terminal preview"
+         aria-label="lowlvl-cli preview. Press 1 to 4, or Alt+1 to Alt+4, to switch windows.">
+      <pre id="screen" aria-hidden="true"></pre>
+    </div>
+    <figcaption>Click the preview, then press <kbd>1</kbd>–<kbd>4</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd>) to switch windows,
+      like <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd> in the app. Colors come from the real theme files.</figcaption>
+  </figure>
+</section>
+
+<section id="features" class="wrap features">
+  <h2>Everything you use daily, in any terminal</h2>
+  <div class="grid">
+    <article><h3>Numbered windows</h3><p>A pinned Home window plus sketches, monitors and managers as windows 2–9. <kbd>Ctrl+1..9</kbd>, with <kbd>Alt+1..9</kbd> fallbacks, and a command palette on <kbd>F1</kbd>.</p></article>
+    <article><h3>Errors where you look</h3><p>GCC, Clang and arduino-cli output parsed into a bottom banner, inline messages, toasts or a problems drawer. clangd adds live diagnostics and completion.</p></article>
+    <article><h3>Arduino IDE parity</h3><p>Verify, Upload, Upload Using Programmer, Burn Bootloader, Export Binary, Board &amp; Port selector, Boards and Library Managers with presets for ESP32, XIAO, Uno R4, Pico, STM32 and Teensy.</p></article>
+    <article><h3>Serial Monitor &amp; Plotter</h3><p>Timestamps, hex view, command history, logging, and an ESP32/ESP8266 crash decoder. Braille plotter with 16 labelled series. Uploads hand the port over automatically.</p></article>
+    <article><h3>PlatformIO-friendly</h3><p>Multi-environment <code>lowlvl.toml</code> projects, a clean-room <code>platformio.ini</code> importer, or build with your own <code>pio</code>.</p></article>
+    <article><h3>Firmware Memory Inspector</h3><p>Flash and RAM bars, sections and the biggest symbols of your ELF, using the board's own binutils.</p></article>
+    <article><h3>Themes, live</h3><p><em>Terminal Native</em> inherits your terminal's palette and transparency. Eight more built in, a first-run live picker, a Theme Creator and a community registry.</p></article>
+    <article><h3>Safe by construction</h3><p>100% safe Rust, no shell strings, HTTPS-only rustls, data-only themes, never needs admin rights. Updates are minisign-signed and SHA-256 verified.</p></article>
+  </div>
+</section>
+
+<section id="install" class="wrap install">
+  <h2>Install</h2>
+  <div class="tabs" role="tablist" aria-label="Operating system">
+    <button role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="true">Linux</button>
+    <button role="tab" id="tab-macos" aria-controls="pane-macos" aria-selected="false" tabindex="-1">macOS</button>
+    <button role="tab" id="tab-windows" aria-controls="pane-windows" aria-selected="false" tabindex="-1">Windows</button>
+    <button role="tab" id="tab-source" aria-controls="pane-source" aria-selected="false" tabindex="-1">From source</button>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-linux" aria-labelledby="tab-linux">
+    <p>Static binary for any distro (x86_64 and ARM64), installed to <code>~/.local/bin</code> without sudo:</p>
+    <div class="cmd"><code id="cmd-linux">curl -fsSL …/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-linux">Copy</button></div>
+    <p>Arch / CachyOS: <code>lowlvl-cli</code> and <code>lowlvl-cli-bin</code> PKGBUILDs. Fedora: RPM spec for COPR. Homebrew on Linux also works.
+      Then join the serial group: <code>sudo usermod -aG dialout "$USER"</code> (<code>uucp</code> on Arch).</p>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-macos" aria-labelledby="tab-macos" hidden>
+    <div class="cmd"><code id="cmd-brew">brew tap OWNER/lowlvl-cli https://github.com/OWNER/lowlvl-cli &amp;&amp; brew install lowlvl-cli</code><button class="copy" type="button" data-copy="cmd-brew">Copy</button></div>
+    <p>or the install script (Apple Silicon and Intel):</p>
+    <div class="cmd"><code id="cmd-macos">curl -fsSL …/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-macos">Copy</button></div>
+    <p>Boards appear as <code>/dev/cu.*</code>. CH340 and CP210x drivers are built into macOS 11 and later.</p>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-windows" aria-labelledby="tab-windows" hidden>
+    <p>In PowerShell, no admin rights needed:</p>
+    <div class="cmd"><code id="cmd-windows">irm …/install.ps1 | iex</code><button class="copy" type="button" data-copy="cmd-windows">Copy</button></div>
+    <p>Best in Windows Terminal. Native-USB boards need no driver. CH340/CP210x clones may need the vendor driver.</p>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-source" aria-labelledby="tab-source" hidden>
+    <p>Rust 1.88 or newer:</p>
+    <div class="cmd"><code id="cmd-source">cargo install --locked --git https://github.com/OWNER/lowlvl-cli lowlvl-cli</code><button class="copy" type="button" data-copy="cmd-source">Copy</button></div>
+  </div>
+  <p class="after">Then run <code>lowlvl-cli --doctor</code>. It checks arduino-cli, compilers, clangd, drivers and permissions, and prints the exact fix for anything missing.</p>
+</section>
+
+<section id="release" class="wrap release" aria-live="polite">
+  <h2>Latest release <span id="rel-version" class="badge">…</span></h2>
+  <p id="rel-meta" class="note">Loading release information from GitHub…</p>
+  <div class="table-wrap">
+    <table id="rel-assets">
+      <thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note">Verify: <code>minisign -Vm checksums.txt -x checksums.txt.minisig -p minisign.pub</code> (minisign 2.0+), then <code>sha256sum -c checksums.txt --ignore-missing</code>.
+    <a data-repo-link="/blob/main/docs/INSTALL.md#verifying-a-download" href="https://github.com/">How verification works</a>.</p>
+  <details id="rel-notes-wrap">
+    <summary>Changelog for this release</summary>
+    <pre id="rel-notes"></pre>
+  </details>
+</section>
+
+<section id="docs" class="wrap docs">
+  <h2>Documentation</h2>
+  <ul class="doclist">
+    <li><a data-repo-link="/blob/main/docs/INSTALL.md" href="https://github.com/">Install, verify, update</a></li>
+    <li><a data-repo-link="/blob/main/docs/DRIVERS.md" href="https://github.com/">Drivers &amp; OS setup</a></li>
+    <li><a data-repo-link="/blob/main/docs/KEYBINDINGS.md" href="https://github.com/">Keybinding cheatsheet</a></li>
+    <li><a data-repo-link="/blob/main/docs/THEMES.md" href="https://github.com/">Theme authoring</a></li>
+    <li><a data-repo-link="/blob/main/docs/PLATFORMIO_MIGRATION.md" href="https://github.com/">PlatformIO migration</a></li>
+    <li><a data-repo-link="/blob/main/docs/REFERENCE.md" href="https://github.com/">Reference</a></li>
+    <li><a data-repo-link="/blob/main/docs/TROUBLESHOOTING.md" href="https://github.com/">Troubleshooting &amp; FAQ</a></li>
+    <li><a data-repo-link="/tree/main/themes" href="https://github.com/">Community themes</a></li>
+  </ul>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><strong>lowlvl-cli</strong> is open source under the
+      <a data-repo-link="/blob/main/LICENSE" href="https://github.com/">Apache License 2.0</a>
+      (<a data-repo-link="/blob/main/NOTICE" href="https://github.com/">NOTICE</a>,
+      <a data-repo-link="/blob/main/THIRD_PARTY_LICENSES.md" href="https://github.com/">third-party licenses</a>).</p>
+    <p class="legal"><strong>Disclaimer:</strong> provided "AS IS", without warranty of any kind. The authors are not liable
+      for bricked microcontrollers, hardware damage, electrical hazards or data loss. For lawful educational, hobbyist,
+      research and engineering use only; the authors do not endorse or support illegal activity.
+      lowlvl-cli runs arduino-cli (GPL-3.0) and other tools only as separate programs and contains none of their code.
+      Arduino is a trademark of Arduino S.r.l. PlatformIO is a trademark of PlatformIO Labs. This project is not affiliated
+      with either.</p>
+  </div>
+</footer>
+</body>
+</html>

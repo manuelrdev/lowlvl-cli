@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Palette: Catppuccin Mocha by the Catppuccin org (MIT).
+name = "Catppuccin Mocha"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#1e1e2e"
+fg = "#cdd6f4"
+border = "#45475a"
+border_focused = "#cba6f7"
+accent = "#cba6f7"
+muted = "#a6adc8"
+tab_active_bg = "#313244"
+tab_active_fg = { color = "#cba6f7", bold = true }
+tab_inactive_fg = "#a6adc8"
+status_bg = "#313244"
+status_fg = "#cdd6f4"
+selection_bg = "#45475a"
+cursor_line_bg = "#181825"
+line_number = "#45475a"
+line_number_active = "#cdd6f4"
+
+[diagnostics]
+error = { color = "#f38ba8", bold = true }
+warning = "#f9e2af"
+info = "#89b4fa"
+banner_error_bg = "#d20f39"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#df8e1d"
+banner_warning_fg = { color = "#1e1e2e", bold = true }
+inline_text = { color = "#a6adc8", italic = true }
+
+[syntax]
+keyword = { color = "#cba6f7", bold = true }
+type = "#f9e2af"
+function = "#89b4fa"
+string = "#a6e3a1"
+number = "#fab387"
+comment = { color = "#6c7086", italic = true }
+preprocessor = "#f5c2e7"
+arduino_builtin = "#94e2d5"
+operator = "#89dceb"
+punctuation = "#9399b2"
+identifier = "#cdd6f4"
+
+[plotter]
+axis = "#45475a"
+label = "#a6adc8"
+series = ["#f38ba8", "#a6e3a1", "#89b4fa", "#f9e2af", "#cba6f7", "#94e2d5"]

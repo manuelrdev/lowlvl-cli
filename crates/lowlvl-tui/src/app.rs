@@ -1,0 +1,1068 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Application state, key routing and frame rendering. Actions, jobs and the
+//! clangd glue live in `actions.rs`, `jobs.rs` and `lspglue.rs`.
+
+use crate::diag::{self, DiagStore};
+use crate::editor::Editor;
+use crate::editor::view::{self as edview, ViewOpts, clip, display_width};
+use crate::input::{is_press, to_chord, typed_char};
+use crate::lspglue::LspState;
+use crate::msg::AppEvent;
+use crate::overlays::{self, Overlay};
+use crate::style::Palette;
+use crate::views::home::{self, HomeAction, HomeStatus};
+use crate::views::manager::ManagerView;
+use crate::views::output::OutputView;
+use crate::widgets::InputResult;
+use crate::workspace::{Content, WindowKey, Workspace};
+use lowlvl_core::config::{Config, DiagnosticStyle};
+use lowlvl_core::keymap::{Action, Keymap};
+use lowlvl_core::paths::AppPaths;
+use lowlvl_core::theme::{ColorDepth, Slot, ThemeRegistry};
+use lowlvl_engine::arduino_cli::BoardMatch;
+use lowlvl_engine::project::Project;
+use lowlvl_engine::serial::PortInfo;
+use lowlvl_engine::toolchain::Toolchains;
+use ratatui::Frame;
+use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::layout::Rect;
+use ratatui::text::{Line, Span};
+use ratatui::widgets::Paragraph;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+
+pub const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+/// What `lowlvl-cli` was started with.
+#[derive(Debug, Clone, Default)]
+pub struct LaunchOptions {
+    pub path: Option<PathBuf>,
+    pub theme: Option<String>,
+    pub paths: Option<AppPaths>,
+    /// Target triple of this build (for the self-updater).
+    pub target: String,
+}
+
+/// An external program that needs the real terminal (debugger, $EDITOR).
+#[derive(Debug, Clone)]
+pub struct ExternalCmd {
+    pub program: PathBuf,
+    pub args: Vec<String>,
+    pub cwd: Option<PathBuf>,
+    /// Window to reload from disk afterwards.
+    pub reload: Option<u64>,
+}
+
+pub struct RunningJob {
+    pub id: u64,
+    pub abort: tokio::task::AbortHandle,
+    pub stdin: Option<UnboundedSender<Vec<u8>>>,
+    pub window: WindowKey,
+}
+
+pub struct App {
+    pub tx: UnboundedSender<AppEvent>,
+    pub paths: Option<AppPaths>,
+    pub config: Config,
+    pub registry: ThemeRegistry,
+    pub depth: ColorDepth,
+    pub pal: Palette,
+    pub keymap: Keymap,
+    pub ws: Workspace,
+    pub overlays: Vec<Overlay>,
+    pub diags: DiagStore,
+    pub banner_armed: bool,
+    pub home_sel: usize,
+    pub status: Option<(String, bool, Instant)>,
+    pub toolchains: Option<Toolchains>,
+    pub ports: Vec<PortInfo>,
+    pub project: Option<Project>,
+    pub env_name: Option<String>,
+    pub selected_port: Option<String>,
+    pub clipboard: String,
+    pub quit: bool,
+    pub dirty: bool,
+    pub enhanced_keys: bool,
+    pub job: Option<RunningJob>,
+    pub next_job: u64,
+    pub suspend: Option<ExternalCmd>,
+    pub lsp: Option<LspState>,
+    pub boards_cache: Option<Vec<BoardMatch>>,
+    pub frame: usize,
+    pub screen: Rect,
+    pub cursor_screen: Option<(u16, u16)>,
+    pub untitled_seq: u64,
+    pub format_then_save: std::collections::HashSet<u64>,
+    pub pending_board_picker: bool,
+    pub launch_path: Option<PathBuf>,
+    pub serial_tx: tokio::sync::mpsc::Sender<lowlvl_engine::serial::SerialEvent>,
+    pub serial: std::collections::HashMap<String, crate::serialglue::SerialConn>,
+    pub next_session: u64,
+    pub handoff: Option<crate::serialglue::Handoff>,
+    /// (section, used, max) from the last arduino-cli build.
+    pub build_sizes: Vec<(String, u64, u64)>,
+    pub target: String,
+    /// After the port picker: open the monitor (false) or plotter (true).
+    pub pending_serial: Option<bool>,
+    pub update_checked: bool,
+}
+
+impl App {
+    pub fn new(
+        opts: LaunchOptions,
+        tx: UnboundedSender<AppEvent>,
+        serial_tx: tokio::sync::mpsc::Sender<lowlvl_engine::serial::SerialEvent>,
+        enhanced_keys: bool,
+    ) -> Self {
+        let mut warnings = Vec::new();
+        let config = match &opts.paths {
+            Some(p) => {
+                let l = Config::load(&p.config_file());
+                warnings.extend(l.warnings);
+                l.config
+            }
+            None => Config::default(),
+        };
+        let registry =
+            ThemeRegistry::load(opts.paths.as_ref().map(AppPaths::themes_dir).as_deref());
+        warnings.extend(registry.warnings.iter().cloned());
+        let depth = ColorDepth::detect(|k| std::env::var(k).ok());
+        let wanted = opts.theme.clone().unwrap_or_else(|| config.theme.clone());
+        let (theme, missing) = registry.resolve(&wanted);
+        warnings.extend(missing);
+        let keymap = match Keymap::build(&config.keys) {
+            Ok(k) => k,
+            Err(errs) => {
+                warnings.extend(errs.iter().map(ToString::to_string));
+                Keymap::defaults()
+            }
+        };
+        let first_run = !config.first_run_completed && opts.theme.is_none();
+        let mut app = Self {
+            tx,
+            paths: opts.paths,
+            config,
+            pal: Palette::new(theme.for_depth(depth)),
+            registry,
+            depth,
+            keymap,
+            ws: Workspace::new(),
+            overlays: Vec::new(),
+            diags: DiagStore::default(),
+            banner_armed: false,
+            home_sel: 0,
+            status: None,
+            toolchains: None,
+            ports: Vec::new(),
+            project: None,
+            env_name: None,
+            selected_port: None,
+            clipboard: String::new(),
+            quit: false,
+            dirty: true,
+            enhanced_keys,
+            job: None,
+            next_job: 1,
+            suspend: None,
+            lsp: None,
+            boards_cache: None,
+            frame: 0,
+            screen: Rect::default(),
+            cursor_screen: None,
+            untitled_seq: 0,
+            format_then_save: Default::default(),
+            pending_board_picker: false,
+            launch_path: opts.path,
+            serial_tx,
+            serial: Default::default(),
+            next_session: 1,
+            handoff: None,
+            build_sizes: Vec::new(),
+            target: opts.target,
+            pending_serial: None,
+            update_checked: false,
+        };
+        if first_run {
+            let names = app.theme_names();
+            let sel = names
+                .iter()
+                .position(|n| n.eq_ignore_ascii_case(&app.pal.theme.name))
+                .unwrap_or(0);
+            app.overlays.push(Overlay::ThemePicker {
+                sel,
+                first_run: true,
+                previous: app.pal.theme.name.clone(),
+            });
+        }
+        if !warnings.is_empty() {
+            app.set_status(warnings.join(" · "), true);
+        }
+        app
+    }
+
+    pub fn theme_names(&self) -> Vec<String> {
+        self.registry
+            .names()
+            .into_iter()
+            .map(str::to_string)
+            .collect()
+    }
+
+    pub fn set_status(&mut self, text: impl Into<String>, error: bool) {
+        self.status = Some((text.into(), error, Instant::now()));
+        self.dirty = true;
+    }
+
+    /// How long the loop may sleep before it needs to wake for timers.
+    pub fn tick_interval(&self) -> Duration {
+        let busy = self.job.is_some()
+            || self.diags.toast_until.is_some()
+            || self.lsp.as_ref().is_some_and(LspState::has_pending)
+            || self
+                .ws
+                .windows()
+                .iter()
+                .any(|w| matches!(&w.content, Content::Manager(m) if m.busy));
+        if busy {
+            Duration::from_millis(120)
+        } else {
+            Duration::from_secs(2)
+        }
+    }
+
+    pub fn on_tick(&mut self) {
+        self.frame = self.frame.wrapping_add(1);
+        if self.diags.tick() {
+            self.dirty = true;
+        }
+        if let Some((_, _, at)) = &self.status
+            && at.elapsed() > Duration::from_secs(6)
+        {
+            self.status = None;
+            self.dirty = true;
+        }
+        self.lsp_flush(false);
+        if self.job.is_some() {
+            self.dirty = true;
+        }
+        for w in self.ws.windows_mut() {
+            if let Content::Serial(v) = &mut w.content {
+                v.flush_log();
+            }
+        }
+    }
+
+    pub fn spinner(&self) -> &'static str {
+        SPINNER[self.frame % SPINNER.len()]
+    }
+
+    pub fn styles(&self) -> &[DiagnosticStyle] {
+        &self.config.diagnostics.styles
+    }
+
+    pub fn active_editor(&mut self) -> Option<&mut Editor> {
+        match &mut self.ws.active_mut().content {
+            Content::Editor(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    pub fn editor_by_id(&mut self, id: u64) -> Option<&mut Editor> {
+        match &mut self.ws.get_mut_by_id(id)?.content {
+            Content::Editor(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    pub fn output_mut(&mut self, key: &WindowKey) -> Option<&mut OutputView> {
+        let i = self.ws.index_of(key)?;
+        match &mut self.ws.windows_mut()[i].content {
+            Content::Output(o) => Some(o),
+            _ => None,
+        }
+    }
+
+    pub fn manager_mut(&mut self, name: &'static str) -> Option<&mut ManagerView> {
+        let i = self.ws.index_of(&WindowKey::Manager(name))?;
+        match &mut self.ws.windows_mut()[i].content {
+            Content::Manager(m) => Some(m),
+            _ => None,
+        }
+    }
+
+    // ---- events ----------------------------------------------------------
+
+    pub fn handle_event(&mut self, ev: AppEvent) {
+        self.dirty = true;
+        match ev {
+            AppEvent::Term(Event::Key(k)) => self.handle_key(k),
+            AppEvent::Term(Event::Paste(text)) => self.handle_paste(&text),
+            AppEvent::Term(_) => {}
+            other => self.handle_background(other),
+        }
+    }
+
+    fn handle_paste(&mut self, text: &str) {
+        if let Some(ov) = self.overlays.last_mut() {
+            match ov {
+                Overlay::Palette { input, .. }
+                | Overlay::Prompt { input, .. }
+                | Overlay::Picker { input, .. } => input.insert_str(text),
+                _ => {}
+            }
+            return;
+        }
+        match &mut self.ws.active_mut().content {
+            Content::Editor(e) => {
+                if let Some(fs) = &mut e.find {
+                    let field = if fs.field == 1 {
+                        &mut fs.replacement
+                    } else {
+                        &mut fs.query
+                    };
+                    field.push_str(&text.replace(['\n', '\r'], " "));
+                } else {
+                    e.insert_text(text);
+                    let id = self.ws.active().id;
+                    self.lsp_changed(id);
+                }
+            }
+            Content::Output(o) if o.accepts_input => o.input.insert_str(text),
+            Content::Manager(m) => m.query.insert_str(text),
+            Content::Serial(v) => v.input.insert_str(&text.replace(['\n', '\r'], " ")),
+            Content::Memory(m) => m.filter.insert_str(text),
+            _ => {}
+        }
+    }
+
+    fn handle_key(&mut self, k: KeyEvent) {
+        if !is_press(&k) {
+            return;
+        }
+        // 1. overlays are modal
+        if let Some(ov) = self.overlays.pop() {
+            let depth = self.overlays.len();
+            if let Some(keep) = self.overlay_key(ov, &k) {
+                self.overlays.insert(depth, keep);
+            }
+            return;
+        }
+        // 2. right after a failed build, Enter jumps and Esc dismisses
+        if self.banner_armed {
+            self.banner_armed = false;
+            match k.code {
+                KeyCode::Enter if self.diags.current().is_some() => {
+                    self.jump_to_current_diag();
+                    return;
+                }
+                KeyCode::Esc => {
+                    self.diags.banner_dismissed = true;
+                    self.diags.toast_until = None;
+                    return;
+                }
+                _ => {}
+            }
+        }
+        if k.code == KeyCode::F(7) && !self.diags.all().is_empty() {
+            self.diags.toast_expanded = !self.diags.toast_expanded;
+            if self.diags.toast_expanded {
+                self.diags.toast_until = Some(Instant::now());
+            }
+            return;
+        }
+        if k.code == KeyCode::Esc && self.diags.toast_expanded {
+            self.diags.toast_expanded = false;
+            self.diags.toast_until = None;
+            return;
+        }
+        // 3. focused problems drawer
+        if self.diags.drawer_open && self.diags.drawer_focused && self.drawer_key(&k) {
+            return;
+        }
+        // 4. global keymap
+        if let Some(ch) = to_chord(&k)
+            && let Some(action) = self.keymap.lookup(ch)
+        {
+            self.dispatch(action);
+            return;
+        }
+        // 5. window-specific keys
+        match &self.ws.active().content {
+            Content::Home => self.home_key(&k),
+            Content::Editor(_) => self.editor_key(&k),
+            Content::Output(_) => self.output_key(&k),
+            Content::Manager(_) => self.manager_key(&k),
+            Content::Serial(_) => self.serial_key(&k),
+            Content::Plot(_) => self.plot_key(&k),
+            Content::Memory(_) => self.memory_key(&k),
+        }
+    }
+
+    fn drawer_key(&mut self, k: &KeyEvent) -> bool {
+        let n = self.diags.drawer_items().len();
+        match k.code {
+            KeyCode::Esc => {
+                self.diags.drawer_open = false;
+                self.diags.drawer_focused = false;
+            }
+            KeyCode::Up => self.diags.drawer_sel = self.diags.drawer_sel.saturating_sub(1),
+            KeyCode::Down => {
+                self.diags.drawer_sel = (self.diags.drawer_sel + 1).min(n.saturating_sub(1))
+            }
+            KeyCode::Enter => {
+                let items = self.diags.drawer_items();
+                if let Some(&i) = items.get(self.diags.drawer_sel) {
+                    self.diags.cursor = i;
+                    self.diags.drawer_focused = false;
+                    self.jump_to_current_diag();
+                }
+            }
+            KeyCode::Backspace => {
+                self.diags.drawer_filter.pop();
+                self.diags.drawer_sel = 0;
+            }
+            _ => {
+                if let Some(c) = typed_char(k) {
+                    self.diags.drawer_filter.push(c);
+                    self.diags.drawer_sel = 0;
+                } else {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    fn home_key(&mut self, k: &KeyEvent) {
+        let items = self.home_items();
+        let n = items.len();
+        match k.code {
+            KeyCode::Up | KeyCode::Char('k') => self.home_sel = self.home_sel.saturating_sub(1),
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.home_sel = (self.home_sel + 1).min(n.saturating_sub(1))
+            }
+            KeyCode::Home => self.home_sel = 0,
+            KeyCode::End => self.home_sel = n.saturating_sub(1),
+            KeyCode::Enter => {
+                if let Some(it) = items.get(self.home_sel) {
+                    match it.action.clone() {
+                        HomeAction::Act(a) => self.dispatch(a),
+                        HomeAction::Recent(p) => self.open_path(PathBuf::from(p)),
+                    }
+                }
+            }
+            KeyCode::Char('q') => self.dispatch(Action::Quit),
+            _ => {}
+        }
+    }
+
+    pub fn home_items(&self) -> Vec<home::HomeItem> {
+        let recent: Vec<(String, String)> = self
+            .config
+            .recent_projects
+            .iter()
+            .map(|p| {
+                let path = std::path::Path::new(p);
+                let badge = if path.join("lowlvl.toml").is_file() {
+                    "lowlvl.toml"
+                } else if path.join("platformio.ini").is_file() {
+                    "PlatformIO"
+                } else if path.extension().is_some_and(|e| e == "ino")
+                    || path.file_name().is_some_and(|n| {
+                        path.join(format!("{}.ino", n.to_string_lossy())).is_file()
+                    })
+                {
+                    "Arduino"
+                } else {
+                    "C/C++"
+                };
+                (p.clone(), badge.to_string())
+            })
+            .collect();
+        home::items(&recent)
+    }
+
+    fn editor_key(&mut self, k: &KeyEvent) {
+        let id = self.ws.active().id;
+        let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+        let alt = k.modifiers.contains(KeyModifiers::ALT);
+        let shift = k.modifiers.contains(KeyModifiers::SHIFT);
+        let mut changed = false;
+        let mut status: Option<String> = None;
+        let mut copied: Option<String> = None;
+        let clip_text = self.clipboard.clone();
+        let Some(e) = self.active_editor() else {
+            return;
+        };
+
+        if let Some((replace_mode, field)) = e.find.as_ref().map(|f| (f.replace_mode, f.field)) {
+            let field_is_replace = replace_mode && field == 1;
+            match k.code {
+                KeyCode::Esc => e.find = None,
+                KeyCode::Tab | KeyCode::BackTab if replace_mode => {
+                    if let Some(f) = e.find.as_mut() {
+                        f.field ^= 1;
+                    }
+                }
+                KeyCode::Char('c') if alt => {
+                    if let Some(f) = e.find.as_mut() {
+                        f.case_sensitive = !f.case_sensitive;
+                    }
+                }
+                KeyCode::Char('a') if alt && replace_mode => {
+                    let n = e.replace_all();
+                    changed = n > 0;
+                    status = Some(format!("replaced {n} occurrence(s)"));
+                }
+                KeyCode::Enter if field_is_replace => {
+                    let before = e.version;
+                    e.replace_current();
+                    changed = e.version != before;
+                }
+                KeyCode::Enter => {
+                    e.find_next(!shift);
+                }
+                KeyCode::Backspace => {
+                    if let Some(f) = e.find.as_mut() {
+                        if field_is_replace {
+                            f.replacement.pop();
+                        } else {
+                            f.query.pop();
+                        }
+                    }
+                }
+                _ => {
+                    if let Some(c) = typed_char(k) {
+                        if field_is_replace {
+                            if let Some(f) = e.find.as_mut() {
+                                f.replacement.push(c);
+                            }
+                        } else {
+                            if let Some(f) = e.find.as_mut() {
+                                f.query.push(c);
+                            }
+                            // incremental: search again from the current match start
+                            if let Some((s0, _)) = e.selection() {
+                                let line = e.rope().char_to_line(s0);
+                                let col = s0 - e.rope().line_to_char(line);
+                                e.set_cursor_line_col(line, col);
+                            }
+                            e.find_next(true);
+                        }
+                    }
+                }
+            }
+        } else {
+            match k.code {
+                KeyCode::Char('a') if ctrl => e.select_all(),
+                KeyCode::Char('c') if ctrl => {
+                    copied = e.selected_text();
+                    if copied.is_none() {
+                        let l = e.cursor_line_col().0;
+                        copied = Some(format!("{}\n", e.line(l)));
+                    }
+                }
+                KeyCode::Char('x') if ctrl => {
+                    copied = e.cut();
+                    changed = copied.is_some();
+                }
+                KeyCode::Char('v') if ctrl => {
+                    if !clip_text.is_empty() {
+                        e.insert_text(&clip_text);
+                        changed = true;
+                    }
+                }
+                KeyCode::Enter => {
+                    e.newline();
+                    changed = true;
+                }
+                KeyCode::Backspace => {
+                    e.backspace();
+                    changed = true;
+                }
+                KeyCode::Delete => {
+                    e.delete();
+                    changed = true;
+                }
+                KeyCode::Tab => {
+                    e.tab();
+                    changed = true;
+                }
+                KeyCode::BackTab => {
+                    e.backtab();
+                    changed = true;
+                }
+                KeyCode::Left => e.move_left(shift, ctrl || alt),
+                KeyCode::Right => e.move_right(shift, ctrl || alt),
+                KeyCode::Up => e.move_vertical(-1, shift),
+                KeyCode::Down => e.move_vertical(1, shift),
+                KeyCode::PageUp => e.page(false, shift),
+                KeyCode::PageDown => e.page(true, shift),
+                KeyCode::Home => e.home(shift, ctrl),
+                KeyCode::End => e.end(shift, ctrl),
+                KeyCode::Esc => e.clear_selection(),
+                _ => {
+                    if let Some(c) = typed_char(k) {
+                        e.insert_char(c);
+                        changed = true;
+                    }
+                }
+            }
+            if e.read_only && changed {
+                status = Some("read-only: file contains invalid UTF-8".into());
+                changed = false;
+            }
+        }
+        if let Some(c) = copied {
+            self.clipboard = c;
+        }
+        if let Some(s) = status {
+            self.set_status(s, false);
+        }
+        if changed {
+            self.lsp_changed(id);
+        }
+    }
+
+    fn output_key(&mut self, k: &KeyEvent) {
+        let job_stdin = self.job.as_ref().and_then(|j| j.stdin.clone());
+        let mut send: Option<String> = None;
+        let Content::Output(o) = &mut self.ws.active_mut().content else {
+            return;
+        };
+        match k.code {
+            KeyCode::Up => o.scroll(1),
+            KeyCode::Down => o.scroll(-1),
+            KeyCode::PageUp => o.scroll(o.page()),
+            KeyCode::PageDown => o.scroll(-o.page()),
+            KeyCode::End => o.scroll_back = 0,
+            KeyCode::Home => o.scroll(isize::MAX / 4),
+            _ if o.accepts_input && o.input.handle(k) == InputResult::Submit => {
+                let line = std::mem::take(&mut o.input.text);
+                o.input.set("");
+                o.push(format!("› {line}"), crate::views::output::LineKind::Info);
+                send = Some(line);
+            }
+            _ => {}
+        }
+        if let (Some(line), Some(tx)) = (send, job_stdin) {
+            let _ = tx.send(format!("{line}\n").into_bytes());
+        }
+    }
+
+    // ---- rendering -------------------------------------------------------
+
+    pub fn render(&mut self, f: &mut Frame) {
+        let area = f.area();
+        self.screen = area;
+        let base = self.pal.base();
+        f.render_widget(Paragraph::new("").style(base), area);
+        if area.height < 4 || area.width < 20 {
+            f.render_widget(Paragraph::new("terminal too small").style(base), area);
+            return;
+        }
+        // full-screen overlays
+        if let Some(Overlay::ThemePicker { sel, first_run, .. }) = self.overlays.last() {
+            let names = self.theme_names();
+            overlays::render_theme_picker(f, area, &self.pal, &names, *sel, *first_run);
+            return;
+        }
+        if let Some(Overlay::Creator(st)) = self.overlays.last() {
+            overlays::render_creator(f, area, &self.pal, st);
+            return;
+        }
+
+        let banner = self.diags.banner_visible(self.styles());
+        let drawer = self.diags.drawer_open;
+        let drawer_h = if drawer {
+            (area.height / 3).clamp(4, 12)
+        } else {
+            0
+        };
+        let banner_h = u16::from(banner);
+        let main = Rect {
+            y: area.y + 1,
+            height: area.height.saturating_sub(2 + drawer_h + banner_h),
+            ..area
+        };
+
+        self.render_tabs(f, Rect { height: 1, ..area });
+        self.render_main(f, main);
+        if drawer {
+            diag::render_drawer(
+                &self.diags,
+                f,
+                Rect {
+                    y: main.y + main.height,
+                    height: drawer_h,
+                    ..area
+                },
+                &self.pal,
+            );
+        }
+        if banner {
+            diag::render_banner(
+                &self.diags,
+                f,
+                Rect {
+                    y: main.y + main.height + drawer_h,
+                    height: 1,
+                    ..area
+                },
+                &self.pal,
+            );
+        }
+        self.render_status(
+            f,
+            Rect {
+                y: area.y + area.height - 1,
+                height: 1,
+                ..area
+            },
+        );
+        if self.styles().contains(&DiagnosticStyle::Toast) {
+            diag::render_toast(&self.diags, f, area, &self.pal);
+        }
+        self.render_overlay(f, area);
+    }
+
+    fn render_tabs(&self, f: &mut Frame, area: Rect) {
+        let mut spans = Vec::new();
+        let narrow = area.width < 60;
+        for (i, w) in self.ws.windows().iter().enumerate() {
+            let mut title = w.content.title();
+            if let (Content::Editor(e), Some(p)) = (&w.content, w.content_path()) {
+                let n = self.diags.error_count_for(&p);
+                if n > 0 {
+                    title.push_str(&format!(" ✖{n}"));
+                }
+                let _ = e;
+            }
+            let text = if narrow {
+                format!(" {} ", i + 1)
+            } else {
+                format!(" {}: {} ", i + 1, clip(&title, 22))
+            };
+            let st = if i == self.ws.active_index() {
+                self.pal
+                    .bg(Slot::UiTabActiveBg)
+                    .patch(self.pal.fg(Slot::UiTabActiveFg))
+            } else {
+                self.pal
+                    .bg(Slot::UiStatusBg)
+                    .patch(self.pal.fg(Slot::UiTabInactiveFg))
+            };
+            spans.push(Span::styled(text, st));
+            spans.push(Span::styled(" ", self.pal.bg(Slot::UiStatusBg)));
+        }
+        f.render_widget(
+            Paragraph::new(Line::from(spans)).style(self.pal.bg(Slot::UiStatusBg)),
+            area,
+        );
+    }
+
+    fn render_main(&mut self, f: &mut Frame, area: Rect) {
+        let focused = !self.diags.drawer_focused && self.overlays.is_empty();
+        self.cursor_screen = None;
+        let inline = self.styles().contains(&DiagnosticStyle::Inline);
+        let spinner = self.spinner();
+        let idx = self.ws.active_index();
+        let path = self.ws.windows()[idx].content_path();
+        let diags = path
+            .as_ref()
+            .map(|p| self.diags.for_file(p))
+            .unwrap_or_default();
+        let home_items =
+            matches!(self.ws.windows()[idx].content, Content::Home).then(|| self.home_items());
+        let status = home_items.as_ref().map(|_| self.home_status());
+        let pal = self.pal.clone();
+        let plot_connected = match &self.ws.windows()[idx].content {
+            Content::Plot(p) => self.serial.contains_key(&p.port),
+            _ => false,
+        };
+        match &mut self.ws.windows_mut()[idx].content {
+            Content::Home => {
+                if let (Some(items), Some(st)) = (home_items, status) {
+                    self.home_sel = self.home_sel.min(items.len().saturating_sub(1));
+                    home::render(f, area, &pal, &items, self.home_sel, &self.keymap, &st);
+                }
+            }
+            Content::Editor(e) => {
+                let opts = ViewOpts {
+                    diags: &diags,
+                    gutter_icons: inline,
+                    inline_text: inline,
+                    focused,
+                };
+                edview::render(e, f, area, &pal, &opts);
+                let (l, c) = e.cursor_line_col();
+                let digits = e.len_lines().to_string().len().max(3) as u16;
+                let gutter = if inline { 2 } else { 0 } + digits + 1;
+                let x = area.x
+                    + gutter
+                    + edview::display_col(&e.line(l), c, e.tab_width.max(1))
+                        .saturating_sub(e.scroll_left) as u16;
+                let y = area.y + l.saturating_sub(e.scroll_top) as u16;
+                self.cursor_screen = Some((x, y));
+            }
+            Content::Output(o) => o.render(f, area, &pal, focused, spinner),
+            Content::Manager(m) => m.render(f, area, &pal, focused, spinner),
+            Content::Serial(v) => v.render(f, area, &pal, focused),
+            Content::Plot(p) => p.render(f, area, &pal, plot_connected),
+            Content::Memory(m) => m.render(f, area, &pal, focused),
+        }
+    }
+
+    pub fn home_status(&self) -> HomeStatus {
+        let mut lines = Vec::new();
+        match &self.toolchains {
+            None => lines.push((format!("detecting toolchains {}", self.spinner()), true)),
+            Some(tc) => {
+                let v = |id: &str| {
+                    tc.get(id)
+                        .map(|t| t.version.clone().unwrap_or_else(|| "found".into()))
+                };
+                match v("arduino-cli") {
+                    Some(ver) => lines.push((format!("arduino-cli: {}", clip(&ver, 40)), true)),
+                    None => lines.push((
+                        "arduino-cli not found — run Environment Doctor".into(),
+                        false,
+                    )),
+                }
+                let host: Vec<&str> = ["clang", "gcc", "zig"]
+                    .into_iter()
+                    .filter(|t| tc.get(t).is_some())
+                    .collect();
+                lines.push(if host.is_empty() {
+                    ("no host C/C++ compiler".into(), false)
+                } else {
+                    (format!("host C/C++: {}", host.join(", ")), true)
+                });
+                lines.push(match tc.get("clangd") {
+                    Some(_) => (
+                        format!(
+                            "clangd: {}",
+                            if self.lsp.as_ref().is_some_and(|l| l.ready) {
+                                "running"
+                            } else {
+                                "available"
+                            }
+                        ),
+                        true,
+                    ),
+                    None => ("clangd not found (live diagnostics off)".into(), false),
+                });
+                lines.push((
+                    format!("embedded toolchains: {}", tc.embedded.len()),
+                    !tc.embedded.is_empty(),
+                ));
+            }
+        }
+        if self.ports.is_empty() {
+            lines.push(("no serial ports detected".into(), false));
+        } else {
+            for p in self.ports.iter().take(4) {
+                lines.push((clip(&p.describe(), 48), true));
+            }
+        }
+        if let Some(p) = &self.project {
+            lines.push((format!("project: {} ({:?})", p.name, p.kind), true));
+        }
+        lines.push((
+            if self.config.updates.check_on_start {
+                "update check: on".into()
+            } else {
+                "update check: off".into()
+            },
+            true,
+        ));
+        HomeStatus {
+            lines,
+            enhanced_keys: self.enhanced_keys,
+        }
+    }
+
+    fn render_status(&self, f: &mut Frame, area: Rect) {
+        let bar = self
+            .pal
+            .bg(Slot::UiStatusBg)
+            .patch(self.pal.fg(Slot::UiStatusFg));
+        let mut left = String::from(" lowlvl-cli");
+        if let Some(p) = &self.project
+            && let Some((name, env)) = p.env(self.env_name.as_deref())
+        {
+            left.push_str(&format!(" │ {name}"));
+            if let Some(fqbn) = &env.fqbn {
+                left.push_str(&format!(" │ {fqbn}"));
+            }
+        }
+        if let Some(port) = &self.selected_port {
+            left.push_str(&format!(" │ {port}"));
+        }
+        if !self.serial.is_empty() {
+            left.push_str(&format!(" │ ⇄ {}", self.serial.len()));
+        }
+        let mut right = String::new();
+        if let Content::Editor(e) = &self.ws.active().content {
+            let (l, c) = e.cursor_line_col();
+            right.push_str(&format!("Ln {}, Col {} │ ", l + 1, c + 1));
+        }
+        right.push_str(&format!(
+            "✖{} ⚠{}",
+            self.diags.count(lowlvl_core::diag::Severity::Error),
+            self.diags.count(lowlvl_core::diag::Severity::Warning)
+        ));
+        if let Some(l) = &self.lsp {
+            right.push_str(if l.ready {
+                " │ clangd ●"
+            } else {
+                " │ clangd ○"
+            });
+        }
+        if self.job.is_some() {
+            right.push_str(&format!(" │ {} busy", self.spinner()));
+        }
+        right.push_str(&format!(
+            " │ {} ",
+            self.keymap
+                .chords_for(Action::CommandPalette)
+                .last()
+                .map(ToString::to_string)
+                .unwrap_or_default()
+        ));
+        let w = area.width as usize;
+        let (mid, mid_style) = match &self.status {
+            Some((t, err, _)) => (
+                format!("  {t}"),
+                if *err {
+                    bar.patch(self.pal.fg(Slot::DiagError))
+                } else {
+                    bar.patch(self.pal.fg(Slot::UiAccent))
+                },
+            ),
+            None => (String::new(), bar),
+        };
+        let right_w = display_width(&right);
+        let left = clip(&left, w.saturating_sub(right_w + 1));
+        let mid = clip(&mid, w.saturating_sub(display_width(&left) + right_w + 1));
+        let pad = w.saturating_sub(display_width(&left) + display_width(&mid) + right_w);
+        f.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled(left, bar),
+                Span::styled(mid, mid_style),
+                Span::styled(" ".repeat(pad), bar),
+                Span::styled(right, bar),
+            ])),
+            area,
+        );
+    }
+
+    fn render_overlay(&self, f: &mut Frame, area: Rect) {
+        let Some(ov) = self.overlays.last() else {
+            return;
+        };
+        let pal = &self.pal;
+        match ov {
+            Overlay::Palette { input, sel } => {
+                let items: Vec<(String, String)> = self
+                    .palette_items(&input.text)
+                    .into_iter()
+                    .map(|(a, _)| (a.title(), self.keymap.hint(a)))
+                    .collect();
+                overlays::render_list(
+                    f,
+                    area,
+                    pal,
+                    "Command Palette",
+                    Some(input),
+                    &items,
+                    *sel,
+                    "Enter run · Esc close",
+                );
+            }
+            Overlay::Prompt {
+                title, input, hint, ..
+            } => overlays::render_prompt(f, area, pal, title, input, hint),
+            Overlay::Confirm { title, body, .. } => {
+                overlays::render_confirm(f, area, pal, title, body)
+            }
+            Overlay::Picker {
+                title,
+                input,
+                items,
+                sel,
+                ..
+            } => {
+                let filtered: Vec<(String, String)> = Self::picker_filter(items, &input.text)
+                    .into_iter()
+                    .map(|i| (items[i].0.clone(), items[i].1.clone()))
+                    .collect();
+                overlays::render_list(
+                    f,
+                    area,
+                    pal,
+                    title,
+                    Some(input),
+                    &filtered,
+                    *sel,
+                    "Enter select · Esc cancel",
+                );
+            }
+            Overlay::Prefs { sel } => overlays::render_prefs(f, area, pal, &self.pref_rows(), *sel),
+            Overlay::Completion { items, sel, .. } => {
+                let at = self.cursor_screen.unwrap_or((area.x + 2, area.y + 2));
+                overlays::render_completion(f, area, at, pal, items, *sel);
+            }
+            Overlay::Info {
+                title,
+                text,
+                scroll,
+            } => overlays::render_info(f, area, pal, title, text, *scroll),
+            Overlay::ThemePicker { .. } | Overlay::Creator(_) => {}
+        }
+    }
+
+    pub fn picker_filter(items: &[(String, String, String)], q: &str) -> Vec<usize> {
+        let mut v: Vec<(i64, usize)> = items
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (l, h, _))| {
+                crate::widgets::fuzzy_score(q, &format!("{l} {h}")).map(|s| (-s, i))
+            })
+            .collect();
+        if !q.is_empty() {
+            v.sort();
+        }
+        v.into_iter().map(|(_, i)| i).take(500).collect()
+    }
+
+    pub fn palette_items(&self, q: &str) -> Vec<(Action, i64)> {
+        let mut v: Vec<(Action, i64)> = Action::all()
+            .into_iter()
+            .filter_map(|a| crate::widgets::fuzzy_score(q, &a.title()).map(|s| (a, s)))
+            .collect();
+        if !q.is_empty() {
+            v.sort_by_key(|(_, s)| -s);
+        }
+        v
+    }
+
+    /// Run `lowlvl-tui` until the user quits.
+    pub fn channel() -> (
+        UnboundedSender<AppEvent>,
+        tokio::sync::mpsc::UnboundedReceiver<AppEvent>,
+    ) {
+        unbounded_channel()
+    }
+}
+
+impl crate::workspace::Window {
+    /// Path of the file shown in this window, if it is an editor.
+    pub fn content_path(&self) -> Option<PathBuf> {
+        match &self.content {
+            Content::Editor(e) => e.path.clone(),
+            _ => None,
+        }
+    }
+}

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Palette: Dracula by Zeno Rocha (MIT).
+name = "Dracula"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#282a36"
+fg = "#f8f8f2"
+border = "#44475a"
+border_focused = "#bd93f9"
+accent = "#bd93f9"
+muted = "#6272a4"
+tab_active_bg = "#343746"
+tab_active_fg = { color = "#bd93f9", bold = true }
+tab_inactive_fg = "#6272a4"
+status_bg = "#343746"
+status_fg = "#f8f8f2"
+selection_bg = "#44475a"
+cursor_line_bg = "#21222c"
+line_number = "#44475a"
+line_number_active = "#f8f8f2"
+
+[diagnostics]
+error = { color = "#ff5555", bold = true }
+warning = "#f1fa8c"
+info = "#8be9fd"
+banner_error_bg = "#c0392b"
+banner_error_fg = { color = "#f8f8f2", bold = true }
+banner_warning_bg = "#ffb86c"
+banner_warning_fg = { color = "#282a36", bold = true }
+inline_text = { color = "#6272a4", italic = true }
+
+[syntax]
+keyword = { color = "#ff79c6", bold = true }
+type = "#8be9fd"
+function = "#50fa7b"
+string = "#f1fa8c"
+number = "#bd93f9"
+comment = { color = "#6272a4", italic = true }
+preprocessor = "#ff79c6"
+arduino_builtin = "#ffb86c"
+operator = "#ff79c6"
+punctuation = "#f8f8f2"
+identifier = "#f8f8f2"
+
+[plotter]
+axis = "#44475a"
+label = "#6272a4"
+series = ["#ff5555", "#50fa7b", "#8be9fd", "#f1fa8c", "#bd93f9", "#ffb86c"]

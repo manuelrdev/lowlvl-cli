@@ -1,0 +1,44 @@
+lowlvl-cli
+Copyright 2026 Emanuel Ramos
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Source: https://github.com/manuelrdev/lowlvl-cli
+
+-------------------------------------------------------------------------------
+DISCLAIMER AND ACCEPTABLE USE
+-------------------------------------------------------------------------------
+
+This software is provided "AS IS", WITHOUT WARRANTY OF ANY KIND, express or
+implied, including but not limited to the warranties of merchantability,
+fitness for a particular purpose and non-infringement. In no event shall the
+authors or copyright holders be liable for any claim, damages or other
+liability -- including, without limitation, bricked or damaged
+microcontrollers, damaged hardware, electrical hazards, or loss of data --
+arising from, out of, or in connection with the software or its use. See
+sections 7 and 8 of the Apache License 2.0.
+
+lowlvl-cli is intended strictly for lawful educational, hobbyist, research and
+engineering use. The authors do not endorse or support any illegal activity.
+
+-------------------------------------------------------------------------------
+THIRD-PARTY SOFTWARE
+-------------------------------------------------------------------------------
+
+The lowlvl-cli binary statically links only permissively licensed Rust crates
+(MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, MPL-2.0, CDLA-Permissive-2.0).
+Their names, licenses and license texts are listed in THIRD_PARTY_LICENSES.md,
+which ships in every release archive.
+
+lowlvl-cli does NOT contain, embed or link any GPL, LGPL or AGPL code.
+External tools such as arduino-cli (GPL-3.0), arduino-language-server
+(AGPL-3.0), GCC (GPL-3.0 with GCC Runtime Library Exception), clangd/LLVM
+(Apache-2.0 WITH LLVM-exception), cppcheck (GPL-3.0), OpenOCD (GPL-2.0) and
+PlatformIO Core (Apache-2.0) are separate programs that the user installs
+independently; lowlvl-cli only runs them as subprocesses.
+
+"Arduino" is a trademark of Arduino S.r.l. "PlatformIO" is a trademark of
+PlatformIO Labs. "Espressif" and "ESP32" are trademarks of Espressif Systems.
+lowlvl-cli is an independent project and is not affiliated with, endorsed by
+or sponsored by any of them. Theme names such as "Arduino Classic Dark",
+"Dracula", "Nord", "Gruvbox", "Catppuccin" and "Solarized" describe color
+palettes and imply no affiliation.

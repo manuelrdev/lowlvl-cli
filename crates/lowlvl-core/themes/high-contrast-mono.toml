@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Black and white only; meaning is carried by bold, underline and reverse.
+name = "High Contrast Mono"
+schema_version = 1
+min_colors = "16"
+
+[ui]
+bg = "black"
+fg = "bright_white"
+border = "bright_white"
+border_focused = { color = "bright_white", bold = true }
+accent = { color = "bright_white", bold = true }
+muted = "white"
+tab_active_bg = "bright_white"
+tab_active_fg = { color = "black", bold = true }
+tab_inactive_fg = "white"
+status_bg = "bright_white"
+status_fg = "black"
+selection_bg = { color = "bright_white", reverse = true }
+cursor_line_bg = "black"
+line_number = "white"
+line_number_active = { color = "bright_white", bold = true }
+
+[diagnostics]
+error = { color = "bright_white", bold = true, underline = true }
+warning = { color = "bright_white", underline = true }
+info = "bright_white"
+banner_error_bg = "bright_white"
+banner_error_fg = { color = "black", bold = true }
+banner_warning_bg = "white"
+banner_warning_fg = { color = "black", bold = true }
+inline_text = { color = "bright_white", italic = true }
+
+[syntax]
+keyword = { color = "bright_white", bold = true }
+type = { color = "bright_white", bold = true }
+function = { color = "bright_white", underline = true }
+string = "white"
+number = "bright_white"
+comment = { color = "white", italic = true }
+preprocessor = { color = "bright_white", bold = true }
+arduino_builtin = { color = "bright_white", bold = true, underline = true }
+operator = "bright_white"
+punctuation = "bright_white"
+identifier = "bright_white"
+
+[plotter]
+axis = "bright_white"
+label = "bright_white"
+series = ["bright_white", "white"]

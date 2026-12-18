@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: Apache-2.0
+# Quality gates for every push and pull request. All jobs must pass to merge.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  test:
+    name: clippy + test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Smoke-test the binary
+        shell: bash
+        run: |
+          cargo build --locked
+          ./target/debug/lowlvl-cli --version
+          ./target/debug/lowlvl-cli --list-themes
+          ./target/debug/lowlvl-cli --doctor --json > doctor.json || true
+          test -s doctor.json
+
+  msrv:
+    name: MSRV (1.88)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets --locked
+
+  supply-chain:
+    name: cargo audit + cargo deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+      - run: cargo audit --deny warnings
+      - run: cargo deny --all-features check advisories bans licenses sources
+
+  hygiene:
+    name: forbid(unsafe) + scripts + generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every crate root forbids unsafe code
+        run: sh scripts/check-forbid-unsafe.sh
+      - name: No GPL/AGPL source vendored
+        run: sh scripts/check-license-hygiene.sh
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: THIRD_PARTY_LICENSES.md is up to date
+        run: |
+          python3 scripts/third-party-licenses.py > /tmp/tpl.md
+          diff -u THIRD_PARTY_LICENSES.md /tmp/tpl.md
+
+  powershell:
+    name: install.ps1 parses
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | Format-List; exit 1 }
+
+  static-linux:
+    name: static musl build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - name: Binary is statically linked and small
+        run: |
+          bin=target/x86_64-unknown-linux-musl/release/lowlvl-cli
+          file "$bin"
+          file "$bin" | grep -Eq 'static(-pie)? linked'
+          ls -l "$bin"
+          test "$(stat -c %s "$bin")" -lt 20000000
+          "$bin" --version

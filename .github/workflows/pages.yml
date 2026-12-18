@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+# Deploys website/ to GitHub Pages on every push to main that touches it.
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", "scripts/install.*", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the site has no external scripts or styles
+        run: |
+          if grep -rnE '<script[^>]+src="https?://|<link[^>]+href="https?://[^"]+\.css' website; then
+            echo "::error::website must stay self-contained"; exit 1
+          fi
+      - name: Publish the install scripts next to the site
+        run: cp scripts/install.sh scripts/install.ps1 website/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website
+      - id: deployment
+        uses: actions/deploy-pages@v4

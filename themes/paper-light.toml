@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Paper Light"
+author = "lowlvl-cli contributors"
+description = "Warm off-white paper with ink-like syntax colors, for bright rooms."
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#f7f3e8"
+fg = "#2b2a27"
+border = "#c9c2b0"
+border_focused = "#2f6db5"
+accent = "#2f6db5"
+muted = "#7c776b"
+tab_active_bg = "#ebe5d5"
+tab_active_fg = { color = "#2f6db5", bold = true }
+tab_inactive_fg = "#7c776b"
+status_bg = "#e6dfcc"
+status_fg = "#2b2a27"
+selection_bg = "#d9e4f2"
+cursor_line_bg = "#efe9da"
+line_number = "#b0a994"
+line_number_active = "#2b2a27"
+
+[diagnostics]
+error = { color = "#c4342d", bold = true }
+warning = "#a86a00"
+info = "#2f6db5"
+banner_error_bg = "#c4342d"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#a86a00"
+banner_warning_fg = { color = "#ffffff", bold = true }
+inline_text = { color = "#7c776b", italic = true }
+
+[syntax]
+keyword = { color = "#7a3e9d", bold = true }
+type = "#a86a00"
+function = "#2f6db5"
+string = "#3d7a2a"
+number = "#b5531b"
+comment = { color = "#8d887a", italic = true }
+preprocessor = "#2c7c7c"
+arduino_builtin = "#2c7c7c"
+operator = "#5a564c"
+punctuation = "#5a564c"
+identifier = "#2b2a27"
+
+[plotter]
+axis = "#c9c2b0"
+label = "#7c776b"
+series = ["#c4342d", "#3d7a2a", "#2f6db5", "#a86a00", "#7a3e9d", "#2f6db5"]

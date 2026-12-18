@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "One Dark"
+author = "lowlvl-cli contributors"
+description = "Balanced dark palette popular in code editors."
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#282c34"
+fg = "#abb2bf"
+border = "#3e4451"
+border_focused = "#61afef"
+accent = "#61afef"
+muted = "#7f848e"
+tab_active_bg = "#2c313a"
+tab_active_fg = { color = "#61afef", bold = true }
+tab_inactive_fg = "#7f848e"
+status_bg = "#21252b"
+status_fg = "#abb2bf"
+selection_bg = "#3e4451"
+cursor_line_bg = "#2c313c"
+line_number = "#4b5263"
+line_number_active = "#abb2bf"
+
+[diagnostics]
+error = { color = "#e06c75", bold = true }
+warning = "#e5c07b"
+info = "#61afef"
+banner_error_bg = "#e06c75"
+banner_error_fg = { color = "#282c34", bold = true }
+banner_warning_bg = "#e5c07b"
+banner_warning_fg = { color = "#282c34", bold = true }
+inline_text = { color = "#7f848e", italic = true }
+
+[syntax]
+keyword = { color = "#c678dd", bold = true }
+type = "#e5c07b"
+function = "#61afef"
+string = "#98c379"
+number = "#d19a66"
+comment = { color = "#5c6370", italic = true }
+preprocessor = "#c678dd"
+arduino_builtin = "#56b6c2"
+operator = "#56b6c2"
+punctuation = "#abb2bf"
+identifier = "#abb2bf"
+
+[plotter]
+axis = "#3e4451"
+label = "#7f848e"
+series = ["#e06c75", "#98c379", "#61afef", "#e5c07b", "#c678dd", "#61afef"]

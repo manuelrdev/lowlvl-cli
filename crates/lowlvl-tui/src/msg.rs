@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Messages from background work to the UI thread. Only the main loop mutates
+//! application state; everything else communicates through these.
+
+use crate::diag::Origin;
+use lowlvl_core::diag::Diagnostic;
+use lowlvl_engine::arduino_cli::{BoardMatch, DetectedPort, InstalledPlatform, LibraryInfo};
+use lowlvl_engine::doctor::DoctorReport;
+use lowlvl_engine::lsp::LspEvent;
+use lowlvl_engine::memory::MemoryReport;
+use lowlvl_engine::serial::{PortInfo, SerialEvent};
+use lowlvl_engine::toolchain::Toolchains;
+use lowlvl_engine::updater::Release;
+use ratatui::crossterm::event::Event;
+use std::path::PathBuf;
+
+pub enum AppEvent {
+    Term(Event),
+    Toolchains(Box<Toolchains>),
+    Ports(Vec<PortInfo>),
+    Job(JobMsg),
+    Lsp(LspEvent),
+    Doctor(Box<DoctorReport>),
+    Manager(ManagerMsg),
+    ThemeFetched(Result<(String, String), String>),
+    Formatted {
+        window: u64,
+        version: i32,
+        result: Result<String, String>,
+    },
+    /// arduino-cli compilation database ready for clangd (`.lowlvl/clangd`).
+    LspDbReady(Result<PathBuf, String>),
+    Status {
+        text: String,
+        error: bool,
+    },
+    /// Bytes / status from an open serial port.
+    Serial(SerialEvent),
+    /// A port we released for an upload is back (possibly renamed).
+    PortBack {
+        old: String,
+        new: Option<PortInfo>,
+    },
+    /// Resolved ESP backtrace lines for a monitor.
+    Decoded {
+        port: String,
+        lines: Result<Vec<String>, String>,
+    },
+    /// Size summary of the last arduino-cli build (name, used, max).
+    BuildSizes(Vec<(String, u64, u64)>),
+    Memory(Result<Box<MemoryReport>, String>),
+    Update(UpdateMsg),
+    /// Text for a named Output window.
+    Output {
+        window: String,
+        text: String,
+        done: bool,
+    },
+}
+
+pub enum JobMsg {
+    Line { job: u64, text: String, error: bool },
+    Done { job: u64, outcome: Box<JobOutcome> },
+}
+
+/// What to do after a successful build.
+#[derive(Debug, Clone)]
+pub enum FollowUp {
+    None,
+    /// Upload the Arduino build in this directory to this port.
+    Upload {
+        port: String,
+        programmer: Option<String>,
+    },
+    /// Run a host program interactively.
+    Run(PathBuf),
+    /// Hand the terminal to an external program (debugger).
+    Suspend {
+        program: PathBuf,
+        args: Vec<String>,
+        cwd: PathBuf,
+    },
+}
+
+pub struct JobOutcome {
+    pub success: bool,
+    pub summary: String,
+    pub diagnostics: Option<(Origin, Vec<Diagnostic>)>,
+    pub follow: FollowUp,
+}
+
+pub enum ManagerMsg {
+    Platforms(Result<Vec<InstalledPlatform>, String>),
+    PlatformSearch(Result<Vec<InstalledPlatform>, String>),
+    Libraries(Result<Vec<LibraryInfo>, String>),
+    LibrarySearch(Result<Vec<LibraryInfo>, String>),
+    Installed(Result<String, String>),
+    Boards(Result<Vec<BoardMatch>, String>),
+    DetectedPorts(Result<Vec<DetectedPort>, String>),
+}
+
+pub enum UpdateMsg {
+    /// Result of a check; `quiet` = started automatically at launch.
+    Checked {
+        result: Result<Release, String>,
+        quiet: bool,
+    },
+    Installed(Result<String, String>),
+}

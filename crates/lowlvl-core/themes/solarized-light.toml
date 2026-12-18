@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Palette: Solarized by Ethan Schoonover (MIT).
+name = "Solarized Light"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#fdf6e3"
+fg = "#586e75"
+border = "#93a1a1"
+border_focused = "#268bd2"
+accent = "#268bd2"
+muted = "#93a1a1"
+tab_active_bg = "#eee8d5"
+tab_active_fg = { color = "#268bd2", bold = true }
+tab_inactive_fg = "#93a1a1"
+status_bg = "#eee8d5"
+status_fg = "#586e75"
+selection_bg = "#e4ddc8"
+cursor_line_bg = "#eee8d5"
+line_number = "#93a1a1"
+line_number_active = "#586e75"
+
+[diagnostics]
+error = { color = "#dc322f", bold = true }
+warning = "#b58900"
+info = "#268bd2"
+banner_error_bg = "#dc322f"
+banner_error_fg = { color = "#fdf6e3", bold = true }
+banner_warning_bg = "#b58900"
+banner_warning_fg = { color = "#fdf6e3", bold = true }
+inline_text = { color = "#93a1a1", italic = true }
+
+[syntax]
+keyword = { color = "#859900", bold = true }
+type = "#b58900"
+function = "#268bd2"
+string = "#2aa198"
+number = "#d33682"
+comment = { color = "#93a1a1", italic = true }
+preprocessor = "#cb4b16"
+arduino_builtin = "#6c71c4"
+operator = "#657b83"
+punctuation = "#657b83"
+identifier = "#586e75"
+
+[plotter]
+axis = "#93a1a1"
+label = "#93a1a1"
+series = ["#dc322f", "#859900", "#268bd2", "#b58900", "#d33682", "#2aa198"]

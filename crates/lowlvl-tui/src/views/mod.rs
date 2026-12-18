@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Non-editor window contents.
+
+pub mod home;
+pub mod manager;
+pub mod memory;
+pub mod output;
+pub mod serial;

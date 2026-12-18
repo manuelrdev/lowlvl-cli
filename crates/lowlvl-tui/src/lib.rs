@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Terminal UI for lowlvl-cli.
+#![forbid(unsafe_code)]
+
+mod actions;
+pub mod app;
+pub mod diag;
+pub mod editor;
+pub mod input;
+mod jobs;
+mod lspglue;
+pub mod msg;
+pub mod overlays;
+mod serialglue;
+pub mod style;
+pub mod term;
+pub mod views;
+pub mod widgets;
+pub mod workspace;
+
+pub use app::LaunchOptions;
+
+use app::{App, ExternalCmd};
+use input::InputControl;
+use lowlvl_engine::toolchain::{DetectOptions, detect};
+use msg::AppEvent;
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+/// Run the external program with the real terminal (TUI suspended).
+fn run_external(cmd: &ExternalCmd) -> Result<Option<i32>, String> {
+    if !cmd.program.is_absolute() {
+        return Err("refusing to run a relative program path".into());
+    }
+    println!(
+        "\n── {} {} ── (exit it to return to lowlvl-cli)\n",
+        cmd.program.display(),
+        cmd.args.join(" ")
+    );
+    let mut c = std::process::Command::new(&cmd.program);
+    c.args(&cmd.args);
+    if let Some(d) = &cmd.cwd {
+        c.current_dir(d);
+    }
+    c.status()
+        .map(|s| s.code())
+        .map_err(|e| format!("{}: {e}", cmd.program.display()))
+}
+
+fn spawn_background(app: &App) {
+    let tx = app.tx.clone();
+    let overrides = [
+        ("arduino-cli", &app.config.tools.arduino_cli),
+        ("clangd", &app.config.tools.clangd),
+        ("clang-format", &app.config.tools.clang_format),
+        ("pio", &app.config.tools.pio),
+    ]
+    .into_iter()
+    .filter(|(_, v)| !v.is_empty())
+    .map(|(k, v)| (k.to_string(), PathBuf::from(v)))
+    .collect();
+    tokio::spawn(async move {
+        let tc = detect(&DetectOptions {
+            overrides,
+            probe_versions: true,
+        })
+        .await;
+        let _ = tx.send(AppEvent::Toolchains(Box::new(tc)));
+    });
+    // Serial port list for the Home page and port picker (cheap, never opens ports).
+    let tx = app.tx.clone();
+    tokio::spawn(async move {
+        let mut last: Option<Vec<String>> = None;
+        loop {
+            let ports = tokio::task::spawn_blocking(lowlvl_engine::serial::list_ports)
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .unwrap_or_default();
+            let names: Vec<String> = ports.iter().map(|p| p.name.clone()).collect();
+            if last.as_ref() != Some(&names) {
+                last = Some(names);
+                if tx.send(AppEvent::Ports(ports)).is_err() {
+                    break;
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(3)).await;
+        }
+    });
+}
+
+/// Start the TUI and block until the user quits.
+pub fn run(opts: LaunchOptions) -> std::io::Result<()> {
+    term::install_panic_hook();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    rt.block_on(async move {
+        let (tx, mut rx) = App::channel();
+        // Bounded: serial readers drop (and count) data rather than queue without limit.
+        let (serial_tx, mut serial_rx) = tokio::sync::mpsc::channel(512);
+        let mut tui = term::Tui::enter()?;
+        let ctl = InputControl::default();
+        input::spawn_reader(tx.clone(), ctl.clone())?;
+        let mut app = App::new(opts, tx, serial_tx, tui.enhanced_keys);
+        spawn_background(&app);
+        loop {
+            if app.dirty {
+                tui.terminal.draw(|f| app.render(f))?;
+                app.dirty = false;
+            }
+            let timeout = app.tick_interval();
+            tokio::select! {
+                ev = rx.recv() => {
+                    if let Some(ev) = ev {
+                        app.handle_event(ev);
+                        // drain bursts (paste, fast output) before redrawing
+                        let mut n = 0;
+                        while n < 512 {
+                            match rx.try_recv() {
+                                Ok(ev) => app.handle_event(ev),
+                                Err(_) => break,
+                            }
+                            n += 1;
+                        }
+                    }
+                }
+                ev = serial_rx.recv() => {
+                    if let Some(ev) = ev {
+                        app.handle_event(AppEvent::Serial(ev));
+                        let mut n = 0;
+                        while n < 256 {
+                            match serial_rx.try_recv() {
+                                Ok(ev) => app.handle_event(AppEvent::Serial(ev)),
+                                Err(_) => break,
+                            }
+                            n += 1;
+                        }
+                    }
+                }
+                () = tokio::time::sleep(timeout) => {}
+            }
+            app.on_tick();
+            if let Some(cmd) = app.suspend.take() {
+                ctl.paused.store(true, Ordering::SeqCst);
+                // let the reader thread finish its current poll
+                tokio::time::sleep(Duration::from_millis(60)).await;
+                let res = tui.suspend(|| run_external(&cmd))?;
+                ctl.paused.store(false, Ordering::SeqCst);
+                app.after_external(&cmd, res);
+                app.dirty = true;
+            }
+            if app.quit {
+                break;
+            }
+        }
+        ctl.stop.store(true, Ordering::SeqCst);
+        app.lsp_shutdown();
+        // close serial ports (joins their reader threads) and flush logs
+        for w in app.ws.windows_mut() {
+            if let workspace::Content::Serial(v) = &mut w.content {
+                v.flush_log();
+            }
+        }
+        app.serial.clear();
+        if let Some(j) = app.job.take() {
+            j.abort.abort();
+        }
+        // give clangd a moment to receive `exit`
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        drop(tui);
+        Ok(())
+    })
+}

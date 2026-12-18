@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Palette: Nord by Arctic Ice Studio (MIT).
+name = "Nord"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#2e3440"
+fg = "#d8dee9"
+border = "#4c566a"
+border_focused = "#88c0d0"
+accent = "#88c0d0"
+muted = "#81a1c1"
+tab_active_bg = "#3b4252"
+tab_active_fg = { color = "#88c0d0", bold = true }
+tab_inactive_fg = "#81a1c1"
+status_bg = "#3b4252"
+status_fg = "#d8dee9"
+selection_bg = "#434c5e"
+cursor_line_bg = "#3b4252"
+line_number = "#4c566a"
+line_number_active = "#d8dee9"
+
+[diagnostics]
+error = { color = "#bf616a", bold = true }
+warning = "#ebcb8b"
+info = "#81a1c1"
+banner_error_bg = "#bf616a"
+banner_error_fg = { color = "#eceff4", bold = true }
+banner_warning_bg = "#d08770"
+banner_warning_fg = { color = "#2e3440", bold = true }
+inline_text = { color = "#81a1c1", italic = true }
+
+[syntax]
+keyword = { color = "#81a1c1", bold = true }
+type = "#8fbcbb"
+function = "#88c0d0"
+string = "#a3be8c"
+number = "#b48ead"
+comment = { color = "#616e88", italic = true }
+preprocessor = "#5e81ac"
+arduino_builtin = "#8fbcbb"
+operator = "#81a1c1"
+punctuation = "#eceff4"
+identifier = "#d8dee9"
+
+[plotter]
+axis = "#4c566a"
+label = "#81a1c1"
+series = ["#bf616a", "#a3be8c", "#88c0d0", "#ebcb8b", "#b48ead", "#d08770"]

@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Lowlvl Dark"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#0e1116"
+fg = "#d4dae3"
+border = "#3a4250"
+border_focused = "#2ec4b6"
+accent = "#2ec4b6"
+muted = "#7a8494"
+tab_active_bg = "#181d25"
+tab_active_fg = { color = "#2ec4b6", bold = true }
+tab_inactive_fg = "#7a8494"
+status_bg = "#181d25"
+status_fg = "#d4dae3"
+selection_bg = "#2a3340"
+cursor_line_bg = "#141922"
+line_number = "#3a4250"
+line_number_active = "#d4dae3"
+
+[diagnostics]
+error = { color = "#ff5c6c", bold = true }
+warning = "#ffc857"
+info = "#5aa9ff"
+banner_error_bg = "#b3263a"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c9962a"
+banner_warning_fg = { color = "#0e1116", bold = true }
+inline_text = { color = "#7a8494", italic = true }
+
+[syntax]
+keyword = { color = "#c792ea", bold = true }
+type = "#ffc857"
+function = "#5aa9ff"
+string = "#9ece6a"
+number = "#ff9e64"
+comment = { color = "#5c6676", italic = true }
+preprocessor = "#2ec4b6"
+arduino_builtin = "#4fd6be"
+operator = "#89ddff"
+punctuation = "#a0a8b7"
+identifier = "#d4dae3"
+
+[plotter]
+axis = "#3a4250"
+label = "#7a8494"
+series = ["#ff5c6c", "#9ece6a", "#5aa9ff", "#ffc857", "#c792ea", "#2ec4b6"]

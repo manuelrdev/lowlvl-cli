@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Side-effecting engine for lowlvl-cli: external processes (arduino-cli,
+//! compilers, clangd), toolchain detection, serial ports and the doctor.
+#![forbid(unsafe_code)]
+
+pub mod arduino_cli;
+pub mod doctor;
+pub mod ino_shadow;
+pub mod lsp;
+pub mod memory;
+pub mod net;
+pub mod proc;
+pub mod project;
+pub mod serial;
+pub mod toolchain;
+pub mod updater;

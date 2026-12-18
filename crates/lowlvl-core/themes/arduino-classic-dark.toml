@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Teal-accented dark palette in the spirit of classic Arduino tooling. Not affiliated with Arduino SA.
+name = "Arduino Classic Dark"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg = "#1b2326"
+fg = "#dae3e3"
+border = "#434f54"
+border_focused = "#00979d"
+accent = "#00979d"
+muted = "#7f8c8d"
+tab_active_bg = "#232d31"
+tab_active_fg = { color = "#00979d", bold = true }
+tab_inactive_fg = "#7f8c8d"
+status_bg = "#232d31"
+status_fg = "#dae3e3"
+selection_bg = "#2f4248"
+cursor_line_bg = "#202a2e"
+line_number = "#434f54"
+line_number_active = "#dae3e3"
+
+[diagnostics]
+error = { color = "#e05561", bold = true }
+warning = "#f1c40f"
+info = "#62aeef"
+banner_error_bg = "#a3282f"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c79a0c"
+banner_warning_fg = { color = "#1b2326", bold = true }
+inline_text = { color = "#7f8c8d", italic = true }
+
+[syntax]
+keyword = { color = "#00979d", bold = true }
+type = "#00979d"
+function = "#d35400"
+string = "#7fcbcd"
+number = "#7fcbcd"
+comment = { color = "#7f8c8d", italic = true }
+preprocessor = "#95a5a6"
+arduino_builtin = "#e67e22"
+operator = "#dae3e3"
+punctuation = "#b0bec5"
+identifier = "#dae3e3"
+
+[plotter]
+axis = "#434f54"
+label = "#7f8c8d"
+series = ["#00979d", "#e67e22", "#62aeef", "#f1c40f", "#c678dd", "#e05561"]

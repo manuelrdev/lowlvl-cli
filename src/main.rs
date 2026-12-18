@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: Apache-2.0
+//! `lowlvl-cli` — ultra-lightweight terminal IDE for Arduino and C/C++.
+//!
+//! Copyright Emanuel Ramos. Licensed under the Apache License 2.0.
+//! Provided "AS IS", WITHOUT WARRANTY OF ANY KIND. See LICENSE and NOTICE.
+#![forbid(unsafe_code)]
+
+use clap::Parser;
+use lowlvl_core::config::Config;
+use lowlvl_core::manifest::pio::{PioIni, translate};
+use lowlvl_core::manifest::{MANIFEST_FILE, Manifest};
+use lowlvl_core::paths::AppPaths;
+use lowlvl_core::theme::ThemeRegistry;
+use lowlvl_engine::doctor::{self, DoctorOptions, Status};
+use lowlvl_engine::toolchain::{DetectOptions, TOOLS, detect};
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+/// `println!` that exits quietly when stdout is closed early (for example
+/// `lowlvl-cli --version | head -n1`) instead of panicking with "Broken pipe".
+macro_rules! println {
+    ($($arg:tt)*) => {{
+        let mut out = std::io::stdout().lock();
+        if let Err(e) = writeln!(out, $($arg)*)
+            && e.kind() == std::io::ErrorKind::BrokenPipe
+        {
+            std::process::exit(0);
+        }
+    }};
+}
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const TARGET: &str = env!("LOWLVL_TARGET");
+const DISCLAIMER: &str = "Provided \"AS IS\", without warranty of any kind. The authors are not liable for \
+bricked boards, hardware damage, electrical hazards or data loss. For lawful educational, hobbyist, \
+research and engineering use.";
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "lowlvl-cli",
+    about = "Ultra-lightweight terminal IDE for Arduino and C/C++",
+    disable_version_flag = true
+)]
+struct Cli {
+    /// Sketch folder, project folder or source file to open
+    path: Option<PathBuf>,
+
+    /// Launch with a specific theme (name or slug, e.g. `gruvbox-dark`)
+    #[arg(long, value_name = "NAME")]
+    theme: Option<String>,
+
+    /// Check toolchains, drivers, permissions and config, then exit
+    #[arg(long, conflicts_with_all = ["update", "version", "list_themes", "import_pio"])]
+    doctor: bool,
+
+    /// With --doctor: print the report as JSON
+    #[arg(long, requires = "doctor")]
+    json: bool,
+
+    /// Update lowlvl-cli to the latest verified release
+    #[arg(long, conflicts_with_all = ["version", "list_themes", "import_pio"])]
+    update: bool,
+
+    /// Show version, target, license summary and detected toolchains
+    #[arg(short = 'V', long)]
+    version: bool,
+
+    /// List available themes and exit
+    #[arg(long)]
+    list_themes: bool,
+
+    /// Convert DIR/platformio.ini into DIR/lowlvl.toml
+    #[arg(long, value_name = "DIR")]
+    import_pio: Option<PathBuf>,
+
+    /// With --import-pio: overwrite an existing lowlvl.toml
+    #[arg(long, requires = "import_pio")]
+    force: bool,
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let paths = AppPaths::detect();
+    install_panic_hook(paths.clone());
+    // Remove the previous executable left behind by a completed self-update.
+    if let Ok(exe) = std::env::current_exe() {
+        lowlvl_engine::updater::cleanup_previous(&exe);
+    }
+
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(e) => {
+            eprintln!("lowlvl-cli: failed to start async runtime: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if cli.doctor {
+        return rt.block_on(run_doctor(paths, cli.json));
+    }
+    if cli.version {
+        return rt.block_on(print_version());
+    }
+    if cli.update {
+        return rt.block_on(self_update());
+    }
+    if cli.list_themes {
+        return list_themes(paths.as_ref());
+    }
+    if let Some(dir) = &cli.import_pio {
+        return import_pio(dir, cli.force);
+    }
+    drop(rt);
+    launch(paths, &cli)
+}
+
+/// Validate the launch arguments, then run the terminal UI.
+fn launch(paths: Option<AppPaths>, cli: &Cli) -> ExitCode {
+    use std::io::IsTerminal as _;
+    if !std::io::stdout().is_terminal() || !std::io::stdin().is_terminal() {
+        eprintln!("lowlvl-cli: the editor needs an interactive terminal (try --doctor or --help)");
+        return ExitCode::from(2);
+    }
+    let paths_ref = paths.as_ref();
+    let mut warnings = Vec::new();
+    let config = paths_ref.map(|p| Config::load(&p.config_file()));
+    if let Some(l) = &config {
+        warnings.extend(l.warnings.iter().cloned());
+    }
+    let registry = ThemeRegistry::load(paths_ref.map(AppPaths::themes_dir).as_deref());
+    warnings.extend(registry.warnings.iter().cloned());
+    let wanted = cli
+        .theme
+        .clone()
+        .or_else(|| config.as_ref().map(|c| c.config.theme.clone()))
+        .unwrap_or_else(|| lowlvl_core::theme::NATIVE_THEME.into());
+    if cli.theme.is_some() && registry.find(&wanted).is_none() {
+        eprintln!(
+            "lowlvl-cli: unknown theme '{wanted}'. Available: {}",
+            registry.names().join(", ")
+        );
+        return ExitCode::from(2);
+    }
+    let (_, missing) = registry.resolve(&wanted);
+    warnings.extend(missing);
+
+    if let Some(p) = &cli.path {
+        if !p.exists() {
+            eprintln!("lowlvl-cli: '{}' does not exist", p.display());
+            return ExitCode::from(2);
+        }
+        let dir = if p.is_dir() {
+            p.clone()
+        } else {
+            p.parent().map(Path::to_path_buf).unwrap_or_default()
+        };
+        if let Err(e) = Manifest::load(&dir) {
+            warnings.push(e);
+        }
+    }
+    // Config/theme warnings are shown again in the TUI status bar.
+    for w in &warnings {
+        eprintln!("warning: {w}");
+    }
+    match lowlvl_tui::run(lowlvl_tui::LaunchOptions {
+        path: cli.path.clone(),
+        theme: cli.theme.clone(),
+        paths,
+        target: TARGET.into(),
+    }) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("lowlvl-cli: terminal error: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// `--update`: check, ask, then download + verify + install.
+async fn self_update() -> ExitCode {
+    use lowlvl_engine::updater;
+    println!("lowlvl-cli {VERSION} ({TARGET}) — checking for updates…");
+    let rel = match updater::latest_release().await {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("lowlvl-cli: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    if !updater::is_newer(VERSION, &rel.version) {
+        println!("Up to date (latest release: {}).", rel.version);
+        return ExitCode::SUCCESS;
+    }
+    println!("lowlvl-cli {} is available.", rel.version);
+    for line in rel.notes.lines().take(12) {
+        println!("  {line}");
+    }
+    print!("Download, verify (signature + SHA-256) and install it? [y/N] ");
+    let _ = std::io::stdout().flush();
+    let mut answer = String::new();
+    if std::io::stdin().read_line(&mut answer).is_err() || !answer.trim().eq_ignore_ascii_case("y")
+    {
+        println!("Cancelled; nothing changed.");
+        return ExitCode::SUCCESS;
+    }
+    let exe = match std::env::current_exe().and_then(|p| p.canonicalize()) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("lowlvl-cli: cannot locate the running executable: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match updater::install(&rel, TARGET, &exe).await {
+        Ok(msg) => {
+            println!("{msg}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("lowlvl-cli: update failed: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run_doctor(paths: Option<AppPaths>, json: bool) -> ExitCode {
+    let report = doctor::run(&DoctorOptions {
+        paths,
+        version: VERSION.into(),
+        target: TARGET.into(),
+    })
+    .await;
+    let mut out = std::io::stdout().lock();
+    let written = if json {
+        match serde_json::to_string_pretty(&report) {
+            Ok(s) => writeln!(out, "{s}"),
+            Err(e) => writeln!(out, "{{\"error\": \"{e}\"}}"),
+        }
+    } else {
+        write!(out, "{}", report.render_text())
+    };
+    if written.is_err() {
+        return ExitCode::FAILURE;
+    }
+    if report.worst() == Status::Fail {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+async fn print_version() -> ExitCode {
+    println!("lowlvl-cli {VERSION} ({TARGET})");
+    println!("License: Apache-2.0. {DISCLAIMER}");
+    println!("Source: https://github.com/manuelrdev/lowlvl-cli\n");
+    println!("Detected toolchains:");
+    let tc = detect(&DetectOptions {
+        probe_versions: true,
+        ..Default::default()
+    })
+    .await;
+    for spec in TOOLS {
+        match tc.get(spec.id) {
+            Some(t) => println!(
+                "  {:<13} {}",
+                spec.id,
+                t.version.as_deref().unwrap_or("found")
+            ),
+            None => println!("  {:<13} not found", spec.id),
+        }
+    }
+    for e in &tc.embedded {
+        println!(
+            "  {:<13} {} ({})",
+            format!("{}gcc", e.prefix),
+            e.version,
+            e.package
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+fn list_themes(paths: Option<&AppPaths>) -> ExitCode {
+    let reg = ThemeRegistry::load(paths.map(AppPaths::themes_dir).as_deref());
+    for t in reg.themes() {
+        println!("{:<22} {}", t.name, lowlvl_core::paths::slugify(&t.name));
+    }
+    for w in &reg.warnings {
+        eprintln!("warning: {w}");
+    }
+    ExitCode::SUCCESS
+}
+
+fn import_pio(dir: &Path, force: bool) -> ExitCode {
+    let ini_path = dir.join("platformio.ini");
+    let src = match std::fs::read_to_string(&ini_path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("lowlvl-cli: cannot read {}: {e}", ini_path.display());
+            return ExitCode::from(2);
+        }
+    };
+    let name = std::fs::canonicalize(dir)
+        .ok()
+        .and_then(|d| d.file_name().map(|f| f.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "project".into());
+    let imported = match PioIni::parse(&src).and_then(|ini| translate(&ini, &name)) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("lowlvl-cli: {}: {e}", ini_path.display());
+            return ExitCode::from(2);
+        }
+    };
+    let out = dir.join(MANIFEST_FILE);
+    if out.exists() && !force {
+        eprintln!(
+            "lowlvl-cli: {} already exists (use --force to overwrite)",
+            out.display()
+        );
+        return ExitCode::from(2);
+    }
+    let text = match imported.manifest.to_toml() {
+        Ok(t) => format!("# Imported from platformio.ini by lowlvl-cli {VERSION}\n{t}"),
+        Err(e) => {
+            eprintln!("lowlvl-cli: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Err(e) = std::fs::write(&out, text) {
+        eprintln!("lowlvl-cli: cannot write {}: {e}", out.display());
+        return ExitCode::FAILURE;
+    }
+    println!(
+        "wrote {} ({} environments)",
+        out.display(),
+        imported.manifest.env.len()
+    );
+    for w in &imported.warnings {
+        eprintln!("note: {w}");
+    }
+    ExitCode::SUCCESS
+}
+
+/// Best-effort crash log. The TUI chains its own hook in front of this one to
+/// restore raw mode, leave the alternate screen and show the cursor first.
+fn install_panic_hook(paths: Option<AppPaths>) {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some(p) = &paths
+            && std::fs::create_dir_all(&p.cache_dir).is_ok()
+            && let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(p.crash_log())
+        {
+            let _ = writeln!(f, "lowlvl-cli {VERSION} ({TARGET}) panicked: {info}");
+        }
+        default(info);
+    }));
+}
