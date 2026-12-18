@@ -646,7 +646,7 @@ mod tests {
             "Arduino".into(),
         )]);
         let mut t = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
-        t.draw(|f| render(f, f.area(), &pal, &list, sel, &km, status))
+        t.draw(|f| render(f, f.area(), &pal, &list, sel, km, status))
             .unwrap();
         let buf = t.backend().buffer().clone();
         let text = (0..h)
