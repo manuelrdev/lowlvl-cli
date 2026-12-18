@@ -234,12 +234,18 @@ jobs:
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           tag="v$VERSION"
           assets=(dist/lowlvl-cli-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
-          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
-            # Retagged releases already have a release object; replace matching
-            # assets and refresh notes instead of failing on duplicate creation.
-            gh release upload "$tag" --clobber "${assets[@]}"
-            gh release edit "$tag" --title "lowlvl-cli $VERSION" \
-              --notes-file notes.md $prerelease
+          release_ref="$(gh release view "$tag" --json tagName --jq .tagName 2>/dev/null || true)"
+          if [[ "$release_ref" != "$tag" ]]; then
+            # Deleting a release tag can leave its draft attached to an
+            # untagged-* name; find that draft so retagging updates it.
+            release_ref="$(gh release list --limit 100 --json tagName,name,isDraft \
+              --jq ".[] | select(.isDraft and .name == \"lowlvl-cli $VERSION\") | .tagName" \
+              | head -n 1)"
+          fi
+          if [[ -n "$release_ref" ]]; then
+            gh release upload "$release_ref" --clobber "${assets[@]}"
+            gh release edit "$release_ref" --tag "$tag" --target "$tag" --verify-tag \
+              --title "lowlvl-cli $VERSION" --notes-file notes.md --draft=false $prerelease
           else
             gh release create "$tag" --verify-tag --title "lowlvl-cli $VERSION" \
               --notes-file notes.md $prerelease "${assets[@]}"
