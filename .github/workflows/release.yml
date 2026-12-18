@@ -94,7 +94,9 @@ jobs:
           exe=target/${{ matrix.target }}/release/lowlvl-cli
           [ -f "$exe.exe" ] && exe="$exe.exe"
           archive=$(sh scripts/package.sh "${{ matrix.target }}" "${{ needs.version.outputs.version }}" "$exe" dist)
-          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          # Relative path: on Windows, Git Bash reports /d/a/... paths that
+          # the (Node-based) attestation action cannot resolve.
+          echo "archive=dist/$(basename "$archive")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@v2
         if: github.event_name == 'push'
         with:
