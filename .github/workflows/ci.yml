@@ -91,6 +91,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Website playground interpreter
         run: node scripts/test-playground.js
+      - name: Website scripts parse
+        run: for f in website/assets/*.js website/wiki/assets/*.js; do node --check "$f"; done
+      - name: Wiki is built from docs/wiki
+        run: python3 scripts/build-wiki.py --check
       - name: THIRD_PARTY_LICENSES.md is up to date
         run: |
           python3 scripts/third-party-licenses.py > /tmp/tpl.md

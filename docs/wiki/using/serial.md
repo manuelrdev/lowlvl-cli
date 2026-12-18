@@ -1,0 +1,112 @@
+---
+title: Serial Monitor & Braille Plotter
+nav: Serial Monitor & Plotter
+description: Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.
+---
+## Serial Monitor
+
+Open it with [[Ctrl+Shift+M]] or [[Alt+M]]. It connects to the port chosen for the current sketch (*Select Board & Port*, [[Alt+P]]) at the sketch's speed.
+
+```output title="Serial Monitor"
+╭─ 3: Serial Monitor · /dev/cu.usbmodem1101 · 115200 ──────────────────╮
+│[    0.512] XIAO ESP32S3 temperature logger                           │
+│[    0.633] temp:23.81,raw:23.90,limit:30.0                           │
+│[    0.754] temp:23.84,raw:23.99,limit:30.0                           │
+│> led on█                                              NL · 115200     │
+╰──────────────────────────────────────────────────────────────────────╯
+```
+
+- Type at the bottom and press [[Enter]] to send. [[↑]] / [[↓]] bring back earlier lines.
+- [[F3]] changes the **baud rate**; [[F4]] the **line ending** added to what you send (none, NL, CR, CR+NL).
+- [[Ctrl+L]] clears, [[Ctrl+K]] disconnects and reconnects.
+- [[PgUp]] / [[PgDn]] scroll back. The newest 10,000 lines are kept.
+
+> [!TIP] Garbage characters?
+> The baud rate doesn't match `Serial.begin(…)` in your sketch. Press [[F3]] and pick the same number. To make it stick, set `monitor_baud` in the project's `lowlvl.toml`, or the default in Preferences.
+
+### Uploading while the monitor is open
+
+You don't have to close anything. When you upload, lowlvl-cli releases the port, flashes the board, waits for it to come back (up to 12 seconds, even if it reappears under a new name, as native-USB boards like the ESP32-S3 and RP2040 do) and reconnects. You see the first lines your sketch prints after the reset.
+
+### Views and logging
+
+| Key | Toggle |
+|---|---|
+| [[Ctrl+E]] | **timestamps**: seconds since connecting, in front of each line |
+| [[Ctrl+X]] | **hex view**: raw bytes, 16 per row, with a text column. For binary protocols |
+| [[Ctrl+D]] | **log to file**: saves everything received to `.lowlvl/logs/` in the project |
+
+Lines that look like errors or warnings (ESP-IDF's `E (…)`, `[E]`, words like `error` and `panic`) are colored. Control codes a board sends to move the cursor or change the window title are removed, so a misbehaving board can't mess up your terminal.
+
+These are also available as `monitor_filters` in `lowlvl.toml`: `time`, `hexlify`, `colorize`, `nocontrol`, `log2file` and `esp_exception_decoder`.
+
+## ESP32 crash backtraces
+
+When an ESP32 crashes, it prints a "Guru Meditation Error" and a list of addresses. lowlvl-cli decodes them for you:
+
+```output title="Serial Monitor, after a crash"
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+…
+Backtrace: 0x400d1a2c:0x3ffb1f70 0x400d1b05:0x3ffb1f90 0x400e3a1d:0x3ffb1fb0
+decoding crash backtrace…
+decoded backtrace:
+  0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18
+  0x400d1b05: loop() at xiao_esp32s3_temp.ino:27
+  0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74
+```
+
+The top line is where it crashed: here, line 18 of the sketch, inside `readSensor()`.
+
+- It's on automatically for ESP32 and ESP8266 boards, both the Xtensa and the RISC-V (C3, C6) chips.
+- It needs the firmware from your **latest build** of the same sketch. If you changed the code since uploading, Verify and upload again, then reproduce the crash.
+- You can see a demo in the [browser studio](site:#playground): open the Serial Monitor tab and press **Decode ESP32 panic**.
+
+## Serial Plotter
+
+Open it with [[Ctrl+Shift+L]] or [[Alt+L]]. It draws numbers your board prints as live lines, using Braille dots for a resolution of 2×4 dots per character.
+
+```output title="Serial Plotter"
+ ● temp 24.31   ● raw 24.92   ● limit 30
+ 31.1┤                              ⢀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀
+     ┤
+ 23.4┤⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒⠤⢄⣀⣀⡠⠤⠒⠊⠉⠉⠑⠒
+     └──────────────────────────────────────────────────────────────────
+```
+
+### What to print
+
+One line per sample. Separate values with spaces, tabs or commas. Give each a label with `label:value` to name the lines in the legend:
+
+```cpp title="Plot two values"
+void loop() {
+  Serial.print("temp:");
+  Serial.print(readTemp(), 2);
+  Serial.print(",humidity:");
+  Serial.println(readHumidity(), 1);
+  delay(100);
+}
+```
+
+This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.
+
+| Key | Does |
+|---|---|
+| [[Space]] | pause / resume |
+| [[+]] / [[-]] | show a shorter / longer stretch of time |
+| [[F3]] | baud rate |
+| [[Ctrl+L]] | clear |
+
+The scale adjusts itself to the values on screen. Line colors come from the theme.
+
+> [!NOTE]
+> The Monitor and Plotter can be open for the same port at the same time: one connection feeds both.
+
+> [!WARNING] Braille shows as boxes or question marks
+> Your terminal font has no Braille characters. Use a font that does, such as Cascadia Mono, JetBrains Mono, Iosevka, DejaVu Sans Mono or any Nerd Font. The Linux text console (without a desktop) can't show them at all.
+
+## When nothing shows up
+
+- **No port in the list:** try another USB cable (many only charge) and a port without a hub. See [Supported Boards & USB Drivers](wiki:hardware/boards-drivers).
+- **"Permission denied" on Linux:** you're not in the serial-port group yet. Log out and back in after installing.
+- **"Port is busy":** another program (Arduino IDE, a 3D-printer slicer, another terminal) has it open. Close it.
+- **"N bytes dropped" in the header:** the board sends faster than the terminal can draw. Print less often or lower the baud rate.
