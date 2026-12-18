@@ -157,6 +157,7 @@ function renderDownload() {
   } else {
     const cpu = (TARGETS[os].find(([t]) => t === state.target) || TARGETS[os][0])[1];
     strong.textContent = `${OS_NAME[os]} · ${cpu}`;
+    strong.translate = false; // a product name: keeps one sentence key for every OS
     const isDetected = d && !d.mobile && d.os === os;
     det.append(isDetected ? "Detected " : d && d.mobile ? "For your computer: " : "Selected ", strong);
   }

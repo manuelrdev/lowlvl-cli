@@ -24,6 +24,8 @@ section matching the tag as the GitHub release notes.
 
 ### Fixed
 
+- The download card's "Detected / Selected" line now translates whichever
+  operating system the visitor uses.
 - Browser studio: the firmware-update demo, the ESP32 panic decoder and the
   download-fingerprint "copied" note no longer leave timers running when
   started again; keyboard window switching keeps focus in the terminal.
