@@ -1,0 +1,10 @@
+{
+  "name": "lowlvl-cli-website-checks",
+  "private": true,
+  "scripts": {
+    "test:website": "node scripts/test-website-browser.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

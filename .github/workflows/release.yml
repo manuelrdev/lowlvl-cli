@@ -86,7 +86,7 @@ jobs:
           exe=target/${{ matrix.target }}/release/lowlvl-cli
           [ -f "$exe.exe" ] && exe="$exe.exe"
           "$exe" --version
-          "$exe" --version | grep -q "${{ matrix.target }}"
+          grep -q "${{ matrix.target }}" <<<"$("$exe" --version)"
       - name: Package
         id: pkg
         shell: bash

@@ -51,6 +51,7 @@ pub fn is_press(k: &KeyEvent) -> bool {
 
 pub fn has_control(k: &KeyEvent) -> bool {
     k.modifiers.contains(KeyModifiers::CONTROL)
+        || (cfg!(target_os = "macos") && k.modifiers.contains(KeyModifiers::SUPER))
 }
 
 pub fn has_alt(k: &KeyEvent) -> bool {
@@ -72,7 +73,7 @@ pub fn has_command(k: &KeyEvent) -> bool {
 /// Map a crossterm key event to a keymap chord.
 pub fn to_chord(k: &KeyEvent) -> Option<KeyChord> {
     let mut mods = 0u8;
-    if has_control(k) {
+    if k.modifiers.contains(KeyModifiers::CONTROL) {
         mods |= CTRL;
     }
     if has_alt(k) || has_meta(k) {
@@ -142,6 +143,13 @@ mod tests {
 
     fn ev(code: KeyCode, m: KeyModifiers) -> KeyEvent {
         KeyEvent::new(code, m)
+    }
+
+    #[test]
+    fn command_is_a_control_fallback_on_macos() {
+        let command = ev(KeyCode::Char('k'), KeyModifiers::SUPER);
+        assert_eq!(has_control(&command), cfg!(target_os = "macos"));
+        assert_eq!(to_chord(&command), Some(KeyChord::parse("cmd+k").unwrap()));
     }
 
     #[test]

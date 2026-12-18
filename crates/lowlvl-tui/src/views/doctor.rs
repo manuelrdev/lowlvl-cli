@@ -70,10 +70,14 @@ impl DoctorView {
         if area.width >= 95 {
             let columns = Layout::default()
                 .direction(Direction::Horizontal)
-                .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
+                .constraints([
+                    Constraint::Percentage(52),
+                    Constraint::Length(1),
+                    Constraint::Min(0),
+                ])
                 .split(header[1]);
             render_checks(f, columns[0], pal, report, self.selected, &self.managed);
-            render_detail(f, columns[1], pal, self.selected_check());
+            render_detail(f, columns[2], pal, self.selected_check());
         } else {
             render_checks(f, header[1], pal, report, self.selected, &self.managed);
         }
@@ -123,6 +127,23 @@ impl Default for DoctorView {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Width of the widest action label, `[System Managed]` / `[Enter: Install]`.
+const ACTION_SLOT: usize = 16;
+
+/// Paths under the home folder as `~/…`: shorter, and the same as `--doctor`.
+fn tilde_paths(text: &str) -> String {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+    let Some(home) = home.as_deref().and_then(|h| h.to_str()) else {
+        return text.to_owned();
+    };
+    let home = home.trim_end_matches(['/', '\\']);
+    if home.is_empty() {
+        return text.to_owned();
+    }
+    let sep = std::path::MAIN_SEPARATOR;
+    text.replace(&format!("{home}{sep}"), &format!("~{sep}"))
 }
 
 fn render_checks(
@@ -176,15 +197,17 @@ fn render_checks(
                 String::new()
             };
             let tag_width = crate::editor::view::display_width(check.status.tag());
-            let action_width = crate::editor::view::display_width(&action);
-            let suffix_width = 2
-                + tag_width
-                + 2
-                + if action.is_empty() {
-                    0
-                } else {
-                    action_width + 2
-                };
+            // Every row reserves the same action slot, so the status tags stay
+            // in one column whichever row is selected (narrow panes drop it).
+            let action_slot = if area.width >= 48 { ACTION_SLOT } else { 0 };
+            let action = if action_slot == 0 {
+                String::new()
+            } else {
+                let pad = action_slot.saturating_sub(crate::editor::view::display_width(&action));
+                format!("{action}{}", " ".repeat(pad))
+            };
+            let suffix_width =
+                2 + tag_width + 3 + if action_slot == 0 { 0 } else { action_slot + 2 };
             let title_width = (area.width.saturating_sub(2) as usize).saturating_sub(suffix_width);
             let title = clip(&check.title, title_width);
             let title_padding =
@@ -194,10 +217,10 @@ fn render_checks(
                 Span::styled(title, selected_style),
                 Span::raw(" ".repeat(title_padding + 2)),
                 Span::styled(check.status.tag(), style),
-                Span::raw(if action.is_empty() {
-                    String::new()
+                Span::raw(if action_slot == 0 {
+                    " ".to_string()
                 } else {
-                    format!("  {action}")
+                    format!("  {action} ")
                 }),
             ])
         })
@@ -223,22 +246,25 @@ fn render_detail(f: &mut Frame, area: Rect, pal: &Palette, check: Option<&Check>
                     pal.fg(Slot::UiAccent)
                         .add_modifier(ratatui::style::Modifier::BOLD),
                 )),
-                Line::from(check.detail.clone()),
+                Line::from(tilde_paths(&check.detail)),
             ];
             if let Some(fix) = &check.fix {
+                lines.push(Line::from(""));
                 lines.push(Line::from("Suggested action:"));
-                lines.extend(fix.lines().map(|line| Line::from(line.to_string())));
+                lines.extend(fix.lines().map(|line| Line::from(tilde_paths(line))));
             }
             lines
         },
     );
     f.render_widget(
-        Paragraph::new(lines).block(
-            Block::default()
-                .title(" Details ")
-                .borders(Borders::ALL)
-                .border_style(pal.border(false)),
-        ),
+        Paragraph::new(lines)
+            .wrap(ratatui::widgets::Wrap { trim: false })
+            .block(
+                Block::default()
+                    .title(" Details ")
+                    .borders(Borders::ALL)
+                    .border_style(pal.border(false)),
+            ),
         area,
     );
 }
@@ -248,23 +274,27 @@ mod tests {
     use super::*;
     use lowlvl_engine::doctor::Os;
 
-    fn screen(view: &DoctorView) -> String {
+    fn screen_at(view: &DoctorView, width: u16, height: u16) -> String {
         let reg = lowlvl_core::theme::ThemeRegistry::load(None);
         let pal = Palette::new(reg.resolve("Lowlvl Dark").0);
         let mut terminal =
-            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 16)).unwrap();
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
         terminal
             .draw(|frame| view.render(frame, frame.area(), &pal))
             .unwrap();
         let buffer = terminal.backend().buffer().clone();
-        (0..16)
+        (0..height)
             .map(|y| {
-                (0..100)
+                (0..width)
                     .map(|x| buffer[(x, y)].symbol().to_string())
                     .collect::<String>()
             })
             .collect::<Vec<_>>()
             .join("\n")
+    }
+
+    fn screen(view: &DoctorView) -> String {
+        screen_at(view, 100, 16)
     }
 
     fn view() -> DoctorView {
@@ -326,5 +356,67 @@ mod tests {
             view.selected_check().map(|check| check.id.as_str()),
             Some("cppcheck")
         );
+    }
+
+    #[test]
+    fn selected_action_stays_inside_the_dependencies_column() {
+        let mut view = view();
+        view.selected = 1;
+        for width in [95, 96, 100, 120, 160] {
+            let screen = screen_at(&view, width, 20);
+            let row = screen
+                .lines()
+                .find(|line| line.contains("[Enter: Install]"))
+                .unwrap_or_else(|| panic!("action missing at width {width}:\n{screen}"));
+            let action = row.find("[Enter: Install]").unwrap();
+            let dependencies_border = row
+                .match_indices('│')
+                .nth(1)
+                .map(|(index, _)| index)
+                .unwrap_or_else(|| panic!("left pane border missing:\n{screen}"));
+            assert!(
+                action + "[Enter: Install]".len() < dependencies_border,
+                "action collided with Details at width {width}:\n{row}"
+            );
+        }
+    }
+
+    #[test]
+    fn status_tags_line_up_whichever_row_is_selected() {
+        for selected in [0, 1] {
+            let mut view = view();
+            view.selected = selected;
+            let screen = screen_at(&view, 120, 16);
+            let col = |needle: &str| {
+                screen
+                    .lines()
+                    .find(|l| l.contains(needle))
+                    .and_then(|l| {
+                        let tag = l.find(if needle.contains("Config file") {
+                            "[ OK ]"
+                        } else {
+                            "[WARN]"
+                        })?;
+                        Some(l[..tag].chars().count())
+                    })
+                    .unwrap_or_else(|| panic!("row {needle} missing:\n{screen}"))
+            };
+            assert_eq!(
+                col("✔ Config file"),
+                col("⚠ cppcheck"),
+                "selected {selected}:\n{screen}"
+            );
+        }
+    }
+
+    #[test]
+    fn home_paths_are_shortened() {
+        let home = std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap();
+        let sep = std::path::MAIN_SEPARATOR;
+        assert_eq!(
+            tilde_paths(&format!("1.6.1 ({home}{sep}Developer{sep}bin)")),
+            format!("1.6.1 (~{sep}Developer{sep}bin)")
+        );
+        assert_eq!(tilde_paths("/usr/bin/clang"), "/usr/bin/clang");
     }
 }

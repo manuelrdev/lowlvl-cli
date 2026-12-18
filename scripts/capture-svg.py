@@ -200,6 +200,12 @@ def developer_folder(home: pathlib.Path) -> pathlib.Path:
         stub = root / "bin" / name
         stub.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         stub.chmod(0o755)
+    records = []
+    for name in STUBS:
+        records.extend((f"[dependencies.{name}]", f'files = ["bin/{name}"]'))
+    (root / "config" / "installed-manifest.toml").write_text(
+        "\n".join(records) + "\n", encoding="utf-8"
+    )
     return root
 
 
@@ -247,6 +253,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--website-out", default="website/assets/showcase")
     args = ap.parse_args()
     binary = str(pathlib.Path(args.bin).resolve())
     out = pathlib.Path(args.out)
@@ -262,19 +269,20 @@ def main() -> int:
     # found through LOWLVL_HOME, as after a real install.
     system_path = "/usr/bin:/bin:/usr/sbin:/sbin"
 
-    def scene(name, title, cfg_theme, first_run_done, steps, argv=(), wait=1.5):
+    def scene(name, title, cfg_theme, first_run_done, steps, argv=(), wait=1.5, program=None):
+        print(f"capturing {name}...", flush=True)
         home = tmp / f"home-{name}"
         root = developer_folder(home)
         config(root / "config", cfg_theme, first_run_done, version)
         env = {**base_env, "HOME": str(home), "LOWLVL_HOME": str(root),
                "PATH": f"{root / 'bin'}:{system_path}"}
-        t = Term(binary, list(argv), env)
+        t = Term(program or binary, list(argv), env)
         t.pump(wait)
         for keys, wait in steps:
             t.keys(keys, wait)
         (out / f"{name}.svg").write_text(t.svg(title), encoding="utf-8")
         t.close()
-        print(out / f"{name}.svg")
+        print(out / f"{name}.svg", flush=True)
 
     try:
         scene("theme-picker", "lowlvl-cli first-run theme picker with live preview",
@@ -287,9 +295,24 @@ def main() -> int:
         (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
         scene("doctor", "lowlvl-cli interactive Environment Doctor",
               "Lowlvl Dark", True,
-              [(DOWN, 0.2)] * 5 + [(ENTER, 1.5)] + [(DOWN, 0.2)] * 8)
+              [(DOWN, 0.2)] * 5 + [(ENTER, 2.0)])
         scene("editor-error", "lowlvl-cli editor with the error banner after Verify",
               "Lowlvl Dark", True, [(F5, 4.0), (ALT_2, 0.8)], argv=[str(proj / "main.cpp")])
+
+        # The Serial Plotter: macOS can't open a pseudo-terminal as a serial
+        # port (no baud-rate ioctl), so this frame comes from the real PlotView
+        # fed with label:value lines, printed by the plotter_snapshot example.
+        snapshot = pathlib.Path(binary).parent / "examples" / "plotter_snapshot"
+        if not snapshot.exists():
+            subprocess.run(["cargo", "build", "--release", "--locked", "-p", "lowlvl-tui",
+                            "--example", "plotter_snapshot"], check=True)
+        scene("plotter", "lowlvl-cli live Unicode Braille Serial Plotter",
+              "Lowlvl Dark", True, [], wait=1.5, program=str(snapshot))
+
+        website_out = pathlib.Path(args.website_out)
+        website_out.mkdir(parents=True, exist_ok=True)
+        for name in ("home", "editor-error", "doctor", "plotter"):
+            shutil.copyfile(out / f"{name}.svg", website_out / f"{name}.svg")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return 0

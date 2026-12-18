@@ -147,7 +147,7 @@ jobs:
           mkdir -p "$HOME"
           # offline first (layout + binary only), then the full required set, twice
           LOWLVL_ARCHIVE_DIR=dist sh scripts/install.sh --yes --no-deps
-          for run in fresh upgrade; do
+          for _ in fresh upgrade; do
             LOWLVL_ARCHIVE_DIR=dist sh scripts/install.sh --yes
           done
           root="$HOME/Developer/lowlvl-cli"
@@ -159,7 +159,8 @@ jobs:
           bash -c ". \"$HOME/.bashrc\" 2>/dev/null; test \"\$LOWLVL_HOME\" = \"$root\"" || zsh -fc ". \"$HOME/.zshrc\"; test \"\$LOWLVL_HOME\" = \"$root\""
           "$root/bin/lowlvl-cli" --doctor > doctor.txt || true
           cat doctor.txt
-          # the doctor shows paths in the home folder as ~/...
+          # the doctor shows paths in the home folder as ~/... (a literal tilde)
+          # shellcheck disable=SC2088
           grep -F "~/Developer/lowlvl-cli/config/config.toml" doctor.txt
           # right after installing: nothing failing, nothing to fix
           if grep -E '^\[(FAIL|WARN)\]' doctor.txt; then exit 1; fi
@@ -214,7 +215,7 @@ jobs:
         run: |
           bin=target/x86_64-unknown-linux-musl/release/lowlvl-cli
           file "$bin"
-          file "$bin" | grep -Eq 'static(-pie)? linked'
+          grep -Eq 'static(-pie)? linked' <<<"$(file "$bin")"
           ls -l "$bin"
           test "$(stat -c %s "$bin")" -lt 20000000
           "$bin" --version

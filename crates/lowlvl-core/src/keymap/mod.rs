@@ -126,6 +126,7 @@ pub const CMD: u8 = 8;
 
 /// The default table for this build: Cmd chords first on macOS.
 pub const MACOS: bool = cfg!(target_os = "macos");
+pub const PRIMARY_MODIFIER: &str = if MACOS { "Cmd" } else { "Ctrl" };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Key {
@@ -306,6 +307,11 @@ pub const MACOS_CMD: &[(&str, &str)] = &[
     ("build.verify", "cmd+r"),
     ("build.upload", "cmd+u"),
     ("palette.open", "cmd+shift+p"),
+    ("tools.serial_monitor", "cmd+shift+m"),
+    ("tools.serial_plotter", "cmd+shift+l"),
+    ("tools.library_manager", "cmd+shift+i"),
+    ("tools.boards_manager", "cmd+shift+b"),
+    ("help.keys", "cmd+shift+k"),
 ];
 
 /// The default bindings; `macos` puts `Cmd` chords first.

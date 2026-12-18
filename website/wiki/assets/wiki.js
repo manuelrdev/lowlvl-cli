@@ -23,54 +23,6 @@
     showTheme(next);
   });
 
-  /* ---------- browser-native translation, with code kept untouched ---------- */
-  const translateBtn = $("translate-btn");
-  const translateMenu = $("translate-menu");
-  const translateLabel = $("translate-label");
-  const languageNames = { en: "English", es: "Español", pt: "Português", fr: "Français",
-    de: "Deutsch", ja: "日本語", "zh-CN": "中文", ko: "한국어" };
-  let savedLanguage = "en";
-  try { savedLanguage = localStorage.getItem("lowlvl-wiki-language") || "en"; } catch (_) { /* storage off */ }
-  if (translateLabel) translateLabel.textContent = languageNames[savedLanguage] || "English";
-  function closeTranslate() {
-    if (!translateMenu || !translateBtn) return;
-    translateMenu.hidden = true;
-    translateBtn.setAttribute("aria-expanded", "false");
-  }
-  if (translateBtn && translateMenu) {
-    translateBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const open = translateMenu.hidden;
-      translateMenu.hidden = !open;
-      translateBtn.setAttribute("aria-expanded", String(open));
-    });
-    translateMenu.addEventListener("click", (e) => {
-      const choice = e.target.closest("[data-translate]");
-      if (!choice) return;
-      const lang = choice.dataset.translate;
-      const currentUrl = new URL(window.location.href);
-      const sourceUrl = currentUrl.hostname === "translate.google.com"
-        ? (currentUrl.searchParams.get("u") || window.location.href)
-        : window.location.href;
-      try { localStorage.setItem("lowlvl-wiki-language", lang); } catch (_) { /* storage off */ }
-      if (lang === "en") {
-        try { localStorage.removeItem("lowlvl-wiki-source-url"); } catch (_) { /* storage off */ }
-        window.location.assign(sourceUrl);
-        return;
-      }
-      try { localStorage.setItem("lowlvl-wiki-source-url", sourceUrl); } catch (_) { /* storage off */ }
-      const target = new URL("https://translate.google.com/translate");
-      target.searchParams.set("sl", "en");
-      target.searchParams.set("tl", lang);
-      target.searchParams.set("u", sourceUrl);
-      window.location.assign(target.href);
-    });
-    document.addEventListener("click", (e) => {
-      if (!translateMenu.contains(e.target) && e.target !== translateBtn) closeTranslate();
-    });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTranslate(); });
-  }
-
   /* ---------- sidebar (mobile drawer) ---------- */
   const side = $("sidebar");
   const toggle = document.querySelector(".side-toggle");

@@ -6,6 +6,7 @@ use crate::editor::view::clip;
 use crate::style::Palette;
 use crate::widgets::LineInput;
 use lowlvl_core::config::LineEnding;
+use lowlvl_core::keymap::PRIMARY_MODIFIER;
 use lowlvl_core::serial::esp_trace::{EspTraceDetector, Trace};
 use lowlvl_core::serial::plot::PlotData;
 use lowlvl_core::serial::{
@@ -332,7 +333,7 @@ impl SerialView {
         match self.link {
             Link::Disconnected { auto: true } => info.push_str(" · waiting for the port…"),
             Link::Disconnected { auto: false } => {
-                info.push_str(" · disconnected (Ctrl+K connects)")
+                info.push_str(&format!(" · disconnected ({PRIMARY_MODIFIER}+K connects)"))
             }
             Link::Connected => {}
         }
@@ -416,9 +417,11 @@ impl SerialView {
             let cx = area.x + 2 + self.input.cursor_col().min(w.saturating_sub(3)) as u16;
             f.set_cursor_position((cx, input_y));
         }
-        let hints = " Enter send · ↑/↓ history · F3 baud · F4 line ending · Ctrl+E time · Ctrl+X hex · Ctrl+D log · Ctrl+K (dis)connect · Ctrl+L clear · PgUp/PgDn Shift+↑/↓ scroll";
+        let hints = format!(
+            " Enter send · ↑/↓ history · F3 baud · F4 line ending · {PRIMARY_MODIFIER}+E time · {PRIMARY_MODIFIER}+X hex · {PRIMARY_MODIFIER}+D log · {PRIMARY_MODIFIER}+K (dis)connect · {PRIMARY_MODIFIER}+L clear · PgUp/PgDn Shift+↑/↓ scroll"
+        );
         f.render_widget(
-            Paragraph::new(Span::styled(clip(hints, w), pal.fg(Slot::UiMuted))).style(base),
+            Paragraph::new(Span::styled(clip(&hints, w), pal.fg(Slot::UiMuted))).style(base),
             Rect {
                 y: input_y + 1,
                 height: 1,
@@ -570,7 +573,7 @@ impl PlotView {
 
     fn footer(&self, f: &mut Frame, area: Rect, pal: &Palette) {
         let hint = format!(
-            " {} samples · window {} · Space pause · +/- zoom · F3 baud · Ctrl+K (dis)connect · Ctrl+L clear",
+            " {} samples · window {} · Space pause · +/- zoom · F3 baud · {PRIMARY_MODIFIER}+K (dis)connect · {PRIMARY_MODIFIER}+L clear",
             self.data.samples, self.data.capacity
         );
         f.render_widget(

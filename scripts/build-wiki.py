@@ -433,6 +433,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
 <link rel="stylesheet" href="{root}assets/wiki.css">
 <script src="{root}assets/theme.js"></script>
 <script src="{root}assets/wiki.js" defer></script>
+<script src="{site}assets/i18n.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -455,7 +456,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
       </select>
     </label>
     <div class="translate-wrap">
-      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span>⌄</button>
+      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span> v</button>
       <div class="translate-menu" id="translate-menu" hidden>
         <p>Translate this page</p>
         <button type="button" data-translate="en">English</button>
@@ -464,9 +465,9 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
         <button type="button" data-translate="fr">Français</button>
         <button type="button" data-translate="de">Deutsch</button>
         <button type="button" data-translate="ja">日本語</button>
-        <button type="button" data-translate="zh-CN">中文</button>
+        <button type="button" data-translate="zh">中文</button>
         <button type="button" data-translate="ko">한국어</button>
-        <p class="translate-hint">Use your browser's native translate control to translate in place.</p>
+        <p class="translate-hint">Translations are stored locally and work offline.</p>
       </div>
     </div>
   </nav>

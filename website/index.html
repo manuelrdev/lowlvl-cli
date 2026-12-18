@@ -15,6 +15,7 @@
 <script src="assets/app.js" defer></script>
 <script src="assets/playground.js" defer></script>
 <script src="assets/studio.js" defer></script>
+<script src="assets/i18n.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -30,10 +31,25 @@
       <li><a href="#install">Install</a></li>
       <li><a class="gh" data-repo-link="" href="https://github.com/manuelrdev/lowlvl-cli">GitHub</a></li>
     </ul>
+    <div class="translate-wrap">
+      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span> v</button>
+      <div class="translate-menu" id="translate-menu" hidden>
+        <p>Translate this page</p>
+        <button type="button" data-translate="en">English</button>
+        <button type="button" data-translate="es">Español</button>
+        <button type="button" data-translate="pt">Português</button>
+        <button type="button" data-translate="fr">Français</button>
+        <button type="button" data-translate="de">Deutsch</button>
+        <button type="button" data-translate="ja">日本語</button>
+        <button type="button" data-translate="zh">中文</button>
+        <button type="button" data-translate="ko">한국어</button>
+        <p class="translate-hint">Translations are stored locally and work offline.</p>
+      </div>
+    </div>
   </nav>
 </header>
 
-<main id="main">
+<main id="main" lang="en" translate="yes">
 <!-- ============================== hero ============================== -->
 <section class="hero wrap">
   <div class="pitch">
@@ -66,7 +82,7 @@
       <p class="dl-detected" id="dl-detected">Detecting your system…</p>
       <p class="dl-label" id="dl-label">Install with one command:</p>
       <div class="cmd">
-        <code id="dl-cmd">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code>
+        <code id="dl-cmd" translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code>
         <button class="copy" type="button" data-copy="dl-cmd" aria-label="Copy install command">Copy</button>
       </div>
       <p class="dl-where" id="dl-where"></p>
@@ -124,13 +140,13 @@
           <button role="tab" data-win="4" aria-selected="false">4: Serial Plotter</button>
         </div>
         <div class="t-body">
-          <div class="t-win" data-win="1" hidden><pre class="t-home" id="st-home" aria-label="Home window"></pre></div>
+          <div class="t-win" data-win="1" hidden><pre class="t-home" id="st-home" aria-label="Home window" translate="no"></pre></div>
           <div class="t-win" data-win="2">
             <div class="t-editor">
-              <pre class="t-gutter" id="st-gutter" aria-hidden="true"></pre>
+              <pre class="t-gutter" id="st-gutter" aria-hidden="true" translate="no"></pre>
               <div class="t-code">
-                <pre class="t-hl" id="st-hl" aria-hidden="true"></pre>
-                <textarea id="st-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch source"></textarea>
+                <pre class="t-hl" id="st-hl" aria-hidden="true" translate="no"></pre>
+                <textarea id="st-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch source" translate="no"></textarea>
               </div>
             </div>
             <div class="t-toast" id="st-toast" role="alert" hidden></div>
@@ -146,9 +162,9 @@
                 <button type="button" id="st-clear">Clear</button>
               </span>
             </div>
-            <pre class="t-serial" id="st-serial" tabindex="0" aria-label="Serial output"></pre>
+            <pre class="t-serial" id="st-serial" tabindex="0" aria-label="Serial output" translate="no"></pre>
           </div>
-          <div class="t-win" data-win="4" hidden><pre class="t-plot" id="st-plot" aria-label="Serial Plotter"></pre></div>
+          <div class="t-win" data-win="4" hidden><pre class="t-plot" id="st-plot" aria-label="Serial Plotter" translate="no"></pre></div>
           <div class="t-modal" id="st-modal" hidden></div>
         </div>
         <div class="t-status" id="st-status"></div>
@@ -178,15 +194,26 @@
   </div>
 </section>
 
+<section class="wrap showcase" aria-label="TUI screenshots">
+  <h2>One interface, four windows</h2>
+  <p class="sub">Captured from the real lowlvl-cli terminal UI, including its workspace tabs and status bar.</p>
+  <div class="showcase-grid">
+    <figure><img src="assets/showcase/home.svg" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
+    <figure><img src="assets/showcase/editor-error.svg" alt="C++ editor with line numbers and a bottom diagnostics banner"><figcaption>Editor · syntax highlighting and diagnostics</figcaption></figure>
+    <figure><img src="assets/showcase/doctor.svg" alt="Interactive Environment Doctor with dependency status and actions"><figcaption>Environment Doctor · selectable dependency actions</figcaption></figure>
+    <figure><img src="assets/showcase/plotter.svg" alt="Serial Plotter waiting for serial input"><figcaption>Serial Plotter · waiting for serial input</figcaption></figure>
+  </div>
+</section>
+
 <!-- ============================== features ============================== -->
 <section class="wrap features" aria-label="Features">
   <div class="grid">
     <article><h3>Windows, not menus</h3><p>Home is Window 1; sketches, Serial Monitor, Plotter and managers open as 2–9. <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>1..9</kbd> switches, <kbd>F1</kbd> lists every command.</p></article>
     <article><h3>Errors you can act on</h3><p>GCC, Clang and arduino-cli output becomes clickable problems, shown your way: banner, inline, toast or a drawer. <kbd>F8</kbd> jumps to the next one.</p></article>
-    <article><h3>Serial that keeps up</h3><p>Timestamps, hex view, logging, a Braille plotter for <code>label:value</code> lines, and ESP32 crash backtraces decoded to file and line.</p></article>
+    <article><h3>Serial that keeps up</h3><p>Timestamps, hex view, logging, a Braille plotter for <code translate="no">label:value</code> lines, and ESP32 crash backtraces decoded to file and line.</p></article>
     <article><h3>Every board arduino-cli knows</h3><p>Board and library managers, upload, burn bootloader and export, through the official arduino-cli, run as a separate program.</p></article>
     <article><h3>Updates that ask first</h3><p>A quiet check for new lowlvl-cli releases, plus core and Wi-Fi firmware updates for boards you plug in. You choose: update, skip, or later.</p></article>
-    <article><h3>Safe by construction</h3><p>Rust with <code>unsafe</code> forbidden, no shell strings, HTTPS only, SHA-256 and minisign-signed releases, and every child process stopped on quit.</p></article>
+    <article><h3>Safe by construction</h3><p>Rust with <code translate="no">unsafe</code> forbidden, no shell strings, HTTPS only, SHA-256 and minisign-signed releases, and every child process stopped on quit.</p></article>
   </div>
 </section>
 
@@ -197,7 +224,7 @@
   <div class="ex-grid">
     <article class="ex">
       <header><h3>One project, three boards</h3><span class="file">lowlvl.toml</span></header>
-      <div class="code"><pre id="ex-toml"><code># one firmware, three boards: each [env] is an environment you pick in lowlvl-cli
+      <div class="code"><pre id="ex-toml" translate="no"><code translate="no"># one firmware, three boards: each [env] is an environment you pick in lowlvl-cli
 [project]
 name = "weather-node"
 default_env = "xiao"
@@ -219,13 +246,13 @@ build_flags = ["-DLOW_MEMORY"]</code></pre><button class="copy" type="button" da
     </article>
     <article class="ex">
       <header><h3>Coming from PlatformIO</h3><span class="file">terminal</span></header>
-      <div class="code"><pre id="ex-pio"><code>lowlvl-cli --import-pio ~/projects/weather-node
+      <div class="code"><pre id="ex-pio" translate="no"><code translate="no">lowlvl-cli --import-pio ~/projects/weather-node
 lowlvl-cli ~/projects/weather-node</code></pre><button class="copy" type="button" data-copy="ex-pio">Copy</button></div>
-      <p class="note">Reads <code>platformio.ini</code> and writes an equivalent <code>lowlvl.toml</code> next to it, one environment per <code>[env:…]</code>. Your <code>platformio.ini</code> stays as it is, and anything without an equivalent can still build through <code>pio</code>.</p>
+      <p class="note">Reads <code translate="no">platformio.ini</code> and writes an equivalent <code translate="no">lowlvl.toml</code> next to it, one environment per <code translate="no">[env:…]</code>. Your <code translate="no">platformio.ini</code> stays as it is, and anything without an equivalent can still build through <code translate="no">pio</code>.</p>
     </article>
     <article class="ex">
       <header><h3>A healthy setup</h3><span class="file">lowlvl-cli --doctor</span></header>
-      <div class="code out"><pre><code><span class="ok">[ OK ]</span> Config file        ~/Developer/lowlvl-cli/config/config.toml — loaded
+      <div class="code out"><pre translate="no"><code translate="no"><span class="ok">[ OK ]</span> Config file        ~/Developer/lowlvl-cli/config/config.toml — loaded
 <span class="ok">[ OK ]</span> arduino-cli        1.6.1 (~/Developer/lowlvl-cli/bin/arduino-cli)
 <span class="ok">[ OK ]</span> clang              Apple clang 17.0.0
 <span class="ok">[ OK ]</span> clangd             Apple clangd 17.0.0
@@ -239,18 +266,18 @@ lowlvl-cli ~/projects/weather-node</code></pre><button class="copy" type="button
     </article>
     <article class="ex">
       <header><h3>An ESP32 crash, decoded</h3><span class="file">Serial Monitor</span></header>
-      <div class="code out"><pre><code>Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+      <div class="code out"><pre translate="no"><code translate="no">Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
 Backtrace: 0x400d1a2c:0x3ffb1f70 0x400d1b05:0x3ffb1f90 0x400e3a1d:0x3ffb1fb0
 <span class="muted">decoding crash backtrace…</span>
 <span class="muted">decoded backtrace:</span>
 <span class="err">  0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18</span>
 <span class="err">  0x400d1b05: loop() at xiao_esp32s3_temp.ino:27</span>
 <span class="err">  0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74</span></code></pre></div>
-      <p class="note">Output only. Decoding uses the board's <code>addr2line</code> and the firmware you just built.</p>
+      <p class="note">Output only. Decoding uses the board's <code translate="no">addr2line</code> and the firmware you just built.</p>
     </article>
     <article class="ex">
       <header><h3>Your own theme</h3><span class="file">themes/my-theme.toml</span></header>
-      <div class="code"><pre id="ex-theme"><code># ~/Developer/lowlvl-cli/themes/my-theme.toml (data only, 64 KB max)
+      <div class="code"><pre id="ex-theme" translate="no"><code translate="no"># ~/Developer/lowlvl-cli/themes/my-theme.toml (data only, 64 KB max)
 name = "My Theme"
 schema_version = 1
 min_colors = "truecolor"
@@ -282,7 +309,7 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
     <div class="bar-row"><span class="who">lowlvl-cli</span><div class="track"><span class="fill ours" id="b-ours"></span></div><span class="val" id="b-ours-v">3.8 MB</span></div>
     <div class="bar-row"><span class="who">Arduino IDE 2.x</span><div class="track"><span class="fill theirs" id="b-ide"></span></div><span class="val" id="b-ide-v">189 MB</span></div>
   </div>
-  <p class="note" id="bench-src">Sources: the <code>…-aarch64-apple-darwin.tar.gz</code> asset of lowlvl-cli's latest release and the <code>…_macOS_arm64.dmg</code> asset of Arduino IDE's latest release (2.3.11 as of December 2026), as listed by GitHub.</p>
+  <p class="note" id="bench-src">Sources: the <code translate="no">…-aarch64-apple-darwin.tar.gz</code> asset of lowlvl-cli's latest release and the <code translate="no">…_macOS_arm64.dmg</code> asset of Arduino IDE's latest release (2.3.11 as of December 2026), as listed by GitHub.</p>
   <div class="facts">
     <div><h3>lowlvl-cli</h3>
       <ul><li>One native binary (Rust), nothing else to install to run it</li>

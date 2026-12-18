@@ -200,10 +200,39 @@ fn rule(pal: &Palette, name: &str, w: usize) -> Line<'static> {
     ])
 }
 
-fn chord(km: &Keymap, a: Action, legacy: bool) -> String {
-    km.best_chord(a, legacy)
-        .map(|c| c.to_string())
+fn chord(km: &Keymap, a: Action) -> String {
+    km.chords_for(a)
+        .first()
+        .map(ToString::to_string)
         .unwrap_or_default()
+}
+
+fn clip_at_word_boundary(text: &str, width: usize) -> String {
+    if crate::editor::view::display_width(text) <= width {
+        return text.to_string();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let budget = width.saturating_sub(1);
+    let mut out = String::new();
+    for word in text.split_whitespace() {
+        let next_width = crate::editor::view::display_width(&out)
+            + usize::from(!out.is_empty())
+            + crate::editor::view::display_width(word);
+        if next_width > budget {
+            break;
+        }
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+    if out.is_empty() {
+        return clip(text, width);
+    }
+    out.push('…');
+    out
 }
 
 pub fn render(
@@ -260,7 +289,6 @@ pub fn render(
         render_hero(f, rows[0], pal, status);
     }
     let body = rows[1];
-    let legacy = !status.enhanced_keys;
     if body.width >= NARROW {
         let cols = Layout::default()
             .direction(Direction::Horizontal)
@@ -305,7 +333,6 @@ pub fn render(
                 selected: selected_in("Quick Actions"),
             },
             km,
-            legacy,
         );
         render_menu(
             f,
@@ -317,7 +344,6 @@ pub fn render(
                 selected: selected_in("Tools"),
             },
             km,
-            legacy,
         );
         render_recent(
             f,
@@ -326,7 +352,6 @@ pub fn render(
             &recent,
             (selected_in("Recent") != usize::MAX).then_some(selected_in("Recent")),
             km,
-            legacy,
         );
     } else {
         // one column: the menu (with recent projects in it), status below
@@ -350,7 +375,6 @@ pub fn render(
                 selected: sel,
             },
             km,
-            legacy,
         );
         if status_h > 0 {
             f.render_widget(
@@ -380,21 +404,31 @@ fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
         Mood::Busy => pal.fg(Slot::DiagWarning),
         _ => pal.fg(Slot::UiAccent),
     };
-    let speech = clip(
-        &st.speech,
-        brand_inner.width.saturating_sub(ROBOT_WIDTH as u16 + 2) as usize,
-    );
+    // The robot's sentence wraps over its face, body and feet rows (three
+    // lines) and is only shortened, at a word, when even that isn't enough.
+    let speech_w = brand_inner.width.saturating_sub(ROBOT_WIDTH as u16 + 2) as usize;
+    let mut speech = if speech_w >= 8 {
+        wrap_hanging(&st.speech, speech_w, 0)
+    } else {
+        Vec::new()
+    };
+    if speech.len() > 3 {
+        let rest = speech[2..].join(" ");
+        speech.truncate(2);
+        speech.push(clip_at_word_boundary(&rest, speech_w));
+    }
     let art_lines = art
         .into_iter()
         .enumerate()
         .map(|(i, line)| {
+            let said = i
+                .checked_sub(1)
+                .and_then(|k| speech.get(k))
+                .map_or("", String::as_str);
             Line::from(vec![
                 Span::styled(line, face.add_modifier(ratatui::style::Modifier::BOLD)),
                 Span::raw("  "),
-                Span::styled(
-                    if i == 1 { speech.as_str() } else { "" },
-                    pal.fg(Slot::UiMuted),
-                ),
+                Span::styled(said, pal.fg(Slot::UiMuted)),
             ])
         })
         .collect::<Vec<_>>();
@@ -430,7 +464,7 @@ fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
         .map(|(line, health)| (line.clone(), *health))
         .unwrap_or_else(|| ("no boards connected".into(), Health::Info));
     let (update, update_health) = (&st.update.0, st.update.1);
-    let text_w = inner.width.saturating_sub(12) as usize;
+    let text_w = inner.width.saturating_sub(14) as usize;
     let cli = format!("{cli} · {}", st.manifest);
     let lines = [
         ("CLI", cli.as_str(), cli_health),
@@ -441,7 +475,7 @@ fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
     .into_iter()
     .map(|(label, value, health)| {
         Line::from(vec![
-            Span::styled(format!("{label:<12}"), pal.fg(Slot::UiMuted)),
+            Span::styled(format!("{label:<13}"), pal.fg(Slot::UiMuted)),
             Span::styled(clip(value, text_w), line_style(health).add_modifier(bold)),
         ])
     })
@@ -449,17 +483,10 @@ fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
     f.render_widget(Paragraph::new(lines).style(pal.base()), inner);
 }
 
-fn item_line(
-    pal: &Palette,
-    it: &HomeItem,
-    selected: bool,
-    w: usize,
-    km: &Keymap,
-    legacy: bool,
-) -> Line<'static> {
+fn item_line(pal: &Palette, it: &HomeItem, selected: bool, w: usize, km: &Keymap) -> Line<'static> {
     let right = match (&it.action, it.badge.is_empty()) {
         (_, false) => format!("[{}]", it.badge),
-        (HomeAction::Act(a), true) => chord(km, *a, legacy),
+        (HomeAction::Act(a), true) => chord(km, *a),
         _ => String::new(),
     };
     let rw = crate::editor::view::display_width(&right);
@@ -484,14 +511,7 @@ struct Menu<'a> {
     selected: usize,
 }
 
-fn render_menu(
-    f: &mut Frame,
-    area: Rect,
-    pal: &Palette,
-    menu: Menu<'_>,
-    km: &Keymap,
-    legacy: bool,
-) {
+fn render_menu(f: &mut Frame, area: Rect, pal: &Palette, menu: Menu<'_>, km: &Keymap) {
     let Menu {
         title,
         items: list,
@@ -508,13 +528,18 @@ fn render_menu(
             if !last.is_empty() {
                 lines.push(Line::from(""));
             }
-            lines.push(rule(pal, &it.section.to_uppercase(), w));
+            if !title
+                .to_ascii_uppercase()
+                .contains(&it.section.to_ascii_uppercase())
+            {
+                lines.push(rule(pal, &it.section.to_uppercase(), w));
+            }
             last = it.section;
         }
         if i == sel {
             row_of_sel = lines.len();
         }
-        lines.push(item_line(pal, it, i == sel, w, km, legacy));
+        lines.push(item_line(pal, it, i == sel, w, km));
     }
     let h = inner.height as usize;
     // keep the selection visible, with its section heading when possible
@@ -529,7 +554,6 @@ fn render_recent(
     list: &[HomeItem],
     sel: Option<usize>,
     km: &Keymap,
-    legacy: bool,
 ) {
     let block = card(pal, "RECENT PROJECTS");
     let w = block.inner(area).width as usize;
@@ -538,14 +562,14 @@ fn render_recent(
         vec![Line::from(Span::styled(
             format!(
                 " Nothing yet. {} starts a sketch.",
-                chord(km, Action::NewSketch, legacy)
+                chord(km, Action::NewSketch)
             ),
             pal.fg(Slot::UiMuted),
         ))]
     } else {
         list.iter()
             .enumerate()
-            .map(|(i, it)| item_line(pal, it, sel == Some(i), w, km, legacy))
+            .map(|(i, it)| item_line(pal, it, sel == Some(i), w, km))
             .collect()
     };
     let scroll = sel.map_or(0, |s| (s + 1).saturating_sub(h)) as u16;
@@ -610,9 +634,13 @@ mod tests {
     }
 
     fn screen(w: u16, h: u16, status: &HomeStatus, sel: usize) -> String {
+        let km = Keymap::build_for(&Default::default(), false).unwrap();
+        screen_with_keymap(w, h, status, sel, &km)
+    }
+
+    fn screen_with_keymap(w: u16, h: u16, status: &HomeStatus, sel: usize, km: &Keymap) -> String {
         let reg = lowlvl_core::theme::ThemeRegistry::load(None);
         let pal = Palette::new(reg.resolve("Lowlvl Dark").0);
-        let km = Keymap::build_for(&Default::default(), false).unwrap();
         let list = items(&[(
             "~/Developer/lowlvl-cli/sketches/Blink".into(),
             "Arduino".into(),
@@ -700,9 +728,47 @@ mod tests {
                     ] {
                         assert!(text.contains(t), "{w}x{h} lost {t}");
                     }
+                    assert_eq!(text.matches("QUICK ACTIONS").count(), 1, "{w}x{h}");
+                    assert_eq!(
+                        text.matches("EMBEDDED & PLATFORMIO TOOLS").count(),
+                        1,
+                        "{w}x{h}"
+                    );
                 }
             }
         }
+    }
+
+    #[test]
+    fn hero_separates_status_columns_and_keeps_speech_at_word_boundaries() {
+        let mut status = status(false);
+        status.lines = vec![
+            ("arduino-cli 1.6.1".into(), Health::Ok),
+            ("host C/C++: clang".into(), Health::Ok),
+            ("clangd: available".into(), Health::Ok),
+            ("no boards connected".into(), Health::Info),
+        ];
+        status.speech = "Plug in a board, or open a sketch to get started.".into();
+        let text = screen(110, 32, &status, 0);
+        assert!(text.contains("Board / Port no boards connected"), "{text}");
+        // the whole sentence is shown, wrapped beside the robot, not cut off
+        let hero: String = text.lines().take(6).collect::<Vec<_>>().join("\n");
+        for word in ["Plug", "board,", "open", "sketch", "started."] {
+            assert!(hero.contains(word), "{text}");
+        }
+        assert!(!hero.contains('…'), "{text}");
+    }
+
+    #[test]
+    fn shortcuts_keep_the_platform_primary_modifier_on_legacy_terminals() {
+        let mac = Keymap::build_for(&Default::default(), true).unwrap();
+        let status = HomeStatus {
+            enhanced_keys: false,
+            ..status(false)
+        };
+        let text = screen_with_keymap(160, 45, &status, 0, &mac);
+        assert!(text.contains("Cmd+Shift+B"), "{text}");
+        assert!(!text.contains("Ctrl+Shift+B"), "{text}");
     }
 
     #[test]

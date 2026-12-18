@@ -4,3 +4,12 @@
 /dist
 /packaging-out
 /.venv
+/node_modules
+# A lowlvl-cli install whose Developer folder is this checkout
+# (~/Developer/lowlvl-cli): never commit the installed tools or user data.
+/bin/
+/config/
+/arduino-data/
+/sketches/
+/logs/
+/tools/

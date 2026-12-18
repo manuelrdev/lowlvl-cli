@@ -24,7 +24,7 @@
 |---|---|
 | ![lowlvl-cli Home](docs/assets/home.svg) | ![C++ editor with an error banner](docs/assets/editor-error.svg) |
 | Interactive Environment Doctor | Live Unicode Braille Serial Plotter |
-| ![Environment Doctor report](docs/assets/doctor.svg) | ![Serial Plotter preview](docs/assets/plotter.svg) |
+| ![Environment Doctor report](docs/assets/doctor.svg) | ![Serial Plotter waiting for serial input](docs/assets/plotter.svg) |
 
 Try the [browser playground](https://manuelrdev.github.io/lowlvl-cli/#playground) to
 edit a sketch, switch themes, verify code, upload to a virtual board, and explore
