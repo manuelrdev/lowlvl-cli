@@ -14,9 +14,9 @@ The wiki has five sections, in the order most people need them:
 |---|---|
 | [Getting Started](wiki:getting-started/why) | you want to know what lowlvl-cli is and get a first sketch running |
 | [Installation](wiki:installation/install) | you're installing, moving or repairing lowlvl-cli |
-| [Using lowlvl-cli](wiki:using/home-screen) | you want to learn the windows, keys, errors, serial tools and themes |
-| [Hardware & Updates](wiki:hardware/boards-drivers) | a board isn't detected, or you're updating cores and firmware |
-| [Reference](wiki:reference/doctor) | you're troubleshooting, or checking what a download contains |
+| [lowlvl-cli Features](wiki:using/home-screen) | you want to learn the windows, keys, errors, serial tools and themes |
+| [Support](wiki:support/report) | Get help with setup or report a problem. |
+| [Policy](wiki:policy/privacy) | Read about privacy, licensing and community rules. |
 
 The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the **☰** button opens the sidebar. On wide screens, **On this page** on the right lists the sections of the current page and follows along as you scroll.
 

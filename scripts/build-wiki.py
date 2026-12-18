@@ -32,12 +32,41 @@ REPO = "manuelrdev/lowlvl-cli"
 LAST_UPDATED = "2026-12-18"
 
 NAV = [
-    ("getting-started", "Getting Started", ["navigation-guide", "why", "quick-start"]),
-    ("installation", "Installation", ["install", "developer-folder", "components"]),
-    ("using", "Using lowlvl-cli", ["home-screen", "keybindings", "sdk-errors", "serial", "themes"]),
-    ("hardware", "Hardware & Updates", ["boards-drivers", "updates", "platformio"]),
-    ("reference", "Reference", ["doctor", "security"]),
+    ("getting-started", "Getting Started", [
+        "getting-started/navigation-guide", "getting-started/why", "reference/security",
+        ("Installers", ["getting-started/interactive", "getting-started/cli"]),
+        "getting-started/faq", "getting-started/quick-start"]),
+    ("installation", "Installation", [
+        "installation/requirements", "installation/offline",
+        ("Guides", ["installation/macos", "installation/windows", "installation/linux"]),
+        "installation/install", "installation/developer-folder", "installation/components"]),
+    ("features", "lowlvl-cli Features", [
+        "hardware/boards-drivers", "reference/doctor", "using/sdk-errors", "using/serial",
+        "using/themes", "features/updater-benchmarks", "using/home-screen", "using/keybindings",
+        "hardware/updates", "hardware/platformio"]),
+    ("support", "Support", ["support/report", "support/source"]),
+    ("policy", "Policy", ["policy/privacy", "policy/terms", "policy/repository",
+                          "policy/trademark", "policy/community"]),
 ]
+
+LABELS = {
+    "getting-started/navigation-guide": "How to Navigate the Wiki",
+    "reference/security": "Download & Verify",
+    "hardware/boards-drivers": "Board Detection & Hardware Setup",
+    "reference/doctor": "Interactive Environment Doctor",
+    "using/sdk-errors": "Editor, clangd LSP & Error UI",
+    "using/serial": "Serial Monitor & Braille Plotter",
+    "using/themes": "Themes, Custom TOML & Keybindings",
+}
+
+
+def paths(items):
+    for item in items:
+        if isinstance(item, tuple):
+            yield from paths(item[1])
+        else:
+            yield item
+
 
 CALLOUTS = {
     "NOTE": ("note", "Note", "i"),
@@ -399,16 +428,26 @@ class Renderer:
 def sidebar(pages: list[Page], current: Page | None, here: str) -> str:
     out = ['<nav class="sidebar" id="sidebar" aria-label="Wiki pages">']
     out.append(f'<a class="side-home{" active" if current is None else ""}" href="{rel(here, "") or "./"}">Wiki home</a>')
-    for gslug, gtitle, _ in NAV:
-        gp = [p for p in pages if p.group == gslug]
-        is_open = current is not None and current.group == gslug
-        out.append(f'<details class="group" data-group="{gslug}"{" open" if is_open else ""}>'
-                   f"<summary>{html.escape(gtitle)}</summary><ul>")
-        for p in gp:
-            act = current is not None and p.path == current.path
-            cur = ' aria-current="page" class="active"' if act else ""
-            out.append(f'<li><a href="{rel(here, p.path)}"{cur}>{html.escape(p.nav_title)}</a></li>')
+    by_path = {p.path.rstrip("/"): p for p in pages}
+
+    def group(slug, title, items):
+        opened = " open" if current and current.path.rstrip("/") in paths(items) else ""
+        out.append(f'<details class="group" data-group="{slug}"{opened}>'
+                   f"<summary>{html.escape(title)}</summary><ul>")
+        for item in items:
+            if isinstance(item, tuple):
+                out.append("<li>")
+                group(item[0].lower(), *item)
+                out.append("</li>")
+                continue
+            p = by_path[item]
+            cur = ' aria-current="page" class="active"' if p is current else ""
+            label = html.escape(LABELS.get(item, p.nav_title))
+            out.append(f'<li><a href="{rel(here, p.path)}"{cur}>{label}</a></li>')
         out.append("</ul></details>")
+
+    for entry in NAV:
+        group(*entry)
     out.append("</nav>")
     return "\n".join(out)
 
@@ -567,7 +606,7 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
 
 # --------------------------------------------------------------------------- build
 def build() -> dict[Path, str]:
-    pages = [Page(g, gt, s) for g, gt, slugs in NAV for s in slugs]
+    pages = [Page(path.split("/")[0], gt, path.split("/")[1]) for _, gt, items in NAV for path in paths(items)]
     known = {p.path for p in pages}
     files: dict[Path, str] = {}
     index = []

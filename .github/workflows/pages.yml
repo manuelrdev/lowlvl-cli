@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
     paths: ["website/**", "scripts/install.*", ".github/workflows/pages.yml"]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +23,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,6 +35,8 @@ jobs:
           if grep -rnE '<script[^>]+src="https?://|<link[^>]+href="https?://[^"]+\.css' website; then
             echo "::error::website must stay self-contained"; exit 1
           fi
+      - name: Verify release archives and publish exact download and binary sizes
+        run: python3 scripts/sync-benchmarks.py --release
       - name: Publish the install scripts next to the site
         run: cp scripts/install.sh scripts/install.ps1 website/
       - uses: actions/configure-pages@v5

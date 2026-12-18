@@ -57,41 +57,65 @@
 <nav class="sidebar" id="sidebar" aria-label="Wiki pages">
 <a class="side-home" href="../../">Wiki home</a>
 <details class="group" data-group="getting-started"><summary>Getting Started</summary><ul>
-<li><a href="../../getting-started/navigation-guide/">Navigation Guide</a></li>
+<li><a href="../../getting-started/navigation-guide/">How to Navigate the Wiki</a></li>
 <li><a href="../../getting-started/why/">Why lowlvl-cli?</a></li>
+<li><a href="../../reference/security/">Download &amp; Verify</a></li>
+<li>
+<details class="group" data-group="installers"><summary>Installers</summary><ul>
+<li><a href="../../getting-started/interactive/">GUI / Interactive TUI Installer</a></li>
+<li><a href="../../getting-started/cli/">CLI Installer</a></li>
+</ul></details>
+</li>
+<li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
+<li><a href="../../installation/requirements/">System Requirements</a></li>
+<li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
+<li>
+<details class="group" data-group="guides"><summary>Guides</summary><ul>
+<li><a href="../../installation/macos/">macOS Guide</a></li>
+<li><a href="../../installation/windows/">Windows Guide</a></li>
+<li><a href="../../installation/linux/">Linux Guide</a></li>
+</ul></details>
+</li>
 <li><a href="../../installation/install/">Step-by-Step Install</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="using"><summary>Using lowlvl-cli</summary><ul>
+<details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
+<li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
+<li><a href="../../using/serial/">Serial Monitor &amp; Braille Plotter</a></li>
+<li><a href="../../using/themes/">Themes, Custom TOML &amp; Keybindings</a></li>
+<li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../using/home-screen/">Home Screen &amp; Workspaces</a></li>
 <li><a href="../../using/keybindings/">Keybindings</a></li>
-<li><a href="../../using/sdk-errors/">C/C++ SDK &amp; Error Warnings</a></li>
-<li><a href="../../using/serial/">Serial Monitor &amp; Plotter</a></li>
-<li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
-</ul></details>
-<details class="group" data-group="hardware" open><summary>Hardware &amp; Updates</summary><ul>
-<li><a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a></li>
 <li><a href="../../hardware/updates/" aria-current="page" class="active">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 </ul></details>
-<details class="group" data-group="reference"><summary>Reference</summary><ul>
-<li><a href="../../reference/doctor/">Doctor &amp; Troubleshooting</a></li>
-<li><a href="../../reference/security/">Security &amp; Checksums</a></li>
+<details class="group" data-group="support"><summary>Support</summary><ul>
+<li><a href="../../support/report/">Report a Bug</a></li>
+<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
+</ul></details>
+<details class="group" data-group="policy"><summary>Policy</summary><ul>
+<li><a href="../../policy/privacy/">Privacy Policy</a></li>
+<li><a href="../../policy/terms/">Terms of Service</a></li>
+<li><a href="../../policy/repository/">Repository Policy</a></li>
+<li><a href="../../policy/trademark/">Trademark Policy</a></li>
+<li><a href="../../policy/community/">Community Rules &amp; Code of Conduct</a></li>
 </ul></details>
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
-<p class="crumb">Hardware &amp; Updates</p>
+<p class="crumb">lowlvl-cli Features</p>
 <h1>Auto Updates &amp; Board Firmware</h1>
 <p class="lead">How lowlvl-cli updates itself safely, and how it offers core and firmware updates for the boards you plug in.</p>
 <figure class="screen"><img src="../../../assets/screenshots/progress.svg" alt="Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it."><figcaption>Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.</figcaption></figure>
 <h2 id="updating-lowlvl-cli">Updating lowlvl-cli<a class="anchor" href="#updating-lowlvl-cli" aria-label="Link to this section" translate="no">#</a></h2>
 <h3 id="the-update-banner">The update banner<a class="anchor" href="#the-update-banner" aria-label="Link to this section" translate="no">#</a></h3>
-<p>A little after start-up, lowlvl-cli checks whether a newer version exists (at most every 6 hours, giving up after 4 seconds if the network is slow). If there is one, a <code translate="no">⬆</code> badge appears in the status bar and the Home screen shows:</p>
+<p>Choose Check / Install Update to contact GitHub. Board checks require session opt-in in Preferences.</p>
 <div class="code out"><div class="code-head"><span>Home</span></div><pre translate="no"><code translate="no">⬆ Update available: lowlvl-cli v0.3.3 (current v0.3.2) — [U] Update Now  [S] Skip Version  [Esc] Later</code></pre></div>
 <div class="table"><table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody><tr><td><kbd>U</kbd></td><td>downloads, verifies and installs the update, then restarts automatically</td></tr><tr><td><kbd>S</kbd></td><td>skips this version; you're told again only when a newer one comes out</td></tr><tr><td><kbd>Esc</kbd></td><td>later; the <code translate="no">⬆</code> badge stays as a reminder</td></tr></tbody></table></div>
 <p>Choose Home → <strong>Check / Install Update</strong> or run the following command in a terminal.</p>
@@ -128,11 +152,11 @@
 <p>Boards whose Wi-Fi/Bluetooth module can be updated with arduino-fwuploader, such as the <strong>UNO R4 WiFi</strong>, <strong>Nano 33 IoT</strong>, <strong>Nano RP2040 Connect</strong>, <strong>MKR WiFi 1010</strong> and <strong>MKR 1000</strong>. Other boards get core updates only.</p>
 <h2 id="turning-checks-off">Turning checks off<a class="anchor" href="#turning-checks-off" aria-label="Link to this section" translate="no">#</a></h2>
 <p>In <strong>Preferences</strong> (<kbd>Ctrl</kbd>+<kbd>,</kbd>):</p>
-<div class="table"><table><thead><tr><th>Setting</th><th>Default</th></tr></thead><tbody><tr><td><em>Check for lowlvl-cli updates</em></td><td>on</td></tr><tr><td><em>Check connected boards for updates</em></td><td>on</td></tr><tr><td><em>Board update check every</em></td><td>12 h</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Setting</th><th>Default</th></tr></thead><tbody><tr><td><em>Check for lowlvl-cli updates</em></td><td>off</td></tr><tr><td><em>Check connected boards for updates</em></td><td>off</td></tr><tr><td><em>Board update check every</em></td><td>12 h</td></tr></tbody></table></div>
 <p>Or start with <code translate="no">lowlvl-cli --offline</code> to skip all checks for that session.</p>
 <h2 id="what-the-checks-send">What the checks send<a class="anchor" href="#what-the-checks-send" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Nothing about you or your code. The lowlvl-cli check asks GitHub for the latest release's version number. The board check is done by arduino-cli and arduino-fwuploader, which download their public package lists. There's no telemetry, account or tracking. Failures are written to the log in <code translate="no">logs/</code>, never shown as errors.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../hardware/boards-drivers/"><span>← Previous</span><b>Boards &amp; USB Drivers</b></a><a class="next" href="../../hardware/platformio/"><span>Next →</span><b>PlatformIO Migration</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/keybindings/"><span>← Previous</span><b>Keybindings</b></a><a class="next" href="../../hardware/platformio/"><span>Next →</span><b>PlatformIO Migration</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#updating-lowlvl-cli">Updating lowlvl-cli</a></li><li class="l3"><a href="#the-update-banner">The update banner</a></li><li class="l3"><a href="#what-makes-it-safe">What makes it safe</a></li><li class="l2"><a href="#board-core-and-firmware-updates">Board core and firmware updates</a></li><li class="l3"><a href="#why-the-firmware-version-can-say-unknown">Why the firmware version can say "unknown"</a></li><li class="l3"><a href="#which-boards-get-firmware-updates">Which boards get firmware updates</a></li><li class="l2"><a href="#turning-checks-off">Turning checks off</a></li><li class="l2"><a href="#what-the-checks-send">What the checks send</a></li></ul></aside>

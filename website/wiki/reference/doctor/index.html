@@ -57,35 +57,59 @@
 <nav class="sidebar" id="sidebar" aria-label="Wiki pages">
 <a class="side-home" href="../../">Wiki home</a>
 <details class="group" data-group="getting-started"><summary>Getting Started</summary><ul>
-<li><a href="../../getting-started/navigation-guide/">Navigation Guide</a></li>
+<li><a href="../../getting-started/navigation-guide/">How to Navigate the Wiki</a></li>
 <li><a href="../../getting-started/why/">Why lowlvl-cli?</a></li>
+<li><a href="../../reference/security/">Download &amp; Verify</a></li>
+<li>
+<details class="group" data-group="installers"><summary>Installers</summary><ul>
+<li><a href="../../getting-started/interactive/">GUI / Interactive TUI Installer</a></li>
+<li><a href="../../getting-started/cli/">CLI Installer</a></li>
+</ul></details>
+</li>
+<li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
+<li><a href="../../installation/requirements/">System Requirements</a></li>
+<li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
+<li>
+<details class="group" data-group="guides"><summary>Guides</summary><ul>
+<li><a href="../../installation/macos/">macOS Guide</a></li>
+<li><a href="../../installation/windows/">Windows Guide</a></li>
+<li><a href="../../installation/linux/">Linux Guide</a></li>
+</ul></details>
+</li>
 <li><a href="../../installation/install/">Step-by-Step Install</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="using"><summary>Using lowlvl-cli</summary><ul>
+<details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
+<li><a href="../../reference/doctor/" aria-current="page" class="active">Interactive Environment Doctor</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
+<li><a href="../../using/serial/">Serial Monitor &amp; Braille Plotter</a></li>
+<li><a href="../../using/themes/">Themes, Custom TOML &amp; Keybindings</a></li>
+<li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../using/home-screen/">Home Screen &amp; Workspaces</a></li>
 <li><a href="../../using/keybindings/">Keybindings</a></li>
-<li><a href="../../using/sdk-errors/">C/C++ SDK &amp; Error Warnings</a></li>
-<li><a href="../../using/serial/">Serial Monitor &amp; Plotter</a></li>
-<li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
-</ul></details>
-<details class="group" data-group="hardware"><summary>Hardware &amp; Updates</summary><ul>
-<li><a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 </ul></details>
-<details class="group" data-group="reference" open><summary>Reference</summary><ul>
-<li><a href="../../reference/doctor/" aria-current="page" class="active">Doctor &amp; Troubleshooting</a></li>
-<li><a href="../../reference/security/">Security &amp; Checksums</a></li>
+<details class="group" data-group="support"><summary>Support</summary><ul>
+<li><a href="../../support/report/">Report a Bug</a></li>
+<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
+</ul></details>
+<details class="group" data-group="policy"><summary>Policy</summary><ul>
+<li><a href="../../policy/privacy/">Privacy Policy</a></li>
+<li><a href="../../policy/terms/">Terms of Service</a></li>
+<li><a href="../../policy/repository/">Repository Policy</a></li>
+<li><a href="../../policy/trademark/">Trademark Policy</a></li>
+<li><a href="../../policy/community/">Community Rules &amp; Code of Conduct</a></li>
 </ul></details>
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
-<p class="crumb">Reference</p>
+<p class="crumb">lowlvl-cli Features</p>
 <h1>Environment Doctor &amp; Troubleshooting</h1>
 <p class="lead">Check your whole setup with one command, read its report, and fix the most common problems.</p>
 <figure class="screen"><img src="../../../assets/screenshots/doctor.svg" alt="Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools."><figcaption>Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools.</figcaption></figure>
@@ -131,7 +155,7 @@
 <li>Note your system, terminal and board.</li>
 <li>Open an issue on <a href="https://github.com/manuelrdev/lowlvl-cli/issues" rel="noopener" class="ext">GitHub</a> with both. Crash reports from <code translate="no">logs/</code> help a lot.</li>
 </ol>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../hardware/platformio/"><span>← Previous</span><b>PlatformIO Migration</b></a><a class="next" href="../../reference/security/"><span>Next →</span><b>Security &amp; Checksums</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../hardware/boards-drivers/"><span>← Previous</span><b>Boards &amp; USB Drivers</b></a><a class="next" href="../../using/sdk-errors/"><span>Next →</span><b>C/C++ SDK &amp; Error Warnings</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#run-the-doctor">Run the Doctor</a></li><li class="l3"><a href="#reading-the-report">Reading the report</a></li><li class="l3"><a href="#what-it-checks">What it checks</a></li><li class="l3"><a href="#in-scripts-and-ci">In scripts and CI</a></li><li class="l2"><a href="#common-problems">Common problems</a></li><li class="l3"><a href="#installing-and-starting">Installing and starting</a></li><li class="l3"><a href="#boards-and-uploading">Boards and uploading</a></li><li class="l3"><a href="#the-editor">The editor</a></li><li class="l3"><a href="#keys-and-display">Keys and display</a></li><li class="l2"><a href="#still-stuck">Still stuck?</a></li></ul></aside>

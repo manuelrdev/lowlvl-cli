@@ -46,6 +46,15 @@ struct Cli {
     /// Sketch folder, project folder or source file to open
     path: Option<PathBuf>,
 
+    /// Write a private Markdown diagnostic summary in this directory
+    #[arg(long, exclusive = true)]
+    bug_report: bool,
+    /// Measure the release binary locally and write JSON and Markdown
+    #[arg(long, exclusive = true)]
+    bench: bool,
+    #[arg(long, hide = true, exclusive = true)]
+    bench_worker: bool,
+
     /// Launch with a specific theme (name or slug, e.g. `gruvbox-dark`)
     #[arg(long, value_name = "NAME")]
     theme: Option<String>,
@@ -85,6 +94,26 @@ struct Cli {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    if cli.bench || cli.bench_worker || cli.bug_report {
+        use lowlvl_tui::support;
+        let result = if cli.bug_report {
+            support::bug_report()
+        } else if cli.bench_worker {
+            support::worker()
+        } else {
+            support::benchmark()
+        };
+        return match result {
+            Ok(message) => {
+                println!("{message}");
+                ExitCode::SUCCESS
+            }
+            Err(err) => {
+                eprintln!("Local export failed: {err}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let paths = AppPaths::detect();
     // first run of a Developer-folder install: bring over ~/.config settings
     if let (Some(p), Some(old)) = (&paths, AppPaths::standard_location()) {
@@ -118,6 +147,10 @@ fn main() -> ExitCode {
     }
     if cli.version {
         return rt.block_on(print_version());
+    }
+    if cli.update && cli.offline {
+        eprintln!("Updates require network access");
+        return ExitCode::FAILURE;
     }
     if cli.update {
         return rt.block_on(self_update());
@@ -431,7 +464,7 @@ fn install_panic_hook(paths: Option<AppPaths>) {
                 .append(true)
                 .open(p.crash_log())
         {
-            let _ = writeln!(f, "lowlvl-cli {VERSION} ({TARGET}) panicked: {info}");
+            let _ = writeln!(f, "lowlvl-cli {VERSION} ({TARGET}) panicked");
         }
         default(info);
     }));

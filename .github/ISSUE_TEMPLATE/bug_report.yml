@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible problem with lowlvl-cli
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Omit usernames, paths, device identifiers, network details, credentials and private code. Report security problems via [Security](https://github.com/manuelrdev/lowlvl-cli/security/policy).
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of lowlvl-cli --version
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board model, if applicable
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include what you expected and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Optional sanitized diagnostics
+      description: Generate locally with lowlvl-cli --bug-report. Inspect the file and remove sensitive details. Paste only if you consent to public sharing.

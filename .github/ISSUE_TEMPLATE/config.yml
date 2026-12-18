@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: FAQ and troubleshooting
+    url: https://manuelrdev.github.io/lowlvl-cli/wiki/getting-started/faq/
+    about: Check common setup and board problems.
+  - name: Privacy policy
+    url: https://manuelrdev.github.io/lowlvl-cli/wiki/policy/privacy/
+    about: See what stays local and what you can choose to share.

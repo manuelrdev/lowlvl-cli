@@ -14,6 +14,7 @@ pub mod msg;
 pub mod overlays;
 mod serialglue;
 pub mod style;
+pub mod support;
 mod telemetry;
 pub mod term;
 pub mod views;
@@ -133,7 +134,7 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
                 tui.terminal.draw(|f| app.render(f))?;
                 app.dirty = false;
                 if !app.started {
-                    // network checks start only after the first frame is on screen
+                    // Mark the workspace ready without initiating network checks.
                     app.after_first_frame();
                 }
             }

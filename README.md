@@ -111,6 +111,30 @@ intercept Command. On Linux TTYs, `Alt+1..9` is also available when Control
 digit events are unavailable. See the full
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
+## Diagnostics and benchmarks · v0.3.4
+
+Update checks require your action. Use `lowlvl-cli --offline` after installing
+toolchains. Disconnect networking for a strict offline session with external tools.
+Run `lowlvl-cli --bug-report` or choose Support in F1 for a local Markdown report.
+Review it before optionally sharing via the [bug form](https://github.com/manuelrdev/lowlvl-cli/issues/new?template=bug_report.yml).
+
+Run `lowlvl-cli --bench` in an empty directory with the release executable, or use
+`scripts/bench-macos.sh`, `scripts/bench-linux.sh` or `pwsh -File scripts/bench-windows.ps1`.
+The scripts use a verified release archive or a trusted local binary passed with
+`--BinaryPath` and save JSON and Markdown in `docs/benchmarks/`. macOS prefers the
+local release build. Neither command uploads results. Hardware combinations
+may be identifying. Keep files private unless you choose to share them.
+
+After reviewing a log, explicitly include it with
+`python3 scripts/sync-benchmarks.py --reviewed docs/benchmarks/bench-windows-x64.json`
+(substitute your file), then run `python3 scripts/build-wiki.py`. To submit it,
+stage only that reviewed JSON with `git add -f` along with the generated pages and
+catalog. The default importer validates local files and publishes staged logs only.
+Pages adds archive and executable sizes from checksum-verified releases at deploy time.
+
+[Measurement method](https://manuelrdev.github.io/lowlvl-cli/wiki/features/updater-benchmarks/) ·
+[Privacy](https://manuelrdev.github.io/lowlvl-cli/wiki/policy/privacy/)
+
 ## Recent updates · v0.3.3
 
 - Preview nine themes over your current screen and export custom colors without leaving the workspace.

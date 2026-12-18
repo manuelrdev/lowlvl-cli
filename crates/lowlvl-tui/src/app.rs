@@ -161,7 +161,7 @@ impl App {
         enhanced_keys: bool,
     ) -> Self {
         let mut warnings = Vec::new();
-        let config = match &opts.paths {
+        let mut config = match &opts.paths {
             Some(p) => {
                 let l = Config::load(&p.config_file());
                 warnings.extend(l.warnings);
@@ -169,6 +169,9 @@ impl App {
             }
             None => Config::default(),
         };
+        // Older config files inherited automatic checks. Consent is session-only.
+        config.updates.auto_check_updates = false;
+        config.updates.auto_check_board_updates = false;
         let registry =
             ThemeRegistry::load(opts.paths.as_ref().map(AppPaths::themes_dir).as_deref());
         warnings.extend(registry.warnings.iter().cloned());

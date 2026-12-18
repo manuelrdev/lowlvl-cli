@@ -188,6 +188,7 @@ drifts).
 
 | Action | Keys | Config id |
 |---|---|---|
+| Support / Save local bug report | palette (`F1`) | `support.bug_report` |
 | Keyboard Shortcuts | `Ctrl+Shift+K` / `Alt+K` | `help.keys` |
 | Arduino & C/C++ Reference | `Ctrl+Shift+F` / `Alt+R` | `help.reference` |
 | About / License | palette (`F1`) | `help.about` |

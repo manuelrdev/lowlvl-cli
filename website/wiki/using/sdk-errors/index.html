@@ -57,35 +57,59 @@
 <nav class="sidebar" id="sidebar" aria-label="Wiki pages">
 <a class="side-home" href="../../">Wiki home</a>
 <details class="group" data-group="getting-started"><summary>Getting Started</summary><ul>
-<li><a href="../../getting-started/navigation-guide/">Navigation Guide</a></li>
+<li><a href="../../getting-started/navigation-guide/">How to Navigate the Wiki</a></li>
 <li><a href="../../getting-started/why/">Why lowlvl-cli?</a></li>
+<li><a href="../../reference/security/">Download &amp; Verify</a></li>
+<li>
+<details class="group" data-group="installers"><summary>Installers</summary><ul>
+<li><a href="../../getting-started/interactive/">GUI / Interactive TUI Installer</a></li>
+<li><a href="../../getting-started/cli/">CLI Installer</a></li>
+</ul></details>
+</li>
+<li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
+<li><a href="../../installation/requirements/">System Requirements</a></li>
+<li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
+<li>
+<details class="group" data-group="guides"><summary>Guides</summary><ul>
+<li><a href="../../installation/macos/">macOS Guide</a></li>
+<li><a href="../../installation/windows/">Windows Guide</a></li>
+<li><a href="../../installation/linux/">Linux Guide</a></li>
+</ul></details>
+</li>
 <li><a href="../../installation/install/">Step-by-Step Install</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="using" open><summary>Using lowlvl-cli</summary><ul>
+<details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
+<li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
+<li><a href="../../using/sdk-errors/" aria-current="page" class="active">Editor, clangd LSP &amp; Error UI</a></li>
+<li><a href="../../using/serial/">Serial Monitor &amp; Braille Plotter</a></li>
+<li><a href="../../using/themes/">Themes, Custom TOML &amp; Keybindings</a></li>
+<li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../using/home-screen/">Home Screen &amp; Workspaces</a></li>
 <li><a href="../../using/keybindings/">Keybindings</a></li>
-<li><a href="../../using/sdk-errors/" aria-current="page" class="active">C/C++ SDK &amp; Error Warnings</a></li>
-<li><a href="../../using/serial/">Serial Monitor &amp; Plotter</a></li>
-<li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
-</ul></details>
-<details class="group" data-group="hardware"><summary>Hardware &amp; Updates</summary><ul>
-<li><a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 </ul></details>
-<details class="group" data-group="reference"><summary>Reference</summary><ul>
-<li><a href="../../reference/doctor/">Doctor &amp; Troubleshooting</a></li>
-<li><a href="../../reference/security/">Security &amp; Checksums</a></li>
+<details class="group" data-group="support"><summary>Support</summary><ul>
+<li><a href="../../support/report/">Report a Bug</a></li>
+<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
+</ul></details>
+<details class="group" data-group="policy"><summary>Policy</summary><ul>
+<li><a href="../../policy/privacy/">Privacy Policy</a></li>
+<li><a href="../../policy/terms/">Terms of Service</a></li>
+<li><a href="../../policy/repository/">Repository Policy</a></li>
+<li><a href="../../policy/trademark/">Trademark Policy</a></li>
+<li><a href="../../policy/community/">Community Rules &amp; Code of Conduct</a></li>
 </ul></details>
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
-<p class="crumb">Using lowlvl-cli</p>
+<p class="crumb">lowlvl-cli Features</p>
 <h1>C/C++ SDK &amp; Error Warnings</h1>
 <p class="lead">Build plain C and C++ programs, get live errors while you type, and choose how errors are shown.</p>
 <figure class="screen"><img src="../../../assets/screenshots/editor-error.svg" alt="The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner."><figcaption>The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.</figcaption></figure>
@@ -138,7 +162,7 @@ lsp = "auto"                    # live errors: "auto" (if clangd is found), "on"
 <li><strong>ESP32 crash decoding</strong>: when an ESP32 or ESP8266 crashes, the Serial Monitor turns the backtrace into function names and line numbers. See <a href="../../using/serial/#esp32-crash-backtraces">Serial Monitor &amp; Braille Plotter</a>.</li>
 <li><strong>Export Compiled Binary</strong> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>) saves the <code translate="no">.hex</code>/<code translate="no">.bin</code> files to a <code translate="no">build/</code> folder inside the sketch.</li>
 </ul>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/keybindings/"><span>← Previous</span><b>Keybindings</b></a><a class="next" href="../../using/serial/"><span>Next →</span><b>Serial Monitor &amp; Plotter</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../reference/doctor/"><span>← Previous</span><b>Doctor &amp; Troubleshooting</b></a><a class="next" href="../../using/serial/"><span>Next →</span><b>Serial Monitor &amp; Plotter</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#two-kinds-of-code-one-editor">Two kinds of code, one editor</a></li><li class="l2"><a href="#writing-c-c-programs">Writing C/C++ programs</a></li><li class="l3"><a href="#tests">Tests</a></li><li class="l3"><a href="#the-compiler-on-each-system">The compiler on each system</a></li><li class="l2"><a href="#live-errors-while-you-type">Live errors while you type</a></li><li class="l2"><a href="#errors-and-warnings-after-a-build">Errors and warnings after a build</a></li><li class="l3"><a href="#four-ways-to-show-them">Four ways to show them</a></li><li class="l2"><a href="#formatting-and-checking">Formatting and checking</a></li><li class="l2"><a href="#board-specific-helpers">Board-specific helpers</a></li></ul></aside>

@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lowlvl-cli: Arduino &amp; C/C++ IDE for your terminal</title>
-<meta name="description" content="A keyboard-driven terminal IDE for Arduino and C/C++. A ~4 MB download, ~12 ms to first frame, ~9 MB RAM. Windows, macOS, Linux. Try it in your browser.">
+<meta name="description" content="A keyboard-driven terminal IDE for Arduino and C/C++. Windows, macOS, Linux. Try it in your browser.">
 <meta name="color-scheme" content="dark light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta property="og:title" content="lowlvl-cli">
 <meta property="og:description" content="Arduino &amp; C/C++ IDE for your terminal: one small binary, and a live in-browser studio to try it.">
 <link rel="icon" href="assets/lowlvl-logo.svg" type="image/svg+xml">
@@ -62,13 +62,13 @@
       Monitor and Plotter, board and library managers, live clangd errors.
       Fast on old laptops, Raspberry Pis and over SSH.</p>
     <ul class="stats" aria-label="Measured numbers">
-      <li><strong>~12 ms</strong><span>first frame</span></li>
-      <li><strong>~9 MB</strong><span>RAM, monitor open</span></li>
-      <li><strong>~4 MB</strong><span>download</span></li>
-      <li><strong>~8 MB</strong><span>binary</span></li>
+      <li><strong translate="no" id="stat-frame">–</strong><span>first frame</span></li>
+      <li><strong translate="no" id="stat-ram">–</strong><span>RAM, monitor open</span></li>
+      <li><strong translate="no" id="stat-download">–</strong><span>download</span></li>
+      <li><strong translate="no" id="stat-binary">–</strong><span>binary</span></li>
       <li><strong>No GPU</strong><span>needed</span></li>
     </ul>
-    <p class="note">Measured on an Apple Silicon laptop, release build. <a href="#benchmarks">How that compares</a>.</p>
+    <p class="note"><span id="hardware" aria-live="polite" translate="no"></span> <a href="#benchmarks">How that compares</a></p>
   </div>
 
   <div class="dl-card" id="install" aria-label="Download lowlvl-cli">
@@ -98,6 +98,12 @@
         <span class="sha-k">SHA-256</span><span class="sha-v" id="dl-sha-v"></span><span class="sha-c" id="dl-sha-c">copy</span>
       </button>
       <p class="note dl-note" id="dl-note"></p>
+      <a class="privacy" href="wiki/policy/privacy/">Runs 100% locally • Zero telemetry • Open-source Apache-2.0</a>
+      <aside class="requirements">
+        <h3><a href="wiki/installation/requirements/">System Requirements</a></h3>
+        <p translate="no">macOS 12+ (Apple Silicon / Intel) · Windows 10/11 x64 · Linux x86_64 / arm64 (glibc / musl)</p>
+        <p>64-bit CPU and a standard terminal. No GPU required. Allow 64 MB free RAM, preferably 256 MB with clangd, and about 15 MB of disk space plus toolchains.</p>
+      </aside>
     </div>
   </div>
 </section>
@@ -201,7 +207,7 @@
 </section>
 
 <section class="wrap showcase" aria-label="TUI screenshots">
-  <h2>Inside lowlvl-cli v0.3.3</h2>
+  <h2>Inside lowlvl-cli v0.3.4</h2>
   <p class="sub">Captured from the real lowlvl-cli terminal UI, including its workspace tabs and status bar.</p>
   <div class="showcase-grid">
     <figure><img src="assets/screenshots/home.svg" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
@@ -326,7 +332,6 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
   <div class="facts">
     <div><h3>lowlvl-cli</h3>
       <ul><li>One native binary (Rust), nothing else to install to run it</li>
-        <li>~12 ms to first frame and ~9 MB RAM with a sketch and the Serial Monitor open (our measurements)</li>
         <li>Runs in any terminal: local, SSH, tmux, a Raspberry Pi console</li>
         <li>No GPU needed: it draws text, not pixels</li></ul></div>
     <div><h3>Arduino IDE 2.x</h3>

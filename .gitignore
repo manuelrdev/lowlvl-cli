@@ -14,3 +14,8 @@
 /logs/
 /tools/
 __pycache__/
+
+# Private local exports. Publishing requires individual review and explicit staging.
+lowlvl-bug-report-*.md
+bench-*.json
+bench-*.md

@@ -365,3 +365,10 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
   .t-serial-head { flex-wrap:wrap; }
   .t-actions { flex-wrap:wrap; }
 }
+
+.stats li, #hardware, #bench-src, .requirements { overflow-wrap: anywhere; }
+.stats strong { font-size: clamp(.78rem, .94vw, 1.06rem); }
+.privacy { display: block; font-size: .85rem; font-weight: 600; margin-top: 1rem; }
+.requirements { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.requirements h3, .requirements p { margin: 0 0 .45rem; }
+.requirements p { font-size: .87rem; color: var(--muted); }

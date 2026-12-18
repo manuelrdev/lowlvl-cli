@@ -9,7 +9,7 @@ These are installed every time, because the core features need them. Anything yo
 
 | Component | What it does for you |
 |---|---|
-| **lowlvl-cli** | the IDE itself: one ~8 MB program |
+| **lowlvl-cli** | One native binary (Rust), nothing else to install to run it |
 | **arduino-cli** | compiles and uploads for every Arduino-compatible board, and powers the Boards and Library Managers. The same engine the Arduino IDE 2 uses |
 | **arduino-fwuploader** | updates the Wi-Fi/Bluetooth module firmware on boards such as the UNO R4 WiFi, Nano 33 IoT and MKR WiFi 1010 |
 | **C/C++ compiler** (clang or gcc) | builds plain C/C++ programs that run on your computer |

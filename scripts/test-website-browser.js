@@ -81,11 +81,9 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console: ${message.text()}`);
   });
-  await page.route("https://api.github.com/**", (route) => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ tag_name: "v0.3.0", assets: [], published_at: "2026-01-01T00:00:00Z" }),
-  }));
+  page.on("request", r => {
+    if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== origin) errors.push("external request");
+  });
   const route = isWiki ? `${prefix}/wiki/` : `${prefix}/`;
   await page.goto(`${origin}${route}`);
   await page.waitForFunction(() => window.lowlvlI18n && document.getElementById("translate-btn"));
@@ -105,6 +103,15 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     if (lang !== "en") {
       const selector = isWiki ? "#content h1" : "#playground h2";
       assert.equal((await page.locator(selector).innerText()).trim(), TRANSLATED[lang][pageName]);
+    }
+    if (isWiki) {
+      const groups = page.locator(".sidebar details");
+      assert.equal(await groups.count(), 7);
+      const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json")));
+      const labels = ["Getting Started","Installers","Installation","Guides","lowlvl-cli Features","Support","Policy"];
+      await groups.evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
+      assert.deepEqual(await page.locator(".sidebar summary").allTextContents(), labels.map(s => bundle.strings[s]));
+      await checkWidth(page);
     }
     if (!isWiki) {
       const {studio} = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json"),"utf8"));
@@ -171,9 +178,17 @@ async function checkStudio(page) {
   await page.locator("#bench-switch").scrollIntoViewIfNeeded();
   assert.equal(await page.getByRole("button", { name: /replay animation/i }).count(), 0);
   const sizes = new Set(), widths = new Set(), sources = new Set();
-  for (const [os, target, suffix] of [["macos","aarch64-apple-darwin","macOS_arm64.dmg"],
+  for (const [os, target, suffix] of [["macos","apple-darwin","macOS_arm64.dmg"],
     ["windows","pc-windows-msvc","Windows_64bit.exe"],["linux","linux-musl","Linux_64bit.AppImage"]]) {
+    await click(`[data-os="${os}"]`);
+    const hardware = await page.locator("#hardware").textContent();
+    assert.ok(hardware.includes("bench-"+os));
+    assert.equal(await page.locator("#stat-frame").textContent(), "Pending local run");
+    assert.equal(await page.locator("#stat-download").textContent(), await page.locator("#b-ours-v").textContent());
+    await click('[data-os="cargo"]');
+    assert.equal(await page.locator("#hardware").textContent(), hardware);
     await click(`[data-platform="${os}"]`);
+    assert.equal(await page.locator(`[data-os="${os}"]`).getAttribute("aria-selected"), "true");
     await page.waitForFunction(() => document.querySelector("#b-ours").style.getPropertyValue("--w"));
     const source = await page.locator("#bench-src").textContent();
     assert.ok(source.includes(target) && source.includes(suffix),source);
@@ -246,25 +261,17 @@ async function verifyPlayground(browser, origin, viewport) {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console: ${message.text()}`);
   });
-  // Exercise both missing assets and a new version with different live sizes.
-  const live = viewport.width === 3440;
-  await page.route("https://api.github.com/**", (route) => {
-    const ours = route.request().url().includes("/lowlvl-cli/");
-    const files = ours ? ["aarch64-apple-darwin.tar.gz","x86_64-pc-windows-msvc.zip","x86_64-unknown-linux-musl.tar.gz"]
-      : ["macOS_arm64.dmg","Windows_64bit.exe","Linux_64bit.AppImage"];
-    const assets = files.map((file,i) => {
-      const name = (ours ? "lowlvl-cli-9.9.9-" : "arduino-ide_2.9.9_") + file;
-      return { name, size: ((ours ? 7 : 171) + i)*1048576, browser_download_url:"https://github.com/example/download/" + name };
-    });
-    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
-      tag_name:ours ? "v9.9.9" : "2.9.9", assets:live ? assets : []
-    })});
+  // Test-only release metadata. Never simulate a hardware measurement.
+  const fixture = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets/benchmarks.json")));
+  fixture.measurements = {};
+  const targets = {"macos-arm64":"aarch64-apple-darwin","windows-x64":"x86_64-pc-windows-msvc",
+    "linux-x64":"x86_64-unknown-linux-musl", "macos-x64":"x86_64-apple-darwin"};
+  Object.entries(targets).forEach(([key,target],i) => {
+    fixture.releases[key] = {name:"test-"+target, target, version:"9.9.9", size:(7+i)*1e6, binary_bytes:(11+i)*1e6};
   });
+  await page.route("**/assets/benchmarks.json", r => r.fulfill({json:fixture}));
   await page.goto(`${origin}/`);
-  if (live) await page.waitForFunction(() => {
-    const src = document.querySelector("#bench-src").textContent;
-    return src.includes("9.9.9") && src.includes("2.9.9");
-  });
+  await page.waitForFunction(() => document.querySelector("#version-text").textContent === "v9.9.9");
   await page.waitForFunction(() => window.lowlvlPlayground && window.lowlvlI18n);
   await page.waitForFunction(() => document.querySelectorAll("#st-theme option").length >= 9);
 
@@ -362,6 +369,7 @@ async function main() {
         await verifyTranslationPage(browser, origin, prefix, "main", viewport);
         await verifyTranslationPage(browser, origin, prefix, "wiki", viewport);
         await verifyWikiCoverage(browser, origin, prefix, "/wiki/using/themes/", viewport);
+        await verifyWikiCoverage(browser, origin, prefix, "/wiki/support/source/", viewport);
         await verifyPlayground(browser, origin + prefix, viewport);
       }
       await verifyCrossNavigation(browser, origin, prefix);

@@ -62,6 +62,7 @@ actions! {
     SaveAs => "file.save_as", "Save As…";
     ArchiveSketch => "file.archive", "Archive Sketch (.zip)";
     ShowSketchFolder => "file.show_folder", "Show Sketch Folder";
+    BugReport => "support.bug_report", "Support / Save local bug report";
     CycleTelemetry => "app.telemetry", "Cycle CPU / RAM telemetry (bar, numbers, off)";
     Preferences => "app.preferences", "Preferences";
     Quit => "app.quit", "Quit";

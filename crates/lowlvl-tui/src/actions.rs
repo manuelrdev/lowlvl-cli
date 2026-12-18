@@ -217,6 +217,12 @@ impl App {
                     self.set_status("open a project first", true);
                 }
             }
+            BugReport => self.overlays.push(Overlay::Info {
+                title: "Support · Local bug report".into(),
+                text: crate::support::bug_report()
+                    .unwrap_or_else(|err| format!("Cannot create report: {err}")),
+                scroll: 0,
+            }),
             CycleTelemetry => {
                 self.pref_change(13, 1);
                 self.set_status(
@@ -1356,12 +1362,9 @@ impl App {
             ("Tab width".into(), c.editor.tab_width.to_string()),
             ("Indent with spaces".into(), on(c.editor.insert_spaces)),
             ("Auto Format on save".into(), on(c.editor.format_on_save)),
+            ("Check for lowlvl-cli updates".into(), "Manual".to_owned()),
             (
-                "Check for lowlvl-cli updates".into(),
-                on(c.updates.auto_check_updates),
-            ),
-            (
-                "Check connected boards for updates".into(),
+                "Board checks this session".into(),
                 on(c.updates.auto_check_board_updates),
             ),
             (
@@ -1418,8 +1421,15 @@ impl App {
             }
             7 => c.editor.insert_spaces = !c.editor.insert_spaces,
             8 => c.editor.format_on_save = !c.editor.format_on_save,
-            9 => c.updates.auto_check_updates = !c.updates.auto_check_updates,
-            10 => c.updates.auto_check_board_updates = !c.updates.auto_check_board_updates,
+            9 => {
+                self.check_updates(false);
+                return;
+            }
+            10 => {
+                c.updates.auto_check_board_updates = !c.updates.auto_check_board_updates;
+                self.maybe_check_boards();
+                return;
+            }
             11 => {
                 const HOURS: [u32; 6] = [1, 6, 12, 24, 72, 168];
                 let i = HOURS

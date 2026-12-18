@@ -22,6 +22,8 @@ lowlvl-cli [OPTIONS] [PATH]
   --doctor            Check toolchains, drivers, permissions and config, then exit
   --json              With --doctor: print the report as JSON
   --update            Update lowlvl-cli to the latest verified release
+  --bug-report        Write a local diagnostic summary without identifiers
+  --bench             Measure seven native launches (release build only)
   --offline           Start without any update checks (lowlvl-cli or boards)
   -V, --version       Show version, target, license summary and detected toolchains
   --list-themes       List available themes and exit
@@ -105,10 +107,10 @@ ring_lines = 10000            # lines kept per monitor window
 filters = ["time", "colorize"]
 
 [updates]
-auto_check_updates = true     # look for a newer lowlvl-cli after start-up
+auto_check_updates = false   # legacy field, startup is local
 check_cooldown_hours = 6      # at most one GitHub request per 6 h (ETag-cached)
 skipped_cli_version = ""      # set by [S] Skip Version on the Home banner
-auto_check_board_updates = true          # check a newly connected board's core/firmware
+auto_check_board_updates = false         # session opt-in only
 board_update_check_cooldown_hours = 12   # per board
 skipped_board_updates = []    # "core:esp32:esp32@3.1.0", "fw:<fqbn>@<version>"
 
@@ -179,13 +181,10 @@ build to get the real core include paths. arduino-language-server isn't used.
 
 ## Network endpoints
 
-At start-up (after the first frame, never with `--offline`) lowlvl-cli asks
-GitHub for the latest release at most once per `check_cooldown_hours`, using a
-conditional request (`If-None-Match`) and a 4 s timeout; failures are written
-to the log, not shown. When a USB board is connected, arduino-cli's own
-package index is refreshed at most once per `board_update_check_cooldown_hours`
-(`arduino-cli core update-index`) and, if arduino-fwuploader is installed, its
-firmware list is read. Turn either off in Preferences.
+Startup is local. Choose Check / Install Update to contact GitHub. Board checks
+are off until enabled in Preferences for this session. Legacy automatic check
+settings are ignored. Use `--offline` and avoid network-dependent package,
+cloud and external tool commands for disconnected work.
 
 | When | URL | Notes |
 |---|---|---|

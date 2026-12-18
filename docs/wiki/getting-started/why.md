@@ -8,7 +8,6 @@ lowlvl-cli is a complete Arduino and C/C++ development environment (editor, comp
 
 ## Who it's for
 
-- **People on modest hardware.** It starts in about 12 ms and uses about 9 MB of RAM with a sketch and the Serial Monitor open. Old laptops, Raspberry Pis and school computers run it comfortably.
 - **People who work over SSH.** Edit and flash a board plugged into a Pi on your desk, from anywhere, with nothing but a terminal.
 - **Keyboard people.** Every action has a key, and the Command Palette ([[F1]]) finds the rest.
 - **Students and teachers.** Errors are explained in plain words and point at the exact line. Nothing needs administrator rights to install.
@@ -29,7 +28,7 @@ lowlvl-cli is a complete Arduino and C/C++ development environment (editor, comp
 
 ## How it compares
 
-**Arduino IDE 2.x** is a great mouse-first editor built on Electron. lowlvl-cli uses **the same engine underneath** (arduino-cli), so boards, cores, libraries and sketches are fully compatible, and you can use both on the same sketchbook. The difference is the shell around it: lowlvl-cli is a ~4 MB download instead of a ~190 MB one, needs no graphical desktop, and works over SSH.
+Both editors use arduino-cli. You can share a sketchbook and work over SSH with lowlvl-cli.
 
 **PlatformIO** is a powerful build system with its own package ecosystem. lowlvl-cli reads `platformio.ini` and can convert it to its own small `lowlvl.toml`, or keep calling your installed `pio`. See [PlatformIO Migration](wiki:hardware/platformio).
 

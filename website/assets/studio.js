@@ -585,6 +585,7 @@ void loop() {
     const el = $("st-meter");
     const cpu = (S.running ? 1.2 + Math.sin(Date.now()/1300)*0.3 : 0.1).toFixed(1);
     el.title = t("Simulated CPU and RAM");
+    el.setAttribute("aria-label", el.title);
     el.dataset.mode = ["bar","numbers","off"][meter];
     el.textContent = meter === 2 ? "·" : `CPU ${meter ? "" : "[█░░░░] "}${cpu}%  RAM ${meter ? "" : "[██░░░] "}9.4 MB`;
   }

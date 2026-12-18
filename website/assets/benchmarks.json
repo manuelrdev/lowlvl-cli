@@ -1,0 +1,19 @@
+{
+  "measurements": {},
+  "releases": {},
+  "arduino": {
+    "macos": [
+      "macOS_arm64.dmg",
+      198369391
+    ],
+    "windows": [
+      "Windows_64bit.exe",
+      160327776
+    ],
+    "linux": [
+      "Linux_64bit.AppImage",
+      205407957
+    ]
+  },
+  "arduino_version": "2.3.11"
+}

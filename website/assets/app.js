@@ -4,21 +4,7 @@
 // dependencies; external strings are inserted as text, never as HTML (CSP).
 "use strict";
 
-const FALLBACK_REPO = "manuelrdev/lowlvl-cli";
-const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
-
-function detectRepo() {
-  const q = new URLSearchParams(location.search).get("repo");
-  if (q && REPO_RE.test(q)) return q;
-  const m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
-  if (m) {
-    const first = location.pathname.split("/").filter(Boolean)[0];
-    const name = first && !first.includes(".") ? first : "lowlvl-cli";
-    return `${m[1]}/${name}`;
-  }
-  return FALLBACK_REPO;
-}
-const REPO = detectRepo();
+const REPO = "manuelrdev/lowlvl-cli";
 const [OWNER, NAME] = REPO.split("/");
 const GH = `https://github.com/${REPO}`;
 const SITE = location.hostname.endsWith(".github.io") ? `${location.origin}/${NAME}/` : `https://${OWNER}.github.io/${NAME}/`;
@@ -102,26 +88,7 @@ async function detectPlatform() {
 /* ---------- release data ---------- */
 
 function fmtSize(n) {
-  if (!Number.isFinite(n)) return "";
-  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
-}
-function safeDownloadUrl(u) {
-  try {
-    const url = new URL(u);
-    return url.protocol === "https:" && url.hostname === "github.com" ? url.href : null;
-  } catch (_) { return null; }
-}
-async function githubJson(path) {
-  const key = `lowlvl:${path}`;
-  try {
-    const c = JSON.parse(sessionStorage.getItem(key) || "null");
-    if (c && Date.now() - c.at < 10 * 60 * 1000) return c.data;
-  } catch (_) { /* storage off */ }
-  const res = await fetch(`https://api.github.com/${path}`, { headers: { Accept: "application/vnd.github+json" } });
-  if (!res.ok) throw new Error(res.status === 404 ? "no release published yet" : `GitHub API: HTTP ${res.status}`);
-  const data = await res.json();
-  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (_) { /* ignore */ }
-  return data;
+  return (n / 1e6).toFixed(2) + " MB";
 }
 
 /* ---------- download card ---------- */
@@ -138,10 +105,11 @@ const WHERE = {
   linux: "Installs into ~/Developer/lowlvl-cli (or /Developer) with arduino-cli; asks before using sudo for compilers, the serial group and udev rules.",
   cargo: "Builds from source with Rust 1.89 or newer. You install arduino-cli and a C/C++ toolchain yourself; lowlvl-cli --doctor tells you what's missing.",
 };
-const state = { os: "linux", target: "x86_64-unknown-linux-musl", detected: null, release: null, error: "" };
+const state = { os: "linux", target: "x86_64-unknown-linux-musl", detected: null, release: null };
 
 function renderDownload() {
   const { os } = state;
+  paintBench();
   for (const b of document.querySelectorAll(".dl-card .tabs button")) {
     const on = b.dataset.os === os;
     b.setAttribute("aria-selected", String(on));
@@ -210,7 +178,7 @@ function renderDownload() {
   } else {
     primary.href = `${GH}/releases/latest`;
     primary.textContent = "Download";
-    note.textContent = rel ? `No ${OS_NAME[os]} build for this CPU in v${rel.version}; see all releases.` : state.error || "Loading the latest release…";
+    note.textContent = "Releases on GitHub";
   }
 }
 
@@ -241,94 +209,62 @@ function setupDownload() {
   });
 }
 
-async function loadRelease() {
-  let rel;
-  try {
-    rel = await githubJson(`repos/${REPO}/releases/latest`);
-  } catch (e) {
-    state.error = `Couldn't load release data (${e.message}). The install command still works.`;
-    $("version-text").textContent = "Releases on GitHub";
-    renderDownload();
-    return null;
+let catalog = {};
+// Cargo preserves the last native target, including a manual CPU choice.
+function paintBench() {
+  const os = Object.keys(TARGETS).find(o => TARGETS[o].some(([t]) => t === state.target));
+  const arch = state.target.startsWith("aarch64") ? "arm64" : "x64";
+  const key = os + "-" + arch;
+  const platform = OS_NAME[os] + " · " + arch;
+  const log = catalog.measurements?.[key];
+  const asset = catalog.releases?.[key];
+  const t = window.lowlvlI18n.label;
+  const pending = t("Pending local run");
+  const metric = (data, unit) => data ? data.median.toFixed(2) + unit : pending;
+  $("stat-frame").textContent = metric(log?.first_frame_ms, " ms");
+  $("stat-ram").textContent = metric(log?.ram_monitor_open_mb, " MB");
+  const binary = asset?.binary_bytes || log?.binary_bytes;
+  $("stat-binary").textContent = binary ? fmtSize(binary) : pending;
+  $("stat-download").textContent = asset ? fmtSize(asset.size) : pending;
+  const script = "scripts/bench-" + os + (os === "windows" ? ".ps1" : ".sh");
+  $("hardware").textContent = [platform, log ? [
+    log.os_version, log.cpu_model, log.ram_total_gb && log.ram_total_gb + " GiB",
+    "release v" + log.lowlvl_version, log.measured_date_utc + " UTC"
+  ].filter(Boolean).join(" · ") : pending + " · " + script].join(" · ");
+  document.querySelectorAll("[data-platform]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.platform === os)));
+  $("bench-title").textContent = t("Download size for {os}").replace("{os}", platform);
+  const [suffix, y] = catalog.arduino?.[os] || [];
+  const x = asset?.size;
+  $("bench-src").textContent = [asset?.name || pending,
+    suffix && "arduino-ide_" + catalog.arduino_version + "_" + suffix].filter(Boolean).join(" / ");
+  $("bench-factor").textContent = x && y ? t("About {n}× smaller").replace("{n}", Math.round(y / x)) : "";
+  for (const [id, size] of [["b-ours",x],["b-ide",y]]) {
+    $(id+"-v").textContent = size ? fmtSize(size) : "–";
+    $(id).style.setProperty("--w", (size ? size / Math.max(x || 0, y || 0) * 100 : 0) + "%");
+    $(id).classList.add("sweep");
   }
-  const version = String(rel.tag_name || "").replace(/^v/, "");
-  const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
-  $("version-text").textContent = `v${version}${date ? ` · ${date}` : ""}`;
-  const assets = [];
-  let sums = null;
-  for (const a of rel.assets || []) {
-    const url = safeDownloadUrl(a.browser_download_url);
-    if (!url) continue;
-    if (a.name === "checksums.txt") sums = url;
-    const target = Object.values(TARGETS).flat().map(([t]) => t)
-      .find((t) => a.name === `lowlvl-cli-${version}-${t}.tar.gz` || a.name === `lowlvl-cli-${version}-${t}.zip`);
-    if (!target) continue;
-    const digest = typeof a.digest === "string" && /^sha256:[0-9a-f]{64}$/.test(a.digest) ? a.digest.slice(7) : "";
-    assets.push({ target, url, name: a.name, size: a.size, digest });
-  }
-  if (sums) $("foot-sums").href = sums;
-  state.release = { version, assets };
-  renderDownload();
-  return state.release;
 }
 
-/* ---------- benchmarks ---------- */
-
-// Rounded snapshots from the v0.3.3 release jobs and Arduino IDE 2.3.11 assets.
-// The release APIs replace each side independently, including its provenance.
-function setupBench(ours) {
-  const options = {
-    macos: ["macOS · Apple Silicon", "macOS_arm64.dmg", 4.1, 198369391],
-    windows: ["Windows x64", "Windows_64bit.exe", 4.2, 160327776],
-    linux: ["Linux x86_64", "Linux_64bit.AppImage", 4.6, 205407957],
-  };
-  const buttons = document.querySelectorAll("[data-platform]");
-  let os = state.detected.mobile || !/linux|windows|mac|win32/i.test(navigator.platform + navigator.userAgent)
-    ? "macos" : state.detected.os;
-  let release, ide, visible = false;
-  function paint(animate = false) {
-    const [platform, suffix, approx, bytes] = options[os];
-    const target = TARGETS[os][0][0];
-    const left = release?.assets.find(a => a.target === target && a.size > 0);
-    const right = ide?.assets?.find(a => a.name.endsWith("_" + suffix) && a.size > 0);
-    const x = left?.size || approx * 1048576, y = right?.size || bytes;
-    const name = left?.name || `lowlvl-cli-0.3.3-${target}.${os === "windows" ? "zip" : "tar.gz"}`;
-    const file = right?.name || "arduino-ide_2.3.11_" + suffix;
-    const t = window.lowlvlI18n.label;
-    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.platform === os)));
-    $("bench-title").textContent = t("Download size for {os}").replace("{os}", platform);
-    $("bench-src").textContent = [name, file].map((f,i) =>
-      `${f} · ${t((i ? right : left) ? "Live" : "Snapshot")}`).join("  /  ");
-    $("bench-factor").textContent = t("About {n}× smaller").replace("{n}", Math.round(y / x));
-    $("b-ours-v").textContent = fmtSize(x);
-    $("b-ide-v").textContent = fmtSize(y);
-    if (!visible) return;
-    for (const [id, size] of [["b-ours",x],["b-ide",y]]) {
-      const bar = $(id);
-      bar.style.setProperty("--w", (size / Math.max(220 * 1048576, x, y) * 100) + "%");
-      if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        bar.classList.remove("sweep");
-        void bar.offsetWidth;
-        bar.classList.add("sweep");
-      }
+async function setupBench() {
+  document.querySelectorAll("[data-platform]").forEach(b => b.addEventListener("click", () =>
+    document.querySelector(`[data-os="${b.dataset.platform}"]`).click()));
+  document.addEventListener("lowlvl:languagechange", paintBench);
+  try {
+    const response = await fetch("assets/benchmarks.json");
+    if (!response.ok) return;
+    catalog = await response.json();
+    const assets = Object.values(catalog.releases).map(a => ({
+      ...a, url: GH + "/releases/download/v" + a.version + "/" + a.name
+    }));
+    if (assets.length) {
+      const version = assets[0].version;
+      state.release = {version, assets};
+      $("version-text").textContent = "v" + version;
+      $("foot-sums").href = GH + "/releases/download/v" + version + "/checksums.txt";
     }
-  }
-  buttons.forEach(b => b.addEventListener("click", () => {
-    if (os !== b.dataset.platform) { os = b.dataset.platform; paint(true); }
-  }));
-  document.addEventListener("lowlvl:languagechange", () => paint());
-  paint();
-  const show = () => { visible = true; paint(true); };
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { observer.disconnect(); show(); }
-    });
-    observer.observe($("bench-switch"));
-  } else show();
-  ours.then(data => { release = data; paint(); });
-  githubJson("repos/arduino/arduino-ide/releases/latest").then(data => {
-    ide = data; paint();
-  }).catch(() => { /* use snapshots */ });
+    renderDownload();
+  } catch (_) { /* Direct release links still work offline or without metadata. */ }
 }
 
 /* ---------- boot ---------- */
@@ -342,5 +278,5 @@ function setupBench(ours) {
   state.os = state.detected.os;
   state.target = (TARGETS[state.os].find(([t]) => t.startsWith(state.detected.arch)) || TARGETS[state.os][0])[0];
   renderDownload();
-  setupBench(loadRelease());
+  setupBench();
 })();

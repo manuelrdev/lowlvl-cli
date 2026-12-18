@@ -57,35 +57,59 @@
 <nav class="sidebar" id="sidebar" aria-label="Wiki pages">
 <a class="side-home" href="../../">Wiki home</a>
 <details class="group" data-group="getting-started"><summary>Getting Started</summary><ul>
-<li><a href="../../getting-started/navigation-guide/">Navigation Guide</a></li>
+<li><a href="../../getting-started/navigation-guide/">How to Navigate the Wiki</a></li>
 <li><a href="../../getting-started/why/">Why lowlvl-cli?</a></li>
+<li><a href="../../reference/security/">Download &amp; Verify</a></li>
+<li>
+<details class="group" data-group="installers"><summary>Installers</summary><ul>
+<li><a href="../../getting-started/interactive/">GUI / Interactive TUI Installer</a></li>
+<li><a href="../../getting-started/cli/">CLI Installer</a></li>
+</ul></details>
+</li>
+<li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
+<li><a href="../../installation/requirements/">System Requirements</a></li>
+<li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
+<li>
+<details class="group" data-group="guides"><summary>Guides</summary><ul>
+<li><a href="../../installation/macos/">macOS Guide</a></li>
+<li><a href="../../installation/windows/">Windows Guide</a></li>
+<li><a href="../../installation/linux/">Linux Guide</a></li>
+</ul></details>
+</li>
 <li><a href="../../installation/install/">Step-by-Step Install</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="using" open><summary>Using lowlvl-cli</summary><ul>
+<details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
+<li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
+<li><a href="../../using/serial/">Serial Monitor &amp; Braille Plotter</a></li>
+<li><a href="../../using/themes/">Themes, Custom TOML &amp; Keybindings</a></li>
+<li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../using/home-screen/">Home Screen &amp; Workspaces</a></li>
 <li><a href="../../using/keybindings/" aria-current="page" class="active">Keybindings</a></li>
-<li><a href="../../using/sdk-errors/">C/C++ SDK &amp; Error Warnings</a></li>
-<li><a href="../../using/serial/">Serial Monitor &amp; Plotter</a></li>
-<li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
-</ul></details>
-<details class="group" data-group="hardware"><summary>Hardware &amp; Updates</summary><ul>
-<li><a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 </ul></details>
-<details class="group" data-group="reference"><summary>Reference</summary><ul>
-<li><a href="../../reference/doctor/">Doctor &amp; Troubleshooting</a></li>
-<li><a href="../../reference/security/">Security &amp; Checksums</a></li>
+<details class="group" data-group="support"><summary>Support</summary><ul>
+<li><a href="../../support/report/">Report a Bug</a></li>
+<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
+</ul></details>
+<details class="group" data-group="policy"><summary>Policy</summary><ul>
+<li><a href="../../policy/privacy/">Privacy Policy</a></li>
+<li><a href="../../policy/terms/">Terms of Service</a></li>
+<li><a href="../../policy/repository/">Repository Policy</a></li>
+<li><a href="../../policy/trademark/">Trademark Policy</a></li>
+<li><a href="../../policy/community/">Community Rules &amp; Code of Conduct</a></li>
 </ul></details>
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
-<p class="crumb">Using lowlvl-cli</p>
+<p class="crumb">lowlvl-cli Features</p>
 <h1>Keybindings (macOS / Windows / Linux)</h1>
 <p class="lead">Every important shortcut, why some keys have two versions, how to use Cmd on macOS, and how to change keys.</p>
 <figure class="screen"><img src="../../../assets/screenshots/home.svg" alt="Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically."><figcaption>Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.</figcaption></figure>
@@ -156,7 +180,7 @@ return config</code></pre></div></div></div>
 "window.focus.2" = ["alt+2"]</code></pre></div>
 <p>Modifiers are <code translate="no">ctrl</code>, <code translate="no">alt</code>, <code translate="no">shift</code> and (macOS) <code translate="no">cmd</code>, joined with <code translate="no">+</code>, then a key: a letter, digit or punctuation, <code translate="no">f1</code>…<code translate="no">f12</code>, <code translate="no">tab</code>, <code translate="no">enter</code>, <code translate="no">esc</code>, <code translate="no">space</code>, <code translate="no">backspace</code>, <code translate="no">delete</code>, <code translate="no">home</code>, <code translate="no">end</code>, <code translate="no">pageup</code>, <code translate="no">pagedown</code> or an arrow (<code translate="no">up</code>, <code translate="no">down</code>, <code translate="no">left</code>, <code translate="no">right</code>). The action ids are listed on the Keyboard Shortcuts screen and in <code translate="no">docs/KEYBINDINGS.md</code>.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>If an entry has a typo, an unknown action or two actions on the same key, lowlvl-cli tells you on start and uses the default keys until it's fixed. It never half-applies a broken keymap.</p></aside>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/home-screen/"><span>← Previous</span><b>Home Screen &amp; Workspaces</b></a><a class="next" href="../../using/sdk-errors/"><span>Next →</span><b>C/C++ SDK &amp; Error Warnings</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/home-screen/"><span>← Previous</span><b>Home Screen &amp; Workspaces</b></a><a class="next" href="../../hardware/updates/"><span>Next →</span><b>Auto Updates &amp; Board Firmware</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#the-short-version">The short version</a></li><li class="l2"><a href="#why-many-keys-have-two-versions">Why many keys have two versions</a></li><li class="l2"><a href="#your-system">Your system</a></li><li class="l3"><a href="#option-is-alt">Option is Alt</a></li><li class="l3"><a href="#ctrl-works-with-zero-setup">Ctrl works with zero setup</a></li><li class="l3"><a href="#cmd-keys">Cmd keys</a></li><li class="l3"><a href="#use-windows-terminal">Use Windows Terminal</a></li><li class="l3"><a href="#chords-windows-terminal-keeps">Chords Windows Terminal keeps</a></li><li class="l3"><a href="#which-terminals-send-everything">Which terminals send everything</a></li><li class="l3"><a href="#inside-tmux-or-screen">Inside tmux or screen</a></li><li class="l2"><a href="#macos-and-the-cmd-key">macOS and the Cmd key</a></li><li class="l2"><a href="#keys-inside-windows">Keys inside windows</a></li><li class="l2"><a href="#changing-keys">Changing keys</a></li></ul></aside>

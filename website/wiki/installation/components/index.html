@@ -57,30 +57,54 @@
 <nav class="sidebar" id="sidebar" aria-label="Wiki pages">
 <a class="side-home" href="../../">Wiki home</a>
 <details class="group" data-group="getting-started"><summary>Getting Started</summary><ul>
-<li><a href="../../getting-started/navigation-guide/">Navigation Guide</a></li>
+<li><a href="../../getting-started/navigation-guide/">How to Navigate the Wiki</a></li>
 <li><a href="../../getting-started/why/">Why lowlvl-cli?</a></li>
+<li><a href="../../reference/security/">Download &amp; Verify</a></li>
+<li>
+<details class="group" data-group="installers"><summary>Installers</summary><ul>
+<li><a href="../../getting-started/interactive/">GUI / Interactive TUI Installer</a></li>
+<li><a href="../../getting-started/cli/">CLI Installer</a></li>
+</ul></details>
+</li>
+<li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
 <details class="group" data-group="installation" open><summary>Installation</summary><ul>
+<li><a href="../../installation/requirements/">System Requirements</a></li>
+<li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
+<li>
+<details class="group" data-group="guides"><summary>Guides</summary><ul>
+<li><a href="../../installation/macos/">macOS Guide</a></li>
+<li><a href="../../installation/windows/">Windows Guide</a></li>
+<li><a href="../../installation/linux/">Linux Guide</a></li>
+</ul></details>
+</li>
 <li><a href="../../installation/install/">Step-by-Step Install</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/" aria-current="page" class="active">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="using"><summary>Using lowlvl-cli</summary><ul>
+<details class="group" data-group="features"><summary>lowlvl-cli Features</summary><ul>
+<li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
+<li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
+<li><a href="../../using/serial/">Serial Monitor &amp; Braille Plotter</a></li>
+<li><a href="../../using/themes/">Themes, Custom TOML &amp; Keybindings</a></li>
+<li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../using/home-screen/">Home Screen &amp; Workspaces</a></li>
 <li><a href="../../using/keybindings/">Keybindings</a></li>
-<li><a href="../../using/sdk-errors/">C/C++ SDK &amp; Error Warnings</a></li>
-<li><a href="../../using/serial/">Serial Monitor &amp; Plotter</a></li>
-<li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
-</ul></details>
-<details class="group" data-group="hardware"><summary>Hardware &amp; Updates</summary><ul>
-<li><a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 </ul></details>
-<details class="group" data-group="reference"><summary>Reference</summary><ul>
-<li><a href="../../reference/doctor/">Doctor &amp; Troubleshooting</a></li>
-<li><a href="../../reference/security/">Security &amp; Checksums</a></li>
+<details class="group" data-group="support"><summary>Support</summary><ul>
+<li><a href="../../support/report/">Report a Bug</a></li>
+<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
+</ul></details>
+<details class="group" data-group="policy"><summary>Policy</summary><ul>
+<li><a href="../../policy/privacy/">Privacy Policy</a></li>
+<li><a href="../../policy/terms/">Terms of Service</a></li>
+<li><a href="../../policy/repository/">Repository Policy</a></li>
+<li><a href="../../policy/trademark/">Trademark Policy</a></li>
+<li><a href="../../policy/community/">Community Rules &amp; Code of Conduct</a></li>
 </ul></details>
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
@@ -90,7 +114,7 @@
 <p class="lead">What the installer puts on your computer, what each piece is for, and which ones you can skip.</p>
 <h2 id="required-components">Required components<a class="anchor" href="#required-components" aria-label="Link to this section" translate="no">#</a></h2>
 <p>These are installed every time, because the core features need them. Anything you already have is detected and kept.</p>
-<div class="table"><table><thead><tr><th>Component</th><th>What it does for you</th></tr></thead><tbody><tr><td><strong>lowlvl-cli</strong></td><td>the IDE itself: one ~8 MB program</td></tr><tr><td><strong>arduino-cli</strong></td><td>compiles and uploads for every Arduino-compatible board, and powers the Boards and Library Managers. The same engine the Arduino IDE 2 uses</td></tr><tr><td><strong>arduino-fwuploader</strong></td><td>updates the Wi-Fi/Bluetooth module firmware on boards such as the UNO R4 WiFi, Nano 33 IoT and MKR WiFi 1010</td></tr><tr><td><strong>C/C++ compiler</strong> (clang or gcc)</td><td>builds plain C/C++ programs that run on your computer</td></tr><tr><td><strong>clangd</strong></td><td>live errors, completion, hover info and go-to-definition while you type</td></tr><tr><td><strong>clang-format</strong></td><td>Auto Format (<kbd>Ctrl</kbd>+<kbd>T</kbd>)</td></tr><tr><td><strong>clang-tidy</strong></td><td>the Static Code Check, which finds likely bugs without running the code</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Component</th><th>What it does for you</th></tr></thead><tbody><tr><td><strong>lowlvl-cli</strong></td><td>One native binary (Rust), nothing else to install to run it</td></tr><tr><td><strong>arduino-cli</strong></td><td>compiles and uploads for every Arduino-compatible board, and powers the Boards and Library Managers. The same engine the Arduino IDE 2 uses</td></tr><tr><td><strong>arduino-fwuploader</strong></td><td>updates the Wi-Fi/Bluetooth module firmware on boards such as the UNO R4 WiFi, Nano 33 IoT and MKR WiFi 1010</td></tr><tr><td><strong>C/C++ compiler</strong> (clang or gcc)</td><td>builds plain C/C++ programs that run on your computer</td></tr><tr><td><strong>clangd</strong></td><td>live errors, completion, hover info and go-to-definition while you type</td></tr><tr><td><strong>clang-format</strong></td><td>Auto Format (<kbd>Ctrl</kbd>+<kbd>T</kbd>)</td></tr><tr><td><strong>clang-tidy</strong></td><td>the Static Code Check, which finds likely bugs without running the code</td></tr></tbody></table></div>
 <p>Where the C/C++ tools come from:</p>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><p>Apple's <strong>Command Line Tools</strong> (clang, clangd), installed through Apple's own dialog if missing. clang-format and clang-tidy come from Homebrew's <code translate="no">llvm</code> if you have it, otherwise from LLVM's official builds, placed in the Developer folder.</p></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><p><strong>WinLibs</strong>: a portable GCC + LLVM bundle (gcc, g++, clang, clangd, clang-format, clang-tidy, gdb), unpacked into <code translate="no">tools\mingw64</code> with no administrator rights. Skipped if these tools are already installed.</p></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><p>Your distribution's packages (<code translate="no">clang</code>, <code translate="no">clangd</code>, <code translate="no">gcc</code>, …), installed with your package manager after you agree to the <code translate="no">sudo</code> command shown. If you decline, clang-format and clang-tidy come from LLVM's own builds without root.</p></div></div>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Compilers for boards</p><p>You don't install compilers for boards (avr-gcc, the ESP32 toolchains and so on) yourself. Each board core brings its own when you install it from the Boards Manager.</p></aside>
@@ -115,7 +139,7 @@ case ":$PATH:" in *":$LOWLVL_HOME/bin:"*) ;; *) export PATH="$LOWLVL_HOME/bin:$P
 <li>Nothing outside the Developer folder, except your shell setup, the Linux changes above if you agree, and macOS's Command Line Tools through Apple's installer.</li>
 <li>No telemetry. lowlvl-cli only goes online to check for updates (see <a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a>).</li>
 </ul>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/developer-folder/"><span>← Previous</span><b>Where Files Live</b></a><a class="next" href="../../using/home-screen/"><span>Next →</span><b>Home Screen &amp; Workspaces</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/developer-folder/"><span>← Previous</span><b>Where Files Live</b></a><a class="next" href="../../hardware/boards-drivers/"><span>Next →</span><b>Boards &amp; USB Drivers</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#required-components">Required components</a></li><li class="l2"><a href="#optional-add-ons">Optional add-ons</a></li><li class="l2"><a href="#system-changes-linux-only">System changes (Linux only)</a></li><li class="l2"><a href="#shell-and-path-changes">Shell and PATH changes</a></li><li class="l2"><a href="#licenses">Licenses</a></li><li class="l2"><a href="#what-s-not-installed">What's not installed</a></li></ul></aside>

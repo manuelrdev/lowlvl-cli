@@ -135,8 +135,9 @@ async function main() {
       const current = read("en");
       const added = Object.keys(catalog.strings).filter((k) => !(k in current.strings));
       const removed = Object.keys(current.strings).filter((k) => !(k in catalog.strings));
+      console.error(JSON.stringify({added, removed}));
       problems.push(`en.json is out of date (run node scripts/i18n-catalog.js): ${added.length} new, ${removed.length} unused` +
-        (added.length ? `\n  new: ${added.slice(0, 10).map((k) => JSON.stringify(k)).join("\n       ")}` : ""));
+        (added.length ? `\n  new: ${added.map((k) => JSON.stringify(k)).join("\n       ")}` : ""));
     }
   } else {
     fs.writeFileSync(file, text);

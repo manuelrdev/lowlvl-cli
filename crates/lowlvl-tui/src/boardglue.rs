@@ -303,15 +303,9 @@ impl App {
 
     // ---- start-up --------------------------------------------------------
 
-    /// Called once, right after the first frame: start the background checks
-    /// so they never delay start-up.
+    /// Startup never starts network activity, including with a legacy config.
     pub fn after_first_frame(&mut self) {
         self.started = true;
-        if self.config.updates.auto_check_updates && !self.offline && !self.update_checked {
-            self.update_checked = true;
-            self.check_updates(true);
-        }
-        self.maybe_check_boards();
     }
 
     // ---- lowlvl-cli release banner ---------------------------------------

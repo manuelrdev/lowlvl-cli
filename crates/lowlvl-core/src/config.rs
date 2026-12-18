@@ -149,10 +149,10 @@ pub struct UpdatesConfig {
 impl Default for UpdatesConfig {
     fn default() -> Self {
         Self {
-            auto_check_updates: true,
+            auto_check_updates: false,
             check_cooldown_hours: 6,
             skipped_cli_version: String::new(),
-            auto_check_board_updates: true,
+            auto_check_board_updates: false,
             board_update_check_cooldown_hours: 12,
             skipped_board_updates: Vec::new(),
         }
@@ -338,7 +338,7 @@ mod tests {
         let c = Config::default();
         let back = Config::parse(&c.to_toml().unwrap()).unwrap();
         assert_eq!(c, back);
-        assert!(c.updates.auto_check_updates);
+        assert!(!c.updates.auto_check_updates);
         assert_eq!(c.updates.check_cooldown_hours, 6);
         assert_eq!(c.updates.board_update_check_cooldown_hours, 12);
         assert_eq!(c.theme, "Terminal Native");
@@ -404,6 +404,6 @@ mod tests {
     fn legacy_update_key_still_loads() {
         let c: Config = toml::from_str("[updates]\ncheck_on_start = false\n").unwrap();
         assert!(!c.updates.auto_check_updates);
-        assert!(c.updates.auto_check_board_updates);
+        assert!(!c.updates.auto_check_board_updates);
     }
 }

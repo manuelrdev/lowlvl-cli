@@ -730,6 +730,10 @@ impl App {
     // ---- updater ------------------------------------------------------------
 
     pub fn check_updates(&mut self, quiet: bool) {
+        if self.offline {
+            self.set_status("Offline · update checks disabled", true);
+            return;
+        }
         if !quiet {
             self.set_status("checking for updates…", false);
         }

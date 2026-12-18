@@ -7,6 +7,18 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.3.4]
+
+### Added
+
+- Local `--bench` measurements, native runners and reviewed benchmark imports.
+- Local `--bug-report` diagnostics, an F1 support action and a voluntary issue form.
+- Nested wiki navigation, platform guides, policy pages and OS-specific download comparisons in eight languages.
+
+### Changed
+
+- CLI update checks require user action. Website visitors no longer query third-party release APIs.
+
 ## [0.3.3]
 
 ### Changed

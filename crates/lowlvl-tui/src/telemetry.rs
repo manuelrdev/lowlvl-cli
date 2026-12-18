@@ -8,8 +8,8 @@ use tokio::sync::watch;
 
 #[derive(Default, Clone, Copy)]
 pub struct Reading {
-    cpu: Option<f64>,
-    mb: Option<f64>,
+    pub(crate) cpu: Option<f64>,
+    pub(crate) mb: Option<f64>,
 }
 
 #[cfg(target_os = "linux")]
