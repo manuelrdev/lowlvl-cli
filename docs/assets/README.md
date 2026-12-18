@@ -2,7 +2,7 @@
 
 | File | How it's made |
 |---|---|
-| `home.svg`, `editor-error.svg`, `theme-picker.svg`, `preferences.svg` | `scripts/capture-svg.py`: the real binary in a pseudo-terminal, rendered to SVG (with a stand-in `arduino-cli` that only answers `version`, and update checks answered from a seeded cache, so nothing goes online) |
+| `home.svg`, `doctor.svg`, `editor-error.svg`, `theme-picker.svg`, `preferences.svg` | `scripts/capture-svg.py`: the real binary in a pseudo-terminal, rendered to SVG. Each scene runs from a Developer folder under a temporary HOME whose `bin/` holds stand-ins for the tools the installer puts there (arduino-cli, arduino-fwuploader, clang-format, clang-tidy; they only answer the version query). Update checks are answered from a seeded cache, so nothing goes online |
 | `demo.gif`, `*.png` | `demo.tape` with [VHS](https://github.com/charmbracelet/vhs) |
 
 The README uses the SVGs. They're small, sharp at any zoom, and render on
@@ -18,9 +18,10 @@ python3 -m venv .venv && .venv/bin/pip install pyte
 
 The script starts `lowlvl-cli` at 110×32 with a temporary config folder, sends
 key presses, and converts the emulated screen (colors, bold, italic) to SVG.
-Scenes are defined at the bottom of the script: the first-run theme picker on
-*Catppuccin Mocha*, the Home window, and a host C++ file after Verify (`F5`)
-with a missing semicolon. That scene needs clang or gcc. Edit the scene list to
+Scenes are defined at the bottom of the script: the first-run theme picker,
+the Home window, Preferences, `lowlvl-cli --doctor`, and a host C++ file after
+Verify (`F5`) with a missing semicolon. The doctor and editor scenes use this
+machine's real clang/gcc and clangd from `/usr/bin`. Edit the scene list to
 add more.
 
 ## VHS (animated GIF and PNG stills)

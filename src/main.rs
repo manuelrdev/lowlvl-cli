@@ -272,6 +272,20 @@ async fn self_update() -> ExitCode {
     }
 }
 
+/// Show paths under the home folder as `~/…`: shorter, and a pasted report
+/// doesn't carry the user name. Only `home` followed by a separator matches.
+fn abbreviate_home(text: &str, home: Option<&std::ffi::OsStr>) -> String {
+    let Some(home) = home.and_then(|h| h.to_str()) else {
+        return text.to_owned();
+    };
+    let home = home.trim_end_matches(['/', '\\']);
+    if home.is_empty() {
+        return text.to_owned();
+    }
+    let sep = std::path::MAIN_SEPARATOR;
+    text.replace(&format!("{home}{sep}"), &format!("~{sep}"))
+}
+
 async fn run_doctor(paths: Option<AppPaths>, json: bool) -> ExitCode {
     let report = doctor::run(&DoctorOptions {
         paths,
@@ -286,7 +300,12 @@ async fn run_doctor(paths: Option<AppPaths>, json: bool) -> ExitCode {
             Err(e) => writeln!(out, "{{\"error\": \"{e}\"}}"),
         }
     } else {
-        write!(out, "{}", report.render_text())
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        write!(
+            out,
+            "{}",
+            abbreviate_home(&report.render_text(), home.as_deref())
+        )
     };
     if written.is_err() {
         return ExitCode::FAILURE;
@@ -406,4 +425,23 @@ fn install_panic_hook(paths: Option<AppPaths>) {
         }
         default(info);
     }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::abbreviate_home;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn home_becomes_tilde_only_as_a_path_prefix() {
+        let sep = std::path::MAIN_SEPARATOR;
+        let home = format!("{sep}home{sep}ana");
+        let text =
+            format!("[ OK ] Config file  {home}{sep}Developer{sep}x — loaded\n{home}ita{sep}y\n");
+        let got = abbreviate_home(&text, Some(OsStr::new(&home)));
+        assert!(got.contains(&format!("~{sep}Developer{sep}x")), "{got}");
+        assert!(got.contains(&format!("{home}ita{sep}y")), "{got}");
+        assert_eq!(abbreviate_home("x", None), "x");
+        assert_eq!(abbreviate_home("/a", Some(OsStr::new("/"))), "/a");
+    }
 }

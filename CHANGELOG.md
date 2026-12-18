@@ -7,6 +7,8 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 
 - Automatic update check for lowlvl-cli: runs after the first frame, at most
@@ -47,9 +49,18 @@ section matching the tag as the GitHub release notes.
 - New Home screen: an ASCII robot that shows what is going on, boxed menu
   sections, and System Status, Quick Keys and Recent Projects cards; one column
   below 90 columns.
-- Website: in-browser playground (an Arduino C++ subset interpreter with a
-  virtual board, Serial Monitor, plotter and GCC-style errors, seven examples),
-  and a download card with an OS/CPU picker, archive size and SHA-256.
+- Website: an in-browser studio modelled on the app, with Home, Editor, Serial
+  Monitor and Serial Plotter windows, every built-in theme, a real Verify
+  linter shown in any of the four error styles (and an Inject Bug button), and
+  Upload/Run on a virtual board driven by an Arduino C++ subset interpreter.
+  Labelled demos show the ESP32 backtrace decoder and the board update prompt.
+  A download card detects your OS and CPU and shows the archive's size and
+  SHA-256; download sizes are compared with the Arduino IDE from both
+  projects' live release data.
+- Wiki at https://manuelrdev.github.io/lowlvl-cli/wiki/: 16 pages from getting
+  started to security, with instant search (Ctrl/Cmd+K), OS tabs, light/dark
+  mode and copyable commands. Built from `docs/wiki/` by
+  `scripts/build-wiki.py`; CI checks it is up to date.
 
 ### Changed
 
@@ -63,7 +74,16 @@ section matching the tag as the GitHub release notes.
   information, not warnings. arduino-cli's version is shown as `1.6.1`.
 - Error banners use a shorter key hint in narrow windows instead of cutting it off;
   window tabs show full titles when they fit.
-- Screenshots in `docs/assets` regenerated (new: Preferences).
+- The doctor shows paths in your home folder as `~/…` (so pasted reports don't
+  include your user name), shortens Arduino tools' version lines to
+  `arduino-cli 1.6.1`, and treats a missing arduino-fwuploader as a warning.
+- Screenshots in `docs/assets` regenerated from a Developer-folder install
+  (new: Preferences and the doctor).
+
+### Fixed
+
+- clang-tidy's version was shown as "LLVM (http://llvm.org/):"; version
+  detection now uses the first line that contains a version number.
 
 ## [0.1.1]
 
@@ -108,6 +128,7 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/manuelrdev/lowlvl-cli/releases/tag/v0.1.0

@@ -324,11 +324,12 @@ pub fn scan_embedded(data_dir: &Path) -> Vec<EmbeddedToolchain> {
 
 /// First meaningful line of `--version` output, trimmed.
 pub fn first_version_line(stdout: &str, stderr: &str) -> Option<String> {
-    stdout
-        .lines()
-        .chain(stderr.lines())
-        .map(str::trim)
-        .find(|l| !l.is_empty())
+    let lines = || stdout.lines().chain(stderr.lines()).map(str::trim);
+    // Prefer the first line with a number in it: clang-tidy, for one, starts
+    // with "LLVM (http://llvm.org/):" and puts its version on the next line.
+    lines()
+        .find(|l| l.chars().any(|c| c.is_ascii_digit()))
+        .or_else(|| lines().find(|l| !l.is_empty()))
         .map(|l| l.chars().take(120).collect())
 }
 
@@ -449,6 +450,17 @@ mod tests {
         );
         assert_eq!(first_version_line("", "gcc 13\n"), Some("gcc 13".into()));
         assert_eq!(first_version_line("", ""), None);
+        assert_eq!(
+            first_version_line(
+                "LLVM (http://llvm.org/):\n  LLVM version 23.1.7\n  Optimized build.",
+                ""
+            ),
+            Some("LLVM version 23.1.7".into())
+        );
+        assert_eq!(
+            first_version_line("no digits here", ""),
+            Some("no digits here".into())
+        );
     }
 
     #[cfg(unix)]
