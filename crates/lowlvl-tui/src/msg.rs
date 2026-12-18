@@ -50,6 +50,11 @@ pub enum AppEvent {
     BuildSizes(Vec<(String, u64, u64)>),
     Memory(Result<Box<MemoryReport>, String>),
     Update(UpdateMsg),
+    /// Result of a connected-board update check.
+    BoardChecked {
+        port: String,
+        result: Result<Option<lowlvl_engine::boards::BoardCheck>, String>,
+    },
     /// Text for a named Output window.
     Output {
         window: String,

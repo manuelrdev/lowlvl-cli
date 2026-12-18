@@ -29,7 +29,34 @@ curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh
 
 It picks the right archive (musl on Linux, native on Apple Silicon even under
 Rosetta), checks the SHA-256 against `checksums.txt`, and checks the minisign
-signature too if minisign 2.0 or newer is installed. It then installs to `~/.local/bin`.
+signature too if minisign 2.0 or newer is installed. It then installs into a
+**Developer folder** with this layout:
+
+```text
+<Developer>/lowlvl-cli/
+├── bin/           lowlvl-cli, and optionally arduino-cli and arduino-fwuploader
+├── config/        config.toml
+├── themes/        custom and downloaded themes
+├── arduino-data/  arduino-cli cores, packages, downloads, staging
+├── sketches/      default sketchbook and C/C++ projects
+└── logs/          crash and serial logs
+```
+
+Which folder:
+
+1. `/Developer/lowlvl-cli` if `/Developer` exists and you can write to it.
+2. Otherwise, on **macOS**, `~/Developer/lowlvl-cli`: the startup disk's root is
+   read-only (System Integrity Protection), so `/Developer` can't be created.
+   The script explains this and asks `[Y/n]`; answer `n` to type another folder.
+3. On **Linux** it asks: `1` create `/Developer` (sudo is used only for this,
+   and the folder is then owned by you), `2` `~/Developer` (the default), or
+   `3` a custom path.
+
+Questions are read from the terminal, so they work with `curl | sh`. Without a
+terminal, or with `--yes`, the defaults are used. If `~/.local/bin` is on your
+PATH, a `lowlvl-cli` link is placed there (replacing an older copy); otherwise
+the script prints the line to add `<root>/bin` to your PATH. Settings and
+themes from `~/.config/lowlvl-cli` are copied (not moved) on first install.
 
 To read the script before running it:
 
@@ -39,12 +66,29 @@ less install.sh
 sh install.sh
 ```
 
-Options are set with environment variables:
+Options go after `sh -s --`, for example
+`curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes --with-arduino-cli`:
+
+| Option | Meaning |
+|---|---|
+| `-y`, `--yes` | ask nothing, use the defaults |
+| `--install-dir DIR` | the lowlvl-cli root folder, e.g. `~/tools/lowlvl-cli` |
+| `--with-arduino-cli` | also download arduino-cli into `bin/` (asked otherwise) |
+| `--with-fwuploader` | also download arduino-fwuploader into `bin/` |
+| `--no-extras` | download neither |
+
+The extras come from the `arduino/arduino-cli` and `arduino/arduino-fwuploader`
+GitHub releases and are checked against those releases' SHA-256 lists. They
+are separate programs (GPL-3.0 / AGPL-3.0) that lowlvl-cli only runs.
+
+Environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `LOWLVL_VERSION` | latest | e.g. `0.2.0` |
-| `LOWLVL_INSTALL_DIR` | `~/.local/bin` | destination folder |
+| `LOWLVL_HOME` | — | same as `--install-dir` |
+| `LOWLVL_YES` | — | `1` = same as `--yes` |
+| `LOWLVL_INSTALL_DIR` | — | legacy: put only the binary in this folder, no layout |
 | `LOWLVL_ARCHIVE_DIR` | — | install offline from a folder that holds the archive and `checksums.txt` |
 
 ## Install script (Windows)
@@ -55,13 +99,28 @@ In PowerShell (Windows PowerShell 5.1 or PowerShell 7):
 irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex
 ```
 
-This installs `lowlvl-cli.exe` to `%LOCALAPPDATA%\Programs\lowlvl-cli` and adds
-that folder to your **user** PATH. Open a new terminal afterwards. To pass
-options, save the script first:
+It installs into `C:\Developer\lowlvl-cli` (same layout as above) when
+`C:\Developer` exists. Otherwise it asks:
+
+```text
+Folder 'C:\Developer' was not found on your local disk. Create 'C:\Developer' and save
+lowlvl-cli and all project/SDK files there for easy access? [Y/n]
+```
+
+`Y` (the default) creates it; `n` asks for another folder (default
+`%USERPROFILE%\Developer\lowlvl-cli`). If a folder can't be created, you're
+asked again instead of the script failing. `<root>\bin` is added to your
+**user** PATH (an older `%LOCALAPPDATA%\Programs\lowlvl-cli` entry is removed
+from it so it can't shadow the new copy). Open a new terminal afterwards.
+
+With the one-liner, set options as environment variables first
+(`$env:LOWLVL_YES=1`, `$env:LOWLVL_HOME='D:\Dev\lowlvl-cli'`,
+`$env:LOWLVL_WITH_ARDUINO_CLI=1`, `$env:LOWLVL_WITH_FWUPLOADER=1`), or save the
+script and pass parameters:
 
 ```powershell
 irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 -OutFile install.ps1
-.\install.ps1 -Version 0.2.0 -InstallDir C:\tools\lowlvl -NoPathUpdate
+.\install.ps1 -Yes -InstallDir D:\Dev\lowlvl-cli -WithArduinoCli -NoPathUpdate
 ```
 
 If script execution is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
@@ -192,14 +251,22 @@ Or use **Help → Check for Updates** on the Home window. The updater:
    running `lowlvl-cli.exe` on Windows is renamed aside first. Any failure rolls
    back.
 
-Automatic checks at startup are off by default. Turn them on with
-`updates.check_on_start = true` in `config.toml`. Package-manager installs
+lowlvl-cli also checks by itself after start-up (at most every 6 hours, with
+a 4-second timeout, and never with `--offline`). A newer version shows a `⬆`
+badge in the status bar and a banner on the Home window:
+`[U] Update Now  [S] Skip Version  [Esc] Later`. **U** runs the verified update
+above and then offers to restart; **S** stores `updates.skipped_cli_version`.
+Turn the check off in Preferences (*Check for lowlvl-cli updates*). Package-manager installs
 should be updated with the package manager instead (`brew upgrade`, `paru`,
 `dnf`).
 
 ## Uninstalling
 
-Delete the binary and, if you want, your settings:
+For an installer (Developer folder) install, delete `<Developer>/lowlvl-cli/`
+(after moving your sketches out of `sketches/`), the `~/.local/bin/lowlvl-cli`
+link if one was made, and on Windows the `bin` folder's entry in your user PATH.
+
+Older installs and manual copies: delete the binary and, if you want, your settings:
 
 | | Binary | Settings and themes | Cache and logs |
 |---|---|---|---|

@@ -157,7 +157,11 @@ impl App {
             .project
             .as_ref()
             .map(|p| p.root.join(".lowlvl").join("logs"))
-            .or_else(|| self.paths.as_ref().map(|p| p.cache_dir.join("logs")))
+            .or_else(|| {
+                self.paths
+                    .as_ref()
+                    .map(lowlvl_core::paths::AppPaths::serial_log_dir)
+            })
             .unwrap_or_else(std::env::temp_dir);
         let short: String = port
             .rsplit(['/', '\\'])
@@ -697,8 +701,20 @@ impl App {
             self.set_status("checking for updates…", false);
         }
         let tx = self.tx.clone();
+        let cache = self
+            .paths
+            .as_ref()
+            .map(|p| p.update_state_dir().join(updater::CHECK_CACHE_FILE));
+        let cooldown = self.config.updates.check_cooldown_hours;
         tokio::spawn(async move {
-            let result = updater::latest_release().await;
+            // background: cooldown + ETag + 4 s timeout; manual: always ask GitHub
+            let (timeout, force) = if quiet {
+                (std::time::Duration::from_secs(4), false)
+            } else {
+                (std::time::Duration::from_secs(30), true)
+            };
+            let result =
+                updater::latest_release_cached(cache.as_deref(), cooldown, timeout, force).await;
             let _ = tx.send(AppEvent::Update(UpdateMsg::Checked { result, quiet }));
         });
     }
@@ -711,15 +727,21 @@ impl App {
                 quiet,
             } => {
                 if updater::is_newer(current, &rel.version) {
+                    let skipped = self.config.updates.skipped_cli_version == rel.version;
                     if quiet {
-                        self.set_status(
-                            format!(
-                                "lowlvl-cli {} is available — Help ▸ Check for Updates",
-                                rel.version
-                            ),
-                            false,
-                        );
+                        if !skipped {
+                            self.set_status(
+                                format!(
+                                    "lowlvl-cli {} is available — see the Home window",
+                                    rel.version
+                                ),
+                                false,
+                            );
+                            self.cli_banner_hidden = false;
+                            self.cli_update = Some(rel);
+                        }
                     } else {
+                        self.cli_update = Some(rel.clone());
                         let notes: String =
                             rel.notes.lines().take(8).collect::<Vec<_>>().join("\n");
                         self.overlays.push(Overlay::Confirm {
@@ -736,12 +758,24 @@ impl App {
                 result: Err(e),
                 quiet,
             } => {
-                if !quiet {
+                if quiet {
+                    self.log_background(&format!("lowlvl-cli update check: {e}"));
+                } else {
                     self.set_status(format!("update check: {e}"), true);
                 }
             }
             UpdateMsg::Installed(r) => match r {
-                Ok(m) => self.set_status(m, false),
+                Ok(m) => {
+                    self.cli_update = None;
+                    self.set_status(m.clone(), false);
+                    self.overlays.push(Overlay::Confirm {
+                        title: "Update installed".into(),
+                        body: format!(
+                            "{m}.\nRestart lowlvl-cli now? Unsaved files are checked first."
+                        ),
+                        kind: ConfirmKind::Restart,
+                    });
+                }
                 Err(e) => self.set_status(format!("update failed: {e}"), true),
             },
         }

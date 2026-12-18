@@ -8,7 +8,7 @@ use lowlvl_core::theme::Slot;
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Borders, Paragraph, Wrap};
+use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HomeAction {
@@ -70,8 +70,58 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
     v
 }
 
+/// How a status line is drawn: ● fine, ○ needs attention, · just information.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Health {
+    Ok,
+    Warn,
+    Info,
+}
+
+/// Word-wrap `text` to `width` columns; continuation lines are indented by
+/// `indent` so wrapped text lines up under the first word.
+pub fn wrap_hanging(text: &str, width: usize, indent: usize) -> Vec<String> {
+    let width = width.max(indent + 8);
+    let mut out = Vec::new();
+    let mut line = String::new();
+    let mut len = 0;
+    for word in text.split(' ') {
+        let wl = crate::editor::view::display_width(word);
+        let room = if out.is_empty() {
+            width
+        } else {
+            width - indent
+        };
+        if len > 0 && len + 1 + wl > room {
+            out.push(std::mem::take(&mut line));
+            len = 0;
+        }
+        if len > 0 {
+            line.push(' ');
+            len += 1;
+        }
+        // a single word longer than the line is cut, never spilled to column 0
+        let room = if out.is_empty() {
+            width
+        } else {
+            width - indent
+        };
+        if wl > room {
+            line.push_str(&clip(word, room));
+            len += room;
+        } else {
+            line.push_str(word);
+            len += wl;
+        }
+    }
+    out.push(line);
+    out
+}
+
 pub struct HomeStatus {
-    pub lines: Vec<(String, bool)>,
+    /// lowlvl-cli update banner shown above everything.
+    pub banner: Option<String>,
+    pub lines: Vec<(String, Health)>,
     pub enhanced_keys: bool,
 }
 
@@ -86,6 +136,31 @@ pub fn render(
 ) {
     let base = pal.base();
     f.render_widget(Block::default().style(base), area);
+    let area = match &status.banner {
+        Some(text) if area.height > 4 => {
+            let rows = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Length(1), Constraint::Min(1)])
+                .split(area);
+            // status-bar colours: readable in every theme, including Terminal Native
+            let st = pal
+                .bg(Slot::UiStatusBg)
+                .patch(pal.fg(Slot::UiAccent))
+                .add_modifier(ratatui::style::Modifier::BOLD);
+            let w = rows[0].width as usize;
+            let t = clip(&format!(" {text}"), w);
+            let pad = w.saturating_sub(crate::editor::view::display_width(&t));
+            f.render_widget(
+                Paragraph::new(Line::from(Span::styled(
+                    format!("{t}{}", " ".repeat(pad)),
+                    st,
+                ))),
+                rows[0],
+            );
+            rows[1]
+        }
+        _ => area,
+    };
     let cols = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
@@ -160,16 +235,30 @@ pub fn render(
         .border_style(pal.border(false))
         .style(base);
     let mut s = vec![Line::from(Span::styled(" STATUS", pal.fg(Slot::UiMuted)))];
-    for (text, ok) in &status.lines {
-        let (icon, st) = if *ok {
-            ("●", pal.fg(Slot::UiAccent))
-        } else {
-            ("○", pal.fg(Slot::DiagWarning))
+    // inside the left border; wrapped lines hang under the text, not the icon
+    let width = (cols[1].width as usize).saturating_sub(2);
+    for (text, health) in &status.lines {
+        let (icon, st, text_st) = match health {
+            Health::Ok => ("●", pal.fg(Slot::UiAccent), pal.fg(Slot::UiFg)),
+            Health::Warn => ("○", pal.fg(Slot::DiagWarning), pal.fg(Slot::UiFg)),
+            Health::Info => ("·", pal.fg(Slot::UiMuted), pal.fg(Slot::UiMuted)),
         };
-        s.push(Line::from(vec![
-            Span::styled(format!(" {icon} "), st),
-            Span::styled(text.clone(), pal.fg(Slot::UiFg)),
-        ]));
+        for (i, part) in wrap_hanging(text, width.saturating_sub(3), 0)
+            .into_iter()
+            .enumerate()
+        {
+            s.push(Line::from(vec![
+                Span::styled(
+                    if i == 0 {
+                        format!(" {icon} ")
+                    } else {
+                        "   ".into()
+                    },
+                    st,
+                ),
+                Span::styled(part, text_st),
+            ]));
+        }
     }
     s.push(Line::from(""));
     s.push(Line::from(Span::styled(" KEYS", pal.fg(Slot::UiMuted))));
@@ -190,13 +279,35 @@ pub fn render(
     }
     if !status.enhanced_keys {
         s.push(Line::from(""));
-        s.push(Line::from(Span::styled(
-            " This terminal does not report Ctrl+digit or Ctrl+Shift keys: use Alt+1..9 and the Alt/F-key fallbacks.",
-            pal.fg(Slot::DiagWarning),
-        )));
+        for part in wrap_hanging(
+            "This terminal does not report Ctrl+digit or Ctrl+Shift keys: use Alt+1..9 and the Alt/F-key fallbacks.",
+            width.saturating_sub(1),
+            0,
+        ) {
+            s.push(Line::from(Span::styled(
+                format!(" {part}"),
+                pal.fg(Slot::DiagWarning),
+            )));
+        }
     }
-    f.render_widget(
-        Paragraph::new(s).block(block).wrap(Wrap { trim: false }),
-        cols[1],
-    );
+    f.render_widget(Paragraph::new(s).block(block), cols[1]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hanging_wrap_never_returns_to_column_zero() {
+        let w = wrap_hanging("arduino-cli not found — run Environment Doctor", 30, 0);
+        assert_eq!(w, vec!["arduino-cli not found — run", "Environment Doctor"]);
+        assert!(
+            w.iter()
+                .all(|l| crate::editor::view::display_width(l) <= 30)
+        );
+        let long = wrap_hanging(&"x".repeat(50), 20, 0);
+        assert_eq!(long.len(), 1);
+        assert_eq!(crate::editor::view::display_width(&long[0]), 20);
+        assert_eq!(wrap_hanging("", 20, 0), vec![String::new()]);
+    }
 }

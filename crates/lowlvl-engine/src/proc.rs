@@ -121,6 +121,14 @@ impl ToolCommand {
         self
     }
 
+    /// The arguments as text (display, tests).
+    pub fn arg_strings(&self) -> Vec<String> {
+        self.args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect()
+    }
+
     pub fn program(&self) -> &Path {
         &self.program
     }

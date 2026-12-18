@@ -89,6 +89,8 @@ jobs:
         run: shellcheck scripts/*.sh
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Website playground interpreter
+        run: node scripts/test-playground.js
       - name: THIRD_PARTY_LICENSES.md is up to date
         run: |
           python3 scripts/third-party-licenses.py > /tmp/tpl.md
@@ -104,6 +106,68 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install.ps1", [ref]$null, [ref]$errors) | Out-Null
           if ($errors) { $errors | Format-List; exit 1 }
+
+  installers:
+    name: installers end-to-end (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --locked
+      - name: install.sh into ~/Developer, twice (fresh + upgrade)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$(uname -s)-$(uname -m)" in
+            Linux-x86_64) target=x86_64-unknown-linux-musl ;;
+            Linux-aarch64) target=aarch64-unknown-linux-musl ;;
+            Darwin-arm64) target=aarch64-apple-darwin ;;
+            Darwin-x86_64) target=x86_64-apple-darwin ;;
+          esac
+          d="lowlvl-cli-0.0.0-$target"
+          mkdir -p "dist/$d"
+          cp target/debug/lowlvl-cli LICENSE NOTICE THIRD_PARTY_LICENSES.md README.md "dist/$d/"
+          tar -czf "dist/$d.tar.gz" -C dist "$d"
+          (cd dist && shasum -a 256 "$d.tar.gz" > checksums.txt)
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          for run in fresh upgrade; do
+            LOWLVL_ARCHIVE_DIR=dist sh scripts/install.sh --yes --no-extras
+          done
+          root="$HOME/Developer/lowlvl-cli"
+          for sub in bin config themes arduino-data sketches logs; do test -d "$root/$sub"; done
+          "$root/bin/lowlvl-cli" --doctor > doctor.txt || true
+          cat doctor.txt
+          grep -F "$root/config/config.toml" doctor.txt
+      - name: install.ps1 into C:\Developer, twice (fresh + upgrade)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $d = 'lowlvl-cli-0.0.0-x86_64-pc-windows-msvc'
+          New-Item -ItemType Directory -Force "dist/$d" | Out-Null
+          Copy-Item target/debug/lowlvl-cli.exe, LICENSE, NOTICE, THIRD_PARTY_LICENSES.md, README.md "dist/$d/"
+          Compress-Archive -Path "dist/$d" -DestinationPath "dist/$d.zip"
+          $h = (Get-FileHash -Algorithm SHA256 "dist/$d.zip").Hash.ToLowerInvariant()
+          Set-Content dist/checksums.txt "$h  $d.zip"
+          if (Test-Path C:\Developer) { throw 'runner already has C:\Developer' }
+          foreach ($run in 'fresh', 'upgrade') {
+            pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoExtras -NoPathUpdate
+            if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed ($run)" }
+          }
+          $root = 'C:\Developer\lowlvl-cli'
+          foreach ($sub in 'bin', 'config', 'themes', 'arduino-data', 'sketches', 'logs') {
+            if (-not (Test-Path (Join-Path $root $sub))) { throw "missing $sub" }
+          }
+          $doc = & "$root\bin\lowlvl-cli.exe" --doctor 2>&1 | Out-String
+          $doc
+          if (-not $doc.Contains("$root\config\config.toml")) { throw 'portable config path not used' }
 
   static-linux:
     name: static musl build

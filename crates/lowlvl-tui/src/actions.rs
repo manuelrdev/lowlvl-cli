@@ -1023,8 +1023,16 @@ impl App {
             ("Indent with spaces".into(), on(c.editor.insert_spaces)),
             ("Auto Format on save".into(), on(c.editor.format_on_save)),
             (
-                "Check for updates on start".into(),
-                on(c.updates.check_on_start),
+                "Check for lowlvl-cli updates".into(),
+                on(c.updates.auto_check_updates),
+            ),
+            (
+                "Check connected boards for updates".into(),
+                on(c.updates.auto_check_board_updates),
+            ),
+            (
+                "Board update check every".into(),
+                format!("{} h", c.updates.board_update_check_cooldown_hours),
             ),
             (
                 "Default serial baud".into(),
@@ -1072,8 +1080,18 @@ impl App {
             }
             7 => c.editor.insert_spaces = !c.editor.insert_spaces,
             8 => c.editor.format_on_save = !c.editor.format_on_save,
-            9 => c.updates.check_on_start = !c.updates.check_on_start,
-            10 => {
+            9 => c.updates.auto_check_updates = !c.updates.auto_check_updates,
+            10 => c.updates.auto_check_board_updates = !c.updates.auto_check_board_updates,
+            11 => {
+                const HOURS: [u32; 6] = [1, 6, 12, 24, 72, 168];
+                let i = HOURS
+                    .iter()
+                    .position(|h| *h == c.updates.board_update_check_cooldown_hours)
+                    .unwrap_or(2) as i32;
+                c.updates.board_update_check_cooldown_hours = HOURS
+                    [(i + if dir < 0 { -1 } else { 1 }).rem_euclid(HOURS.len() as i32) as usize];
+            }
+            12 => {
                 const BAUDS: [u32; 9] = [
                     9600, 19200, 38400, 57600, 74880, 115_200, 230_400, 460_800, 921_600,
                 ];
@@ -1205,6 +1223,31 @@ impl App {
                     hint,
                 }),
             },
+            Overlay::BoardUpdate { check, mut sel } => {
+                let n = crate::boardglue::BOARD_CHOICES.len();
+                let choice = match k.code {
+                    KeyCode::Left | KeyCode::BackTab => {
+                        sel = (sel + n - 1) % n;
+                        None
+                    }
+                    KeyCode::Right | KeyCode::Tab => {
+                        sel = (sel + 1) % n;
+                        None
+                    }
+                    KeyCode::Enter => Some(sel),
+                    KeyCode::Char('u' | 'U') => Some(0),
+                    KeyCode::Char('s' | 'S') => Some(1),
+                    KeyCode::Char('l' | 'L') | KeyCode::Esc => Some(2),
+                    _ => None,
+                };
+                match choice {
+                    Some(c) => {
+                        self.board_prompt_answer(check, c);
+                        None
+                    }
+                    None => Some(Overlay::BoardUpdate { check, sel }),
+                }
+            }
             Overlay::Confirm { title, body, kind } => match k.code {
                 KeyCode::Char('y' | 'Y') => {
                     self.confirm(kind, true);
@@ -1214,7 +1257,12 @@ impl App {
                     self.confirm(kind, false);
                     None
                 }
-                KeyCode::Esc => None,
+                KeyCode::Esc => {
+                    if matches!(kind, ConfirmKind::QuitDirty) {
+                        self.restart_requested = false;
+                    }
+                    None
+                }
                 _ => Some(Overlay::Confirm { title, body, kind }),
             },
             Overlay::Picker {
@@ -1577,6 +1625,7 @@ impl App {
                             "some files could not be saved (untitled?) — not quitting",
                             true,
                         );
+                        self.restart_requested = false;
                         return;
                     }
                 }
@@ -1590,6 +1639,13 @@ impl App {
             ConfirmKind::InstallUpdate(rel) => {
                 if yes {
                     self.install_update(*rel);
+                }
+            }
+            ConfirmKind::Restart => {
+                if yes {
+                    // a cancelled unsaved-changes prompt clears this again
+                    self.restart_requested = true;
+                    self.dispatch(Action::Quit);
                 }
             }
             ConfirmKind::ImportPio(dir) => {
@@ -1671,10 +1727,7 @@ impl App {
         match ev {
             AppEvent::Toolchains(tc) => {
                 self.toolchains = Some(*tc);
-                if self.config.updates.check_on_start && !self.update_checked {
-                    self.update_checked = true;
-                    self.check_updates(true);
-                }
+                self.maybe_check_boards();
                 if let Some(p) = self.launch_path.take() {
                     self.open_path(p);
                 } else {
@@ -1684,7 +1737,9 @@ impl App {
             AppEvent::Ports(p) => {
                 self.ports = p;
                 self.ports_changed();
+                self.board_ports_changed();
             }
+            AppEvent::BoardChecked { port, result } => self.board_checked(&port, result),
             AppEvent::Serial(ev) => self.serial_event(ev),
             AppEvent::PortBack { old, new } => self.port_back(&old, new),
             AppEvent::Decoded { port, lines } => self.decoded(&port, lines),

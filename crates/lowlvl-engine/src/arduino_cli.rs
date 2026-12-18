@@ -395,7 +395,11 @@ impl ArduinoCli {
 
     fn cmd(&self) -> ToolCommand {
         // Keep arduino-cli from prompting or checking for its own updates.
-        ToolCommand::new(&self.exe).env("ARDUINO_UPDATER_ENABLE_NOTIFICATION", "false")
+        let mut c = ToolCommand::new(&self.exe).env("ARDUINO_UPDATER_ENABLE_NOTIFICATION", "false");
+        for (k, v) in crate::portable::arduino_env(&|k| std::env::var_os(k).is_some()) {
+            c = c.env(k, v);
+        }
+        c
     }
 
     async fn json_cmd(&self, args: &[&str], timeout: Duration) -> Result<Output, CliError> {

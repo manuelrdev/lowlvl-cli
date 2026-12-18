@@ -34,9 +34,13 @@ pub enum PromptKind {
 pub enum ConfirmKind {
     CloseDirty(u64),
     QuitDirty,
-    BurnBootloader { programmer: String },
+    BurnBootloader {
+        programmer: String,
+    },
     ImportPio(std::path::PathBuf),
     InstallUpdate(Box<lowlvl_engine::updater::Release>),
+    /// Restart into the freshly installed version.
+    Restart,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +62,11 @@ pub struct CreatorState {
 }
 
 pub enum Overlay {
+    /// A connected board has updates; `sel` indexes `boardglue::BOARD_CHOICES`.
+    BoardUpdate {
+        check: lowlvl_engine::boards::BoardCheck,
+        sel: usize,
+    },
     Palette {
         input: LineInput,
         sel: usize,
@@ -248,7 +257,7 @@ pub fn render_theme_picker(
     let mut p = vec![tabs];
     p.extend(render_code_sample(pal, w));
     let banner = clip(
-        " ✖ ERROR [blink.ino:10:41] expected ';' before 'delay'  —  [Enter: Jump | F8: Next (1/3) | Esc: Dismiss]",
+        " ✖ ERROR [blink.ino:10:41] expected ';' before 'delay' · Enter jump · F8 next",
         w,
     );
     let pad = w.saturating_sub(display_width(&banner));
@@ -307,7 +316,7 @@ pub fn render_theme_picker(
         f.render_widget(canvas, plot);
     }
     let status = clip(
-        " lowlvl-cli │ esp32:esp32:XIAO_ESP32S3 │ /dev/ttyACM0 │ Ln 10, Col 41 │ ✖1 ⚠0 │ clangd ●",
+        " lowlvl-cli │ XIAO_ESP32S3 │ ttyACM0 │ Ln 10, Col 41 │ ✖1 ⚠0 │ clangd ●",
         w,
     );
     let pad = w.saturating_sub(display_width(&status));

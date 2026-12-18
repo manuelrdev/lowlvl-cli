@@ -29,13 +29,23 @@ const SITE = location.hostname.endsWith(".github.io")
   ? `${location.origin}/${NAME}/`
   : `https://${OWNER}.github.io/${NAME}/`;
 
+/* Show a command with line-break chances after "/" and spaces, so long URLs
+   wrap at sensible points; copying (textContent) is unaffected. */
+function setCommand(el, text) {
+  if (!el) return;
+  el.textContent = "";
+  for (const part of text.split(/(?<=[/ ])/)) {
+    el.append(part, document.createElement("wbr"));
+  }
+}
+
 function fillLinks() {
   for (const a of document.querySelectorAll("[data-repo-link]")) {
     a.href = CONFIGURED ? GH + a.dataset.repoLink : "#";
   }
   const set = (id, text) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = text;
+    setCommand(el, text);
   };
   const sh = `curl -fsSL ${SITE}install.sh | sh`;
   set("hero-cmd-text", sh);
@@ -76,7 +86,6 @@ async function detectPlatform() {
   return { os, arch, archKnown, target };
 }
 
-const OS_LABEL = { windows: "Windows", macos: "macOS", linux: "Linux" };
 
 function selectTab(id) {
   for (const t of document.querySelectorAll('[role="tab"]')) {
@@ -147,13 +156,76 @@ async function latestRelease() {
   return data;
 }
 
-async function showRelease(plat) {
+/* ---------- download card ---------- */
+
+const TARGET_LABEL = {
+  "x86_64-pc-windows-msvc": ["windows", "Windows", "x64"],
+  "aarch64-apple-darwin": ["macos", "macOS", "Apple Silicon"],
+  "x86_64-apple-darwin": ["macos", "macOS", "Intel"],
+  "x86_64-unknown-linux-musl": ["linux", "Linux", "x86_64"],
+  "aarch64-unknown-linux-musl": ["linux", "Linux", "ARM64"],
+};
+const WHERE = {
+  windows: "Installs into C:\\Developer\\lowlvl-cli (asks before creating C:\\Developer). No admin rights; the download's SHA-256 is checked.",
+  macos: "Installs into ~/Developer/lowlvl-cli: app, settings, Arduino cores and sketches in one folder. The SHA-256 (and minisign signature, if installed) is checked.",
+  linux: "Installs into /Developer/lowlvl-cli or ~/Developer/lowlvl-cli, your choice; sudo only if you pick /Developer. The SHA-256 (and minisign signature, if installed) is checked.",
+};
+let RELEASE = null;
+let RELEASE_ERROR = "";
+let DETECTED = null;
+let CURRENT_TARGET = "x86_64-unknown-linux-musl";
+
+function renderDownload(target) {
+  CURRENT_TARGET = target;
+  const [os, osName, cpu] = TARGET_LABEL[target] || TARGET_LABEL["x86_64-unknown-linux-musl"];
+  const detected = DETECTED && DETECTED.target === target;
+  const head = document.getElementById("dl-os");
+  head.textContent = "";
+  const strong = document.createElement("strong");
+  strong.textContent = `${osName} · ${cpu}`;
+  head.append(detected ? "Detected " : DETECTED && DETECTED.os === "mobile" ? "For your computer: " : "Selected ", strong);
+  document.getElementById("dl-target").value = target;
+  setCommand(document.getElementById("hero-cmd-text"),
+    os === "windows" ? `irm ${SITE}install.ps1 | iex` : `curl -fsSL ${SITE}install.sh | sh`);
+  document.getElementById("dl-cmd-label").textContent =
+    os === "windows" ? "Install with one PowerShell command:" : "Install with one terminal command:";
+  document.getElementById("dl-where").textContent = WHERE[os];
+  selectTab(`tab-${os}`);
+
+  const primary = document.getElementById("dl-primary");
+  const note = document.getElementById("dl-note");
+  note.textContent = "";
+  for (const tr of document.querySelectorAll("#rel-assets tbody tr")) {
+    tr.classList.toggle("mine", tr.dataset.target === target);
+  }
+  const asset = RELEASE && RELEASE.assets.find((a) => a.target === target);
+  if (asset) {
+    primary.href = asset.url;
+    primary.textContent = `Download for ${osName} (${asset.name.endsWith(".zip") ? ".zip" : ".tar.gz"}, ${fmtSize(asset.size)})`;
+    note.append(`${asset.name} · v${RELEASE.version}`);
+    if (asset.digest) {
+      note.append(" · SHA-256 ");
+      const code = document.createElement("code");
+      code.textContent = `${asset.digest.slice(0, 16)}…`;
+      code.title = asset.digest;
+      note.append(code);
+    }
+    if (detected && os === "macos" && !DETECTED.archKnown) note.append(" · Intel Mac? Choose it above.");
+  } else {
+    primary.href = "#release";
+    primary.textContent = "Download archive";
+    note.textContent = RELEASE ? `No ${osName} ${cpu} build in v${RELEASE.version}; see all releases.`
+      : RELEASE_ERROR || "Loading the latest release…";
+  }
+}
+
+async function showRelease() {
   const meta = document.getElementById("rel-meta");
   const badge = document.getElementById("rel-version");
   const tbody = document.querySelector("#rel-assets tbody");
-  const primary = document.getElementById("dl-primary");
-  const note = document.getElementById("dl-note");
   const fallback = (msg) => {
+    RELEASE_ERROR = `${msg}. The install command above still works.`;
+    renderDownload(CURRENT_TARGET);
     badge.textContent = "—";
     meta.textContent = "";
     meta.append(`${msg}. `);
@@ -182,7 +254,7 @@ async function showRelease(plat) {
   const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "";
   meta.textContent = `Published ${date}.`;
   tbody.textContent = "";
-  let mine = null;
+  const assets = [];
   for (const a of rel.assets || []) {
     const url = safeDownloadUrl(a.browser_download_url);
     if (!url) continue;
@@ -200,18 +272,15 @@ async function showRelease(plat) {
     hash.textContent = digest || (a.name.startsWith("lowlvl-cli-") ? "in checksums.txt" : "");
     hash.title = digest;
     tr.append(name, size, hash);
-    if (plat.target && (a.name.endsWith(`-${plat.target}.tar.gz`) || a.name.endsWith(`-${plat.target}.zip`))) {
-      tr.className = "mine";
-      mine = { url, name: a.name };
+    const target = Object.keys(TARGET_LABEL).find((t) => a.name === `lowlvl-cli-${version}-${t}.tar.gz` || a.name === `lowlvl-cli-${version}-${t}.zip`);
+    if (target) {
+      tr.dataset.target = target;
+      assets.push({ target, url, name: a.name, size: a.size, digest });
     }
     tbody.append(tr);
   }
-  if (mine) {
-    primary.href = mine.url;
-    primary.textContent = `Download for ${OS_LABEL[plat.os]}`;
-    note.textContent = `${mine.name} · v${version}`;
-    if (plat.os === "macos" && !plat.archKnown) note.textContent += " · Intel Mac? pick the x86_64 file below";
-  }
+  RELEASE = { version, assets };
+  renderDownload(CURRENT_TARGET);
   const notes = document.getElementById("rel-notes");
   notes.textContent = (rel.body || "No notes.").slice(0, 20000);
 }
@@ -399,7 +468,7 @@ function editorRows(h) {
     const num = seg(String(n).padStart(3) + " ", err ? slot("ui.line_number_active") : slot("ui.line_number"));
     let code = highlight(SKETCH[i]);
     if (err) {
-      code = code.concat([seg("   ✖ expected ';' after expression", slot("diagnostics.inline_text"))]);
+      code = code.concat([seg("  ✖ expected ';'", slot("diagnostics.inline_text"))]);
       code = code.map((x) => seg(x.t, mix(x.s, { bg: x.s.bg || cursor })));
       rows.push([gutter, num, ...fit(code, COLS - 5, { bg: cursor })]);
     } else {
@@ -501,7 +570,7 @@ function renderScreen() {
   for (let i = 0; i < bodyH; i++) rows.push(fit(body[i] || [], COLS));
   if (showBanner) {
     const b = mix(slot("diagnostics.banner_error_fg"), { bg: slot("diagnostics.banner_error_bg").bg });
-    rows.push(fit([seg(" ✖ ERROR [Blink.ino:13:50] expected ';' after expression  —  [Enter: Jump | F8: Next (1/1)]", b)], COLS, b));
+    rows.push(fit([seg(" ✖ ERROR Blink.ino:13:50 expected ';' after expression · Enter jump · F8 next", b)], COLS, b));
   }
   const sb = mix(slot("ui.status_fg"), { bg: slot("ui.status_bg").bg });
   const errs = showBanner ? "✖1 ⚠0" : "✖0 ⚠0";
@@ -618,15 +687,8 @@ async function setupPreview() {
   setupTabs();
   setupCopy();
   setupPreview();
-  const plat = await detectPlatform();
-  const note = document.getElementById("dl-note");
-  if (plat.os === "mobile") {
-    note.textContent = "lowlvl-cli runs on Windows, macOS and Linux computers.";
-  } else {
-    selectTab(`tab-${plat.os}`);
-    const cmd = plat.os === "windows" ? `irm ${SITE}install.ps1 | iex` : `curl -fsSL ${SITE}install.sh | sh`;
-    document.getElementById("hero-cmd-text").textContent = cmd;
-    note.textContent = `Detected ${OS_LABEL[plat.os]} ${plat.arch}.`;
-  }
-  showRelease(plat);
+  DETECTED = await detectPlatform();
+  document.getElementById("dl-target").addEventListener("change", (e) => renderDownload(e.target.value));
+  renderDownload(DETECTED.target || "x86_64-unknown-linux-musl");
+  showRelease();
 })();

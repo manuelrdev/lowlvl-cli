@@ -4,6 +4,7 @@
 
 mod actions;
 pub mod app;
+mod boardglue;
 pub mod diag;
 pub mod editor;
 pub mod input;
@@ -85,13 +86,14 @@ fn spawn_background(app: &App) {
                     break;
                 }
             }
-            tokio::time::sleep(Duration::from_secs(3)).await;
+            tokio::time::sleep(Duration::from_secs(2)).await;
         }
     });
 }
 
 /// Start the TUI and block until the user quits.
-pub fn run(opts: LaunchOptions) -> std::io::Result<()> {
+/// Returns `true` when the user asked to restart into a just-installed update.
+pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
     term::install_panic_hook();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -109,6 +111,10 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<()> {
             if app.dirty {
                 tui.terminal.draw(|f| app.render(f))?;
                 app.dirty = false;
+                if !app.started {
+                    // network checks start only after the first frame is on screen
+                    app.after_first_frame();
+                }
             }
             let timeout = app.tick_interval();
             tokio::select! {
@@ -170,6 +176,6 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<()> {
         // give clangd a moment to receive `exit`
         tokio::time::sleep(Duration::from_millis(50)).await;
         drop(tui);
-        Ok(())
+        Ok(app.restart_requested)
     })
 }

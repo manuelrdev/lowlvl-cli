@@ -62,6 +62,10 @@ struct Cli {
     #[arg(long, conflicts_with_all = ["version", "list_themes", "import_pio"])]
     update: bool,
 
+    /// Start without any network update checks (lowlvl-cli or boards)
+    #[arg(long)]
+    offline: bool,
+
     /// Show version, target, license summary and detected toolchains
     #[arg(short = 'V', long)]
     version: bool,
@@ -82,6 +86,7 @@ struct Cli {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let paths = AppPaths::detect();
+    lowlvl_engine::portable::init(paths.as_ref());
     install_panic_hook(paths.clone());
     // Remove the previous executable left behind by a completed self-update.
     if let Ok(exe) = std::env::current_exe() {
@@ -115,11 +120,41 @@ fn main() -> ExitCode {
         return import_pio(dir, cli.force);
     }
     drop(rt);
-    launch(paths, &cli)
+    // Resolved now, before a self-update can rename the running file.
+    let exe = std::env::current_exe().and_then(|p| p.canonicalize()).ok();
+    launch(paths, &cli, exe)
+}
+
+/// Start the freshly installed executable with the same arguments.
+fn restart(exe: Option<PathBuf>) -> ExitCode {
+    let Some(exe) = exe else {
+        eprintln!("lowlvl-cli: updated; start lowlvl-cli again to use the new version");
+        return ExitCode::SUCCESS;
+    };
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt as _;
+        let err = std::process::Command::new(&exe).args(&args).exec();
+        eprintln!("lowlvl-cli: could not restart ({err}); start it again to use the new version");
+        ExitCode::FAILURE
+    }
+    #[cfg(not(unix))]
+    {
+        match std::process::Command::new(&exe).args(&args).status() {
+            Ok(s) => ExitCode::from(u8::try_from(s.code().unwrap_or(1)).unwrap_or(1)),
+            Err(e) => {
+                eprintln!(
+                    "lowlvl-cli: could not restart ({e}); start it again to use the new version"
+                );
+                ExitCode::FAILURE
+            }
+        }
+    }
 }
 
 /// Validate the launch arguments, then run the terminal UI.
-fn launch(paths: Option<AppPaths>, cli: &Cli) -> ExitCode {
+fn launch(paths: Option<AppPaths>, cli: &Cli, exe: Option<PathBuf>) -> ExitCode {
     use std::io::IsTerminal as _;
     if !std::io::stdout().is_terminal() || !std::io::stdin().is_terminal() {
         eprintln!("lowlvl-cli: the editor needs an interactive terminal (try --doctor or --help)");
@@ -171,8 +206,10 @@ fn launch(paths: Option<AppPaths>, cli: &Cli) -> ExitCode {
         theme: cli.theme.clone(),
         paths,
         target: TARGET.into(),
+        offline: cli.offline,
     }) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::SUCCESS,
+        Ok(true) => restart(exe),
         Err(e) => {
             eprintln!("lowlvl-cli: terminal error: {e}");
             ExitCode::FAILURE

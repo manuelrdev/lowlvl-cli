@@ -10,7 +10,7 @@ use crate::lspglue::LspState;
 use crate::msg::AppEvent;
 use crate::overlays::{self, Overlay};
 use crate::style::Palette;
-use crate::views::home::{self, HomeAction, HomeStatus};
+use crate::views::home::{self, Health, HomeAction, HomeStatus};
 use crate::views::manager::ManagerView;
 use crate::views::output::OutputView;
 use crate::widgets::InputResult;
@@ -42,6 +42,8 @@ pub struct LaunchOptions {
     pub paths: Option<AppPaths>,
     /// Target triple of this build (for the self-updater).
     pub target: String,
+    /// `--offline`: no update checks of any kind.
+    pub offline: bool,
 }
 
 /// An external program that needs the real terminal (debugger, $EDITOR).
@@ -106,6 +108,16 @@ pub struct App {
     /// After the port picker: open the monitor (false) or plotter (true).
     pub pending_serial: Option<bool>,
     pub update_checked: bool,
+    pub offline: bool,
+    /// The first frame has been drawn (background checks wait for it).
+    pub started: bool,
+    pub boards: crate::boardglue::BoardWatch,
+    /// A newer lowlvl-cli release found by the background check.
+    pub cli_update: Option<lowlvl_engine::updater::Release>,
+    /// The Home banner was dismissed with Esc ("Later") this session.
+    pub cli_banner_hidden: bool,
+    /// Quit, then start the updated executable.
+    pub restart_requested: bool,
 }
 
 impl App {
@@ -182,6 +194,12 @@ impl App {
             target: opts.target,
             pending_serial: None,
             update_checked: false,
+            offline: opts.offline,
+            started: false,
+            boards: Default::default(),
+            cli_update: None,
+            cli_banner_hidden: false,
+            restart_requested: false,
         };
         if first_run {
             let names = app.theme_names();
@@ -435,6 +453,9 @@ impl App {
     }
 
     fn home_key(&mut self, k: &KeyEvent) {
+        if self.cli_banner_key(k.code) {
+            return;
+        }
         let items = self.home_items();
         let n = items.len();
         match k.code {
@@ -730,6 +751,18 @@ impl App {
     fn render_tabs(&self, f: &mut Frame, area: Rect) {
         let mut spans = Vec::new();
         let narrow = area.width < 60;
+        // Full titles when they all fit on the row; otherwise 22 columns each.
+        let natural: usize = self
+            .ws
+            .windows()
+            .iter()
+            .map(|w| display_width(&w.content.title()) + 10)
+            .sum();
+        let limit = if natural <= area.width as usize {
+            60
+        } else {
+            22
+        };
         for (i, w) in self.ws.windows().iter().enumerate() {
             let mut title = w.content.title();
             if let (Content::Editor(e), Some(p)) = (&w.content, w.content_path()) {
@@ -742,7 +775,7 @@ impl App {
             let text = if narrow {
                 format!(" {} ", i + 1)
             } else {
-                format!(" {}: {} ", i + 1, clip(&title, 22))
+                format!(" {}: {} ", i + 1, clip(&title, limit))
             };
             let st = if i == self.ws.active_index() {
                 self.pal
@@ -817,17 +850,22 @@ impl App {
     pub fn home_status(&self) -> HomeStatus {
         let mut lines = Vec::new();
         match &self.toolchains {
-            None => lines.push((format!("detecting toolchains {}", self.spinner()), true)),
+            None => lines.push((
+                format!("detecting toolchains {}", self.spinner()),
+                Health::Info,
+            )),
             Some(tc) => {
                 let v = |id: &str| {
                     tc.get(id)
                         .map(|t| t.version.clone().unwrap_or_else(|| "found".into()))
                 };
                 match v("arduino-cli") {
-                    Some(ver) => lines.push((format!("arduino-cli: {}", clip(&ver, 40)), true)),
+                    Some(ver) => {
+                        lines.push((format!("arduino-cli {}", short_version(&ver)), Health::Ok))
+                    }
                     None => lines.push((
                         "arduino-cli not found — run Environment Doctor".into(),
-                        false,
+                        Health::Warn,
                     )),
                 }
                 let host: Vec<&str> = ["clang", "gcc", "zig"]
@@ -835,9 +873,9 @@ impl App {
                     .filter(|t| tc.get(t).is_some())
                     .collect();
                 lines.push(if host.is_empty() {
-                    ("no host C/C++ compiler".into(), false)
+                    ("no host C/C++ compiler".into(), Health::Warn)
                 } else {
-                    (format!("host C/C++: {}", host.join(", ")), true)
+                    (format!("host C/C++: {}", host.join(", ")), Health::Ok)
                 });
                 lines.push(match tc.get("clangd") {
                     Some(_) => (
@@ -849,35 +887,54 @@ impl App {
                                 "available"
                             }
                         ),
-                        true,
+                        Health::Ok,
                     ),
-                    None => ("clangd not found (live diagnostics off)".into(), false),
+                    None => (
+                        "clangd not found (live diagnostics off)".into(),
+                        Health::Warn,
+                    ),
                 });
-                lines.push((
-                    format!("embedded toolchains: {}", tc.embedded.len()),
-                    !tc.embedded.is_empty(),
-                ));
+                // board toolchains arrive with board cores: none yet is normal
+                lines.push(if tc.embedded.is_empty() {
+                    (
+                        "embedded toolchains: none yet (installed with board cores)".into(),
+                        Health::Info,
+                    )
+                } else {
+                    (
+                        format!("embedded toolchains: {}", tc.embedded.len()),
+                        Health::Ok,
+                    )
+                });
             }
         }
         if self.ports.is_empty() {
-            lines.push(("no serial ports detected".into(), false));
+            lines.push(("no boards connected".into(), Health::Info));
         } else {
             for p in self.ports.iter().take(4) {
-                lines.push((clip(&p.describe(), 48), true));
+                lines.push((clip(&p.describe(), 48), Health::Ok));
             }
         }
         if let Some(p) = &self.project {
-            lines.push((format!("project: {} ({:?})", p.name, p.kind), true));
+            lines.push((format!("project: {} ({:?})", p.name, p.kind), Health::Ok));
         }
+        let u = &self.config.updates;
         lines.push((
-            if self.config.updates.check_on_start {
-                "update check: on".into()
-            } else {
-                "update check: off".into()
+            match (
+                self.offline,
+                u.auto_check_updates,
+                u.auto_check_board_updates,
+            ) {
+                (true, _, _) => "update checks: off (--offline)".into(),
+                (_, true, true) => "update checks: lowlvl-cli + boards".into(),
+                (_, true, false) => "update checks: lowlvl-cli".into(),
+                (_, false, true) => "update checks: boards".into(),
+                _ => "update checks: off".into(),
             },
-            true,
+            Health::Info,
         ));
         HomeStatus {
+            banner: self.cli_update_banner(),
             lines,
             enhanced_keys: self.enhanced_keys,
         }
@@ -904,6 +961,9 @@ impl App {
             left.push_str(&format!(" │ ⇄ {}", self.serial.len()));
         }
         let mut right = String::new();
+        if let Some(rel) = &self.cli_update {
+            right.push_str(&format!("⬆ v{} │ ", rel.version));
+        }
         if let Content::Editor(e) = &self.ws.active().content {
             let (l, c) = e.cursor_line_col();
             right.push_str(&format!("Ln {}, Col {} │ ", l + 1, c + 1));
@@ -964,6 +1024,9 @@ impl App {
         };
         let pal = &self.pal;
         match ov {
+            Overlay::BoardUpdate { check, sel } => {
+                crate::boardglue::render_board_prompt(f, area, pal, check, *sel);
+            }
             Overlay::Palette { input, sel } => {
                 let items: Vec<(String, String)> = self
                     .palette_items(&input.text)
@@ -1064,5 +1127,35 @@ impl crate::workspace::Window {
             Content::Editor(e) => e.path.clone(),
             _ => None,
         }
+    }
+}
+
+/// `arduino-cli  Version: 1.6.1 Commit: …` → `1.6.1`; other text is clipped.
+pub fn short_version(v: &str) -> String {
+    v.split(|c: char| c.is_whitespace() || c == ',')
+        .map(|w| w.trim_start_matches('v'))
+        .find(|w| {
+            w.starts_with(|c: char| c.is_ascii_digit())
+                && w.split('.').count() >= 2
+                && w.split('.').all(|p| {
+                    !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                })
+        })
+        .map(str::to_string)
+        .unwrap_or_else(|| clip(v, 40))
+}
+
+#[cfg(test)]
+mod version_tests {
+    #[test]
+    fn short_versions() {
+        use super::short_version;
+        assert_eq!(
+            short_version("arduino-cli  Version: 1.6.1 Commit: 5c6e1a4 Date: 2026"),
+            "1.6.1"
+        );
+        assert_eq!(short_version("arduino-cli Version: 0.35.3"), "0.35.3");
+        assert_eq!(short_version("v1.2.0-rc1"), "1.2.0-rc1");
+        assert_eq!(short_version("found"), "found");
     }
 }

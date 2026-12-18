@@ -223,15 +223,24 @@ pub fn render_banner(store: &DiagStore, f: &mut Frame, area: Rect, pal: &Palette
     } else {
         "WARNING"
     };
-    let hint = format!(
-        "  —  [Enter: Jump | F8: Next ({}/{}) | Esc: Dismiss]",
-        store.cursor + 1,
-        store.all().len()
-    );
+    let (n, total) = (store.cursor + 1, store.all().len());
     let head = format!(" {} {label} [{}] ", d.severity.icon(), d.location());
     let width = area.width as usize;
+    let message = d.message.replace('\n', " ");
+    // Narrow windows get a shorter hint, then none, rather than a cut-off one.
+    let hints = [
+        format!("  —  [Enter: Jump | F8: Next ({n}/{total}) | Esc: Dismiss]"),
+        format!("  · Enter jump · F8 next {n}/{total}"),
+        String::new(),
+    ];
+    let wanted = display_width(&message).min(24);
+    let hint = hints
+        .iter()
+        .find(|h| display_width(&head) + wanted + display_width(h) <= width)
+        .cloned()
+        .unwrap_or_default();
     let room = width.saturating_sub(display_width(&head) + display_width(&hint));
-    let msg = clip(&d.message.replace('\n', " "), room.max(8));
+    let msg = clip(&message, room.max(8));
     let mut text = format!("{head}{msg}{hint}");
     text = clip(&text, width);
     let pad = width.saturating_sub(display_width(&text));

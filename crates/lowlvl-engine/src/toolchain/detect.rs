@@ -86,6 +86,12 @@ pub const TOOLS: &[ToolSpec] = &[
         purpose: "optional PlatformIO Core delegation",
     },
     ToolSpec {
+        id: "arduino-fwuploader",
+        bins: &["arduino-fwuploader"],
+        version_args: &["version"],
+        purpose: "optional: Wi-Fi/BLE module firmware updates (Uno R4 WiFi, MKR, Nano 33 IoT…)",
+    },
+    ToolSpec {
         id: "gdb",
         bins: &["gdb", "arm-none-eabi-gdb", "gdb-multiarch"],
         version_args: &["--version"],
@@ -250,6 +256,9 @@ pub fn arduino_data_dir(
     if let Some(d) = env("ARDUINO_DIRECTORIES_DATA").filter(|p| p.is_absolute()) {
         return Some(d);
     }
+    if let Some(p) = crate::portable::get() {
+        return Some(p.arduino_data.clone());
+    }
     if cfg!(windows) {
         env("LOCALAPPDATA").map(|l| l.join("Arduino15"))
     } else if cfg!(target_os = "macos") {
@@ -367,6 +376,10 @@ pub async fn detect(opts: &DetectOptions) -> Toolchains {
     let home = env(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
     let path_var = std::env::var_os("PATH");
     let extra = extra_search_dirs(home.as_deref(), &env);
+    // A portable install's own bin/ (arduino-cli, arduino-fwuploader) wins over PATH.
+    let own_bin: Vec<PathBuf> = crate::portable::get()
+        .map(|p| vec![p.bin.clone()])
+        .unwrap_or_default();
 
     let mut found: Vec<(String, PathBuf, &'static [&'static str])> = Vec::new();
     for spec in TOOLS {
@@ -376,9 +389,9 @@ pub async fn detect(opts: &DetectOptions) -> Toolchains {
             .filter(|p| p.is_absolute() && is_executable(p))
             .cloned()
             .or_else(|| {
-                spec.bins
-                    .iter()
-                    .find_map(|b| which_in(b, path_var.as_deref(), &extra))
+                spec.bins.iter().find_map(|b| {
+                    which_in(b, None, &own_bin).or_else(|| which_in(b, path_var.as_deref(), &extra))
+                })
             });
         if let Some(p) = path {
             found.push((spec.id.to_string(), p, spec.version_args));

@@ -152,6 +152,8 @@ drifts).
 
 | Where | Keys |
 |---|---|
+| Home, update banner | `U` update lowlvl-cli now (verified) · `S` skip this version · `Esc` later (the `⬆` badge stays) |
+| Board update prompt | `←` / `→` / `Tab` choose · `Enter` confirm · `u` Update Now · `s` Skip This Version · `l` / `Esc` Remind Later |
 | Editor | `Ctrl+A` select all · `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copy, cut, paste · `Shift+arrows` select · `Ctrl+arrows` move by word · `Tab` / `Shift+Tab` indent / outdent · `Home` / `End` · `PgUp` / `PgDn` |
 | Find / Replace | `Enter` next · `Shift+Enter` previous · `Alt+C` match case · `Tab` switch field · `Enter` replace · `Alt+A` replace all · `Esc` close |
 | Problems drawer | type to filter · `Enter` jump to location · `Ctrl+J` focus · `Esc` close |

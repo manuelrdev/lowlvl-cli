@@ -292,8 +292,12 @@ pub fn glob_match(pattern: &str, path: &str) -> bool {
     m(pattern.as_bytes(), path.as_bytes())
 }
 
-/// Default sketchbook: `~/Documents/Arduino` (Windows/macOS) or `~/Arduino`.
+/// Default sketchbook: `<root>/sketches` for a portable (Developer folder)
+/// install, else `~/Documents/Arduino` (Windows/macOS) or `~/Arduino`.
 pub fn sketchbook_dir() -> PathBuf {
+    if let Some(p) = crate::portable::get() {
+        return p.sketches.clone();
+    }
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));

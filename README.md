@@ -4,7 +4,7 @@
 It's a single static binary written in 100% safe Rust. It runs in Windows Terminal / PowerShell,
 macOS terminals and Linux consoles. It doesn't need Electron, a JVM or a runtime.
 
-[Website](https://manuelrdev.github.io/lowlvl-cli/) ·
+[Website & playground](https://manuelrdev.github.io/lowlvl-cli/) ·
 [Download](https://github.com/manuelrdev/lowlvl-cli/releases/latest) ·
 [Install guide](docs/INSTALL.md) ·
 [Keybindings](docs/KEYBINDINGS.md) ·
@@ -15,6 +15,7 @@ macOS terminals and Linux consoles. It doesn't need Electron, a JVM or a runtime
 | | |
 |---|---|
 | ![Editor with the error banner](docs/assets/editor-error.svg) | ![First-run theme picker with live preview](docs/assets/theme-picker.svg) |
+| ![Preferences, including the update checks](docs/assets/preferences.svg) | Want to try the workflow first? The [website](https://manuelrdev.github.io/lowlvl-cli/#playground) has an in-browser playground: edit a sketch, run it on a virtual board, watch the Serial Monitor and plotter. |
 
 ## Why
 
@@ -81,9 +82,22 @@ Measured on an Apple Silicon laptop (release build, 110×34 terminal):
   arduino-cli, USB serial drivers, Linux group membership, ModemManager/brltty
   conflicts and your config, and prints the exact fix for each problem without
   needing root.
-- **Verified self-update** (`lowlvl-cli --update`). Downloads over HTTPS only,
-  checks a post-quantum minisign signature over `checksums.txt`, then the archive's SHA-256,
-  and swaps the binary atomically with rollback.
+- **Update checks that ask first.** After start-up (never before the first
+  frame) lowlvl-cli checks GitHub at most every 6 hours, with a 4 s timeout and
+  an `ETag` cache. A newer release shows a `⬆` badge and a Home banner:
+  `[U] Update Now  [S] Skip Version  [Esc] Later`. Updating downloads over HTTPS
+  only, checks a post-quantum minisign signature over `checksums.txt`, then the
+  archive's SHA-256, swaps the binary atomically with rollback and offers to
+  restart. `--offline` turns every check off; so do the Preferences toggles.
+- **Board updates on connect.** Plug in a board and lowlvl-cli identifies it
+  (arduino-cli, plus a USB VID:PID table for Arduino, Seeed XIAO, Espressif,
+  Raspberry Pi RP2040/RP2350, STM32 and Teensy) and checks its **core/SDK** and,
+  through `arduino-fwuploader`, its **Wi-Fi/BLE module firmware** (Uno R4 WiFi,
+  MKR WiFi 1010, Nano 33 IoT, Nano RP2040 Connect…). Checks never reset, flash
+  or put a board into bootloader mode. If something is newer you get a prompt
+  with board, port, current → latest version and a safety note, and choose
+  **Update Now** (the Serial Monitor lets go of the port, progress streams live,
+  the monitor reconnects afterwards), **Skip This Version** or **Remind Later**.
 
 ## Install
 
@@ -97,8 +111,34 @@ Measured on an Apple Silicon laptop (release build, 110×34 terminal):
 | From source (Rust ≥ 1.89) | `cargo install --locked --git https://github.com/manuelrdev/lowlvl-cli lowlvl-cli` |
 
 Or download an archive from [GitHub Releases](https://github.com/manuelrdev/lowlvl-cli/releases/latest)
-and verify it yourself ([how](docs/INSTALL.md#verifying-a-download)). The installers
-never use `sudo`; they install to `~/.local/bin` or `%LOCALAPPDATA%\Programs\lowlvl-cli`.
+and verify it yourself ([how](docs/INSTALL.md#verifying-a-download)).
+
+The installers keep everything in one **Developer folder**:
+
+```text
+<Developer>/lowlvl-cli/
+├── bin/           lowlvl-cli, and optionally arduino-cli and arduino-fwuploader
+├── config/        config.toml
+├── themes/        custom and downloaded themes
+├── arduino-data/  arduino-cli cores, packages, downloads
+├── sketches/      default sketchbook and C/C++ projects
+└── logs/          crash and serial logs
+```
+
+- **Windows:** `C:\Developer\lowlvl-cli` if `C:\Developer` exists; otherwise the
+  installer asks whether to create it (default yes) or which folder to use.
+  No admin rights.
+- **Linux:** `/Developer/lowlvl-cli` if you have that folder; otherwise you pick
+  `/Developer` (sudo is used only for this choice), `~/Developer` or a custom path.
+- **macOS:** the startup disk's root is read-only (System Integrity Protection),
+  so it is `~/Developer/lowlvl-cli` unless `/Developer` already exists.
+
+Pass `-Yes` / `--yes` to accept the defaults, `-InstallDir` / `--install-dir`
+to choose the folder, and `--with-arduino-cli` / `--with-fwuploader` to fetch
+those tools into `bin/` (checked against their releases' SHA-256 lists).
+lowlvl-cli notices this layout by itself (its executable sits in `<root>/bin`
+next to `<root>/config`) and points arduino-cli at `arduino-data/` and
+`sketches/`. Existing settings and themes are copied over on first install.
 
 Then:
 
@@ -136,9 +176,11 @@ your OS. Driver and permission setup for every OS is in
 - External tools are always started with argument arrays, never through a
   shell (`sh -c` / `cmd /C`), and tool detection never picks `.bat`/`.cmd`
   wrappers (they would run through `cmd.exe`).
-- Network access uses HTTPS only, via rustls (never OpenSSL). It only happens
-  when you ask for it (theme download, update check), unless you turn on
-  `updates.check_on_start`.
+- Network access uses HTTPS only, via rustls (never OpenSSL). Automatic checks
+  are limited to GitHub's release metadata for lowlvl-cli (at most every 6 h)
+  and arduino-cli's package index for a newly connected board (at most every
+  12 h); both can be turned off in Preferences or with `--offline`. Nothing is
+  installed or flashed without your confirmation.
 - Themes are data-only TOML: at most 64 KiB, with sanitized file names and every
   value validated.
 - No feature needs Administrator or `sudo`.

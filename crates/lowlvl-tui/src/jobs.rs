@@ -119,7 +119,7 @@ impl App {
     }
 
     /// Open/clear an Output window and register a running job.
-    fn start_job(&mut self, window: &str, title: String) -> Option<JobTx> {
+    pub(crate) fn start_job(&mut self, window: &str, title: String) -> Option<JobTx> {
         if self.job.is_some() {
             self.set_status(
                 "a job is already running (Ctrl+. or Alt+. cancels it)",
@@ -159,7 +159,7 @@ impl App {
         })
     }
 
-    fn set_job_task(&mut self, handle: tokio::task::AbortHandle) {
+    pub(crate) fn set_job_task(&mut self, handle: tokio::task::AbortHandle) {
         if let Some(j) = &mut self.job {
             j.abort = handle;
         }
@@ -613,6 +613,7 @@ impl App {
                 // give a port released for an upload back to the monitor
                 self.restore_handoff();
                 self.follow_up(outcome.follow);
+                self.maybe_check_boards();
             }
         }
     }

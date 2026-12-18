@@ -13,6 +13,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js" defer></script>
+<script src="assets/playground.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -21,6 +22,7 @@
     <a class="brand" href="#"><span class="logo" aria-hidden="true">▍</span>lowlvl-cli</a>
     <ul>
       <li><a href="#features">Features</a></li>
+      <li><a href="#playground">Playground</a></li>
       <li><a href="#install">Install</a></li>
       <li><a href="#release">Release</a></li>
       <li><a href="#docs">Docs</a></li>
@@ -36,14 +38,30 @@
     <p class="lede">A keyboard-driven IDE in one static binary that starts in milliseconds:
       edit, verify, upload, serial monitor and plotter, board and library managers.
       Built for old laptops, Raspberry Pis and SSH sessions.</p>
-    <div class="cta">
-      <a id="dl-primary" class="btn primary" href="#install">Download</a>
-      <a class="btn" data-repo-link="/releases/latest" href="https://github.com/">All releases</a>
-    </div>
-    <p id="dl-note" class="note">Detecting your system…</p>
-    <div class="cmd" id="hero-cmd">
-      <code id="hero-cmd-text">curl -fsSL …/install.sh | sh</code>
-      <button class="copy" type="button" data-copy="hero-cmd-text" aria-label="Copy install command">Copy</button>
+    <div class="dl-card" id="dl-card" aria-live="polite">
+      <div class="dl-head">
+        <span class="dl-os" id="dl-os">Detecting your system…</span>
+        <label class="dl-pick">Other system
+          <select id="dl-target" aria-label="Choose operating system and CPU">
+            <option value="x86_64-pc-windows-msvc">Windows (x64)</option>
+            <option value="aarch64-apple-darwin">macOS (Apple Silicon)</option>
+            <option value="x86_64-apple-darwin">macOS (Intel)</option>
+            <option value="x86_64-unknown-linux-musl">Linux (x86_64)</option>
+            <option value="aarch64-unknown-linux-musl">Linux (ARM64, Raspberry Pi)</option>
+          </select>
+        </label>
+      </div>
+      <p class="dl-label" id="dl-cmd-label">Install with one command:</p>
+      <div class="cmd" id="hero-cmd">
+        <code id="hero-cmd-text">curl -fsSL …/install.sh | sh</code>
+        <button class="copy" type="button" data-copy="hero-cmd-text" aria-label="Copy install command">Copy</button>
+      </div>
+      <p class="dl-where" id="dl-where"></p>
+      <div class="cta">
+        <a id="dl-primary" class="btn primary" href="#release">Download archive</a>
+        <a class="btn" data-repo-link="/releases/latest" href="https://github.com/">All releases</a>
+      </div>
+      <p id="dl-note" class="note dl-note">Loading the latest release…</p>
     </div>
     <ul class="stats" aria-label="Measured performance">
       <li><strong>~12 ms</strong><span>to first frame</span></li>
@@ -76,7 +94,57 @@
     <article><h3>PlatformIO-friendly</h3><p>Multi-environment <code>lowlvl.toml</code> projects, a clean-room <code>platformio.ini</code> importer, or build with your own <code>pio</code>.</p></article>
     <article><h3>Firmware Memory Inspector</h3><p>Flash and RAM bars, sections and the biggest symbols of your ELF, using the board's own binutils.</p></article>
     <article><h3>Themes, live</h3><p><em>Terminal Native</em> inherits your terminal's palette and transparency. Eight more built in, a first-run live picker, a Theme Creator and a community registry.</p></article>
+    <article><h3>Updates, on your terms</h3><p>A background check after start-up shows <code>⬆ Update available</code> on Home: <kbd>U</kbd> update (signed and SHA-256 verified), <kbd>S</kbd> skip, <kbd>Esc</kbd> later. Plug in a board and it checks the board's core and Wi-Fi module firmware, and asks before touching anything.</p></article>
+    <article><h3>One Developer folder</h3><p>The installers put lowlvl-cli, its config, themes, Arduino cores and your sketches in <code>C:\Developer\lowlvl-cli</code> or <code>~/Developer/lowlvl-cli</code>, so everything is easy to find, back up or delete.</p></article>
     <article><h3>Safe by construction</h3><p>100% safe Rust, no shell strings, HTTPS-only rustls, data-only themes, never needs admin rights. Updates are minisign-signed and SHA-256 verified.</p></article>
+  </div>
+</section>
+
+<section id="playground" class="wrap playground">
+  <h2>Try it in your browser</h2>
+  <p class="lede pg-lede">Write a sketch and press <strong>Run</strong>. A small interpreter runs a subset of Arduino C++ right here,
+    with a virtual board, Serial Monitor and plotter. No compiler, no upload and nothing leaves this page:
+    for real boards, use lowlvl-cli.</p>
+  <div class="pg-toolbar">
+    <label>Example <select id="pg-example" aria-label="Example sketch"></select></label>
+    <button type="button" class="btn primary small" id="pg-run">▶ Run</button>
+    <button type="button" class="btn small" id="pg-stop" disabled>■ Stop</button>
+    <label>Speed <select id="pg-speed" aria-label="Simulation speed">
+      <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="4">4×</option></select></label>
+    <button type="button" class="btn small" id="pg-copy">Copy sketch</button>
+    <span class="pg-status note" id="pg-status" aria-live="polite"></span>
+  </div>
+  <p class="note pg-hint" id="pg-hint"></p>
+  <div class="pg-grid">
+    <div class="pg-editor-wrap">
+      <div class="pg-editor">
+        <pre class="pg-gutter" id="pg-gutter" aria-hidden="true"></pre>
+        <div class="pg-code">
+          <pre class="pg-hl" id="pg-hl" aria-hidden="true"></pre>
+          <textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off"
+            aria-label="Sketch source code. Ctrl+Enter runs it, Escape leaves the editor."></textarea>
+        </div>
+      </div>
+      <div class="pg-banner" id="pg-banner" role="alert" hidden></div>
+    </div>
+    <div class="pg-side">
+      <div class="pg-panel">
+        <h3>Board</h3>
+        <div class="pg-leds" id="pg-leds"></div>
+        <div class="pg-inputs">
+          <button type="button" class="pg-button" id="pg-button" aria-label="Push button on pin 2 (hold to press)">pin 2 button</button>
+          <label class="pg-pot">A0 <input type="range" id="pg-pot" min="0" max="1023" value="512" aria-label="Potentiometer on A0"> <output id="pg-pot-val">512</output></label>
+        </div>
+      </div>
+      <div class="pg-panel">
+        <div class="pg-panel-head"><h3>Serial Monitor</h3><button type="button" class="linkish" id="pg-clear">Clear</button></div>
+        <pre class="pg-serial" id="pg-serial" tabindex="0" aria-label="Serial output"></pre>
+      </div>
+      <div class="pg-panel">
+        <h3>Serial Plotter</h3>
+        <canvas class="pg-plot" id="pg-plot" aria-label="Plot of numbers printed to Serial"></canvas>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -89,7 +157,9 @@
     <button role="tab" id="tab-source" aria-controls="pane-source" aria-selected="false" tabindex="-1">From source</button>
   </div>
   <div class="pane" role="tabpanel" id="pane-linux" aria-labelledby="tab-linux">
-    <p>Static binary for any distro (x86_64 and ARM64), installed to <code>~/.local/bin</code> without sudo:</p>
+    <p>Static binary for any distro (x86_64 and ARM64). Installs into <code>/Developer/lowlvl-cli</code> if you have that folder,
+      otherwise asks: create <code>/Developer</code> (with sudo), use <code>~/Developer</code>, or a folder of your choice.
+      Add <code>-s -- --yes</code> to skip the questions.</p>
     <div class="cmd"><code id="cmd-linux">curl -fsSL …/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-linux">Copy</button></div>
     <p>Arch / CachyOS: <code>lowlvl-cli</code> and <code>lowlvl-cli-bin</code> PKGBUILDs. Fedora: RPM spec for COPR. Homebrew on Linux also works.
       Then join the serial group: <code>sudo usermod -aG dialout "$USER"</code> (<code>uucp</code> on Arch).</p>
@@ -98,10 +168,12 @@
     <div class="cmd"><code id="cmd-brew">brew tap OWNER/lowlvl-cli https://github.com/OWNER/lowlvl-cli &amp;&amp; brew install lowlvl-cli</code><button class="copy" type="button" data-copy="cmd-brew">Copy</button></div>
     <p>or the install script (Apple Silicon and Intel):</p>
     <div class="cmd"><code id="cmd-macos">curl -fsSL …/install.sh | sh</code><button class="copy" type="button" data-copy="cmd-macos">Copy</button></div>
-    <p>Boards appear as <code>/dev/cu.*</code>. CH340 and CP210x drivers are built into macOS 11 and later.</p>
+    <p>The script installs into <code>~/Developer/lowlvl-cli</code> (macOS keeps the disk root read-only, so
+      <code>/Developer</code> is only used if you already have it). Boards appear as <code>/dev/cu.*</code>. CH340 and CP210x drivers are built into macOS 11 and later.</p>
   </div>
   <div class="pane" role="tabpanel" id="pane-windows" aria-labelledby="tab-windows" hidden>
-    <p>In PowerShell, no admin rights needed:</p>
+    <p>In PowerShell, no admin rights needed. Installs into <code>C:\Developer\lowlvl-cli</code>, and asks before creating
+      <code>C:\Developer</code>:</p>
     <div class="cmd"><code id="cmd-windows">irm …/install.ps1 | iex</code><button class="copy" type="button" data-copy="cmd-windows">Copy</button></div>
     <p>Best in Windows Terminal. Native-USB boards need no driver. CH340/CP210x clones may need the vendor driver.</p>
   </div>
@@ -109,7 +181,9 @@
     <p>Rust 1.89 or newer:</p>
     <div class="cmd"><code id="cmd-source">cargo install --locked --git https://github.com/OWNER/lowlvl-cli lowlvl-cli</code><button class="copy" type="button" data-copy="cmd-source">Copy</button></div>
   </div>
-  <p class="after">Then run <code>lowlvl-cli --doctor</code>. It checks arduino-cli, compilers, clangd, drivers and permissions, and prints the exact fix for anything missing.</p>
+  <p class="after">Everything lives in one folder: <code>bin</code> (lowlvl-cli, and optionally arduino-cli and arduino-fwuploader),
+    <code>config</code>, <code>themes</code>, <code>arduino-data</code>, <code>sketches</code> and <code>logs</code>.
+    Then run <code>lowlvl-cli --doctor</code>. It checks arduino-cli, compilers, clangd, drivers and permissions, and prints the exact fix for anything missing.</p>
 </section>
 
 <section id="release" class="wrap release" aria-live="polite">

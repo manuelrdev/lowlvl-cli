@@ -190,6 +190,115 @@ pub async fn latest_release() -> Result<Release, String> {
     parse_release(&json)
 }
 
+/// What the background check remembers between launches
+/// (`<cache>/update-check.json`), so repeated starts do not spend the
+/// GitHub API rate limit: within the cooldown nothing is requested, and
+/// after it a conditional request (`If-None-Match`) usually gets a free 304.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CheckCache {
+    /// Unix seconds of the last request that reached GitHub.
+    pub last_update_check: u64,
+    pub etag: String,
+    /// The last `releases/latest` JSON (capped), reused on 304 and within the cooldown.
+    pub body: String,
+}
+
+pub const CHECK_CACHE_FILE: &str = "update-check.json";
+
+pub fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+impl CheckCache {
+    pub fn load(path: &Path) -> Self {
+        std::fs::read(path)
+            .ok()
+            .filter(|b| b.len() <= MAX_SMALL_BYTES)
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    /// Atomic write (temp file + rename); errors are not fatal for a cache.
+    pub fn save(&self, path: &Path) {
+        let Ok(json) = serde_json::to_vec(self) else {
+            return;
+        };
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, json).is_ok() {
+            let _ = std::fs::rename(&tmp, path);
+        }
+    }
+
+    /// Fresh enough to skip the network entirely.
+    pub fn is_fresh(&self, now: u64, cooldown_hours: u32) -> bool {
+        !self.body.is_empty()
+            && now >= self.last_update_check
+            && now - self.last_update_check < u64::from(cooldown_hours) * 3600
+    }
+}
+
+/// Background release check: cooldown, ETag and a short timeout.
+/// `force` (Help ▸ Check for Updates) ignores the cooldown.
+pub async fn latest_release_cached(
+    cache_path: Option<&Path>,
+    cooldown_hours: u32,
+    timeout: Duration,
+    force: bool,
+) -> Result<Release, String> {
+    check_configured(REPO, RELEASE_PUBLIC_KEY)?;
+    let now = now_secs();
+    let mut cache = cache_path.map(CheckCache::load).unwrap_or_default();
+    if !force && cache.is_fresh(now, cooldown_hours) {
+        let json: serde_json::Value =
+            serde_json::from_str(&cache.body).map_err(|e| e.to_string())?;
+        return parse_release(&json);
+    }
+    let c = client(timeout)?;
+    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
+    let mut req = c
+        .get(&url)
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if !cache.etag.is_empty() && !cache.body.is_empty() {
+        req = req.header("If-None-Match", cache.etag.as_str());
+    }
+    let resp = req.send().await.map_err(|e| e.to_string())?;
+    let status = resp.status();
+    if status == reqwest::StatusCode::NOT_MODIFIED {
+        cache.last_update_check = now;
+    } else if status.is_success() {
+        let etag = resp
+            .headers()
+            .get(reqwest::header::ETAG)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .to_string();
+        let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+        if bytes.len() > MAX_SMALL_BYTES {
+            return Err("release metadata is too large".into());
+        }
+        cache = CheckCache {
+            last_update_check: now,
+            etag,
+            body: String::from_utf8_lossy(&bytes).into_owned(),
+        };
+    } else {
+        return Err(format!("{url}: HTTP {status}"));
+    }
+    let json: serde_json::Value = serde_json::from_str(&cache.body).map_err(|e| e.to_string())?;
+    let rel = parse_release(&json)?;
+    if let Some(p) = cache_path {
+        cache.save(p);
+    }
+    Ok(rel)
+}
+
 /// Verify `checksums` with the pinned key and return the SHA-256 for `asset`.
 pub fn verified_checksum(
     key_b64: &str,
@@ -435,6 +544,25 @@ wLMDjy9FLAuxZ3q4NlEvkgtyhrr0gtTu6KC4KBJdITbbOeAi1zBIYo0v4iTgt8jJpIidRJnp94ABQkJA
         if !RELEASE_PUBLIC_KEY.contains('[') {
             assert!(minisign_verify::PublicKey::from_base64(RELEASE_PUBLIC_KEY).is_ok());
         }
+    }
+
+    #[test]
+    fn check_cache_cooldown_and_round_trip() {
+        let dir = std::env::temp_dir().join(format!("lowlvl-upd-{}", std::process::id()));
+        let path = dir.join(CHECK_CACHE_FILE);
+        assert_eq!(CheckCache::load(&path), CheckCache::default());
+        let c = CheckCache {
+            last_update_check: 10_000,
+            etag: "W/\"abc\"".into(),
+            body: r#"{"tag_name":"v9.9.9","body":"","assets":[]}"#.into(),
+        };
+        c.save(&path);
+        assert_eq!(CheckCache::load(&path), c);
+        assert!(c.is_fresh(10_000 + 6 * 3600 - 1, 6));
+        assert!(!c.is_fresh(10_000 + 6 * 3600, 6));
+        assert!(!c.is_fresh(9_000, 6), "clock went backwards: re-check");
+        assert!(!CheckCache::default().is_fresh(0, 6));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

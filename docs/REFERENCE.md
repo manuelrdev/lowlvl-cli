@@ -22,6 +22,7 @@ lowlvl-cli [OPTIONS] [PATH]
   --doctor            Check toolchains, drivers, permissions and config, then exit
   --json              With --doctor: print the report as JSON
   --update            Update lowlvl-cli to the latest verified release
+  --offline           Start without any update checks (lowlvl-cli or boards)
   -V, --version       Show version, target, license summary and detected toolchains
   --list-themes       List available themes and exit
   --import-pio <DIR>  Convert DIR/platformio.ini into DIR/lowlvl.toml
@@ -36,7 +37,8 @@ The TUI needs an interactive terminal. The other modes work in scripts and CI.
 
 | Variable | Effect |
 |---|---|
-| `LOWLVL_CONFIG_DIR` | absolute path used instead of the config folder (and as the cache folder). Good for portable installs and tests |
+| `LOWLVL_HOME` | absolute path of a portable root (`bin/ config/ themes/ arduino-data/ sketches/ logs/`). Usually not needed: a binary in `<root>/bin/` next to `<root>/config/` finds its root by itself |
+| `LOWLVL_CONFIG_DIR` | absolute path used instead of the config folder (and as the cache folder). Good for tests; wins over a portable root found next to the binary |
 | `LOWLVL_COLORS` | force the color depth: `16`, `256` or `truecolor` |
 | `XDG_CONFIG_HOME` | Linux/macOS: config base folder (default `~/.config`) |
 | `VISUAL`, `EDITOR` | external editor when `editor.external_editor` is empty |
@@ -49,6 +51,14 @@ The TUI needs an interactive terminal. The other modes work in scripts and CI.
 | Settings | `~/.config/lowlvl-cli/config.toml` | `~/.config/lowlvl-cli/config.toml` | `%APPDATA%\lowlvl-cli\config.toml` |
 | User themes | `~/.config/lowlvl-cli/themes/*.toml` | same | `%APPDATA%\lowlvl-cli\themes\*.toml` |
 | Log, crash report | `~/.cache/lowlvl-cli/` | `~/Library/Caches/lowlvl-cli/` | `%LOCALAPPDATA%\lowlvl-cli\` |
+| Update-check state | `update-check.json`, `board-updates.json` in the cache folder | same | same |
+
+A **portable install** (what the installers create) keeps all of these under
+its root instead: `config/config.toml`, `config/cache/`, `themes/`, `logs/`.
+arduino-cli then also gets `ARDUINO_DIRECTORIES_DATA=<root>/arduino-data`,
+`ARDUINO_DIRECTORIES_DOWNLOADS=<root>/arduino-data/staging` and
+`ARDUINO_DIRECTORIES_USER=<root>/sketches` (unless you set them yourself), new
+sketches go to `<root>/sketches`, and tools in `<root>/bin` win over `PATH`.
 
 In each project:
 
@@ -95,7 +105,12 @@ ring_lines = 10000            # lines kept per monitor window
 filters = ["time", "colorize"]
 
 [updates]
-check_on_start = false        # opt-in: no network access without consent
+auto_check_updates = true     # look for a newer lowlvl-cli after start-up
+check_cooldown_hours = 6      # at most one GitHub request per 6 h (ETag-cached)
+skipped_cli_version = ""      # set by [S] Skip Version on the Home banner
+auto_check_board_updates = true          # check a newly connected board's core/firmware
+board_update_check_cooldown_hours = 12   # per board
+skipped_board_updates = []    # "core:esp32:esp32@3.1.0", "fw:<fqbn>@<version>"
 
 [tools]                       # absolute paths; empty = auto-detect
 arduino_cli = ""
@@ -164,12 +179,20 @@ build to get the real core include paths. arduino-language-server isn't used.
 
 ## Network endpoints
 
-Nothing is contacted at startup unless `updates.check_on_start = true`.
+At start-up (after the first frame, never with `--offline`) lowlvl-cli asks
+GitHub for the latest release at most once per `check_cooldown_hours`, using a
+conditional request (`If-None-Match`) and a 4 s timeout; failures are written
+to the log, not shown. When a USB board is connected, arduino-cli's own
+package index is refreshed at most once per `board_update_check_cooldown_hours`
+(`arduino-cli core update-index`) and, if arduino-fwuploader is installed, its
+firmware list is read. Turn either off in Preferences.
 
 | When | URL | Notes |
 |---|---|---|
 | Check for Updates / `--update` | `https://api.github.com/repos/manuelrdev/lowlvl-cli/releases/latest` | JSON: `tag_name`, `body`, `assets[].name/browser_download_url/size` |
 | Update download | `https://github.com/manuelrdev/lowlvl-cli/releases/download/v<ver>/…` | redirects are allowed only to `objects.githubusercontent.com` and `release-assets.githubusercontent.com`; 64 MiB cap |
+| Board connected | arduino-cli's package indexes (`downloads.arduino.cc`, plus the board's third-party index, e.g. Espressif's) | run by arduino-cli, not by lowlvl-cli |
+| Board connected, module firmware | arduino-fwuploader's firmware index | run by arduino-fwuploader |
 | Download Theme (by name) | `https://raw.githubusercontent.com/manuelrdev/lowlvl-cli/main/themes/<slug>.toml` | 64 KiB cap |
 | Download Theme (by URL) | any `https://` URL you type | 64 KiB cap, validated before saving |
 | New Cloud Sketch | `https://app.arduino.cc/sketches` | opened in your browser, not fetched by lowlvl-cli |

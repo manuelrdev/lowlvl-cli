@@ -368,7 +368,12 @@ ring_lines = 10000
 filters = ["time", "colorize"]
 
 [updates]
-check_on_start = false        # opt-in: no network without consent
+auto_check_updates = true     # look for a newer lowlvl-cli after start-up
+check_cooldown_hours = 6      # at most one GitHub request per 6 h (ETag-cached)
+skipped_cli_version = ""      # set by [S] Skip Version on the Home banner
+auto_check_board_updates = true          # check a newly connected board's core/firmware
+board_update_check_cooldown_hours = 12   # per board
+skipped_board_updates = []    # "core:esp32:esp32@3.1.0", "fw:<fqbn>@<version>"
 
 [keys]                        # overrides only; Action names are stable identifiers
 "build.verify" = ["ctrl+r"]

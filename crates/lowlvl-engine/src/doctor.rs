@@ -166,6 +166,14 @@ impl Os {
     }
 
     fn install_hint(self, tool: &str) -> String {
+        // A portable (Developer folder) install keeps its tools in its own bin/.
+        if tool == "arduino-cli" && crate::portable::get().is_some() {
+            return if self == Os::Windows {
+                "re-run install.ps1 and answer yes to arduino-cli (or $env:LOWLVL_WITH_ARDUINO_CLI=1)".into()
+            } else {
+                "re-run the installer with: curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --with-arduino-cli".into()
+            };
+        }
         let posix_cli = "curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=\"$HOME/.local/bin\" sh";
         match (self, tool) {
             (Os::Windows, "arduino-cli") => "winget install ArduinoSA.CLI".into(),
@@ -200,6 +208,12 @@ impl Os {
             (Os::Arch, "cppcheck") => "sudo pacman -S cppcheck".into(),
             (Os::Fedora, "cppcheck") => "sudo dnf install cppcheck".into(),
             (Os::Debian, "cppcheck") => "sudo apt install cppcheck".into(),
+            (Os::Windows, "arduino-fwuploader") => {
+                "re-run install.ps1 and answer yes to arduino-fwuploader (or $env:LOWLVL_WITH_FWUPLOADER=1)".into()
+            }
+            (_, "arduino-fwuploader") => {
+                "re-run the installer with: sh -s -- --with-fwuploader  (or download it from https://github.com/arduino/arduino-fwuploader/releases)".into()
+            }
             (_, "pio") => {
                 "optional: https://docs.platformio.org/en/latest/core/installation/".into()
             }

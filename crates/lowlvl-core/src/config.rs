@@ -109,11 +109,37 @@ impl Default for SerialConfig {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct UpdatesConfig {
-    /// Opt-in: no network access without consent.
-    pub check_on_start: bool,
+    /// Check GitHub for a newer lowlvl-cli in the background after start-up
+    /// (at most once per `check_cooldown_hours`; `--offline` skips it).
+    #[serde(alias = "check_on_start")]
+    pub auto_check_updates: bool,
+    /// Minimum hours between two lowlvl-cli release checks.
+    pub check_cooldown_hours: u32,
+    /// A lowlvl-cli version the user chose to skip (`[S] Skip Version`).
+    pub skipped_cli_version: String,
+    /// Check a newly connected board's core (and connectivity firmware) for updates.
+    pub auto_check_board_updates: bool,
+    /// Minimum hours between two update checks for the same board.
+    pub board_update_check_cooldown_hours: u32,
+    /// Board updates the user skipped, as `core:<platform>@<version>` or
+    /// `fw:<fqbn>@<version>`.
+    pub skipped_board_updates: Vec<String>,
+}
+
+impl Default for UpdatesConfig {
+    fn default() -> Self {
+        Self {
+            auto_check_updates: true,
+            check_cooldown_hours: 6,
+            skipped_cli_version: String::new(),
+            auto_check_board_updates: true,
+            board_update_check_cooldown_hours: 12,
+            skipped_board_updates: Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -291,7 +317,9 @@ mod tests {
         let c = Config::default();
         let back = Config::parse(&c.to_toml().unwrap()).unwrap();
         assert_eq!(c, back);
-        assert!(!c.updates.check_on_start, "network must be opt-in");
+        assert!(c.updates.auto_check_updates);
+        assert_eq!(c.updates.check_cooldown_hours, 6);
+        assert_eq!(c.updates.board_update_check_cooldown_hours, 12);
         assert_eq!(c.theme, "Terminal Native");
     }
 
@@ -349,5 +377,12 @@ mod tests {
         assert!(l.warnings.is_empty());
         assert_eq!(l.config.recent_projects, vec!["/a", "/b"]);
         assert!(!dir.path().join("nested").join(".config.toml.tmp").exists());
+    }
+
+    #[test]
+    fn legacy_update_key_still_loads() {
+        let c: Config = toml::from_str("[updates]\ncheck_on_start = false\n").unwrap();
+        assert!(!c.updates.auto_check_updates);
+        assert!(c.updates.auto_check_board_updates);
     }
 }

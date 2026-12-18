@@ -2,7 +2,7 @@
 
 | File | How it's made |
 |---|---|
-| `home.svg`, `editor-error.svg`, `theme-picker.svg` | `scripts/capture-svg.py`: the real binary in a pseudo-terminal, rendered to SVG |
+| `home.svg`, `editor-error.svg`, `theme-picker.svg`, `preferences.svg` | `scripts/capture-svg.py`: the real binary in a pseudo-terminal, rendered to SVG (with a stand-in `arduino-cli` that only answers `version`, and update checks answered from a seeded cache, so nothing goes online) |
 | `demo.gif`, `*.png` | `demo.tape` with [VHS](https://github.com/charmbracelet/vhs) |
 
 The README uses the SVGs. They're small, sharp at any zoom, and render on

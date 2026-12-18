@@ -4,11 +4,13 @@
 #![forbid(unsafe_code)]
 
 pub mod arduino_cli;
+pub mod boards;
 pub mod doctor;
 pub mod ino_shadow;
 pub mod lsp;
 pub mod memory;
 pub mod net;
+pub mod portable;
 pub mod proc;
 pub mod project;
 pub mod serial;

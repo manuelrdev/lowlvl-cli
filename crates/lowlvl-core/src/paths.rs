@@ -4,9 +4,22 @@
 //! * Windows: `%APPDATA%\lowlvl-cli\`
 //! * Linux & macOS: `$XDG_CONFIG_HOME/lowlvl-cli/` or `~/.config/lowlvl-cli/`
 //!
-//! `LOWLVL_CONFIG_DIR` overrides the config directory (tests, portable installs).
+//! `LOWLVL_CONFIG_DIR` overrides the config directory (tests).
+//!
+//! **Portable layout.** When the executable lives in `<root>/bin/` and
+//! `<root>/config/` exists (what the installers create under a `Developer`
+//! folder), or `LOWLVL_HOME` names such a root, everything stays inside it:
+//!
+//! ```text
+//! <root>/bin/           lowlvl-cli, arduino-cli, arduino-fwuploader
+//! <root>/config/        config.toml (and a small cache/ of update-check state)
+//! <root>/themes/        custom and downloaded themes
+//! <root>/arduino-data/  arduino-cli cores, packages, downloads, staging
+//! <root>/sketches/      default sketchbook and C/C++ projects
+//! <root>/logs/          crash and serial logs
+//! ```
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub const APP_DIR: &str = "lowlvl-cli";
 
@@ -14,16 +27,59 @@ pub const APP_DIR: &str = "lowlvl-cli";
 pub struct AppPaths {
     pub config_dir: PathBuf,
     pub cache_dir: PathBuf,
+    /// Set for a portable (`Developer` folder) install.
+    pub portable_root: Option<PathBuf>,
+}
+
+/// `<root>` when `exe` is `<root>/bin/lowlvl-cli[.exe]` and `<root>/config/` exists.
+pub fn portable_root_for_exe(exe: &Path) -> Option<PathBuf> {
+    let bin = exe.parent()?;
+    if bin.file_name()? != "bin" {
+        return None;
+    }
+    let root = bin.parent()?;
+    root.join("config").is_dir().then(|| root.to_path_buf())
 }
 
 impl AppPaths {
     /// Resolve paths from the real environment.
     pub fn detect() -> Option<Self> {
-        Self::from_env(|k| std::env::var_os(k).map(PathBuf::from))
+        let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
+        let exe_root = std::env::current_exe()
+            .ok()
+            .and_then(|e| e.canonicalize().ok())
+            .and_then(|e| portable_root_for_exe(&e));
+        Self::resolve(env, exe_root)
     }
 
     /// Resolve paths with an injectable environment lookup (testable).
     pub fn from_env(env: impl Fn(&str) -> Option<PathBuf>) -> Option<Self> {
+        Self::resolve(env, None)
+    }
+
+    /// `exe_root` is the portable root found next to the executable, if any.
+    /// `LOWLVL_CONFIG_DIR` wins over it, and `LOWLVL_HOME` over both.
+    pub fn resolve(
+        env: impl Fn(&str) -> Option<PathBuf>,
+        exe_root: Option<PathBuf>,
+    ) -> Option<Self> {
+        let home = env("LOWLVL_HOME").filter(|p| p.is_absolute());
+        let override_dir = env("LOWLVL_CONFIG_DIR").filter(|p| p.is_absolute());
+        if let Some(root) = home.or(if override_dir.is_none() {
+            exe_root
+        } else {
+            None
+        }) {
+            return Some(Self {
+                config_dir: root.join("config"),
+                cache_dir: root.join("config").join("cache"),
+                portable_root: Some(root),
+            });
+        }
+        Self::standard(env)
+    }
+
+    fn standard(env: impl Fn(&str) -> Option<PathBuf>) -> Option<Self> {
         let base = directories::BaseDirs::new();
         let config_dir = if let Some(dir) = env("LOWLVL_CONFIG_DIR").filter(|p| p.is_absolute()) {
             dir
@@ -50,6 +106,7 @@ impl AppPaths {
         Some(Self {
             config_dir,
             cache_dir,
+            portable_root: None,
         })
     }
 
@@ -58,15 +115,52 @@ impl AppPaths {
     }
 
     pub fn themes_dir(&self) -> PathBuf {
-        self.config_dir.join("themes")
+        match &self.portable_root {
+            Some(r) => r.join("themes"),
+            None => self.config_dir.join("themes"),
+        }
+    }
+
+    /// Crash, diagnostic and (outside a project) serial logs.
+    pub fn log_dir(&self) -> PathBuf {
+        match &self.portable_root {
+            Some(r) => r.join("logs"),
+            None => self.cache_dir.clone(),
+        }
     }
 
     pub fn log_file(&self) -> PathBuf {
-        self.cache_dir.join("lowlvl-cli.log")
+        self.log_dir().join("lowlvl-cli.log")
     }
 
     pub fn crash_log(&self) -> PathBuf {
-        self.cache_dir.join("crash.log")
+        self.log_dir().join("crash.log")
+    }
+
+    /// Serial logs for ports opened outside a project.
+    pub fn serial_log_dir(&self) -> PathBuf {
+        match &self.portable_root {
+            Some(r) => r.join("logs").join("serial"),
+            None => self.cache_dir.join("logs"),
+        }
+    }
+
+    /// Where the background update checks keep their small state files.
+    pub fn update_state_dir(&self) -> PathBuf {
+        self.cache_dir.clone()
+    }
+
+    /// Portable installs only: `bin/`, `arduino-data/`, `sketches/`.
+    pub fn portable_bin(&self) -> Option<PathBuf> {
+        self.portable_root.as_ref().map(|r| r.join("bin"))
+    }
+
+    pub fn portable_arduino_data(&self) -> Option<PathBuf> {
+        self.portable_root.as_ref().map(|r| r.join("arduino-data"))
+    }
+
+    pub fn portable_sketches(&self) -> Option<PathBuf> {
+        self.portable_root.as_ref().map(|r| r.join("sketches"))
     }
 }
 
@@ -137,6 +231,44 @@ mod tests {
             .unwrap();
             assert_eq!(p.config_dir, PathBuf::from("/home/u/.config/lowlvl-cli"));
         }
+    }
+
+    #[test]
+    fn portable_layout() {
+        let root = std::env::temp_dir().join(format!("lowlvl-portable-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        std::fs::create_dir_all(root.join("bin")).unwrap();
+        let exe = root.join("bin").join("lowlvl-cli");
+        assert_eq!(portable_root_for_exe(&exe), Some(root.clone()));
+        assert_eq!(portable_root_for_exe(&root.join("lowlvl-cli")), None);
+
+        let p = AppPaths::resolve(|_| None, Some(root.clone())).unwrap();
+        assert_eq!(p.config_file(), root.join("config").join("config.toml"));
+        assert_eq!(p.themes_dir(), root.join("themes"));
+        assert_eq!(p.crash_log(), root.join("logs").join("crash.log"));
+        assert_eq!(p.portable_arduino_data(), Some(root.join("arduino-data")));
+        assert_eq!(p.portable_sketches(), Some(root.join("sketches")));
+
+        // LOWLVL_CONFIG_DIR (tests, CI) beats the folder next to the exe…
+        let cfg = root.join("elsewhere");
+        let p = AppPaths::resolve(
+            |k| (k == "LOWLVL_CONFIG_DIR").then(|| cfg.clone()),
+            Some(root.clone()),
+        )
+        .unwrap();
+        assert_eq!(p.portable_root, None);
+        // …and LOWLVL_HOME beats both.
+        let p = AppPaths::resolve(
+            |k| match k {
+                "LOWLVL_HOME" => Some(root.clone()),
+                "LOWLVL_CONFIG_DIR" => Some(cfg.clone()),
+                _ => None,
+            },
+            None,
+        )
+        .unwrap();
+        assert_eq!(p.portable_root, Some(root.clone()));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

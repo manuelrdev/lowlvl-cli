@@ -7,6 +7,42 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- Automatic update check for lowlvl-cli: runs after the first frame, at most
+  every 6 hours (ETag-cached, 4 s timeout, silent when offline). A newer release
+  shows a `⬆` badge and a Home banner with **[U] Update Now**, **[S] Skip
+  Version** and **[Esc] Later**; after a verified update lowlvl-cli offers to
+  restart into the new version. New `--offline` flag and Preferences toggles.
+- Board update checks on connect: newly plugged-in boards are identified
+  (arduino-cli, or a USB VID:PID table for Arduino, Seeed XIAO, Espressif,
+  RP2040/RP2350, STM32 and Teensy) and their core/SDK and, with
+  arduino-fwuploader, Wi-Fi/BLE module firmware are compared with the latest
+  versions. A prompt shows board, port, current → latest and safety notes:
+  **Update Now** (releases the Serial Monitor, streams progress, reconnects),
+  **Skip This Version** or **Remind Later**. Checks never flash or reset a board.
+- Portable **Developer folder** layout (`bin/ config/ themes/ arduino-data/
+  sketches/ logs/`), detected automatically; arduino-cli data, downloads and
+  the sketchbook live inside it.
+- Installers: `C:\Developer\lowlvl-cli` on Windows (asks before creating
+  `C:\Developer`), `/Developer` or `~/Developer` on Linux and macOS (explains the
+  read-only macOS root), `--yes` / `-Yes`, `--install-dir` / `-InstallDir`, and
+  optional SHA-256-checked downloads of arduino-cli and arduino-fwuploader.
+- Website: in-browser playground (an Arduino C++ subset interpreter with a
+  virtual board, Serial Monitor, plotter and GCC-style errors, seven examples),
+  and a download card with an OS/CPU picker, archive size and SHA-256.
+
+### Changed
+
+- `updates.check_on_start` is now `updates.auto_check_updates` and defaults to
+  on (old configs still load).
+- Home status lines wrap under their text instead of at the window edge;
+  "no boards connected" and "no embedded toolchains yet" are shown as
+  information, not warnings. arduino-cli's version is shown as `1.6.1`.
+- Error banners use a shorter key hint in narrow windows instead of cutting it off;
+  window tabs show full titles when they fit.
+- Screenshots in `docs/assets` regenerated (new: Preferences).
+
 ## [0.1.1]
 
 ### Fixed

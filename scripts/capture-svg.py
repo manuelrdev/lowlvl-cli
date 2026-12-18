@@ -8,10 +8,18 @@
 Runs the real binary in a pseudo-terminal (macOS/Linux), drives it with key
 presses, reads the screen through the `pyte` terminal emulator and writes one
 SVG per scene. No network access; config and projects live in a temp folder.
+
+So the pictures show a normally set-up machine rather than a bare CI box, the
+capture answers the terminal's keyboard-enhancement query the way kitty,
+WezTerm, foot and Ghostty do, and puts a small stand-in `arduino-cli` on PATH
+that answers `version` like the real 1.x release (nothing else is faked: host
+compilers and clangd are whatever this machine has).
 """
 import argparse
 import fcntl
 import html
+import json
+import subprocess
 import os
 import pathlib
 import pty
@@ -42,6 +50,7 @@ ANSI = {
 ESC = "\x1b"
 DOWN, ENTER = f"{ESC}[B", "\r"
 F5 = f"{ESC}[15~"
+F10 = f"{ESC}[21~"
 ALT_2 = f"{ESC}2"
 
 
@@ -79,6 +88,8 @@ class Term:
             if not data:
                 return
             self.stream.feed(data)
+            if b"\x1b[?u" in data:  # keyboard-enhancement query: answer like kitty
+                os.write(self.fd, b"\x1b[?1u")
             if b"\x1b[6n" in data:  # cursor position query
                 os.write(self.fd, b"\x1b[1;1R")
             if b"\x1b[c" in data:  # device attributes query
@@ -152,13 +163,22 @@ class Term:
         return "\n".join(out) + "\n"
 
 
-def config(dir_: pathlib.Path, theme: str, first_run_done: bool):
+def config(dir_: pathlib.Path, theme: str, first_run_done: bool, version: str):
     dir_.mkdir(parents=True, exist_ok=True)
+    # Update checks stay at their defaults (on), but a fresh cached answer
+    # ("latest is this version") means nothing contacts GitHub and no banner shows.
+    (dir_ / "cache").mkdir(exist_ok=True)
+    (dir_ / "cache" / "update-check.json").write_text(json.dumps({
+        "last_update_check": int(time.time()),
+        "etag": "",
+        "body": json.dumps({"tag_name": f"v{version}", "body": "", "assets": []}),
+    }), encoding="utf-8")
     (dir_ / "config.toml").write_text(
         "schema_version = 1\n"
         f"first_run_completed = {'true' if first_run_done else 'false'}\n"
         f'theme = "{theme}"\n'
-        "[diagnostics]\nstyles = [\"banner\", \"inline\"]\nlsp = \"off\"\n",
+        "[diagnostics]\nstyles = [\"banner\", \"inline\"]\nlsp = \"off\"\n"
+        "[updates]\n",
         encoding="utf-8",
     )
 
@@ -191,15 +211,31 @@ def main() -> int:
     binary = str(pathlib.Path(args.bin).resolve())
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    version = subprocess.run([binary, "--version"], capture_output=True, text=True,
+                             check=True).stdout.split()[1]
     # Short path: it appears in compiler messages on screen.
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ll-", dir="/tmp" if os.path.isdir("/tmp") else None))
     base_env = {"TERM": "xterm-256color", "COLORTERM": "truecolor",
                 "LINES": str(ROWS), "COLUMNS": str(COLS), "HOME": str(tmp / "home")}
     (tmp / "home").mkdir()
+    stub = tmp / "bin" / "arduino-cli"
+    stub.parent.mkdir()
+    stub.write_text(
+        "#!/bin/sh\n"
+        'case "$1" in\n'
+        '  version) echo "arduino-cli  Version: 1.6.1 Commit: docs Date: 2026-01-01" ;;\n'
+        '  board) echo \'{"detected_ports":[]}\' ;;\n'
+        '  core) echo \'{"platforms":[]}\' ;;\n'
+        "  *) exit 0 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    base_env["PATH"] = f"{stub.parent}:{os.environ.get('PATH', '/usr/bin:/bin')}"
 
     def scene(name, title, cfg_theme, first_run_done, steps, argv=()):
         cfg = tmp / f"cfg-{name}"
-        config(cfg, cfg_theme, first_run_done)
+        config(cfg, cfg_theme, first_run_done, version)
         t = Term(binary, list(argv), {**base_env, "LOWLVL_CONFIG_DIR": str(cfg)})
         t.pump(1.5)
         for keys, wait in steps:
@@ -212,6 +248,8 @@ def main() -> int:
         scene("theme-picker", "lowlvl-cli first-run theme picker with live preview",
               "Terminal Native", False, [(DOWN, 0.3)] * 4)
         scene("home", "lowlvl-cli Home window", "Lowlvl Dark", True, [])
+        scene("preferences", "lowlvl-cli Preferences, including the update checks",
+              "Lowlvl Dark", True, [(F10, 0.8)])
         proj = tmp / "blink-host"
         proj.mkdir()
         (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
