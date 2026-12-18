@@ -18,7 +18,7 @@
 # may show a UAC prompt; decline it to skip).
 #
 # Or, to pass options, save the script and run it:
-#   .\install.ps1 [-Yes] [-AllOptional] [-InstallDir <root>] [-Version 0.2.0]
+#   .\install.ps1 [-Yes] [-AllOptional] [-InstallDir <root>] [-Version 0.3.0]
 #                 [-ArchiveDir <dir>] [-NoExtras] [-NoDeps] [-NoPathUpdate]
 #   -Yes           ask nothing: required components only
 #   -AllOptional   also install every optional add-on

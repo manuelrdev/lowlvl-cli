@@ -33,11 +33,14 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
         action: HomeAction::Act(a),
     };
     let mut v = vec![
-        act("Create", "New Arduino Sketch", Action::NewSketch),
-        act("Create", "New C/C++ Project", Action::NewProject),
-        act("Create", "New Single C/C++ File", Action::NewFile),
-        act("Open", "Open Project / Sketchbook…", Action::Open),
-        act("Open", "Import platformio.ini…", Action::ImportPio),
+        act("Quick Actions", "New Arduino Sketch", Action::NewSketch),
+        act("Quick Actions", "New C/C++ Project", Action::NewProject),
+        act("Quick Actions", "New Single C/C++ File", Action::NewFile),
+        act("Quick Actions", "Open Project / Sketchbook…", Action::Open),
+        act("Quick Actions", "Theme Picker", Action::ThemePicker),
+        act("Quick Actions", "Environment Doctor", Action::Doctor),
+        act("Quick Actions", "Preferences", Action::Preferences),
+        act("Tools", "Import platformio.ini…", Action::ImportPio),
     ];
     v.extend([
         act("Tools", "Boards Manager", Action::BoardsManager),
@@ -50,14 +53,11 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
             "Firmware Memory Inspector",
             Action::MemoryInspector,
         ),
-        act("Tools", "Theme Picker", Action::ThemePicker),
         act("Tools", "Theme Creator / Duplicator", Action::ThemeCreator),
         act("Tools", "Download Theme", Action::ThemeDownload),
-        act("Tools", "Environment Doctor", Action::Doctor),
-        act("Tools", "Preferences", Action::Preferences),
-        act("Help", "Keyboard Shortcuts", Action::KeyHelp),
-        act("Help", "Check for Updates", Action::CheckUpdates),
-        act("Help", "About, License & Disclaimer", Action::About),
+        act("Tools", "Keyboard Shortcuts", Action::KeyHelp),
+        act("Tools", "Check for Updates", Action::CheckUpdates),
+        act("Tools", "About, License & Disclaimer", Action::About),
     ]);
     // last, so Down from HELP continues into the RECENT PROJECTS card
     for (path, badge) in recent.iter().take(8) {
@@ -159,16 +159,13 @@ pub struct HomeStatus {
     pub mood: Mood,
     /// What the robot says: the most useful next step.
     pub speech: String,
-    /// `lowlvl-cli 0.2.0 available — press U` / `up to date` / `checks off`.
+    /// `lowlvl-cli 0.3.0 available — press U` / `up to date` / `checks off`.
     pub update: (String, Health),
-    /// The Developer folder (or config folder), shortened with `~`.
-    pub workspace: String,
-    /// macOS: remind that the terminal may keep Cmd+Q / Cmd+W for itself.
-    pub macos: bool,
+    pub manifest: String,
 }
 
-/// Below this width the two columns stack.
-pub const NARROW: u16 = 90;
+/// Below this width the dashboard collapses to a single column.
+pub const NARROW: u16 = 95;
 
 fn card<'a>(pal: &Palette, title: &'a str) -> Block<'a> {
     Block::default()
@@ -253,7 +250,7 @@ pub fn render(
     if area.width < 24 || area.height < 6 {
         return;
     }
-    // hero: robot + who/what/where; dropped only on very short terminals
+    // The pinned hero keeps the brand and environment summary visible.
     let hero_h = if area.height >= 16 { 6 } else { 0 };
     let rows = Layout::default()
         .direction(Direction::Vertical)
@@ -264,40 +261,70 @@ pub fn render(
     }
     let body = rows[1];
     let legacy = !status.enhanced_keys;
-    let split = list
-        .iter()
-        .position(|it| it.section == "Recent")
-        .unwrap_or(list.len());
     if body.width >= NARROW {
         let cols = Layout::default()
             .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
-            .split(body);
-        render_menu(f, cols[0], pal, &list[..split], sel, km, legacy);
-        let status_rows = status_lines(pal, status, cols[1].width.saturating_sub(2) as usize);
-        let keys = quick_keys(pal, km, status, cols[1].width.saturating_sub(2) as usize);
-        let right = Layout::default()
-            .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(status_rows.len() as u16 + 2),
-                Constraint::Length(keys.len() as u16 + 2),
-                Constraint::Min(3),
+                Constraint::Percentage(34),
+                Constraint::Percentage(33),
+                Constraint::Percentage(33),
             ])
-            .split(cols[1]);
-        f.render_widget(
-            Paragraph::new(status_rows).block(card(pal, "SYSTEM STATUS")),
-            right[0],
+            .split(body);
+        let quick: Vec<_> = list
+            .iter()
+            .filter(|it| it.section == "Quick Actions")
+            .cloned()
+            .collect();
+        let tools: Vec<_> = list
+            .iter()
+            .filter(|it| it.section == "Tools")
+            .cloned()
+            .collect();
+        let recent: Vec<_> = list
+            .iter()
+            .filter(|it| it.section == "Recent")
+            .cloned()
+            .collect();
+        let selected_in = |section: &str| {
+            if list.get(sel).is_some_and(|it| it.section == section) {
+                list[..sel]
+                    .iter()
+                    .filter(|it| it.section == section)
+                    .count()
+            } else {
+                usize::MAX
+            }
+        };
+        render_menu(
+            f,
+            cols[0],
+            pal,
+            Menu {
+                title: "QUICK ACTIONS",
+                items: &quick,
+                selected: selected_in("Quick Actions"),
+            },
+            km,
+            legacy,
         );
-        f.render_widget(
-            Paragraph::new(keys).block(card(pal, "QUICK KEYS")),
-            right[1],
+        render_menu(
+            f,
+            cols[2],
+            pal,
+            Menu {
+                title: "EMBEDDED & PLATFORMIO TOOLS",
+                items: &tools,
+                selected: selected_in("Tools"),
+            },
+            km,
+            legacy,
         );
         render_recent(
             f,
-            right[2],
+            cols[1],
             pal,
-            &list[split..],
-            sel.checked_sub(split),
+            &recent,
+            (selected_in("Recent") != usize::MAX).then_some(selected_in("Recent")),
             km,
             legacy,
         );
@@ -313,7 +340,18 @@ pub fn render(
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(3), Constraint::Length(status_h)])
             .split(body);
-        render_menu(f, parts[0], pal, list, sel, km, legacy);
+        render_menu(
+            f,
+            parts[0],
+            pal,
+            Menu {
+                title: "WORKSPACE",
+                items: list,
+                selected: sel,
+            },
+            km,
+            legacy,
+        );
         if status_h > 0 {
             f.render_widget(
                 Paragraph::new(status_rows).block(card(pal, "SYSTEM STATUS")),
@@ -324,71 +362,90 @@ pub fn render(
 }
 
 fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
-    let block = card(pal, "1: Home");
-    let inner = block.inner(area);
-    f.render_widget(block, area);
+    let columns = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Percentage(34), Constraint::Percentage(66)])
+        .split(area);
+    let brand_title = if columns[0].width < 24 {
+        "LOWLVL-CLI".to_string()
+    } else {
+        format!("LOWLVL-CLI v{}", st.version)
+    };
+    let brand = card(pal, &brand_title);
+    let brand_inner = brand.inner(columns[0]);
+    f.render_widget(brand, columns[0]);
     let art = robot(st.mood);
     let face = match st.mood {
         Mood::Oops => pal.fg(Slot::DiagError),
         Mood::Busy => pal.fg(Slot::DiagWarning),
         _ => pal.fg(Slot::UiAccent),
     };
-    let w = inner.width as usize;
-    let show_robot = w >= ROBOT_WIDTH + 30;
-    let text_w = if show_robot {
-        w - ROBOT_WIDTH - 2
-    } else {
-        w - 1
-    };
-    let bold = ratatui::style::Modifier::BOLD;
-    let (upd, upd_health) = &st.update;
-    let upd_style = match upd_health {
-        Health::Warn => pal.fg(Slot::DiagWarning).add_modifier(bold),
-        Health::Ok => pal.fg(Slot::UiAccent),
-        Health::Info => pal.fg(Slot::UiMuted),
-    };
-    let right: [Vec<Span>; 4] = [
-        vec![
-            Span::styled(
-                clip(&format!("lowlvl-cli v{}", st.version), text_w),
-                pal.fg(Slot::UiAccent).add_modifier(bold),
-            ),
-            Span::styled(
-                clip("  Arduino & C/C++ Terminal IDE", text_w.saturating_sub(18)),
-                pal.fg(Slot::UiMuted),
-            ),
-        ],
-        vec![Span::styled(
-            clip(&format!("\"{}\"", st.speech), text_w),
-            pal.fg(Slot::UiFg),
-        )],
-        vec![
-            Span::styled("Updates  ", pal.fg(Slot::UiMuted)),
-            Span::styled(clip(upd, text_w.saturating_sub(9)), upd_style),
-        ],
-        vec![
-            Span::styled("Folder   ", pal.fg(Slot::UiMuted)),
-            Span::styled(
-                clip(&st.workspace, text_w.saturating_sub(9)),
-                pal.fg(Slot::UiFg),
-            ),
-        ],
-    ];
-    let lines: Vec<Line> = right
+    let speech = clip(
+        &st.speech,
+        brand_inner.width.saturating_sub(ROBOT_WIDTH as u16 + 2) as usize,
+    );
+    let art_lines = art
         .into_iter()
         .enumerate()
-        .map(|(i, spans)| {
-            let mut v = Vec::new();
-            if show_robot {
-                v.push(Span::styled(art[i].clone(), face.add_modifier(bold)));
-                v.push(Span::raw(" "));
-            } else {
-                v.push(Span::raw(" "));
-            }
-            v.extend(spans);
-            Line::from(v)
+        .map(|(i, line)| {
+            Line::from(vec![
+                Span::styled(line, face.add_modifier(ratatui::style::Modifier::BOLD)),
+                Span::raw("  "),
+                Span::styled(
+                    if i == 1 { speech.as_str() } else { "" },
+                    pal.fg(Slot::UiMuted),
+                ),
+            ])
         })
-        .collect();
+        .collect::<Vec<_>>();
+    f.render_widget(Paragraph::new(art_lines).style(pal.base()), brand_inner);
+
+    let block = card(pal, "ENVIRONMENT STATUS");
+    let inner = block.inner(columns[1]);
+    f.render_widget(block, columns[1]);
+    let bold = ratatui::style::Modifier::BOLD;
+    let line_style = |health| match health {
+        Health::Ok => pal.fg(Slot::UiAccent),
+        Health::Warn => pal.fg(Slot::DiagWarning),
+        Health::Info => pal.fg(Slot::UiMuted),
+    };
+    let status_for = |needle: &str, fallback: &str| {
+        st.lines
+            .iter()
+            .find(|(line, _)| line.contains(needle))
+            .map(|(line, health)| (line.clone(), *health))
+            .unwrap_or_else(|| (fallback.to_string(), Health::Info))
+    };
+    let (cli, cli_health) = status_for("arduino-cli", "arduino-cli not detected");
+    let (sdk, sdk_health) = status_for("host C/C++", "no host C/C++ toolchain");
+    let (board, board_health) = st
+        .lines
+        .iter()
+        .find(|(line, _)| {
+            line.contains("/dev/")
+                || line.contains("COM")
+                || line.contains("cu.")
+                || line.contains("no boards connected")
+        })
+        .map(|(line, health)| (line.clone(), *health))
+        .unwrap_or_else(|| ("no boards connected".into(), Health::Info));
+    let (update, update_health) = (&st.update.0, st.update.1);
+    let text_w = inner.width.saturating_sub(12) as usize;
+    let cli = format!("{cli} · {}", st.manifest);
+    let lines = [
+        ("CLI", cli.as_str(), cli_health),
+        ("SDK", sdk.as_str(), sdk_health),
+        ("Board / Port", board.as_str(), board_health),
+        ("Update", update.as_str(), update_health),
+    ]
+    .into_iter()
+    .map(|(label, value, health)| {
+        Line::from(vec![
+            Span::styled(format!("{label:<12}"), pal.fg(Slot::UiMuted)),
+            Span::styled(clip(value, text_w), line_style(health).add_modifier(bold)),
+        ])
+    })
+    .collect::<Vec<_>>();
     f.render_widget(Paragraph::new(lines).style(pal.base()), inner);
 }
 
@@ -421,16 +478,26 @@ fn item_line(
     ])
 }
 
+struct Menu<'a> {
+    title: &'a str,
+    items: &'a [HomeItem],
+    selected: usize,
+}
+
 fn render_menu(
     f: &mut Frame,
     area: Rect,
     pal: &Palette,
-    list: &[HomeItem],
-    sel: usize,
+    menu: Menu<'_>,
     km: &Keymap,
     legacy: bool,
 ) {
-    let block = card(pal, "START");
+    let Menu {
+        title,
+        items: list,
+        selected: sel,
+    } = menu;
+    let block = card(pal, title);
     let inner = block.inner(area);
     let w = inner.width as usize;
     let mut lines = Vec::new();
@@ -514,58 +581,6 @@ fn status_lines(pal: &Palette, status: &HomeStatus, width: usize) -> Vec<Line<'s
     s
 }
 
-fn quick_keys(pal: &Palette, km: &Keymap, status: &HomeStatus, width: usize) -> Vec<Line<'static>> {
-    let legacy = !status.enhanced_keys;
-    let windows = {
-        let c = chord(km, Action::FocusWindow(1), legacy);
-        match c.strip_suffix('1') {
-            Some(p) => format!("{p}1..9"),
-            None => c,
-        }
-    };
-    let pairs = [
-        (windows, "switch window"),
-        (
-            chord(km, Action::CloseWindow, legacy),
-            "close, back to Home",
-        ),
-        (chord(km, Action::Verify, legacy), "verify"),
-        (chord(km, Action::Upload, legacy), "upload / run"),
-        (chord(km, Action::CommandPalette, legacy), "every command"),
-        (chord(km, Action::Quit, legacy), "quit, stop all tasks"),
-    ];
-    let kw = pairs
-        .iter()
-        .map(|(k, _)| crate::editor::view::display_width(k))
-        .max()
-        .unwrap_or(0);
-    let mut out: Vec<Line> = pairs
-        .into_iter()
-        .map(|(k, what)| {
-            Line::from(vec![
-                Span::styled(format!(" {k:<kw$}  "), pal.fg(Slot::UiAccent)),
-                Span::styled(what, pal.fg(Slot::UiFg)),
-            ])
-        })
-        .collect();
-    let note = if legacy {
-        Some("This terminal can't send Ctrl+digit: use Alt+1..9 and the F-keys.")
-    } else if status.macos {
-        Some("Cmd+Q/W closing the terminal? Use Ctrl, or see wiki: Keybindings.")
-    } else {
-        None
-    };
-    if let Some(n) = note {
-        for part in wrap_hanging(n, width.saturating_sub(2), 0) {
-            out.push(Line::from(Span::styled(
-                format!(" {part}"),
-                pal.fg(Slot::UiMuted),
-            )));
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -622,8 +637,8 @@ mod tests {
 
     fn status(banner: bool) -> HomeStatus {
         HomeStatus {
-            banner: banner.then(|| "⬆ Update available: lowlvl-cli v0.3.0 (current v0.2.0) — [U] Update Now  [S] Skip Version  [Esc] Later".into()),
-            banner_short: banner.then(|| "⬆ lowlvl-cli v0.3.0 — [U] Update  [S] Skip  [Esc] Later".into()),
+            banner: banner.then(|| "⬆ Update available: lowlvl-cli v0.4.0 (current v0.3.0) — [U] Update Now  [S] Skip Version  [Esc] Later".into()),
+            banner_short: banner.then(|| "⬆ lowlvl-cli v0.4.0 — [U] Update  [S] Skip  [Esc] Later".into()),
             lines: vec![
                 ("arduino-cli 1.6.1".into(), Health::Ok),
                 ("host C/C++: clang".into(), Health::Ok),
@@ -632,12 +647,11 @@ mod tests {
                 ("update checks: lowlvl-cli + boards".into(), Health::Info),
             ],
             enhanced_keys: true,
-            version: "0.2.0".into(),
+            version: "0.3.0".into(),
             mood: Mood::Happy,
             speech: "XIAO_ESP32S3 on usbmodem1101 - ready to build & flash!".into(),
             update: ("up to date".into(), Health::Ok),
-            workspace: "~/Developer/lowlvl-cli".into(),
-            macos: false,
+            manifest: "lowlvl.toml loaded".into(),
         }
     }
 
@@ -659,8 +673,18 @@ mod tests {
                 let text = screen(w, h, &status(banner), n - 1);
                 assert!(!text.is_empty());
                 if w >= 60 && h >= 20 {
-                    assert!(text.contains("lowlvl-cli v0.2.0"), "{w}x{h} lost the title");
-                    assert!(text.contains("START"), "{w}x{h}");
+                    let brand = if w < 80 {
+                        "LOWLVL-CLI"
+                    } else {
+                        "LOWLVL-CLI v0.3.0"
+                    };
+                    assert!(text.contains(brand), "{w}x{h} lost the title");
+                    let title = if w >= NARROW {
+                        "QUICK ACTIONS"
+                    } else {
+                        "WORKSPACE"
+                    };
+                    assert!(text.contains(title), "{w}x{h} lost {title}");
                 }
                 if banner && w >= 60 {
                     assert!(text.contains("[Esc] Later"), "{w}x{h}: banner cut off");
@@ -668,12 +692,34 @@ mod tests {
                 // nothing touches a right border
                 assert!(!text.contains("N│") && !text.contains("─│"), "{w}x{h}");
                 if w >= NARROW {
-                    for t in ["SYSTEM STATUS", "QUICK KEYS", "RECENT PROJECTS", "^_^"] {
+                    for t in [
+                        "ENVIRONMENT STATUS",
+                        "RECENT PROJECTS",
+                        "EMBEDDED & PLATFORMIO TOOLS",
+                        "^_^",
+                    ] {
                         assert!(text.contains(t), "{w}x{h} lost {t}");
                     }
-                    assert!(text.contains("Ctrl+1..9"), "{w}x{h}");
                 }
             }
         }
+    }
+
+    #[test]
+    fn home_actions_are_grouped_into_quick_actions_and_tools() {
+        let list = items(&[]);
+        assert!(
+            list.iter().any(|item| {
+                item.section == "Quick Actions" && item.label == "Environment Doctor"
+            })
+        );
+        assert!(
+            list.iter()
+                .any(|item| { item.section == "Quick Actions" && item.label == "Theme Picker" })
+        );
+        assert!(
+            list.iter()
+                .any(|item| item.section == "Tools" && item.label == "Boards Manager")
+        );
     }
 }

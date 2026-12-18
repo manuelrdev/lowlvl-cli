@@ -477,10 +477,7 @@ pub async fn install(release: &Release, target: &str, exe: &Path) -> Result<Stri
     }
     let bin = extract_binary(&archive, &name)?;
     swap_in(exe, &bin)?;
-    Ok(format!(
-        "updated to {} — restart lowlvl-cli to use it",
-        release.version
-    ))
+    Ok(release.version.clone())
 }
 
 #[cfg(test)]

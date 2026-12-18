@@ -285,8 +285,9 @@ def main() -> int:
         proj = tmp / "blink-host"
         proj.mkdir()
         (proj / "main.cpp").write_text(BROKEN_CPP, encoding="utf-8")
-        scene("doctor", "lowlvl-cli --doctor on a fresh install: no warnings, no failures",
-              "Lowlvl Dark", True, [], argv=["--doctor"], wait=6.0)
+        scene("doctor", "lowlvl-cli interactive Environment Doctor",
+              "Lowlvl Dark", True,
+              [(DOWN, 0.2)] * 5 + [(ENTER, 1.5)] + [(DOWN, 0.2)] * 8)
         scene("editor-error", "lowlvl-cli editor with the error banner after Verify",
               "Lowlvl Dark", True, [(F5, 4.0), (ALT_2, 0.8)], argv=[str(proj / "main.cpp")])
     finally:

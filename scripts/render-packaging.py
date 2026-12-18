@@ -3,7 +3,7 @@
 """Render Homebrew / AUR / RPM packaging files from packaging/templates/.
 
     python3 scripts/render-packaging.py                       # placeholders only
-    python3 scripts/render-packaging.py --version 0.2.0 \\
+    python3 scripts/render-packaging.py --version 0.3.0 \\
         --checksums dist/checksums.txt [--source-sha256 HEX] [--out DIR]
 
 Without --out the rendered files replace the committed copies

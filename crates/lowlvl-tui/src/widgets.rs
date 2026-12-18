@@ -3,11 +3,13 @@
 //! centered popups and selectable lists.
 
 use crate::editor::view::{clip, display_width};
-use crate::input::typed_char;
+use crate::input::{has_control, typed_char};
 use crate::style::Palette;
 use lowlvl_core::theme::Slot;
 use ratatui::Frame;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+#[cfg(test)]
+use ratatui::crossterm::event::KeyModifiers;
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
@@ -86,7 +88,7 @@ impl LineInput {
             self.insert_str(&c.to_string());
             return InputResult::Changed;
         }
-        let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+        let ctrl = has_control(k);
         match k.code {
             KeyCode::Enter => InputResult::Submit,
             KeyCode::Esc => InputResult::Cancel,

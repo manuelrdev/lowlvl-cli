@@ -62,7 +62,7 @@ fn exe_name(name: &str) -> String {
 }
 
 /// Forward streamed process output to the job, collecting stderr text.
-async fn forward(mut rx: mpsc::Receiver<ProcEvent>, jt: JobTx) -> (String, Option<i32>) {
+pub(crate) async fn forward(mut rx: mpsc::Receiver<ProcEvent>, jt: JobTx) -> (String, Option<i32>) {
     let mut err = String::new();
     let mut code = None;
     while let Some(ev) = rx.recv().await {

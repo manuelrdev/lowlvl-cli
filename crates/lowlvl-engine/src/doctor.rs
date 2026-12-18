@@ -10,10 +10,10 @@ use crate::toolchain::{DetectOptions, TOOLS, Toolchains, detect};
 use lowlvl_core::config::Config;
 use lowlvl_core::paths::AppPaths;
 use lowlvl_core::theme::{ColorDepth, ThemeRegistry};
-use serde::Serialize;
-use std::collections::BTreeMap;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -26,7 +26,7 @@ pub enum Status {
 }
 
 impl Status {
-    fn tag(self) -> &'static str {
+    pub fn tag(self) -> &'static str {
         match self {
             Status::Ok => "[ OK ]",
             Status::Info => "[INFO]",
@@ -228,6 +228,122 @@ impl Os {
             (_, other) => format!("install {other} with your package manager"),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallPlan {
+    pub tool: String,
+    pub steps: Vec<InstallCommand>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallCommand {
+    pub program: String,
+    pub args: Vec<String>,
+}
+
+impl InstallPlan {
+    pub fn display_command(&self) -> String {
+        self.steps
+            .iter()
+            .map(|step| {
+                std::iter::once(step.program.as_str())
+                    .chain(step.args.iter().map(String::as_str))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect::<Vec<_>>()
+            .join("\nthen ")
+    }
+}
+
+/// Return an argument-array install command for common packages. Unknown or
+/// archive-only dependencies remain manual so the Doctor never guesses.
+pub fn install_plan(os: Os, tool: &str) -> Option<InstallPlan> {
+    if tool == "cores" {
+        return Some(InstallPlan {
+            tool: "Arduino cores".into(),
+            steps: vec![
+                InstallCommand {
+                    program: "arduino-cli".into(),
+                    args: vec!["core".into(), "update-index".into()],
+                },
+                InstallCommand {
+                    program: "arduino-cli".into(),
+                    args: vec!["core".into(), "install".into(), "arduino:avr".into()],
+                },
+            ],
+        });
+    }
+    let (package, winget) = match tool {
+        "arduino-cli" => ("arduino-cli", Some("ArduinoSA.CLI")),
+        "clangd" | "clang-format" | "clang-tidy" | "clang" | "clang++" => {
+            ("clang", Some("LLVM.LLVM"))
+        }
+        "gcc" | "g++" => ("gcc", None),
+        "cppcheck" => ("cppcheck", Some("Cppcheck.Cppcheck")),
+        "gdb" => ("gdb", None),
+        _ => return None,
+    };
+    let (program, args) = match os {
+        Os::Windows => {
+            let id = winget?;
+            (
+                "winget",
+                vec![
+                    "install".into(),
+                    "--exact".into(),
+                    "--id".into(),
+                    id.into(),
+                    "--accept-source-agreements".into(),
+                    "--accept-package-agreements".into(),
+                ],
+            )
+        }
+        Os::MacOs if tool == "clang" || tool == "clang++" || tool == "gcc" || tool == "g++" => {
+            return None;
+        }
+        Os::MacOs => ("brew", vec!["install".into(), package.into()]),
+        Os::Arch => (
+            "sudo",
+            vec![
+                "-n".into(),
+                "pacman".into(),
+                "-S".into(),
+                "--needed".into(),
+                "--noconfirm".into(),
+                package.into(),
+            ],
+        ),
+        Os::Fedora => (
+            "sudo",
+            vec![
+                "-n".into(),
+                "dnf".into(),
+                "install".into(),
+                "-y".into(),
+                package.into(),
+            ],
+        ),
+        Os::Debian => (
+            "sudo",
+            vec![
+                "-n".into(),
+                "apt-get".into(),
+                "install".into(),
+                "-y".into(),
+                package.into(),
+            ],
+        ),
+        Os::OtherLinux | Os::Other => return None,
+    };
+    Some(InstallPlan {
+        tool: tool.into(),
+        steps: vec![InstallCommand {
+            program: program.into(),
+            args,
+        }],
+    })
 }
 
 /// Arduino's tools answer `arduino-cli  Version: 1.6.1 Commit: 5c6e1a4 Date: …`;
@@ -677,6 +793,179 @@ fn process_running(name: &str) -> bool {
         .any(|e| std::fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim() == name))
 }
 
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct InstallManifest {
+    #[serde(default)]
+    pub dependencies: BTreeMap<String, InstallRecord>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct InstallRecord {
+    #[serde(default)]
+    pub files: Vec<PathBuf>,
+    #[serde(default)]
+    pub depends_on: Vec<String>,
+    #[serde(default)]
+    pub shared_groups: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UninstallReport {
+    pub removed: Vec<PathBuf>,
+    pub shared_with: Vec<String>,
+}
+
+pub fn shared_dependents(manifest: &InstallManifest, target: &str) -> Vec<String> {
+    let Some(record) = manifest.dependencies.get(target) else {
+        return Vec::new();
+    };
+    let files: BTreeSet<_> = record.files.iter().collect();
+    let groups: BTreeSet<_> = record.shared_groups.iter().collect();
+    manifest
+        .dependencies
+        .iter()
+        .filter(|(id, other)| {
+            id.as_str() != target
+                && (other.depends_on.iter().any(|dep| dep == target)
+                    || other.files.iter().any(|file| files.contains(file))
+                    || other
+                        .shared_groups
+                        .iter()
+                        .any(|group| groups.contains(group)))
+        })
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+pub fn install_manifest_path(root: &Path) -> PathBuf {
+    root.join("config").join("installed-manifest.toml")
+}
+
+pub fn load_install_manifest(root: &Path) -> std::io::Result<InstallManifest> {
+    let path = install_manifest_path(root);
+    match std::fs::read_to_string(path) {
+        Ok(text) => toml::from_str(&text).map_err(std::io::Error::other),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Ok(InstallManifest::default())
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// Remove only manifest-owned files within the portable root. Shared entries
+/// require explicit confirmation; protected user-data directories are never
+/// traversed or removed.
+pub fn uninstall_managed(
+    root: &Path,
+    manifest_path: &Path,
+    manifest: &mut InstallManifest,
+    target: &str,
+    confirm_shared: bool,
+) -> std::io::Result<UninstallReport> {
+    let root = root.canonicalize()?;
+    let expected_config = root.join("config").canonicalize()?;
+    let manifest_parent = manifest_path
+        .parent()
+        .ok_or_else(|| std::io::Error::other("manifest has no parent directory"))?
+        .canonicalize()?;
+    if manifest_parent != expected_config
+        || manifest_path.file_name().and_then(|n| n.to_str()) != Some("installed-manifest.toml")
+    {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "manifest must be config/installed-manifest.toml inside the portable root",
+        ));
+    }
+    let Some(record) = manifest.dependencies.get(target).cloned() else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("dependency '{target}' is not tracked"),
+        ));
+    };
+    let shared_with = shared_dependents(manifest, target);
+    if !shared_with.is_empty() && !confirm_shared {
+        return Ok(UninstallReport {
+            removed: Vec::new(),
+            shared_with,
+        });
+    }
+
+    let retained_files: BTreeSet<PathBuf> = manifest
+        .dependencies
+        .iter()
+        .filter(|(id, _)| id.as_str() != target)
+        .flat_map(|(_, item)| item.files.iter().cloned())
+        .collect();
+    let mut report = UninstallReport {
+        removed: Vec::new(),
+        shared_with,
+    };
+    for relative in record.files {
+        if !is_safe_manifest_path(&relative) || retained_files.contains(&relative) {
+            continue;
+        }
+        let path = root.join(&relative);
+        let Some(parent) = path.parent() else {
+            continue;
+        };
+        let Ok(parent) = parent.canonicalize() else {
+            continue;
+        };
+        if !parent.starts_with(&root) {
+            continue;
+        }
+        match std::fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_dir() => {
+                if std::fs::remove_dir(&path).is_ok() {
+                    report.removed.push(relative.clone());
+                }
+            }
+            Ok(_) => {
+                std::fs::remove_file(&path)?;
+                report.removed.push(relative.clone());
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let mut dir = parent.as_path();
+        while dir != root {
+            let Ok(relative_dir) = dir.strip_prefix(&root) else {
+                break;
+            };
+            if !is_safe_manifest_path(relative_dir) || std::fs::remove_dir(dir).is_err() {
+                break;
+            }
+            dir = dir.parent().unwrap_or(&root);
+        }
+    }
+    manifest.dependencies.remove(target);
+    let parent = manifest_path
+        .parent()
+        .ok_or_else(|| std::io::Error::other("manifest has no parent directory"))?;
+    std::fs::create_dir_all(parent)?;
+    let serialized = toml::to_string(manifest).map_err(std::io::Error::other)?;
+    let temp = tempfile::NamedTempFile::new_in(parent)?;
+    std::fs::write(temp.path(), serialized)?;
+    temp.persist(manifest_path).map_err(|error| error.error)?;
+    Ok(report)
+}
+
+fn is_safe_manifest_path(path: &Path) -> bool {
+    if path.is_absolute()
+        || path
+            .components()
+            .any(|c| !matches!(c, Component::Normal(_)))
+    {
+        return false;
+    }
+    !matches!(
+        path.components()
+            .next()
+            .and_then(|c| c.as_os_str().to_str()),
+        Some("config" | "themes" | "sketches")
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -734,6 +1023,93 @@ mod tests {
             Os::Debian.install_hint("arduino-cli").contains("BINDIR"),
             "non-root install offered"
         );
+    }
+
+    #[test]
+    fn install_plans_use_fixed_argument_arrays_and_explicit_privilege() {
+        let linux = install_plan(Os::Arch, "cppcheck").unwrap();
+        assert_eq!(linux.steps[0].program, "sudo");
+        assert_eq!(linux.steps[0].args.first().map(String::as_str), Some("-n"));
+        assert!(linux.display_command().contains("pacman"));
+        assert!(install_plan(Os::OtherLinux, "cppcheck").is_none());
+        assert!(install_plan(Os::Windows, "unknown-tool").is_none());
+        assert_eq!(install_plan(Os::MacOs, "cores").unwrap().steps.len(), 2);
+    }
+
+    #[test]
+    fn shared_dependency_requires_confirmation_before_removal() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let file = root.join("tools/llvm/bin/clang-format");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "tool").unwrap();
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        let manifest_path = root.join("config/installed-manifest.toml");
+        let mut manifest = InstallManifest {
+            dependencies: BTreeMap::from([
+                (
+                    "clang-format".into(),
+                    InstallRecord {
+                        files: vec!["tools/llvm/bin/clang-format".into()],
+                        shared_groups: vec!["llvm".into()],
+                        ..InstallRecord::default()
+                    },
+                ),
+                (
+                    "clang-tidy".into(),
+                    InstallRecord {
+                        shared_groups: vec!["llvm".into()],
+                        ..InstallRecord::default()
+                    },
+                ),
+            ]),
+        };
+        let report =
+            uninstall_managed(root, &manifest_path, &mut manifest, "clang-format", false).unwrap();
+        assert_eq!(report.shared_with, vec!["clang-tidy"]);
+        assert!(report.removed.is_empty());
+        assert!(file.exists());
+        assert!(manifest.dependencies.contains_key("clang-format"));
+    }
+
+    #[test]
+    fn uninstall_removes_only_owned_files_and_preserves_user_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        std::fs::create_dir_all(root.join("themes")).unwrap();
+        std::fs::create_dir_all(root.join("sketches/project")).unwrap();
+        std::fs::create_dir_all(root.join("tools/old/bin")).unwrap();
+        std::fs::write(root.join("config/config.toml"), "user config").unwrap();
+        std::fs::write(root.join("themes/custom.toml"), "user theme").unwrap();
+        std::fs::write(root.join("sketches/project/main.cpp"), "user sketch").unwrap();
+        std::fs::write(root.join("tools/old/bin/tool"), "managed").unwrap();
+        let manifest_path = root.join("config/installed-manifest.toml");
+        let mut manifest = InstallManifest {
+            dependencies: BTreeMap::from([(
+                "old-tool".into(),
+                InstallRecord {
+                    files: vec![
+                        "tools/old/bin/tool".into(),
+                        "config/config.toml".into(),
+                        "themes/custom.toml".into(),
+                        "sketches/project/main.cpp".into(),
+                        "../outside".into(),
+                    ],
+                    ..InstallRecord::default()
+                },
+            )]),
+        };
+        std::fs::write(&manifest_path, toml::to_string(&manifest).unwrap()).unwrap();
+        let report =
+            uninstall_managed(root, &manifest_path, &mut manifest, "old-tool", false).unwrap();
+        assert_eq!(report.removed, vec![PathBuf::from("tools/old/bin/tool")]);
+        assert!(!root.join("tools/old/bin/tool").exists());
+        assert!(root.join("config/config.toml").exists());
+        assert!(root.join("themes/custom.toml").exists());
+        assert!(root.join("sketches/project/main.cpp").exists());
+        assert!(!root.join("tools/old").exists());
+        assert!(!manifest.dependencies.contains_key("old-tool"));
     }
 
     #[test]

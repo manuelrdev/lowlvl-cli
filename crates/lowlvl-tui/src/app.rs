@@ -5,7 +5,7 @@
 use crate::diag::{self, DiagStore};
 use crate::editor::Editor;
 use crate::editor::view::{self as edview, ViewOpts, clip, display_width};
-use crate::input::{is_press, to_chord, typed_char};
+use crate::input::{has_alt, has_control, has_shift, is_press, to_chord, typed_char};
 use crate::lspglue::LspState;
 use crate::msg::AppEvent;
 use crate::overlays::{self, Overlay};
@@ -24,7 +24,7 @@ use lowlvl_engine::project::Project;
 use lowlvl_engine::serial::PortInfo;
 use lowlvl_engine::toolchain::Toolchains;
 use ratatui::Frame;
-use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{Event, KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
@@ -33,6 +33,33 @@ use std::time::{Duration, Instant};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 pub const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum RestartTrigger {
+    #[default]
+    Idle,
+    Waiting(Instant),
+    Restarting,
+}
+
+impl RestartTrigger {
+    fn schedule(&mut self, now: Instant) {
+        *self = Self::Waiting(now + Duration::from_secs(1));
+    }
+
+    fn pending(self) -> bool {
+        matches!(self, Self::Waiting(_))
+    }
+
+    fn advance(&mut self, now: Instant) -> bool {
+        if matches!(self, Self::Waiting(deadline) if now >= *deadline) {
+            *self = Self::Restarting;
+            true
+        } else {
+            false
+        }
+    }
+}
 
 /// What `lowlvl-cli` was started with.
 #[derive(Debug, Clone, Default)]
@@ -118,6 +145,7 @@ pub struct App {
     pub cli_banner_hidden: bool,
     /// Quit, then start the updated executable.
     pub restart_requested: bool,
+    restart_trigger: RestartTrigger,
 }
 
 impl App {
@@ -200,6 +228,7 @@ impl App {
             cli_update: None,
             cli_banner_hidden: false,
             restart_requested: false,
+            restart_trigger: RestartTrigger::default(),
         };
         if first_run {
             let names = app.theme_names();
@@ -234,15 +263,17 @@ impl App {
 
     /// How long the loop may sleep before it needs to wake for timers.
     pub fn tick_interval(&self) -> Duration {
-        let busy = self.job.is_some()
+        let plotter_visible = matches!(self.ws.active().content, Content::Plot(_))
+            && self.overlays.is_empty()
+            && !self.diags.drawer_open;
+        if plotter_visible {
+            return Duration::from_millis(50);
+        }
+        let needs_timer = self.restart_trigger.pending()
             || self.diags.toast_until.is_some()
             || self.lsp.as_ref().is_some_and(LspState::has_pending)
-            || self
-                .ws
-                .windows()
-                .iter()
-                .any(|w| matches!(&w.content, Content::Manager(m) if m.busy));
-        if busy {
+            || self.status.is_some();
+        if needs_timer {
             Duration::from_millis(120)
         } else {
             Duration::from_secs(2)
@@ -251,6 +282,12 @@ impl App {
 
     pub fn on_tick(&mut self) {
         self.frame = self.frame.wrapping_add(1);
+        if matches!(self.ws.active().content, Content::Plot(_))
+            && self.overlays.is_empty()
+            && !self.diags.drawer_open
+        {
+            self.dirty = true;
+        }
         if self.diags.tick() {
             self.dirty = true;
         }
@@ -260,15 +297,20 @@ impl App {
             self.status = None;
             self.dirty = true;
         }
-        self.lsp_flush(false);
-        if self.job.is_some() {
-            self.dirty = true;
+        if self.restart_trigger.advance(Instant::now()) {
+            self.restart_requested = true;
+            self.dispatch(Action::Quit);
         }
+        self.lsp_flush(false);
         for w in self.ws.windows_mut() {
             if let Content::Serial(v) = &mut w.content {
                 v.flush_log();
             }
         }
+    }
+
+    pub fn request_restart(&mut self) {
+        self.restart_trigger.schedule(Instant::now());
     }
 
     pub fn spinner(&self) -> &'static str {
@@ -410,6 +452,7 @@ impl App {
             Content::Home => self.home_key(&k),
             Content::Editor(_) => self.editor_key(&k),
             Content::Output(_) => self.output_key(&k),
+            Content::Doctor(_) => self.doctor_key(&k),
             Content::Manager(_) => self.manager_key(&k),
             Content::Serial(_) => self.serial_key(&k),
             Content::Plot(_) => self.plot_key(&k),
@@ -506,9 +549,9 @@ impl App {
 
     fn editor_key(&mut self, k: &KeyEvent) {
         let id = self.ws.active().id;
-        let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
-        let alt = k.modifiers.contains(KeyModifiers::ALT);
-        let shift = k.modifiers.contains(KeyModifiers::SHIFT);
+        let ctrl = has_control(k);
+        let alt = has_alt(k);
+        let shift = has_shift(k);
         let mut changed = false;
         let mut status: Option<String> = None;
         let mut copied: Option<String> = None;
@@ -669,6 +712,24 @@ impl App {
         }
         if let (Some(line), Some(tx)) = (send, job_stdin) {
             let _ = tx.send(format!("{line}\n").into_bytes());
+        }
+    }
+
+    fn doctor_key(&mut self, k: &KeyEvent) {
+        match k.code {
+            KeyCode::Up | KeyCode::Char('k') => {
+                if let Content::Doctor(view) = &mut self.ws.active_mut().content {
+                    view.select(-1);
+                }
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                if let Content::Doctor(view) = &mut self.ws.active_mut().content {
+                    view.select(1);
+                }
+            }
+            KeyCode::Enter => self.doctor_install_selected(),
+            KeyCode::Char('d' | 'D') | KeyCode::Delete => self.doctor_uninstall_selected(),
+            _ => {}
         }
     }
 
@@ -840,6 +901,7 @@ impl App {
                 self.cursor_screen = Some((x, y));
             }
             Content::Output(o) => o.render(f, area, &pal, focused, spinner),
+            Content::Doctor(view) => view.render(f, area, &pal),
             Content::Manager(m) => m.render(f, area, &pal, focused, spinner),
             Content::Serial(v) => v.render(f, area, &pal, focused),
             Content::Plot(p) => p.render(f, area, &pal, plot_connected),
@@ -995,11 +1057,11 @@ impl App {
             (None, false, false) => ("automatic checks off".into(), Health::Info),
             (None, false, true) => ("up to date".into(), Health::Ok),
         };
-        let workspace = self
-            .paths
-            .as_ref()
-            .map(|p| tilde(p.portable_root.as_deref().unwrap_or(p.config_dir.as_path())))
-            .unwrap_or_else(|| "-".into());
+        let manifest = match self.project.as_ref() {
+            Some(project) if project.manifest.is_some() => "lowlvl.toml loaded",
+            Some(_) => "lowlvl.toml missing",
+            None => "no project manifest",
+        };
         let banner_short = self
             .cli_update_banner()
             .and(self.cli_update.as_ref())
@@ -1018,8 +1080,7 @@ impl App {
             mood,
             speech,
             update,
-            workspace,
-            macos: cfg!(target_os = "macos"),
+            manifest: manifest.into(),
         }
     }
 
@@ -1037,8 +1098,34 @@ impl App {
                 left.push_str(&format!(" │ {fqbn}"));
             }
         }
-        if let Some(port) = &self.selected_port {
+        let active_serial = match &self.ws.active().content {
+            Content::Serial(serial) => Some((serial.port.as_str(), Some(serial.baud))),
+            Content::Plot(plot) => Some((plot.port.as_str(), None)),
+            _ => None,
+        };
+        let port = self
+            .selected_port
+            .as_deref()
+            .or_else(|| active_serial.map(|(port, _)| port));
+        if let Some(port) = port {
             left.push_str(&format!(" │ {port}"));
+            let baud = active_serial
+                .filter(|(active_port, _)| *active_port == port)
+                .and_then(|(_, baud)| baud)
+                .or_else(|| {
+                    self.ws.windows().iter().find_map(|window| match &window.content {
+                        Content::Serial(serial) if serial.port == port => Some(serial.baud),
+                        _ => None,
+                    })
+                })
+                .or_else(|| {
+                    self.ws.windows().iter().any(
+                        |window| matches!(&window.content, Content::Plot(plot) if plot.port == port),
+                    ).then_some(self.config.serial.default_baud)
+                });
+            if let Some(baud) = baud {
+                left.push_str(&format!(" @ {baud}"));
+            }
         }
         if !self.serial.is_empty() {
             left.push_str(&format!(" │ ⇄ {}", self.serial.len()));
@@ -1051,8 +1138,13 @@ impl App {
             let (l, c) = e.cursor_line_col();
             right.push_str(&format!("Ln {}, Col {} │ ", l + 1, c + 1));
         }
+        let next_diagnostic = self
+            .keymap
+            .best_chord(Action::NextDiagnostic, !self.enhanced_keys)
+            .map(|chord| chord.to_string())
+            .unwrap_or_else(|| "F8".into());
         right.push_str(&format!(
-            "✖{} ⚠{}",
+            "✖{} ⚠{} {next_diagnostic}",
             self.diags.count(lowlvl_core::diag::Severity::Error),
             self.diags.count(lowlvl_core::diag::Severity::Warning)
         ));
@@ -1066,6 +1158,7 @@ impl App {
         if self.job.is_some() {
             right.push_str(&format!(" │ {} busy", self.spinner()));
         }
+        right.push_str(&format!(" │ {}", self.pal.theme.name));
         right.push_str(&format!(
             " │ {} ",
             self.keymap
@@ -1349,6 +1442,19 @@ mod window_tests {
         } else {
             assert_eq!(a.ws.len(), 2, "Cmd is not bound elsewhere");
         }
+    }
+
+    #[test]
+    fn update_restart_waits_one_second_and_triggers_once() {
+        let start = Instant::now();
+        let mut trigger = RestartTrigger::default();
+        trigger.schedule(start);
+
+        assert!(trigger.pending());
+        assert!(!trigger.advance(start + Duration::from_millis(999)));
+        assert!(trigger.advance(start + Duration::from_secs(1)));
+        assert!(!trigger.pending());
+        assert!(!trigger.advance(start + Duration::from_secs(2)));
     }
 }
 

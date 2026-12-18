@@ -5,7 +5,8 @@
 use crate::app::{App, ExternalCmd};
 use crate::diag::{Origin, canon};
 use crate::editor::{Editor, FindState};
-use crate::msg::{AppEvent, ManagerMsg};
+use crate::input::{has_alt, has_control};
+use crate::msg::{AppEvent, FollowUp, JobOutcome, ManagerMsg};
 use crate::overlays::{ConfirmKind, CreatorState, Overlay, PREF_ROWS, PickerKind, PromptKind};
 use crate::style::Palette;
 use crate::views::manager::{ItemAction, ManagerKind, ManagerView};
@@ -21,7 +22,7 @@ use lowlvl_core::theme::{Color, Slot, SlotStyle, Theme};
 use lowlvl_engine::arduino_cli::{ArduinoCli, BOARD_PRESETS};
 use lowlvl_engine::project::{self, Project, ProjectKind};
 use lowlvl_engine::toolchain::which_in;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use std::path::{Path, PathBuf};
 
 type ManagerUpdate = Box<dyn FnOnce(&mut ManagerView)>;
@@ -696,7 +697,7 @@ impl App {
     }
 
     pub fn manager_key(&mut self, k: &KeyEvent) {
-        let alt = k.modifiers.contains(KeyModifiers::ALT);
+        let alt = has_alt(k);
         let Content::Manager(m) = &mut self.ws.active_mut().content else {
             return;
         };
@@ -919,17 +920,30 @@ impl App {
     }
 
     fn run_doctor(&mut self) {
-        let key = WindowKey::Output("Doctor".into());
-        let mut view = OutputView::new("Environment Doctor");
-        view.busy = true;
-        view.push("running checks…", LineKind::Info);
-        if self.ws.index_of(&key).is_some()
-            && let Some(o) = self.output_mut(&key)
+        let key = WindowKey::Doctor;
+        if self.ws.index_of(&key).is_none() {
+            let mut view = crate::views::doctor::DoctorView::new();
+            if let Some(root) = self
+                .paths
+                .as_ref()
+                .and_then(|paths| paths.portable_root.as_ref())
+                && let Ok(manifest) = lowlvl_engine::doctor::load_install_manifest(root)
+            {
+                view.managed = manifest.dependencies.keys().cloned().collect();
+            }
+            self.open_window(key, Content::Doctor(Box::new(view)));
+        } else if let Some(i) = self.ws.index_of(&key)
+            && let Content::Doctor(view) = &mut self.ws.windows_mut()[i].content
         {
-            o.clear();
-            o.busy = true;
+            view.report = None;
+            view.managed = self
+                .paths
+                .as_ref()
+                .and_then(|paths| paths.portable_root.as_ref())
+                .and_then(|root| lowlvl_engine::doctor::load_install_manifest(root).ok())
+                .map(|manifest| manifest.dependencies.into_keys().collect())
+                .unwrap_or_default();
         }
-        self.open_window(key, Content::Output(Box::new(view)));
         let tx = self.tx.clone();
         let opts = lowlvl_engine::doctor::DoctorOptions {
             paths: self.paths.clone(),
@@ -940,6 +954,233 @@ impl App {
             let r = lowlvl_engine::doctor::run(&opts).await;
             let _ = tx.send(AppEvent::Doctor(Box::new(r)));
         });
+    }
+
+    pub(crate) fn doctor_install_selected(&mut self) {
+        let Some((os, check, has_arduino_cli, is_dependency)) = (|| {
+            let Content::Doctor(view) = &self.ws.active().content else {
+                return None;
+            };
+            let report = view.report.as_ref()?;
+            Some((
+                report.os,
+                view.selected_check()?.clone(),
+                report.toolchains.get("arduino-cli").is_some(),
+                crate::views::doctor::is_dependency(report, view.selected_check()?),
+            ))
+        })() else {
+            return;
+        };
+        if !is_dependency {
+            self.set_status(
+                "this diagnostic does not represent an installable dependency",
+                false,
+            );
+            return;
+        }
+        if check.id == "cores" && !has_arduino_cli {
+            self.set_status("install arduino-cli before installing a board core", true);
+            return;
+        }
+        let Some(plan) = lowlvl_engine::doctor::install_plan(os, &check.id) else {
+            self.set_status(
+                check
+                    .fix
+                    .map(|fix| format!("No safe automatic installer. {fix}"))
+                    .unwrap_or_else(|| format!("No automatic installer for {}", check.title)),
+                false,
+            );
+            return;
+        };
+        let privilege_note = if plan.steps.iter().any(|step| step.program == "sudo") {
+            "\nThis uses `sudo -n` only: it will not prompt for or collect a password. If authorization is unavailable, the command fails without installing."
+        } else {
+            ""
+        };
+        self.overlays.push(Overlay::Confirm {
+            title: format!("Install or repair {}?", plan.tool),
+            body: format!(
+                "Run this exact command?\n{}\n{}{}",
+                plan.display_command(),
+                "Output will stream in the Doctor install window.",
+                privilege_note
+            ),
+            kind: ConfirmKind::DoctorInstall(Box::new(plan)),
+        });
+    }
+
+    pub(crate) fn doctor_uninstall_selected(&mut self) {
+        let Some((check, is_dependency)) = (|| {
+            let Content::Doctor(view) = &self.ws.active().content else {
+                return None;
+            };
+            let report = view.report.as_ref()?;
+            let check = view.selected_check()?.clone();
+            let is_dependency = crate::views::doctor::is_dependency(report, &check);
+            Some((check, is_dependency))
+        })() else {
+            return;
+        };
+        if !is_dependency {
+            self.set_status(
+                "this diagnostic does not represent an uninstallable dependency",
+                false,
+            );
+            return;
+        }
+        let Some(root) = self
+            .paths
+            .as_ref()
+            .and_then(|paths| paths.portable_root.as_ref())
+        else {
+            self.set_status(
+                format!(
+                    "{} is system managed; no owned files are tracked",
+                    check.title
+                ),
+                false,
+            );
+            return;
+        };
+        let manifest = match lowlvl_engine::doctor::load_install_manifest(root) {
+            Ok(manifest) => manifest,
+            Err(error) => {
+                self.set_status(format!("cannot read install manifest: {error}"), true);
+                return;
+            }
+        };
+        let Some(record) = manifest.dependencies.get(&check.id) else {
+            self.set_status(
+                format!(
+                    "{} is system managed; no owned files are tracked",
+                    check.title
+                ),
+                false,
+            );
+            return;
+        };
+        let shared = lowlvl_engine::doctor::shared_dependents(&manifest, &check.id);
+        let mut body = format!(
+            "Remove only manifest-owned files for {}?\nFiles: {}",
+            check.title,
+            if record.files.is_empty() {
+                "(none)".to_string()
+            } else {
+                record
+                    .files
+                    .iter()
+                    .map(|file| file.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            }
+        );
+        if !shared.is_empty() {
+            body.push_str(&format!(
+                "\n\nShared dependency warning: {} also relies on this package or files. Those shared files will be retained.",
+                shared.join(", ")
+            ));
+        }
+        body.push_str("\n\nconfig/, themes/ and sketches/ are protected.");
+        self.overlays.push(Overlay::Confirm {
+            title: format!("Uninstall {}?", check.title),
+            body,
+            kind: ConfirmKind::DoctorUninstall(check.id),
+        });
+    }
+
+    fn install_doctor_dependency(&mut self, plan: lowlvl_engine::doctor::InstallPlan) {
+        let Some(job) = self.start_job("Doctor Install", format!("Install · {}", plan.tool))
+        else {
+            return;
+        };
+        let options = lowlvl_engine::doctor::DoctorOptions {
+            paths: self.paths.clone(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            target: format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS),
+        };
+        let task = tokio::spawn(async move {
+            let mut success = true;
+            let mut failure = String::new();
+            for step in &plan.steps {
+                job.line(format!("$ {} {}", step.program, step.args.join(" ")), false);
+                let (tx, rx) = tokio::sync::mpsc::channel(256);
+                let forward = tokio::spawn(crate::jobs::forward(rx, job.clone()));
+                let result = lowlvl_engine::proc::ToolCommand::new(&step.program)
+                    .args(&step.args)
+                    .timeout(std::time::Duration::from_secs(1800))
+                    .stream(tx)
+                    .await;
+                let (stderr, _) = forward.await.unwrap_or_default();
+                if !result.as_ref().is_ok_and(|code| *code == Some(0)) {
+                    success = false;
+                    let reason = match &result {
+                        Ok(Some(code)) => format!("exit code {code}"),
+                        Ok(None) => "process did not return an exit code".into(),
+                        Err(error) => error.to_string(),
+                    };
+                    failure = format!(
+                        "{reason}{}",
+                        if stderr.trim().is_empty() {
+                            String::new()
+                        } else {
+                            format!(": {}", stderr.trim())
+                        }
+                    );
+                    break;
+                }
+            }
+            job.done(JobOutcome {
+                success,
+                summary: if success {
+                    format!("✔ {} installed", plan.tool)
+                } else {
+                    format!("✖ {} installation failed: {failure}", plan.tool)
+                },
+                diagnostics: None,
+                follow: FollowUp::None,
+            });
+            let report = lowlvl_engine::doctor::run(&options).await;
+            job.event(AppEvent::Doctor(Box::new(report)));
+        });
+        self.set_job_task(task.abort_handle());
+    }
+
+    fn uninstall_doctor_dependency(&mut self, target: String) {
+        let Some(root) = self
+            .paths
+            .as_ref()
+            .and_then(|paths| paths.portable_root.clone())
+        else {
+            self.set_status("uninstall requires a Developer-folder installation", true);
+            return;
+        };
+        let mut manifest = match lowlvl_engine::doctor::load_install_manifest(&root) {
+            Ok(manifest) => manifest,
+            Err(error) => {
+                self.set_status(format!("cannot read install manifest: {error}"), true);
+                return;
+            }
+        };
+        let manifest_path = lowlvl_engine::doctor::install_manifest_path(&root);
+        match lowlvl_engine::doctor::uninstall_managed(
+            &root,
+            &manifest_path,
+            &mut manifest,
+            &target,
+            true,
+        ) {
+            Ok(report) => {
+                self.set_status(
+                    format!(
+                        "removed {} tracked files for {target}",
+                        report.removed.len()
+                    ),
+                    false,
+                );
+                self.run_doctor();
+            }
+            Err(error) => self.set_status(format!("uninstall failed: {error}"), true),
+        }
     }
 
     // ---- themes ----------------------------------------------------------
@@ -1315,7 +1556,7 @@ impl App {
                 Some(Overlay::Prefs { sel })
             }
             Overlay::Creator(mut st) => {
-                let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+                let ctrl = has_control(k);
                 if let Some(mut ed) = st.editing.take() {
                     match ed.handle(k) {
                         InputResult::Cancel => {}
@@ -1643,11 +1884,14 @@ impl App {
                     self.install_update(*rel);
                 }
             }
-            ConfirmKind::Restart => {
+            ConfirmKind::DoctorInstall(plan) => {
                 if yes {
-                    // a cancelled unsaved-changes prompt clears this again
-                    self.restart_requested = true;
-                    self.dispatch(Action::Quit);
+                    self.install_doctor_dependency(*plan);
+                }
+            }
+            ConfirmKind::DoctorUninstall(target) => {
+                if yes {
+                    self.uninstall_doctor_dependency(target);
                 }
             }
             ConfirmKind::ImportPio(dir) => {
@@ -1751,20 +1995,24 @@ impl App {
             AppEvent::Job(msg) => self.job_message(msg),
             AppEvent::Lsp(ev) => self.lsp_event(ev),
             AppEvent::Doctor(report) => {
-                if let Some(o) = self.output_mut(&WindowKey::Output("Doctor".into())) {
-                    o.clear();
-                    o.busy = false;
-                    for line in report.render_text().lines() {
-                        let kind = if line.starts_with("[FAIL]") {
-                            LineKind::Error
-                        } else if line.starts_with("[ OK ]") {
-                            LineKind::Success
-                        } else if line.trim_start().starts_with('↳') {
-                            LineKind::Info
-                        } else {
-                            LineKind::Normal
-                        };
-                        o.push(line.to_string(), kind);
+                if let Some(i) = self.ws.index_of(&WindowKey::Doctor)
+                    && let Content::Doctor(view) = &mut self.ws.windows_mut()[i].content
+                {
+                    let first_dependency = report
+                        .checks
+                        .iter()
+                        .position(|check| crate::views::doctor::is_dependency(&report, check));
+                    let is_first_report = view.report.is_none();
+                    view.report = Some(*report);
+                    if is_first_report {
+                        view.selected = first_dependency.unwrap_or(0);
+                    } else {
+                        view.selected = view.selected.min(
+                            view.report
+                                .as_ref()
+                                .map_or(0, |report| report.checks.len())
+                                .saturating_sub(1),
+                        );
                     }
                 }
             }

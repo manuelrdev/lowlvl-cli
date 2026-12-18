@@ -4,6 +4,7 @@
 //! Inspector and the self-updater.
 
 use crate::app::App;
+use crate::input::{has_control, has_shift};
 use crate::msg::{AppEvent, UpdateMsg};
 use crate::overlays::{ConfirmKind, Overlay, PickerKind};
 use crate::views::memory::{Limits, MemoryView};
@@ -17,7 +18,7 @@ use lowlvl_engine::serial::{
     BAUD_RATES, PortInfo, SerialEvent, SerialSession, UsbInfo, wait_for_port,
 };
 use lowlvl_engine::updater::{self, Release};
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -446,7 +447,7 @@ impl App {
     // ---- keys ---------------------------------------------------------------
 
     pub fn serial_key(&mut self, k: &KeyEvent) {
-        let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+        let ctrl = has_control(k);
         let idx = self.ws.active_index();
         let Content::Serial(v) = &mut self.ws.windows_mut()[idx].content else {
             return;
@@ -455,8 +456,8 @@ impl App {
         match k.code {
             KeyCode::PageUp => v.scroll(v.page() as isize),
             KeyCode::PageDown => v.scroll(-(v.page() as isize)),
-            KeyCode::Up if k.modifiers.contains(KeyModifiers::SHIFT) => v.scroll(1),
-            KeyCode::Down if k.modifiers.contains(KeyModifiers::SHIFT) => v.scroll(-1),
+            KeyCode::Up if has_shift(k) => v.scroll(1),
+            KeyCode::Down if has_shift(k) => v.scroll(-1),
             KeyCode::Up => {
                 if !v.history_prev() {
                     v.scroll(1);
@@ -513,7 +514,7 @@ impl App {
     }
 
     pub fn plot_key(&mut self, k: &KeyEvent) {
-        let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+        let ctrl = has_control(k);
         let idx = self.ws.active_index();
         let Content::Plot(p) = &mut self.ws.windows_mut()[idx].content else {
             return;
@@ -765,16 +766,13 @@ impl App {
                 }
             }
             UpdateMsg::Installed(r) => match r {
-                Ok(m) => {
+                Ok(version) => {
                     self.cli_update = None;
-                    self.set_status(m.clone(), false);
-                    self.overlays.push(Overlay::Confirm {
-                        title: "Update installed".into(),
-                        body: format!(
-                            "{m}.\nRestart lowlvl-cli now? Unsaved files are checked first."
-                        ),
-                        kind: ConfirmKind::Restart,
-                    });
+                    self.set_status(
+                        format!("✔ Updated to v{version} — Restarting lowlvl-cli..."),
+                        false,
+                    );
+                    self.request_restart();
                 }
                 Err(e) => self.set_status(format!("update failed: {e}"), true),
             },

@@ -10,24 +10,66 @@
   for (const k of document.querySelectorAll("#search-key, .home-search .k")) k.textContent = isMac ? "⌘ K" : "Ctrl K";
 
   /* ---------- color theme: auto → light → dark ---------- */
-  const themeBtn = $("theme-btn");
+  const themeSelect = $("theme-select");
   const ORDER = ["auto", "light", "dark"];
-  const ICON = { auto: "◐", light: "☀", dark: "☾" };
   function showTheme(t) {
     document.documentElement.setAttribute("data-theme", t);
-    if (themeBtn) {
-      themeBtn.textContent = ICON[t];
-      themeBtn.setAttribute("aria-label", `Color theme: ${t}`);
-      themeBtn.title = `Theme: ${t} (click to change)`;
-    }
+    if (themeSelect) themeSelect.value = t;
   }
   showTheme(document.documentElement.getAttribute("data-theme") || "auto");
-  if (themeBtn) themeBtn.addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") || "auto";
-    const next = ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length];
+  if (themeSelect) themeSelect.addEventListener("change", () => {
+    const next = ORDER.includes(themeSelect.value) ? themeSelect.value : "auto";
     try { localStorage.setItem("lowlvl-wiki-theme", next); } catch (_) { /* storage off */ }
     showTheme(next);
   });
+
+  /* ---------- browser-native translation, with code kept untouched ---------- */
+  const translateBtn = $("translate-btn");
+  const translateMenu = $("translate-menu");
+  const translateLabel = $("translate-label");
+  const languageNames = { en: "English", es: "Español", pt: "Português", fr: "Français",
+    de: "Deutsch", ja: "日本語", "zh-CN": "中文", ko: "한국어" };
+  let savedLanguage = "en";
+  try { savedLanguage = localStorage.getItem("lowlvl-wiki-language") || "en"; } catch (_) { /* storage off */ }
+  if (translateLabel) translateLabel.textContent = languageNames[savedLanguage] || "English";
+  function closeTranslate() {
+    if (!translateMenu || !translateBtn) return;
+    translateMenu.hidden = true;
+    translateBtn.setAttribute("aria-expanded", "false");
+  }
+  if (translateBtn && translateMenu) {
+    translateBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = translateMenu.hidden;
+      translateMenu.hidden = !open;
+      translateBtn.setAttribute("aria-expanded", String(open));
+    });
+    translateMenu.addEventListener("click", (e) => {
+      const choice = e.target.closest("[data-translate]");
+      if (!choice) return;
+      const lang = choice.dataset.translate;
+      const currentUrl = new URL(window.location.href);
+      const sourceUrl = currentUrl.hostname === "translate.google.com"
+        ? (currentUrl.searchParams.get("u") || window.location.href)
+        : window.location.href;
+      try { localStorage.setItem("lowlvl-wiki-language", lang); } catch (_) { /* storage off */ }
+      if (lang === "en") {
+        try { localStorage.removeItem("lowlvl-wiki-source-url"); } catch (_) { /* storage off */ }
+        window.location.assign(sourceUrl);
+        return;
+      }
+      try { localStorage.setItem("lowlvl-wiki-source-url", sourceUrl); } catch (_) { /* storage off */ }
+      const target = new URL("https://translate.google.com/translate");
+      target.searchParams.set("sl", "en");
+      target.searchParams.set("tl", lang);
+      target.searchParams.set("u", sourceUrl);
+      window.location.assign(target.href);
+    });
+    document.addEventListener("click", (e) => {
+      if (!translateMenu.contains(e.target) && e.target !== translateBtn) closeTranslate();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTranslate(); });
+  }
 
   /* ---------- sidebar (mobile drawer) ---------- */
   const side = $("sidebar");

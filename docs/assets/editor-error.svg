@@ -260,5 +260,5 @@
 <text x="0.0" y="553.5" fill="#ffffff" font-weight="bold" textLength="924.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> ✖ ERROR [main.cpp:9:20] expected &#x27;;&#x27; after return statement  —  [Enter: Jump | F8: Next (1/1) | Esc: Dismiss]</text>
 <text x="0.0" y="571.5" fill="#d4dae3" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> lowlvl-cli │ native</text>
 <text x="168.0" y="571.5" fill="#ff5c6c" font-weight="bold" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  ✖ Build failed</text>
-<text x="302.4" y="571.5" fill="#d4dae3" textLength="621.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                                                 Ln 1, Col 1 │ ✖1 ⚠0 │ F1 </text>
+<text x="302.4" y="571.5" fill="#d4dae3" textLength="621.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                                Ln 1, Col 1 │ ✖1 ⚠0 F8 │ Lowlvl Dark │ F1 </text>
 </g></svg>

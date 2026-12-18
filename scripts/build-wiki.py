@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "wiki"
 OUT = ROOT / "website" / "wiki"
 REPO = "manuelrdev/lowlvl-cli"
+LAST_UPDATED = "2026-12-18"
 
 NAV = [
     ("getting-started", "Getting Started", ["navigation-guide", "why", "quick-start"]),
@@ -90,7 +91,7 @@ def inline(text: str, page_path: str, known: set[str]) -> str:
     codes: list[str] = []
 
     def keep_code(m: re.Match) -> str:
-        codes.append(f"<code>{html.escape(m.group(1), quote=False)}</code>")
+        codes.append(f'<code translate="no">{html.escape(m.group(1), quote=False)}</code>')
         return f"\x00{len(codes) - 1}\x00"
 
     text = re.sub(r"`([^`]+)`", keep_code, text)
@@ -322,13 +323,13 @@ class Renderer:
         if lang == "output":
             label = html.escape(title or "Output")
             return (f'<div class="code out"><div class="code-head"><span>{label}</span></div>'
-                    f"<pre><code>{esc}</code></pre></div>")
+                    f'<pre translate="no"><code translate="no">{esc}</code></pre></div>')
         names = {"sh": "Shell", "bash": "Shell", "powershell": "PowerShell", "toml": "TOML",
                  "ini": "INI", "text": "Text", "cpp": "C++", "lua": "Lua", "json": "JSON"}
         label = html.escape(title or names.get(lang, lang))
         return (f'<div class="code" data-lang="{lang}"><div class="code-head"><span>{label}</span>'
                 f'<button type="button" class="copy" aria-label="Copy code">Copy</button></div>'
-                f"<pre><code>{esc}</code></pre></div>")
+                f'<pre translate="no"><code translate="no">{esc}</code></pre></div>')
 
     def callout(self, body: list[str]) -> str:
         first = body[0].strip()
@@ -408,6 +409,8 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
            article: str, toc: list[tuple[int, str, str]]) -> str:
     root = rel(here, "") or "./"
     site = rel(here, "../")
+    edit_path = "docs/wiki/index.md" if current is None else f"docs/wiki/{current.group}/{current.slug}.md"
+    edit_url = f"https://github.com/{REPO}/edit/main/{edit_path}"
     toc_html = ""
     if toc:
         items = "".join(f'<li class="l{lv}"><a href="#{hid}">{txt}</a></li>' for lv, hid, txt in toc)
@@ -426,7 +429,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="wiki-root" content="{root}">
-<link rel="icon" href="{site}assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{site}assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{root}assets/wiki.css">
 <script src="{root}assets/theme.js"></script>
 <script src="{root}assets/wiki.js" defer></script>
@@ -440,18 +443,45 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
   <nav class="w-links" aria-label="Site">
-    <a href="{site}">Website</a>
-    <a href="https://github.com/{REPO}" rel="noopener">GitHub</a>
-    <button type="button" class="theme-btn" id="theme-btn" aria-label="Color theme: auto">◐</button>
+    <a href="https://github.com/{REPO}" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .7a7.3 7.3 0 0 0-2.3 14.2c.36.07.5-.16.5-.35v-1.3c-2 .44-2.43-.85-2.43-.85-.33-.84-.8-1.07-.8-1.07-.65-.45.05-.44.05-.44.72.05 1.1.74 1.1.74.64 1.1 1.68.78 2.1.6.06-.47.25-.78.46-.96-1.6-.18-3.28-.8-3.28-3.57 0-.79.28-1.43.74-1.94-.08-.18-.32-.92.07-1.91 0 0 .6-.19 2 .74a6.9 6.9 0 0 1 3.64 0c1.39-.93 1.99-.74 1.99-.74.4.99.15 1.73.08 1.91.46.51.74 1.15.74 1.94 0 2.78-1.69 3.39-3.3 3.57.26.22.49.66.49 1.33v1.96c0 .2.13.42.5.35A7.3 7.3 0 0 0 8 .7Z"/></svg>GitHub</a>
+    <a href="https://github.com/{REPO}/releases" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 3.5a5 5 0 1 1-10 0 .75.75 0 0 1 1.5 0 3.5 3.5 0 1 0 7 0 .75.75 0 0 1 1.5 0Z"/></svg>Releases</a>
+    <a href="{site}#playground"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm5.7 6.5h-2.1a11.5 11.5 0 0 0-1.03-4.1 5.77 5.77 0 0 1 3.13 4.1ZM8 2.25c.7 0 1.65 1.8 2.05 5H5.95c.4-3.2 1.35-5 2.05-5ZM5.43 3.15A11.5 11.5 0 0 0 4.4 7.25H2.3a5.77 5.77 0 0 1 3.13-4.1ZM2.3 8.75h2.1c.1 1.5.47 2.94 1.03 4.1a5.77 5.77 0 0 1-3.13-4.1ZM8 13.75c-.7 0-1.65-1.8-2.05-5h4.1c-.4 3.2-1.35 5-2.05 5Zm2.57-.9a11.5 11.5 0 0 0 1.03-4.1h2.1a5.77 5.77 0 0 1-3.13 4.1Z"/></svg>Website</a>
+    <a href="{root}"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.25A1.25 1.25 0 0 1 3.25 1h9.5A1.25 1.25 0 0 1 14 2.25v11.5A1.25 1.25 0 0 1 12.75 15h-9.5A1.25 1.25 0 0 1 2 13.75Zm1.5.25v10.5h4V2.5Zm5.5 0V13h3.5V2.5Z"/></svg>Docs</a>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <label class="theme-select-wrap" aria-label="Color theme">
+      <span aria-hidden="true">◐</span>
+      <select id="theme-select" aria-label="Color theme">
+        <option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option>
+      </select>
+    </label>
+    <div class="translate-wrap">
+      <button type="button" id="translate-btn" aria-expanded="false" aria-controls="translate-menu">文A <span id="translate-label">English</span>⌄</button>
+      <div class="translate-menu" id="translate-menu" hidden>
+        <p>Translate this page</p>
+        <button type="button" data-translate="en">English</button>
+        <button type="button" data-translate="es">Español</button>
+        <button type="button" data-translate="pt">Português</button>
+        <button type="button" data-translate="fr">Français</button>
+        <button type="button" data-translate="de">Deutsch</button>
+        <button type="button" data-translate="ja">日本語</button>
+        <button type="button" data-translate="zh-CN">中文</button>
+        <button type="button" data-translate="ko">한국어</button>
+        <p class="translate-hint">Use your browser's native translate control to translate in place.</p>
+      </div>
+    </div>
   </nav>
 </header>
 <div class="w-shell">
 {sidebar(pages, current, here)}
-<main id="content" class="w-main">
+<main id="content" class="w-main" lang="en" translate="yes">
 {article}
 </main>
 {toc_html}
 </div>
+<footer class="w-footer" lang="en" translate="yes">
+  <a href="{edit_url}" rel="noopener">Edit page on GitHub</a>
+  <span>Last updated <time datetime="{LAST_UPDATED}">{LAST_UPDATED}</time></span>
+</footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">
     <div class="search-input"><span class="ic" aria-hidden="true">⌕</span>
@@ -476,11 +506,9 @@ def article(page: Page, body: str, prev: Page | None, nxt: Page | None) -> str:
     if nxt:
         pn.append(f'<a class="next" href="{rel(here, nxt.path)}"><span>Next →</span><b>{html.escape(nxt.nav_title)}</b></a>')
     pn.append("</nav>")
-    edit = f"https://github.com/{REPO}/edit/main/docs/wiki/{page.group}/{page.slug}.md"
     lead = f'<p class="lead">{inline(page.description, here, set())}</p>' if page.description else ""
     return (f'<article class="doc">\n<p class="crumb">{html.escape(page.group_title)}</p>\n'
             f"<h1>{html.escape(page.title)}</h1>\n{lead}\n{body}\n"
-            f'<p class="edit"><a href="{edit}" rel="noopener">✎ Edit this page on GitHub</a></p>\n'
             f'{"".join(pn)}\n</article>')
 
 
@@ -490,17 +518,38 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
     fake.group, fake.group_title, fake.slug, fake.src, fake.path = "", "", "index", SRC / "index.md", ""
     r = Renderer(fake, known)
     intro = r.render(body)
-    cards = ['<div class="cards">']
-    for gslug, gtitle, _ in NAV:
-        gp = [p for p in pages if p.group == gslug]
-        lis = "".join(f'<li><a href="{p.path}">{html.escape(p.nav_title)}</a>'
-                      f'<span>{html.escape(plain(p.description))}</span></li>' for p in gp)
-        cards.append(f'<section class="card"><h2>{html.escape(gtitle)}</h2><ul>{lis}</ul></section>')
-    cards.append("</div>")
-    art = (f'<article class="doc home">\n<h1>{html.escape(meta["title"])}</h1>\n'
-           f'<p class="lead">{inline(meta.get("description", ""), "", known)}</p>\n'
-           f'<button type="button" class="home-search" data-open-search><span class="ic" aria-hidden="true">⌕</span>'
-           f'Search the wiki<kbd class="k">Ctrl K</kbd></button>\n{intro}\n{"".join(cards)}\n</article>')
+    cards = [
+        ("Installation & Developer Folder Guide", "installation/developer-folder/", "Install safely and see where tools, settings, and projects live."),
+        ("Interactive Environment Doctor & Dependencies", "reference/doctor/", "Check requirements and troubleshoot your development setup."),
+        ("Keybindings (macOS Cmd / Windows & Linux Ctrl)", "using/keybindings/", "Navigate the terminal workspace with platform-aware shortcuts."),
+        ("FAQ, Performance & Troubleshooting", "getting-started/why/", "Learn what lowlvl-cli does and find help for common issues."),
+    ]
+    cards_html = "".join(
+        f'<a class="welcome-card" href="{href}"><span>{html.escape(label)}</span>'
+        f'<span class="welcome-card-arrow" aria-hidden="true">→</span>'
+        f'<small>{html.escape(description)}</small></a>'
+        for label, href, description in cards
+    )
+    art = (
+        '<article class="doc home welcome">'
+        '<section class="welcome-hero">'
+        '<div><p class="crumb">Documentation</p>'
+        '<h1>Welcome to the lowlvl-cli Wiki</h1>'
+        '<p class="lead">Fast, lightweight Arduino &amp; C/C++ development in your terminal.</p>'
+        '<div class="welcome-actions">'
+        '<a class="welcome-cta" href="getting-started/quick-start/">Getting Started <span aria-hidden="true">→</span></a>'
+        '<a class="welcome-cta secondary" href="../#playground">Website &amp; Playground</a>'
+        f'<a class="welcome-cta secondary" href="https://github.com/{REPO}">GitHub</a>'
+        '</div></div>'
+        '<img src="../assets/lowlvl-logo.svg" alt="LOWLVL-CLI wordmark" class="welcome-logo">'
+        '</section>'
+        '<h2>Getting Started</h2>'
+        f'<div class="welcome-grid">{cards_html}</div>'
+        f'<div class="welcome-intro">{intro}</div>'
+        '<button type="button" class="home-search" data-open-search><span class="ic" aria-hidden="true">⌕</span>'
+        'Search the wiki<kbd class="k">Ctrl K</kbd></button>'
+        '</article>'
+    )
     return layout(title=meta["title"], description=meta.get("description", ""), here="", pages=pages,
                   current=None, article=art, toc=[]), r.sections
 

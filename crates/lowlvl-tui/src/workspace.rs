@@ -8,6 +8,7 @@
 //! 4. A window key is never open twice (opening it again focuses it).
 
 use crate::editor::Editor;
+use crate::views::doctor::DoctorView;
 use crate::views::manager::ManagerView;
 use crate::views::memory::MemoryView;
 use crate::views::output::OutputView;
@@ -23,6 +24,7 @@ pub enum WindowKey {
     File(PathBuf),
     Untitled(u64),
     Output(String),
+    Doctor,
     Manager(&'static str),
     Serial(String),
     Plot(String),
@@ -33,6 +35,7 @@ pub enum Content {
     Home,
     Editor(Box<Editor>),
     Output(Box<OutputView>),
+    Doctor(Box<DoctorView>),
     Manager(Box<ManagerView>),
     Serial(Box<SerialView>),
     Plot(Box<PlotView>),
@@ -49,6 +52,7 @@ impl Content {
             Content::Home => "Home".into(),
             Content::Editor(e) => e.title(),
             Content::Output(o) => o.title.clone(),
+            Content::Doctor(_) => "Environment Doctor".into(),
             Content::Manager(m) => m.title().into(),
             Content::Serial(s) => s.title(),
             Content::Plot(p) => p.title(),
