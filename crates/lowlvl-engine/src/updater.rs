@@ -76,14 +76,25 @@ fn client(timeout: Duration) -> Result<reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
+/// The REST API answers JSON only (it rejects `application/octet-stream`
+/// with HTTP 415); release asset downloads are raw bytes.
+fn accept_for(url: &reqwest::Url) -> &'static str {
+    if url.host_str() == Some("api.github.com") {
+        "application/vnd.github+json"
+    } else {
+        "application/octet-stream"
+    }
+}
+
 async fn download(client: &reqwest::Client, url: &str, cap: usize) -> Result<Vec<u8>, String> {
     let parsed = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
     if !host_allowed(&parsed) {
         return Err(format!("refusing to download from {url}"));
     }
+    let accept = accept_for(&parsed);
     let mut resp = client
         .get(parsed)
-        .header("Accept", "application/octet-stream")
+        .header("Accept", accept)
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -424,6 +435,15 @@ wLMDjy9FLAuxZ3q4NlEvkgtyhrr0gtTu6KC4KBJdITbbOeAi1zBIYo0v4iTgt8jJpIidRJnp94ABQkJA
         if !RELEASE_PUBLIC_KEY.contains('[') {
             assert!(minisign_verify::PublicKey::from_base64(RELEASE_PUBLIC_KEY).is_ok());
         }
+    }
+
+    #[test]
+    fn accept_header_matches_endpoint() {
+        let api = reqwest::Url::parse("https://api.github.com/repos/o/r/releases/latest").unwrap();
+        assert_eq!(accept_for(&api), "application/vnd.github+json");
+        let asset =
+            reqwest::Url::parse("https://github.com/o/r/releases/download/v1/x.tar.gz").unwrap();
+        assert_eq!(accept_for(&asset), "application/octet-stream");
     }
 
     #[test]
