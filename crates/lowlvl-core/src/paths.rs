@@ -260,7 +260,10 @@ mod tests {
             strip_verbatim(Path::new(r"\\?\UNC\srv\share\x")),
             PathBuf::from(r"\\srv\share\x")
         );
-        assert_eq!(strip_verbatim(Path::new("/usr/bin/x")), PathBuf::from("/usr/bin/x"));
+        assert_eq!(
+            strip_verbatim(Path::new("/usr/bin/x")),
+            PathBuf::from("/usr/bin/x")
+        );
     }
 
     #[test]
