@@ -570,6 +570,14 @@ async fn linux_checks(
             None,
         ),
     }
+    // the udev rules set ID_MM_DEVICE_IGNORE for known boards
+    let rules_installed = [
+        "/etc/udev/rules.d/60-lowlvl-arduino.rules",
+        "/usr/lib/udev/rules.d/60-lowlvl-arduino.rules",
+        "/lib/udev/rules.d/60-lowlvl-arduino.rules",
+    ]
+    .iter()
+    .any(|p| std::path::Path::new(p).is_file());
     for (proc_name, why, fix) in [
         (
             "ModemManager",
@@ -583,6 +591,16 @@ async fn linux_checks(
         ),
     ] {
         if process_running(proc_name) {
+            if proc_name == "ModemManager" && rules_installed {
+                push(
+                    "modemmanager",
+                    proc_name,
+                    Status::Info,
+                    "running; 60-lowlvl-arduino.rules keeps it away from boards".into(),
+                    None,
+                );
+                continue;
+            }
             push(
                 &proc_name.to_ascii_lowercase(),
                 proc_name,

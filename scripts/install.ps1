@@ -25,6 +25,7 @@
 #   -NoExtras      skip the optional add-ons (no menu)
 #   -NoDeps        only lowlvl-cli and the folder layout (offline use)
 #   -NoPathUpdate  leave your user PATH and LOWLVL_HOME alone
+#   -WithToolchain install WinLibs even if another C/C++ toolchain is found
 # With `irm | iex`, use environment variables instead: LOWLVL_YES=1,
 # LOWLVL_HOME=<root>, LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1.
 #
@@ -40,6 +41,8 @@ param(
     [switch]$Yes = [bool]$env:LOWLVL_YES,
     [switch]$AllOptional = [bool]$env:LOWLVL_ALL_OPTIONAL,
     [switch]$NoDeps = [bool]$env:LOWLVL_NO_DEPS,
+    # install WinLibs even when clang/gcc, clangd and clang-format are found already
+    [switch]$WithToolchain = [bool]$env:LOWLVL_WITH_TOOLCHAIN,
     # accepted for older command lines: both tools are always installed now
     [switch]$WithArduinoCli,
     [switch]$WithFwUploader,
@@ -343,7 +346,7 @@ try {
             if ($LASTEXITCODE -ne 0) { Say 'arduino-cli: index update failed (offline?); lowlvl-cli retries later' }
         }
 
-        if ((Have 'clangd') -and (Have 'clang-format') -and (Have 'clang-tidy') -and ((Have 'gcc') -or (Have 'clang'))) {
+        if (-not $WithToolchain -and (Have 'clangd') -and (Have 'clang-format') -and (Have 'clang-tidy') -and ((Have 'gcc') -or (Have 'clang'))) {
             Say 'C/C++ toolchain: found clang/gcc, clangd, clang-format and clang-tidy'
         } else {
             try { Get-WinLibs } catch { Say "could not install the C/C++ toolchain: $($_.Exception.Message)" }
