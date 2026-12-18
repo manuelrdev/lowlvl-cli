@@ -232,9 +232,18 @@ jobs:
         run: |
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "v$VERSION" --verify-tag --title "lowlvl-cli $VERSION" \
-            --notes-file notes.md $prerelease \
-            dist/lowlvl-cli-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*
+          tag="v$VERSION"
+          assets=(dist/lowlvl-cli-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            # Retagged releases already have a release object; replace matching
+            # assets and refresh notes instead of failing on duplicate creation.
+            gh release upload "$tag" --clobber "${assets[@]}"
+            gh release edit "$tag" --title "lowlvl-cli $VERSION" \
+              --notes-file notes.md $prerelease
+          else
+            gh release create "$tag" --verify-tag --title "lowlvl-cli $VERSION" \
+              --notes-file notes.md $prerelease "${assets[@]}"
+          fi
       - name: Dry-run artifacts
         if: github.event_name != 'push'
         uses: actions/upload-artifact@v4
