@@ -657,6 +657,7 @@
     "Package managers<0/>": "Gestionnaires de paquets<0/>",
     "Package-manager installs put lowlvl-cli in the usual system places instead of a Developer folder, and you install arduino-cli and the compilers with the same package manager. The Doctor tells you what's missing.": "Les installations par gestionnaire de paquets placent lowlvl-cli aux emplacements système habituels au lieu d’un dossier Developer, et vous installez arduino-cli et les compilateurs avec le même gestionnaire. Le Diagnostic vous dit ce qui manque.",
     "Parameter": "Paramètre",
+    "Pending local run": "En attente de test local",
     "Pick a theme with a live preview, make your own in a few lines of TOML, and download more.": "Choisissez un thème avec aperçu en direct, créez le vôtre en quelques lignes de TOML, et téléchargez-en d’autres.",
     "Pick a ★ preset, such as <0>Arduino AVR</0> (Uno, Nano, Mega), <1>Arduino UNO R4</1> or <2>ESP32</2> (which includes the Seeed XIAO ESP32 boards), and press <3/>.": "Choisissez un préréglage ★, comme <0>Arduino AVR</0> (Uno, Nano, Mega), <1>Arduino UNO R4</1> ou <2>ESP32</2> (qui inclut les cartes Seeed XIAO ESP32), puis appuyez sur <3/>.",
     "Picking a theme": "Choisir un thème",
@@ -842,6 +843,7 @@
     "Terms of Service · lowlvl-cli Wiki": "Conditions d’utilisation · lowlvl-cli Wiki",
     "Tests": "Tests",
     "Tests<0/>": "Tests<0/>",
+    "Text": "Texte",
     "That shouldn't happen: the terminal is restored even after a crash. Run <0/> (macOS/Linux) or open a new tab, and please report it with the crash report from the <1/> folder.": "Cela ne devrait pas arriver : le terminal est restauré même après un plantage. Lancez <0/> (macOS/Linux) ou ouvrez un nouvel onglet, et signalez-le avec le rapport de plantage du dossier <1/>.",
     "The <0/> list records what the project needs. Install each one once from the Library Manager (<1/>+<2/>), or with <3/>. Libraries from Git URLs or local folders are skipped with a warning; install them with <4/> or <5/>.": "La liste <0/> recense ce dont le projet a besoin. Installez chaque élément une fois depuis le gestionnaire de bibliothèques (<1/>+<2/>) ou avec <3/>. Les bibliothèques provenant d’URL Git ou de dossiers locaux sont ignorées avec un avertissement ; installez-les avec <4/> ou <5/>.",
     "The <0>Boards Manager</0> (<1/>+<2/>+<3/> / <4/>+<5/>) has ★ presets that add the right download source and install the core in one step:": "Le <0>gestionnaire de cartes</0> (<1/>+<2/>+<3/> / <4/>+<5/>) propose des préréglages ★ qui ajoutent la bonne source de téléchargement et installent le cœur en une étape :",
@@ -1078,7 +1080,6 @@
     "a <0/> is written next to <1/>; builds use arduino-cli. <2/> isn't changed": "un <0/> est écrit à côté de <1/> ; les compilations utilisent arduino-cli. <2/> n’est pas modifié",
     "a Serial Monitor with timestamps, hex view and logging, and a Braille-dot Serial Plotter": "un Moniteur série avec horodatage, vue hex et journalisation, et un Traceur série à points braille",
     "a board": "une carte",
-    "a board isn't detected, or you're updating cores and firmware": "une carte n’est pas détectée, ou vous mettez à jour des cœurs et du firmware",
     "a clean screen": "un écran propre",
     "a core feature won't work": "une fonction principale ne marchera pas",
     "a full <0/> link to a <1/> file, such as a GitHub raw link or a gist.": "un lien <0/> complet vers un fichier <1/>, comme un lien raw GitHub ou un gist.",
@@ -1108,7 +1109,6 @@
     "asks again next time (at most every 12 hours per board)": "redemande la prochaine fois (au plus toutes les 12 heures par carte)",
     "baud rate": "débit en bauds",
     "becomes": "devient",
-    "benchmarks.json": "benchmarks.json",
     "binary": "binaire",
     "black and white, for accessibility and projectors": "noir et blanc, pour l’accessibilité et les projecteurs",
     "board cores and their compilers; can be 1 GB or more": "cœurs de cartes et leurs compilateurs ; peut atteindre 1 Go ou plus",
@@ -1291,7 +1291,6 @@
     "you want to learn the windows, keys, errors, serial tools and themes": "vous voulez apprendre les fenêtres, les touches, les erreurs, les outils série et les thèmes",
     "you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD)": "vous voulez déboguer pas à pas sur la carte avec des points d’arrêt. Nécessite une carte ou une sonde compatible débogage (UNO R4, ESP32-S3, RP2040, SAMD)",
     "you're installing, moving or repairing lowlvl-cli": "vous installez, déplacez ou réparez lowlvl-cli",
-    "you're troubleshooting, or checking what a download contains": "vous dépannez, ou vérifiez le contenu d’un téléchargement",
     "your code": "votre code",
     "your computer": "votre ordinateur",
     "your distro's C/C++ packages, if any are missing;": "les paquets C/C++ de votre distribution, s’il en manque ;",
@@ -1405,7 +1404,6 @@
     "Warm paper": "Papier crème",
     "Black and white": "Noir et blanc",
     "No numbers yet": "Pas encore de données",
-    "Run a sketch to plot values": "Lancez un sketch pour tracer les valeurs",
-    "Pending local run": "En attente de test local"
+    "Run a sketch to plot values": "Lancez un sketch pour tracer les valeurs"
   }
 }

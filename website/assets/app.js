@@ -188,7 +188,7 @@ function setupDownload() {
     b.addEventListener("click", () => {
       state.os = b.dataset.os;
       if (TARGETS[state.os]) {
-        const pref = state.detected && `${state.detected.arch}`;
+        const pref = state.detected?.os === state.os && `${state.detected.arch}`;
         state.target = (TARGETS[state.os].find(([t]) => pref && t.startsWith(pref)) || TARGETS[state.os][0])[0];
       }
       renderDownload();

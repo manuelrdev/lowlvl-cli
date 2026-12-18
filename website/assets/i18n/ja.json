@@ -657,6 +657,7 @@
     "Package managers<0/>": "パッケージマネージャー<0/>",
     "Package-manager installs put lowlvl-cli in the usual system places instead of a Developer folder, and you install arduino-cli and the compilers with the same package manager. The Doctor tells you what's missing.": "パッケージマネージャーでのインストールでは、lowlvl-cli は Developer フォルダーではなくシステムの通常の場所に入り、arduino-cli とコンパイラも同じパッケージマネージャーでインストールします。不足しているものは診断が教えてくれます。",
     "Parameter": "パラメーター",
+    "Pending local run": "ローカル測定待ち",
     "Pick a theme with a live preview, make your own in a few lines of TOML, and download more.": "リアルタイムプレビュー付きでテーマを選び、数行の TOML で自作し、さらにダウンロードします。",
     "Pick a ★ preset, such as <0>Arduino AVR</0> (Uno, Nano, Mega), <1>Arduino UNO R4</1> or <2>ESP32</2> (which includes the Seeed XIAO ESP32 boards), and press <3/>.": "<0>Arduino AVR</0>（Uno、Nano、Mega）、<1>Arduino UNO R4</1>、<2>ESP32</2>（Seeed XIAO ESP32 ボードを含む）などの ★ プリセットを選び、<3/> を押します。",
     "Picking a theme": "テーマを選ぶ",
@@ -842,6 +843,7 @@
     "Terms of Service · lowlvl-cli Wiki": "利用規約 · lowlvl-cli Wiki",
     "Tests": "テスト",
     "Tests<0/>": "テスト<0/>",
+    "Text": "テキスト",
     "That shouldn't happen: the terminal is restored even after a crash. Run <0/> (macOS/Linux) or open a new tab, and please report it with the crash report from the <1/> folder.": "本来は起きないはずです。ターミナルはクラッシュ後でも元に戻されます。<0/> を実行するか（macOS/Linux）新しいタブを開き、<1/> フォルダーのクラッシュレポートを添えて報告してください。",
     "The <0/> list records what the project needs. Install each one once from the Library Manager (<1/>+<2/>), or with <3/>. Libraries from Git URLs or local folders are skipped with a warning; install them with <4/> or <5/>.": "<0/> の一覧はプロジェクトに必要なものを記録します。それぞれをライブラリマネージャー（<1/>+<2/>）か <3/> で一度インストールしてください。Git URL やローカルフォルダーのライブラリは警告付きでスキップされるので、<4/> または <5/> でインストールしてください。",
     "The <0>Boards Manager</0> (<1/>+<2/>+<3/> / <4/>+<5/>) has ★ presets that add the right download source and install the core in one step:": "<0>ボードマネージャー</0>（<1/>+<2/>+<3/> / <4/>+<5/>）には、正しいダウンロード元を追加してコアを 1 ステップでインストールする ★ プリセットがあります:",
@@ -1078,7 +1080,6 @@
     "a <0/> is written next to <1/>; builds use arduino-cli. <2/> isn't changed": "<1/> の隣に <0/> が書き出され、ビルドには arduino-cli を使います。<2/> は変更されません",
     "a Serial Monitor with timestamps, hex view and logging, and a Braille-dot Serial Plotter": "タイムスタンプ、16 進表示、ログ記録付きのシリアルモニタと、点字ドットのシリアルプロッター",
     "a board": "ボード",
-    "a board isn't detected, or you're updating cores and firmware": "ボードが検出されない、またはコアやファームウェアを更新している",
     "a clean screen": "すっきりした画面",
     "a core feature won't work": "主要機能が動作しない",
     "a full <0/> link to a <1/> file, such as a GitHub raw link or a gist.": "GitHub の raw リンクや gist など、<1/> ファイルへの完全な <0/> リンク。",
@@ -1108,7 +1109,6 @@
     "asks again next time (at most every 12 hours per board)": "次回また確認（ボードごとに最大 12 時間に 1 回）",
     "baud rate": "ボーレート",
     "becomes": "変換後",
-    "benchmarks.json": "benchmarks.json",
     "binary": "バイナリ",
     "black and white, for accessibility and projectors": "白黒、アクセシビリティとプロジェクター向け",
     "board cores and their compilers; can be 1 GB or more": "ボードのコアとそのコンパイラ。1 GB 以上になることも",
@@ -1291,7 +1291,6 @@
     "you want to learn the windows, keys, errors, serial tools and themes": "ウィンドウ、キー、エラー、シリアルツール、テーマを学びたい",
     "you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD)": "ブレークポイントを使ってボード上でコードをステップ実行したい。デバッグ対応のボードまたはプローブが必要です（UNO R4、ESP32-S3、RP2040、SAMD）",
     "you're installing, moving or repairing lowlvl-cli": "lowlvl-cli をインストール、移動、修復している",
-    "you're troubleshooting, or checking what a download contains": "トラブルシューティング中、またはダウンロードの中身を確認したい",
     "your code": "あなたのコード",
     "your computer": "あなたのコンピューター",
     "your distro's C/C++ packages, if any are missing;": "不足している場合、ディストリビューションの C/C++ パッケージ",
@@ -1405,7 +1404,6 @@
     "Warm paper": "温かい紙色",
     "Black and white": "白黒",
     "No numbers yet": "データなし",
-    "Run a sketch to plot values": "スケッチを実行してグラフを表示",
-    "Pending local run": "ローカル測定待ち"
+    "Run a sketch to plot values": "スケッチを実行してグラフを表示"
   }
 }

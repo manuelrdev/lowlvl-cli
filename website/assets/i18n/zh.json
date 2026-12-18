@@ -657,6 +657,7 @@
     "Package managers<0/>": "包管理器<0/>",
     "Package-manager installs put lowlvl-cli in the usual system places instead of a Developer folder, and you install arduino-cli and the compilers with the same package manager. The Doctor tells you what's missing.": "通过包管理器安装时，lowlvl-cli 会放在系统常规位置而不是 Developer 文件夹中，arduino-cli 和编译器也用同一个包管理器安装。诊断会告诉你缺什么。",
     "Parameter": "参数",
+    "Pending local run": "待本地测试",
     "Pick a theme with a live preview, make your own in a few lines of TOML, and download more.": "通过实时预览选择主题，用几行 TOML 自制主题，还可以下载更多。",
     "Pick a ★ preset, such as <0>Arduino AVR</0> (Uno, Nano, Mega), <1>Arduino UNO R4</1> or <2>ESP32</2> (which includes the Seeed XIAO ESP32 boards), and press <3/>.": "选择一个 ★ 预设，例如 <0>Arduino AVR</0>（Uno、Nano、Mega）、<1>Arduino UNO R4</1> 或 <2>ESP32</2>（包括 Seeed XIAO ESP32 开发板），然后按 <3/>。",
     "Picking a theme": "选择主题",
@@ -842,6 +843,7 @@
     "Terms of Service · lowlvl-cli Wiki": "服务条款 · lowlvl-cli Wiki",
     "Tests": "测试",
     "Tests<0/>": "测试<0/>",
+    "Text": "文本",
     "That shouldn't happen: the terminal is restored even after a crash. Run <0/> (macOS/Linux) or open a new tab, and please report it with the crash report from the <1/> folder.": "这不应该发生：即使崩溃后终端也会被恢复。运行 <0/>（macOS/Linux）或打开新标签页，并请附上 <1/> 文件夹中的崩溃报告进行反馈。",
     "The <0/> list records what the project needs. Install each one once from the Library Manager (<1/>+<2/>), or with <3/>. Libraries from Git URLs or local folders are skipped with a warning; install them with <4/> or <5/>.": "<0/> 列表记录了项目所需的内容。从库管理器（<1/>+<2/>）或用 <3/> 逐个安装一次。来自 Git URL 或本地文件夹的库会被跳过并给出警告；请用 <4/> 或 <5/> 安装它们。",
     "The <0>Boards Manager</0> (<1/>+<2/>+<3/> / <4/>+<5/>) has ★ presets that add the right download source and install the core in one step:": "<0>开发板管理器</0>（<1/>+<2/>+<3/> / <4/>+<5/>）提供 ★ 预设，一步即可添加正确的下载源并安装核心：",
@@ -1078,7 +1080,6 @@
     "a <0/> is written next to <1/>; builds use arduino-cli. <2/> isn't changed": "在 <1/> 旁边写入 <0/>；构建使用 arduino-cli。<2/> 不会被修改",
     "a Serial Monitor with timestamps, hex view and logging, and a Braille-dot Serial Plotter": "带时间戳、十六进制视图和日志记录的串口监视器，以及盲文点阵串口绘图器",
     "a board": "开发板",
-    "a board isn't detected, or you're updating cores and firmware": "无法检测到开发板，或你正在更新核心和固件",
     "a clean screen": "干净的屏幕",
     "a core feature won't work": "核心功能将无法使用",
     "a full <0/> link to a <1/> file, such as a GitHub raw link or a gist.": "指向 <1/> 文件的完整 <0/> 链接，例如 GitHub raw 链接或 gist。",
@@ -1108,7 +1109,6 @@
     "asks again next time (at most every 12 hours per board)": "下次再询问（每块开发板最多每 12 小时一次）",
     "baud rate": "波特率",
     "becomes": "变为",
-    "benchmarks.json": "benchmarks.json",
     "binary": "二进制文件",
     "black and white, for accessibility and projectors": "黑白，适合无障碍使用和投影仪",
     "board cores and their compilers; can be 1 GB or more": "开发板核心及其编译器；可能达到 1 GB 或更多",
@@ -1291,7 +1291,6 @@
     "you want to learn the windows, keys, errors, serial tools and themes": "你想学习窗口、按键、错误、串口工具和主题",
     "you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD)": "你想用断点在开发板上单步调试代码。需要支持调试的开发板或探针（UNO R4、ESP32-S3、RP2040、SAMD）",
     "you're installing, moving or repairing lowlvl-cli": "你正在安装、移动或修复 lowlvl-cli",
-    "you're troubleshooting, or checking what a download contains": "你在排查问题，或检查下载包含什么",
     "your code": "你的代码",
     "your computer": "你的电脑",
     "your distro's C/C++ packages, if any are missing;": "发行版的 C/C++ 软件包（如有缺失）；",
@@ -1405,7 +1404,6 @@
     "Warm paper": "暖纸色",
     "Black and white": "黑白",
     "No numbers yet": "暂无数据",
-    "Run a sketch to plot values": "运行草图以绘制曲线",
-    "Pending local run": "待本地测试"
+    "Run a sketch to plot values": "运行草图以绘制曲线"
   }
 }

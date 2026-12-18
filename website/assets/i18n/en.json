@@ -657,6 +657,7 @@
     "Package managers<0/>": "Package managers<0/>",
     "Package-manager installs put lowlvl-cli in the usual system places instead of a Developer folder, and you install arduino-cli and the compilers with the same package manager. The Doctor tells you what's missing.": "Package-manager installs put lowlvl-cli in the usual system places instead of a Developer folder, and you install arduino-cli and the compilers with the same package manager. The Doctor tells you what's missing.",
     "Parameter": "Parameter",
+    "Pending local run": "Pending local run",
     "Pick a theme with a live preview, make your own in a few lines of TOML, and download more.": "Pick a theme with a live preview, make your own in a few lines of TOML, and download more.",
     "Pick a ★ preset, such as <0>Arduino AVR</0> (Uno, Nano, Mega), <1>Arduino UNO R4</1> or <2>ESP32</2> (which includes the Seeed XIAO ESP32 boards), and press <3/>.": "Pick a ★ preset, such as <0>Arduino AVR</0> (Uno, Nano, Mega), <1>Arduino UNO R4</1> or <2>ESP32</2> (which includes the Seeed XIAO ESP32 boards), and press <3/>.",
     "Picking a theme": "Picking a theme",
@@ -842,6 +843,7 @@
     "Terms of Service · lowlvl-cli Wiki": "Terms of Service · lowlvl-cli Wiki",
     "Tests": "Tests",
     "Tests<0/>": "Tests<0/>",
+    "Text": "Text",
     "That shouldn't happen: the terminal is restored even after a crash. Run <0/> (macOS/Linux) or open a new tab, and please report it with the crash report from the <1/> folder.": "That shouldn't happen: the terminal is restored even after a crash. Run <0/> (macOS/Linux) or open a new tab, and please report it with the crash report from the <1/> folder.",
     "The <0/> list records what the project needs. Install each one once from the Library Manager (<1/>+<2/>), or with <3/>. Libraries from Git URLs or local folders are skipped with a warning; install them with <4/> or <5/>.": "The <0/> list records what the project needs. Install each one once from the Library Manager (<1/>+<2/>), or with <3/>. Libraries from Git URLs or local folders are skipped with a warning; install them with <4/> or <5/>.",
     "The <0>Boards Manager</0> (<1/>+<2/>+<3/> / <4/>+<5/>) has ★ presets that add the right download source and install the core in one step:": "The <0>Boards Manager</0> (<1/>+<2/>+<3/> / <4/>+<5/>) has ★ presets that add the right download source and install the core in one step:",
@@ -1078,7 +1080,6 @@
     "a <0/> is written next to <1/>; builds use arduino-cli. <2/> isn't changed": "a <0/> is written next to <1/>; builds use arduino-cli. <2/> isn't changed",
     "a Serial Monitor with timestamps, hex view and logging, and a Braille-dot Serial Plotter": "a Serial Monitor with timestamps, hex view and logging, and a Braille-dot Serial Plotter",
     "a board": "a board",
-    "a board isn't detected, or you're updating cores and firmware": "a board isn't detected, or you're updating cores and firmware",
     "a clean screen": "a clean screen",
     "a core feature won't work": "a core feature won't work",
     "a full <0/> link to a <1/> file, such as a GitHub raw link or a gist.": "a full <0/> link to a <1/> file, such as a GitHub raw link or a gist.",
@@ -1108,7 +1109,6 @@
     "asks again next time (at most every 12 hours per board)": "asks again next time (at most every 12 hours per board)",
     "baud rate": "baud rate",
     "becomes": "becomes",
-    "benchmarks.json": "benchmarks.json",
     "binary": "binary",
     "black and white, for accessibility and projectors": "black and white, for accessibility and projectors",
     "board cores and their compilers; can be 1 GB or more": "board cores and their compilers; can be 1 GB or more",
@@ -1291,7 +1291,6 @@
     "you want to learn the windows, keys, errors, serial tools and themes": "you want to learn the windows, keys, errors, serial tools and themes",
     "you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD)": "you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD)",
     "you're installing, moving or repairing lowlvl-cli": "you're installing, moving or repairing lowlvl-cli",
-    "you're troubleshooting, or checking what a download contains": "you're troubleshooting, or checking what a download contains",
     "your code": "your code",
     "your computer": "your computer",
     "your distro's C/C++ packages, if any are missing;": "your distro's C/C++ packages, if any are missing;",
@@ -1405,7 +1404,6 @@
     "Warm paper": "Warm paper",
     "Black and white": "Black and white",
     "No numbers yet": "No numbers yet",
-    "Run a sketch to plot values": "Run a sketch to plot values",
-    "Pending local run": "Pending local run"
+    "Run a sketch to plot values": "Run a sketch to plot values"
   }
 }

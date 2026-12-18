@@ -131,16 +131,17 @@ def main():
     catalog = {"measurements": public, "releases": releases() if args.release else {},
                "arduino": {"macos":["macOS_arm64.dmg",198369391],"windows":["Windows_64bit.exe",160327776],
                            "linux":["Linux_64bit.AppImage",205407957]}, "arduino_version":"2.3.11"}
-    rows = ["OS / CPU | first_frame_ms | ram_monitor_open_mb | binary_mb | UTC"]
-    for key in dict.fromkeys(["macos-arm64","windows-x64","linux-x64", *public]):
+    rows = ["| `OS / CPU` | `first_frame_ms` | `ram_monitor_open_mb` | `binary_mb` | `UTC` |",
+            "|---|---|---|---|---|"]
+    for key in TARGETS:
         d = public.get(key)
         if d is None:
-            rows.append(f"{key} | Pending local run")
+            rows.append(f"| `{key}` | Pending local run | — | — | — |")
             continue
         values = [f"{d[k]['median']:.2f}" if d[k] else "—" for k in ("first_frame_ms","ram_monitor_open_mb")]
-        rows.append(f"{key} · {d['cpu_model']} | {' | '.join(values)} | {d['binary_mb']:.3f} | {d['measured_date_utc']}")
-    doc = WIKI.read_text(encoding="utf8").split("\n```output title=\"benchmarks.json\"")[0].rstrip()
-    doc += '\n\n```output title="benchmarks.json"\n' + "\n".join(rows) + '\n```\n'
+        rows.append(f"| `{key} · {d['cpu_model']}` | {' | '.join(values)} | {d['binary_mb']:.3f} | {d['measured_date_utc']} |")
+    doc = WIKI.read_text(encoding="utf8").split("\n| `OS / CPU`")[0].rstrip()
+    doc += "\n\n" + "\n".join(rows) + "\n"
     for path,text in ((WIKI,doc),(SITE,json.dumps(catalog,indent=2,ensure_ascii=False)+"\n")):
         if args.check:
             require(path.read_text(encoding="utf8") == text, "Stale benchmark output")
