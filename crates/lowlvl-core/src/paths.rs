@@ -31,6 +31,22 @@ pub struct AppPaths {
     pub portable_root: Option<PathBuf>,
 }
 
+/// Windows `canonicalize` returns `\\?\C:\…` (and `\\?\UNC\server\…`).
+/// Turn those back into ordinary paths: they are shown to users and passed
+/// to tools that may not accept the verbatim form.
+pub fn strip_verbatim(p: &Path) -> PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = s.strip_prefix(r"\\?\")
+        && rest.as_bytes().get(1) == Some(&b':')
+    {
+        return PathBuf::from(rest);
+    }
+    p.to_path_buf()
+}
+
 /// `<root>` when `exe` is `<root>/bin/lowlvl-cli[.exe]` and `<root>/config/` exists.
 pub fn portable_root_for_exe(exe: &Path) -> Option<PathBuf> {
     let bin = exe.parent()?;
@@ -48,6 +64,7 @@ impl AppPaths {
         let exe_root = std::env::current_exe()
             .ok()
             .and_then(|e| e.canonicalize().ok())
+            .map(|e| strip_verbatim(&e))
             .and_then(|e| portable_root_for_exe(&e));
         Self::resolve(env, exe_root)
     }
@@ -231,6 +248,19 @@ mod tests {
             .unwrap();
             assert_eq!(p.config_dir, PathBuf::from("/home/u/.config/lowlvl-cli"));
         }
+    }
+
+    #[test]
+    fn verbatim_prefix_removed() {
+        assert_eq!(
+            strip_verbatim(Path::new(r"\\?\C:\Developer\lowlvl-cli\bin\x.exe")),
+            PathBuf::from(r"C:\Developer\lowlvl-cli\bin\x.exe")
+        );
+        assert_eq!(
+            strip_verbatim(Path::new(r"\\?\UNC\srv\share\x")),
+            PathBuf::from(r"\\srv\share\x")
+        );
+        assert_eq!(strip_verbatim(Path::new("/usr/bin/x")), PathBuf::from("/usr/bin/x"));
     }
 
     #[test]

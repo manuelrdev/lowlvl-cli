@@ -165,9 +165,11 @@ jobs:
           foreach ($sub in 'bin', 'config', 'themes', 'arduino-data', 'sketches', 'logs') {
             if (-not (Test-Path (Join-Path $root $sub))) { throw "missing $sub" }
           }
+          # the doctor exits 1 here (no arduino-cli on the runner); only its output matters
           $doc = & "$root\bin\lowlvl-cli.exe" --doctor 2>&1 | Out-String
+          $global:LASTEXITCODE = 0
           $doc
-          if (-not $doc.Contains("$root\config\config.toml")) { throw 'portable config path not used' }
+          if (-not $doc.Contains("Config file                  $root\config\config.toml")) { throw 'portable config path not used (or shown as \\?\)' }
 
   static-linux:
     name: static musl build
