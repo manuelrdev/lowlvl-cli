@@ -159,7 +159,8 @@ jobs:
           bash -c ". \"$HOME/.bashrc\" 2>/dev/null; test \"\$LOWLVL_HOME\" = \"$root\"" || zsh -fc ". \"$HOME/.zshrc\"; test \"\$LOWLVL_HOME\" = \"$root\""
           "$root/bin/lowlvl-cli" --doctor > doctor.txt || true
           cat doctor.txt
-          grep -F "$root/config/config.toml" doctor.txt
+          # the doctor shows paths in the home folder as ~/...
+          grep -F "~/Developer/lowlvl-cli/config/config.toml" doctor.txt
           # right after installing: nothing failing, nothing to fix
           if grep -E '^\[(FAIL|WARN)\]' doctor.txt; then exit 1; fi
           HOME=$realhome
