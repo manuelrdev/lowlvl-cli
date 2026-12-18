@@ -7,6 +7,17 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Fixed
+
+- `lowlvl-cli --update` and **Check for Updates** failed with "HTTP 415
+  Unsupported Media Type": the update check asked the GitHub API for raw
+  bytes instead of JSON. **If you are on 0.1.0, update once by re-running the
+  installer** (`curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh`,
+  `irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex`, or your
+  package manager); from 0.1.1 on, the built-in updater works.
+
 ## [0.1.0]
 
 First public release.
@@ -39,5 +50,6 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/manuelrdev/lowlvl-cli/releases/tag/v0.1.0
