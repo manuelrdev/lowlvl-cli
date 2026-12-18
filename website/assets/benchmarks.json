@@ -1,5 +1,87 @@
 {
   "measurements": {
+    "linux-x64": {
+      "arch": "x64",
+      "binary_bytes": 11105800,
+      "binary_mb": 11.1058,
+      "build_profile": "release",
+      "cold_first_frame_ms": 2.726566,
+      "cpu_logical_cores": 4,
+      "cpu_model": "AMD Ryzen 7 9800X3D",
+      "download_bytes": null,
+      "first_frame_ms": {
+        "median": 2.7248105000000002,
+        "p95": 2.929909,
+        "samples": [
+          2.5677489999999996,
+          2.610782,
+          2.694395,
+          2.755226,
+          2.767051,
+          2.929909
+        ]
+      },
+      "fresh_process_ms": {
+        "median": 2.726566,
+        "p95": 2.929909,
+        "samples": [
+          2.5677489999999996,
+          2.610782,
+          2.694395,
+          2.726566,
+          2.755226,
+          2.767051,
+          2.929909
+        ]
+      },
+      "gpu_model": "Unknown",
+      "idle_cpu_pct": {
+        "median": 0.0,
+        "p95": 0.0,
+        "samples": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lowlvl_version": "0.3.4",
+      "measured_date_utc": "2026-12-18",
+      "os_family": "linux",
+      "os_version": "Unknown",
+      "ram_home_mb": {
+        "median": 4.93568,
+        "p95": 4.939776,
+        "samples": [
+          4.93568,
+          4.93568,
+          4.93568,
+          4.93568,
+          4.93568,
+          4.939776,
+          4.939776
+        ]
+      },
+      "ram_monitor_open_mb": {
+        "median": 5.197824,
+        "p95": 5.20192,
+        "samples": [
+          5.197824,
+          5.197824,
+          5.197824,
+          5.197824,
+          5.197824,
+          5.20192,
+          5.20192
+        ]
+      },
+      "ram_total_gb": 7.522998809814453,
+      "schema": 1,
+      "storage_type": "Unknown"
+    },
     "macos-arm64": {
       "arch": "arm64",
       "binary_bytes": 8939744,

@@ -40,7 +40,7 @@ Seven new processes render to a 120×36 virtual terminal. The first launch keeps
 |---|---|---|---|---|
 | `macos-arm64 27.3 · Apple M2 Pro (10 logical)` | `Apple M2 Pro` | 16.00 | — | `v0.3.4 · 2026-12-18` |
 | `macos-x64` | Pending local run | — | — | — |
-| `linux-x64` | Pending local run | — | — | — |
+| `linux-x64 · AMD Ryzen 7 9800X3D (4 logical)` | — | 7.52 | — | `v0.3.4 · 2026-12-18` |
 | `linux-arm64` | Pending local run | — | — | — |
 | `windows-x64 10.0.26300 · AMD Ryzen 7 9800X3D (16 logical)` | `AMD Radeon Graphics` | 31.18 | `NVMe SSD` | `v0.3.4 · 2026-12-18` |
 
@@ -48,6 +48,6 @@ Seven new processes render to a 120×36 virtual terminal. The first launch keeps
 |---|---|---|---|---|---|
 | `macos-arm64` | 13.65 | 15.29 | — | 8.94 | — |
 | `macos-x64` | Pending local run | — | — | — | — |
-| `linux-x64` | Pending local run | — | — | — | — |
+| `linux-x64` | 2.72 | 2.93 | 5.20 | 11.11 | — |
 | `linux-arm64` | Pending local run | — | — | — | — |
 | `windows-x64` | 7.36 | 7.60 | 10.49 | 10.79 | — |

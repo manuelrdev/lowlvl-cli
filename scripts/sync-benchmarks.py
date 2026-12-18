@@ -145,7 +145,8 @@ def main():
             continue
         if d["download_bytes"]:
             archive = f"`{d['download_bytes']/1e6:.2f} · v{d['lowlvl_version']}`"
-        cpu = f"{key} {d['os_version']} · {d['cpu_model']} ({d['cpu_logical_cores']} logical)"
+        platform = key if d["os_version"] == "Unknown" else f"{key} {d['os_version']}"
+        cpu = f"{platform} · {d['cpu_model']} ({d['cpu_logical_cores']} logical)"
         gpu = "—" if d["gpu_model"] == "Unknown" else f"`{d['gpu_model']}`"
         storage = "—" if d["storage_type"] == "Unknown" else f"`{d['storage_type']}`"
         ram = f"{d['ram_total_gb']:.2f}" if d["ram_total_gb"] else "—"

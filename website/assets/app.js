@@ -228,7 +228,10 @@ function paintBench() {
   $("stat-download").textContent = asset ? fmtSize(asset.size) : log?.download_bytes ? fmtSize(log.download_bytes) : "—";
   const script = "scripts/bench-" + os + (os === "windows" ? ".ps1" : ".sh");
   $("hardware").textContent = [platform, log ? [
-    t("Measured on the maintainer’s hardware"), log.os_version, log.cpu_model, log.gpu_model !== log.cpu_model && log.gpu_model, log.ram_total_gb && log.ram_total_gb.toFixed(2) + " GiB",
+    t("Measured on the maintainer’s hardware"), log.os_version !== "Unknown" && log.os_version,
+    log.cpu_model !== "Unknown" && log.cpu_model,
+    log.gpu_model !== "Unknown" && log.gpu_model !== log.cpu_model && log.gpu_model,
+    log.ram_total_gb && log.ram_total_gb.toFixed(2) + " GiB",
     "release v" + log.lowlvl_version, log.measured_date_utc + " UTC"
   ].filter(Boolean).join(" · ") : pending + " · " + script].join(" · ");
   document.querySelectorAll("[data-platform]").forEach(b =>
