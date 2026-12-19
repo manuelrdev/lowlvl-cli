@@ -60,7 +60,7 @@ pub struct CreatorState {
 }
 
 pub enum Overlay {
-    /// A connected board has updates; `sel` indexes `boardglue::BOARD_CHOICES`.
+    /// A connected board has updates; `sel` selects Yes or No.
     BoardUpdate {
         check: lowlvl_engine::boards::BoardCheck,
         sel: usize,

@@ -1342,7 +1342,7 @@ impl App {
             ("Auto Format on save".into(), on(c.editor.format_on_save)),
             ("Check for lowlvl-cli updates".into(), "Manual".to_owned()),
             (
-                "Board checks this session".into(),
+                "Board update".into(),
                 on(c.updates.auto_check_board_updates),
             ),
             (
@@ -1405,8 +1405,7 @@ impl App {
             }
             10 => {
                 c.updates.auto_check_board_updates = !c.updates.auto_check_board_updates;
-                self.maybe_check_boards();
-                return;
+                self.board_settings_changed();
             }
             11 => {
                 const HOURS: [u32; 6] = [1, 6, 12, 24, 72, 168];
@@ -1416,6 +1415,7 @@ impl App {
                     .unwrap_or(2) as i32;
                 c.updates.board_update_check_cooldown_hours = HOURS
                     [(i + if dir < 0 { -1 } else { 1 }).rem_euclid(HOURS.len() as i32) as usize];
+                self.board_settings_changed();
             }
             12 => {
                 const BAUDS: [u32; 9] = [
@@ -1606,29 +1606,22 @@ impl App {
                 }),
             },
             Overlay::BoardUpdate { check, mut sel } => {
-                let n = crate::boardglue::BOARD_CHOICES.len();
-                let choice = match k.code {
-                    KeyCode::Left | KeyCode::BackTab => {
-                        sel = (sel + n - 1) % n;
+                let answer = match k.code {
+                    KeyCode::Left | KeyCode::Right | KeyCode::Tab | KeyCode::BackTab => {
+                        sel = 1 - sel;
                         None
                     }
-                    KeyCode::Right | KeyCode::Tab => {
-                        sel = (sel + 1) % n;
-                        None
-                    }
-                    KeyCode::Enter => Some(sel),
-                    KeyCode::Char('u' | 'U') => Some(0),
-                    KeyCode::Char('s' | 'S') => Some(1),
-                    KeyCode::Char('l' | 'L') | KeyCode::Esc => Some(2),
+                    KeyCode::Enter => Some(sel == 0),
+                    KeyCode::Char('y' | 'Y') => Some(true),
+                    KeyCode::Char('n' | 'N') | KeyCode::Esc => Some(false),
                     _ => None,
                 };
-                match choice {
-                    Some(c) => {
-                        self.board_prompt_answer(check, c);
-                        None
-                    }
-                    None => Some(Overlay::BoardUpdate { check, sel }),
+                if let Some(yes) = answer
+                    && !self.board_answer(&check, yes)
+                {
+                    return None;
                 }
+                Some(Overlay::BoardUpdate { check, sel })
             }
             Overlay::Confirm { title, body, kind } => match k.code {
                 KeyCode::Char('y' | 'Y') => {
@@ -2112,11 +2105,18 @@ impl App {
                 if !self.config.studio.detect {
                     return;
                 }
+                self.boards.retain_unchanged(&self.ports, &p);
                 self.ports = p;
                 self.ports_changed();
                 self.board_ports_changed();
             }
-            AppEvent::BoardChecked { port, result } => self.board_checked(&port, result),
+            AppEvent::BoardIdentified { id, name } => self.board_identified(id, name),
+            AppEvent::BoardChecked {
+                id,
+                manual,
+                check,
+                result,
+            } => self.board_checked(id, manual, check, result),
             AppEvent::Serial(ev) => self.serial_event(ev),
             AppEvent::PortBack { old, new } => self.port_back(&old, new),
             AppEvent::Decoded { port, lines } => self.decoded(&port, lines),

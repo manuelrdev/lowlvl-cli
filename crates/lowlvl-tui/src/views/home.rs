@@ -499,6 +499,23 @@ pub fn render(
     hits
 }
 
+fn quick_cards(inner: Rect) -> [Rect; 3] {
+    Layout::vertical([Constraint::Fill(1); 3]).areas(inner)
+}
+
+fn tool_cards(inner: Rect) -> [Rect; 8] {
+    use Constraint::{Fill, Length};
+    let [a, b, memory, bottom] =
+        Layout::vertical([Fill(1), Fill(1), Fill(1), Length(3)]).areas(inner);
+    let halves = Layout::horizontal([Fill(1); 2]);
+    let [boards, libraries] = halves.areas(a);
+    let [monitor, plotter] = halves.areas(b);
+    let [import, shortcuts, packages] = Layout::horizontal([Fill(1); 3]).areas(bottom);
+    [
+        boards, libraries, monitor, plotter, memory, import, shortcuts, packages,
+    ]
+}
+
 fn dashboard(
     f: &mut Frame,
     r: Rect,
@@ -682,20 +699,9 @@ fn dashboard(
         };
         let pos = indices.iter().position(|i| *i == sel).unwrap_or(0);
         if n == 2 && pos < 8 {
-            let h = (a.height - 3) / 3;
+            let cards = tool_cards(a);
             for (j, i) in indices.iter().take(8).enumerate() {
-                let (row, col, count) = match j {
-                    0..=3 => (j / 2, j % 2, 2),
-                    4 => (2, 0, 1),
-                    _ => (3, j - 5, 3),
-                };
-                let bw = a.width / count;
-                let b = Rect::new(
-                    a.x + col as u16 * bw,
-                    a.y + row as u16 * h,
-                    bw,
-                    if j < 5 { h } else { 3 },
-                );
+                let b = cards[j];
                 let hint = match j {
                     0 => format!("ESP32 · {}", chord(km, Action::BoardsManager)),
                     1 => chord(km, Action::LibraryManager),
@@ -732,15 +738,19 @@ fn dashboard(
                 "Open a sketch to get started",
             );
         }
-        let height = if n == 0 { a.height / 3 } else { 4 };
-        let count = (a.height / height) as usize;
+        let quick = quick_cards(a);
+        let count = if n == 0 { 3 } else { usize::from(a.height / 4) };
         let start = pos.saturating_sub(count - 1);
         for (j, &i) in indices.iter().skip(start).take(count).enumerate() {
             let it = &list[i];
-            let b = Rect {
-                y: a.y + j as u16 * height,
-                height,
-                ..a
+            let b = if n == 0 {
+                quick[j]
+            } else {
+                Rect {
+                    y: a.y + j as u16 * 4,
+                    height: 4,
+                    ..a
+                }
             };
             if n == 0 {
                 let hint = match i {
@@ -1013,6 +1023,32 @@ fn status_lines(pal: &Palette, status: &HomeStatus, width: usize) -> Vec<Line<'s
 mod tests {
     use super::*;
 
+    #[test]
+    fn dashboard_cards_cover_odd_and_even_inner_rects() {
+        for w in 39..46 {
+            for h in 12..19 {
+                let inner = Rect::new(7, 13, w, h);
+                let q = quick_cards(inner);
+                let t = tool_cards(inner);
+                for rows in [
+                    vec![&q[..1], &q[1..2], &q[2..]],
+                    vec![&t[..2], &t[2..4], &t[4..5], &t[5..]],
+                ] {
+                    let mut y = inner.y;
+                    for row in rows {
+                        let mut x = inner.x;
+                        for b in row {
+                            assert_eq!((b.x, b.y, b.height), (x, y, row[0].height));
+                            x = b.right();
+                        }
+                        assert_eq!(x, inner.right());
+                        y = row[0].bottom();
+                    }
+                    assert_eq!(y, inner.bottom());
+                }
+            }
+        }
+    }
     #[test]
     fn hanging_wrap_never_returns_to_column_zero() {
         let w = wrap_hanging("arduino-cli not found — run Environment Doctor", 30, 0);

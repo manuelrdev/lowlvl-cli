@@ -11,8 +11,8 @@ use crate::widgets::{centered, popup_block};
 use lowlvl_core::theme::Slot;
 use lowlvl_engine::arduino_cli::ArduinoCli;
 use lowlvl_engine::boards::{
-    BOARD_STATE_FILE, BoardCheck, BoardState, CheckOptions, PortHint, UpdateKind, check_board,
-    update_command,
+    BOARD_STATE_FILE, BoardCheck, BoardState, CheckOptions, PortHint, UpdateKind, check_detected,
+    identify_usb, update_command,
 };
 use lowlvl_engine::proc::ProcEvent;
 use ratatui::Frame;
@@ -23,20 +23,71 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use tokio::sync::mpsc;
 
-/// The three answers of the board update prompt, in button order.
-pub const BOARD_CHOICES: [&str; 3] = ["Update Now", "Skip This Version", "Remind Later"];
+use crate::views::home::Health;
+use lowlvl_engine::serial::PortInfo;
+use std::time::Instant;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    #[default]
+    Ask,
+    Running,
+    Failed,
+    Restarting,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Status {
+    #[default]
+    Idle,
+    Checking,
+    Current,
+    Available,
+    Failed,
+    Unsupported,
+}
+
+#[derive(Debug, Default)]
+struct Connected {
+    id: u64,
+    name: Option<String>,
+    status: Status,
+    checked: Option<Instant>,
+    manual: bool,
+}
 
 #[derive(Debug, Default)]
 pub struct BoardWatch {
-    /// `port|vid:pid` of USB ports present at the last scan.
-    seen: std::collections::HashSet<String>,
-    /// Ports waiting for a check.
-    pending: std::collections::VecDeque<String>,
-    inflight: bool,
-    /// Board keys answered with **Remind Later** this session.
-    later: std::collections::HashSet<String>,
-    /// Results waiting for the prompt (one prompt at a time).
-    queue: std::collections::VecDeque<BoardCheck>,
+    devices: std::collections::BTreeMap<String, Connected>,
+    inflight: Option<u64>,
+    pub phase: Phase,
+    lines: std::collections::VecDeque<String>,
+}
+
+fn useful_name<'a>(name: &'a str, manufacturer: Option<&str>) -> Option<&'a str> {
+    let name = name.trim();
+    (!name.is_empty()
+        && !manufacturer.is_some_and(|m| m.eq_ignore_ascii_case(name))
+        && ![
+            "Arduino",
+            "Arduino LLC",
+            "Arduino SA",
+            "Seeed",
+            "Espressif",
+            "STM32",
+            "Unknown",
+            "USB Serial",
+        ]
+        .iter()
+        .any(|m| m.eq_ignore_ascii_case(name)))
+    .then_some(name)
+}
+
+impl BoardWatch {
+    pub fn retain_unchanged(&mut self, old: &[PortInfo], new: &[PortInfo]) {
+        self.devices
+            .retain(|port, _| old.iter().any(|p| &p.name == port && new.contains(p)));
+    }
 }
 
 impl App {
@@ -67,151 +118,339 @@ impl App {
         }
     }
 
-    /// New USB ports since the last scan are queued for a check.
-    pub fn board_ports_changed(&mut self) {
-        let now: std::collections::HashSet<String> = self
-            .ports
+    pub fn connected_board(&self) -> Option<&PortInfo> {
+        self.ports
             .iter()
-            .filter_map(|p| {
-                p.usb
+            .find(|p| p.usb.is_some() && Some(&p.name) == self.selected_port.as_ref())
+            .or_else(|| self.ports.iter().find(|p| p.usb.is_some()))
+    }
+
+    pub fn board_name<'a>(&'a self, port: &'a PortInfo) -> &'a str {
+        let Some(usb) = &port.usb else {
+            return port.chip.unwrap_or("Serial device");
+        };
+        let known = identify_usb(usb.vid, usb.pid);
+        let product = usb
+            .product
+            .as_deref()
+            .and_then(|v| useful_name(v, usb.manufacturer.as_deref()));
+        self.boards
+            .devices
+            .get(&port.name)
+            .and_then(|d| d.name.as_deref())
+            .or_else(|| known.filter(|b| b.fqbn.is_some()).map(|b| b.name))
+            .or(product)
+            .or_else(|| known.map(|b| b.name))
+            .or(port.chip)
+            .unwrap_or("Serial device")
+    }
+
+    pub fn board_status(&self) -> (String, Health) {
+        let connected = self.connected_board();
+        let status = connected
+            .and_then(|p| self.boards.devices.get(&p.name))
+            .map(|d| d.status)
+            .unwrap_or_default();
+        let (s, h) = match status {
+            Status::Checking => ("checking...", Health::Info),
+            Status::Current => ("up to date", Health::Ok),
+            Status::Available => ("update available", Health::Warn),
+            Status::Failed => ("check failed", Health::Warn),
+            Status::Unsupported => ("unsupported board", Health::Info),
+            Status::Idle if self.offline => ("offline", Health::Info),
+            Status::Idle if !self.config.updates.auto_check_board_updates => {
+                ("automatic checks off", Health::Info)
+            }
+            Status::Idle if connected.is_none() => ("no board connected", Health::Info),
+            Status::Idle
+                if self
+                    .toolchains
                     .as_ref()
-                    .map(|u| format!("{}|{:04x}:{:04x}", p.name, u.vid, u.pid))
-            })
-            .collect();
-        for id in now.difference(&self.boards.seen) {
-            if let Some((port, _)) = id.split_once('|')
-                && !self.boards.pending.iter().any(|p| p == port)
+                    .is_some_and(|tc| tc.path("arduino-cli").is_none()) =>
             {
-                self.boards.pending.push_back(port.to_string());
+                ("arduino-cli unavailable", Health::Warn)
+            }
+            Status::Idle => ("waiting to check", Health::Info),
+        };
+        (s.into(), h)
+    }
+
+    pub fn board_ports_changed(&mut self) {
+        self.boards.devices.retain(|port, _| {
+            self.ports
+                .iter()
+                .any(|p| p.name == *port && p.usb.is_some())
+        });
+        for p in self.ports.iter().filter(|p| p.usb.is_some()) {
+            if !self.boards.devices.contains_key(&p.name) {
+                self.boards.devices.insert(
+                    p.name.clone(),
+                    Connected {
+                        id: self.ws.fresh_id(),
+                        ..Default::default()
+                    },
+                );
             }
         }
-        self.boards.seen = now;
         self.maybe_check_boards();
     }
 
-    fn board_checks_enabled(&self) -> bool {
-        self.config.updates.auto_check_board_updates && !self.offline && self.started
+    pub fn board_settings_changed(&mut self) {
+        for d in self.boards.devices.values_mut() {
+            if d.manual {
+                continue;
+            }
+            if !self.config.updates.auto_check_board_updates {
+                d.status = Status::Idle;
+            } else if d.status == Status::Idle {
+                d.checked = None;
+            }
+        }
+        self.maybe_check_boards();
     }
 
-    /// Start the next queued check when nothing else uses the boards.
+    pub fn check_connected_board(&mut self) {
+        let Some(port) = self.connected_board().map(|p| p.name.clone()) else {
+            self.set_status("No board connected", true);
+            return;
+        };
+        if self.offline {
+            self.set_status("Board checks unavailable in offline mode", true);
+            return;
+        }
+        if self
+            .toolchains
+            .as_ref()
+            .is_some_and(|tc| tc.path("arduino-cli").is_none())
+        {
+            self.set_status("arduino-cli unavailable", true);
+            return;
+        }
+        if let Some(d) = self.boards.devices.get_mut(&port) {
+            if d.status == Status::Checking {
+                self.set_status("Board check already in progress", false);
+                return;
+            }
+            d.manual = true;
+            d.checked = None;
+            self.set_status("Checking board for updates...", false);
+            self.maybe_check_boards();
+        }
+    }
+
     pub fn maybe_check_boards(&mut self) {
-        if !self.board_checks_enabled()
-            || self.boards.inflight
+        if !self.started
+            || self.boards.inflight.is_some()
             || self.job.is_some()
             || self.handoff.is_some()
+            || self
+                .overlays
+                .iter()
+                .any(|o| matches!(o, Overlay::BoardUpdate { .. }))
         {
             return;
         }
         let Some(tc) = &self.toolchains else { return };
-        let Some(cli) = tc.path("arduino-cli").map(Path::to_path_buf) else {
-            self.boards.pending.clear();
+        let Some(cli) = tc.path("arduino-cli") else {
             return;
         };
+        let auto = self.config.updates.auto_check_board_updates && !self.offline;
+        let hours = self.config.updates.board_update_check_cooldown_hours;
+        let interval = u64::from(hours.max(1)) * 3600;
+        let Some((port, d)) = self
+            .boards
+            .devices
+            .iter_mut()
+            .filter(|(_, d)| {
+                d.manual
+                    || d.checked.is_none()
+                    || (auto && d.checked.is_some_and(|t| t.elapsed().as_secs() >= interval))
+            })
+            .min_by_key(|(_, d)| !d.manual)
+        else {
+            return;
+        };
+        let Some(usb) = self
+            .ports
+            .iter()
+            .find(|p| p.name == *port)
+            .and_then(|p| p.usb.as_ref())
+        else {
+            return;
+        };
+        let manual = std::mem::take(&mut d.manual);
         let fw = tc.path("arduino-fwuploader").map(Path::to_path_buf);
-        let project_fqbn = self.project.as_ref().and_then(|p| {
-            p.env(self.env_name.as_deref())
+        let cli = cli.to_owned();
+        let check = manual || auto;
+        let id = d.id;
+        if check {
+            self.dirty = true;
+            d.status = Status::Checking;
+        }
+        self.boards.inflight = Some(id);
+        let uses_port = self.selected_port.as_ref() == Some(port)
+            || self.ports.iter().filter(|p| p.usb.is_some()).count() == 1;
+        let hint = PortHint {
+            port: port.clone(),
+            vid: usb.vid,
+            pid: usb.pid,
+            serial: usb.serial_number.clone(),
+            project_fqbn: self
+                .project
+                .as_ref()
+                .and_then(|p| p.env(self.env_name.as_deref()))
                 .and_then(|(_, e)| e.fqbn.clone())
-        });
-        while let Some(port) = self.boards.pending.pop_front() {
-            let Some(info) = self.ports.iter().find(|p| p.name == port) else {
-                continue;
-            };
-            let Some(usb) = info.usb.clone() else {
-                continue;
-            };
-            // the project FQBN only describes the port the project uses
-            let uses_port = self.selected_port.as_deref() == Some(port.as_str())
-                || self.ports.iter().filter(|p| p.usb.is_some()).count() == 1;
-            let hint = PortHint {
-                port,
-                vid: usb.vid,
-                pid: usb.pid,
-                serial: usb.serial_number.clone(),
-                project_fqbn: project_fqbn.clone().filter(|_| uses_port),
-            };
-            let state = self.board_state_path();
-            let cooldown = self.config.updates.board_update_check_cooldown_hours;
-            let skipped = self.config.updates.skipped_board_updates.clone();
-            let (cli, fw) = (cli.clone(), fw.clone());
-            let tx = self.tx.clone();
-            self.boards.inflight = true;
-            tokio::spawn(async move {
-                let cli = ArduinoCli::new(cli);
+                .filter(|_| uses_port),
+        };
+        let manufacturer = usb.manufacturer.clone();
+        let state = self.board_state_path();
+        let tx = self.tx.clone();
+        tokio::spawn(async move {
+            let cli = ArduinoCli::new(cli);
+            let detected = cli.board_list().await;
+            let matched = detected
+                .as_ref()
+                .ok()
+                .and_then(|ds| ds.iter().find(|d| d.address == hint.port))
+                .and_then(|d| d.boards.first());
+            let name = matched
+                .and_then(|b| useful_name(&b.name, manufacturer.as_deref()))
+                .map(str::to_owned);
+            let _ = tx.send(AppEvent::BoardIdentified { id, name });
+            let result = if !check {
+                Ok(None)
+            } else if matched.is_none()
+                && identify_usb(hint.vid, hint.pid).is_none()
+                && hint.project_fqbn.is_none()
+            {
+                match detected {
+                    Err(e) => Err(e.to_string()),
+                    Ok(_) => Err("unsupported board".into()),
+                }
+            } else {
                 let opts = CheckOptions {
                     cli: &cli,
                     fwuploader: fw.as_deref(),
                     state_path: state.as_deref(),
-                    cooldown_hours: cooldown,
-                    skipped: &skipped,
+                    cooldown_hours: if manual { 0 } else { hours },
+                    skipped: &[],
                 };
-                let r = check_board(&hint, &opts).await;
-                let _ = tx.send(AppEvent::BoardChecked {
-                    port: hint.port,
-                    result: r,
-                });
+                check_detected(&hint, &opts, &detected.unwrap_or_default()).await
+            };
+            let _ = tx.send(AppEvent::BoardChecked {
+                id,
+                manual,
+                check,
+                result,
             });
-            return;
+        });
+    }
+
+    pub fn board_identified(&mut self, id: u64, name: Option<String>) {
+        if let Some(d) = self.boards.devices.values_mut().find(|d| d.id == id) {
+            d.name = name;
+            self.dirty = true;
         }
     }
 
-    pub fn board_checked(&mut self, port: &str, result: Result<Option<BoardCheck>, String>) {
-        self.boards.inflight = false;
-        match result {
-            Ok(Some(c)) if !self.boards.later.contains(&c.key) => {
-                self.boards.queue.push_back(c);
-                self.show_next_board_prompt();
+    pub fn board_checked(
+        &mut self,
+        id: u64,
+        manual: bool,
+        check: bool,
+        result: Result<Option<BoardCheck>, String>,
+    ) {
+        self.boards.inflight = None;
+        if let Some((port, d)) = self.boards.devices.iter_mut().find(|(_, d)| d.id == id) {
+            d.checked = Some(Instant::now());
+            let port = port.clone();
+            if check && (manual || self.config.updates.auto_check_board_updates) {
+                match result {
+                    Ok(Some(mut c)) => {
+                        d.status = Status::Available;
+                        if let Some(info) = self.ports.iter().find(|p| p.name == port) {
+                            c.board = self.board_name(info).to_owned();
+                        }
+                        self.boards.phase = Phase::Ask;
+                        self.boards.lines.clear();
+                        self.overlays
+                            .push(Overlay::BoardUpdate { check: c, sel: 0 });
+                    }
+                    Ok(None) => {
+                        d.status = Status::Current;
+                        if manual {
+                            self.set_status("Board is up to date", false);
+                        }
+                    }
+                    Err(e) => {
+                        d.status = if e == "unsupported board" {
+                            Status::Unsupported
+                        } else {
+                            Status::Failed
+                        };
+                        self.log_background(&format!("Board check ({port}): {e}"));
+                        if manual {
+                            self.set_status(format!("Board check: {e}"), true);
+                        }
+                    }
+                }
+            } else if !check && self.config.updates.auto_check_board_updates && !self.offline {
+                d.checked = None;
             }
-            Ok(_) => {}
-            Err(e) => self.log_background(&format!("board update check ({port}): {e}")),
         }
+        self.dirty = true;
         self.maybe_check_boards();
     }
 
-    fn show_next_board_prompt(&mut self) {
-        if self
-            .overlays
+    pub fn board_answer(&mut self, check: &BoardCheck, yes: bool) -> bool {
+        match self.boards.phase {
+            Phase::Running | Phase::Restarting => return true,
+            Phase::Failed => return false,
+            Phase::Ask => {}
+        }
+        if !yes {
+            self.set_status(format!("{}: update available", check.board), false);
+            return false;
+        }
+        let connected = self
+            .ports
             .iter()
-            .any(|o| matches!(o, Overlay::BoardUpdate { .. }))
-        {
-            return;
+            .filter(|p| p.name == check.port)
+            .filter_map(|p| p.usb.as_ref())
+            .any(|u| {
+                lowlvl_engine::boards::board_key(
+                    u.vid,
+                    u.pid,
+                    u.serial_number.as_deref(),
+                    &check.port,
+                ) == check.key
+            });
+        if !connected || self.offline {
+            self.set_status("Board disconnected or offline. Check again.", true);
+            return false;
         }
-        // the board may have been unplugged while the prompt waited
-        while let Some(c) = self.boards.queue.pop_front() {
-            if self.ports.iter().any(|p| p.name == c.port) {
-                self.overlays
-                    .push(Overlay::BoardUpdate { check: c, sel: 0 });
-                self.dirty = true;
-                return;
-            }
-        }
+        self.board_update_start(check.clone());
+        true
     }
 
-    /// 0 = Update Now, 1 = Skip This Version, 2 = Remind Later.
-    pub fn board_prompt_answer(&mut self, check: BoardCheck, choice: usize) {
-        match choice {
-            0 => self.board_update_start(check),
-            1 => {
-                for u in &check.updates {
-                    let k = u.skip_key();
-                    if !self.config.updates.skipped_board_updates.contains(&k) {
-                        self.config.updates.skipped_board_updates.push(k);
-                    }
-                }
-                self.save_config();
-                self.set_status(format!("skipping these updates for {}", check.board), false);
-            }
-            _ => {
-                self.boards.later.insert(check.key.clone());
-                self.set_status(
-                    format!(
-                        "{}: reminder on the next connection after {} h",
-                        check.board, self.config.updates.board_update_check_cooldown_hours
-                    ),
-                    false,
-                );
-            }
+    pub fn board_line(&mut self, line: String) {
+        if self.boards.lines.len() == 6 {
+            self.boards.lines.pop_front();
         }
-        self.show_next_board_prompt();
+        self.boards
+            .lines
+            .push_back(line.chars().take(256).collect());
+    }
+
+    pub fn board_finished(&mut self, ok: bool, summary: String) {
+        if ok {
+            self.boards.phase = Phase::Restarting;
+            self.request_restart();
+        } else {
+            self.boards.phase = Phase::Failed;
+            self.board_line(summary);
+        }
+        self.dirty = true;
     }
 
     fn board_update_start(&mut self, check: BoardCheck) {
@@ -231,12 +470,12 @@ impl App {
                 }
             }
         }
-        let Some(jt) = self.start_job(
-            "Board update",
-            format!("Board update · {} on {}", check.board, check.port),
-        ) else {
+        if self.job.is_some() {
+            self.set_status("Wait for the current job to finish", true);
             return;
-        };
+        }
+        let jt = self.register_job(crate::workspace::WindowKey::Output("Board update".into()));
+        self.boards.phase = Phase::Running;
         // free the port; job completion hands it back to the monitor
         self.release_port(&check.port);
         let state = self.board_state_path();
@@ -278,7 +517,7 @@ impl App {
                     jt.done(JobOutcome {
                         success: false,
                         summary: format!(
-                            "✖ {} update failed ({why}). Nothing else was changed; unplug and re-plug the board if it does not respond.",
+                            "✖ {} update failed ({why}). Check the output above before retrying.",
                             u.label()
                         ),
                         diagnostics: None,
@@ -303,9 +542,10 @@ impl App {
 
     // ---- start-up --------------------------------------------------------
 
-    /// Startup never starts network activity, including with a legacy config.
+    /// Only the persisted board opt-in allows background network checks.
     pub fn after_first_frame(&mut self) {
         self.started = true;
+        self.maybe_check_boards();
     }
 
     // ---- lowlvl-cli release banner ---------------------------------------
@@ -360,7 +600,30 @@ impl App {
     }
 }
 
-pub fn render_board_prompt(f: &mut Frame, screen: Rect, pal: &Palette, c: &BoardCheck, sel: usize) {
+pub fn board_area(screen: Rect) -> Rect {
+    centered(screen, 82.min(screen.width), 19.min(screen.height))
+}
+
+pub fn board_click(screen: Rect, x: u16, y: u16) -> Option<bool> {
+    let r = board_area(screen);
+    if y != r.bottom().saturating_sub(2) || x < r.x {
+        return None;
+    }
+    match x - r.x {
+        2..=8 => Some(true),
+        11..=16 => Some(false),
+        _ => None,
+    }
+}
+
+pub fn render_board_prompt(
+    f: &mut Frame,
+    screen: Rect,
+    pal: &Palette,
+    c: &BoardCheck,
+    sel: usize,
+    watch: &BoardWatch,
+) {
     let mut lines: Vec<Line> = Vec::new();
     let label = |k: &str, v: String| {
         Line::from(vec![
@@ -416,37 +679,75 @@ pub fn render_board_prompt(f: &mut Frame, screen: Rect, pal: &Palette, c: &Board
         )));
     }
     lines.push(Line::from(""));
-    let mut buttons = vec![Span::raw(" ")];
-    for (i, b) in BOARD_CHOICES.iter().enumerate() {
-        let st = if i == sel {
-            pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiAccent))
-        } else {
-            pal.fg(Slot::UiFg)
-        };
-        buttons.push(Span::styled(format!("[ {b} ]"), st));
-        buttons.push(Span::raw("  "));
-    }
-    lines.push(Line::from(buttons));
-
-    let width = 76.min(screen.width);
-    let inner_w = usize::from(width.saturating_sub(2)).max(1);
-    let rows: usize = lines
-        .iter()
-        .map(|l| l.width().div_ceil(inner_w).max(1))
-        .sum();
-    let area = centered(screen, width, (rows as u16 + 2).min(screen.height));
+    let area = board_area(screen);
     f.render_widget(Clear, area);
-    let block = popup_block("Board update available", pal).title_bottom(Span::styled(
-        " ←/→ choose · Enter · u update · s skip · l/Esc later ",
-        pal.fg(Slot::UiMuted),
-    ));
+    let block = popup_block("Board Update Available", pal);
     let inner = block.inner(area);
     f.render_widget(block, area);
+    if inner.height == 0 {
+        return;
+    }
+    let body = Rect {
+        height: inner.height - 1,
+        ..inner
+    };
+    if watch.phase == Phase::Ask {
+        f.render_widget(
+            Paragraph::new(lines)
+                .style(pal.base())
+                .wrap(Wrap { trim: false }),
+            body,
+        );
+    } else {
+        let mut output = vec![
+            label("Board", c.board.clone()),
+            label("Port", c.port.clone()),
+        ];
+        output.extend(watch.lines.iter().map(|l| Line::from(format!(" {l}"))));
+        f.render_widget(
+            Paragraph::new(output)
+                .style(pal.base())
+                .wrap(Wrap { trim: false }),
+            body,
+        );
+    }
+    let footer = match watch.phase {
+        Phase::Ask => {
+            let button = |i, text| {
+                Span::styled(
+                    text,
+                    if sel == i {
+                        pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiAccent))
+                    } else {
+                        pal.fg(Slot::UiFg)
+                    },
+                )
+            };
+            Line::from(vec![
+                Span::raw(" "),
+                button(0, "[Y] Yes"),
+                Span::raw("  "),
+                button(1, "[N] No"),
+                Span::raw("   Update now?"),
+            ])
+        }
+        Phase::Running => Line::styled(
+            " Updating… Do not disconnect the board.",
+            pal.fg(Slot::UiAccent),
+        ),
+        Phase::Restarting => Line::styled(
+            " Update complete — restarting lowlvl-cli...",
+            pal.fg(Slot::UiOk),
+        ),
+        Phase::Failed => Line::styled(" Update failed · Esc to close", pal.fg(Slot::DiagError)),
+    };
     f.render_widget(
-        Paragraph::new(lines)
-            .style(pal.base())
-            .wrap(Wrap { trim: false }),
-        inner,
+        Paragraph::new(footer),
+        Rect {
+            y: body.bottom(),
+            height: 1,
+            ..inner
+        },
     );
 }
 
@@ -467,6 +768,22 @@ mod tests {
             })
             .collect::<Vec<_>>()
             .join("\n")
+    }
+
+    #[test]
+    fn board_click_tracks_centered_buttons() {
+        for screen in [Rect::new(0, 0, 80, 24), Rect::new(0, 0, 155, 43)] {
+            let r = board_area(screen);
+            let y = r.bottom() - 2;
+            assert_eq!(board_click(screen, r.x + 2, y), Some(true));
+            assert_eq!(board_click(screen, r.x + 11, y), Some(false));
+            assert_eq!(board_click(screen, r.x + 1, y), None);
+        }
+        assert_eq!(useful_name("Arduino", None), None);
+        assert_eq!(
+            useful_name("Arduino UNO R4 WiFi", Some("Arduino")),
+            Some("Arduino UNO R4 WiFi")
+        );
     }
 
     #[test]
@@ -498,9 +815,11 @@ mod tests {
             ],
         };
         for (w, h) in [(100, 30), (80, 24)] {
-            let s = screen(w, h, |f| render_board_prompt(f, f.area(), &pal, &check, 0));
+            let s = screen(w, h, |f| {
+                render_board_prompt(f, f.area(), &pal, &check, 0, &BoardWatch::default())
+            });
             for want in [
-                "Board update available",
+                "Board Update Available",
                 "Arduino UNO R4 WiFi",
                 "/dev/ttyACM0",
                 "Board Core SDK",
@@ -508,9 +827,8 @@ mod tests {
                 "Board Firmware",
                 "unknown → 0.5.2",
                 "Do not unplug USB",
-                "[ Update Now ]",
-                "[ Skip This Version ]",
-                "[ Remind Later ]",
+                "[Y] Yes",
+                "[N] No",
             ] {
                 assert!(s.contains(want), "{w}x{h}: missing {want:?}\n{s}");
                 if std::env::var_os("LOWLVL_SHOW").is_some() {

@@ -151,7 +151,7 @@ Once it works, the Home screen and menus show the `Cmd+…` labels. Terminals wi
 | Problems drawer | type to filter · [[Enter]] jump · [[Esc]] close · [[Ctrl+J]] toggle |
 | Serial Monitor | [[Enter]] send · [[↑]] / [[↓]] earlier commands · [[F3]] baud · [[F4]] line ending · [[Ctrl+E]] timestamps · [[Ctrl+X]] hex · [[Ctrl+D]] log to file · [[Ctrl+K]] disconnect/reconnect · [[Ctrl+L]] clear |
 | Serial Plotter | [[Space]] pause · [[+]] / [[-]] zoom time · [[F3]] baud · [[Ctrl+L]] clear |
-| Board update prompt | [[←]] / [[→]] choose · [[Enter]] confirm · [[U]] update · [[S]] skip version · [[L]] / [[Esc]] later |
+| Board update prompt | [[Y]] update · [[N]] / [[Esc]] later |
 | Dialogs | [[Y]] / [[N]] answer · [[Enter]] OK · [[Esc]] cancel |
 
 ## Changing keys

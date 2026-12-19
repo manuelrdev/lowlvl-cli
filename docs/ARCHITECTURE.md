@@ -371,7 +371,7 @@ filters = ["time", "colorize"]
 auto_check_updates = false    # legacy field, updates are manual
 check_cooldown_hours = 6      # at most one GitHub request per 6 h (ETag-cached)
 skipped_cli_version = ""      # set by [S] Skip Version on the Home banner
-auto_check_board_updates = false         # opt in again each session
+auto_check_board_updates = false         # saved opt-in for connected boards
 board_update_check_cooldown_hours = 12   # per board
 skipped_board_updates = []    # "core:esp32:esp32@3.1.0", "fw:<fqbn>@<version>"
 

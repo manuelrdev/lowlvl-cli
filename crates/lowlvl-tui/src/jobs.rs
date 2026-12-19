@@ -135,7 +135,6 @@ impl App {
             && matches!(self.ws.active().content, Content::Editor(_));
         let key = WindowKey::Output(window.into());
         let id = self.next_job;
-        self.next_job += 1;
         if self.ws.index_of(&key).is_some() {
             let _ = self.open_window(key.clone(), Content::Home);
         } else {
@@ -155,6 +154,12 @@ impl App {
             self.desk.output = Some(self.ws.active().id);
             self.ws.focus(editor + 1);
         }
+        Some(self.register_job(key))
+    }
+
+    pub(crate) fn register_job(&mut self, key: WindowKey) -> JobTx {
+        let id = self.next_job;
+        self.next_job += 1;
         // placeholder abort handle; replaced when the task is spawned
         let abort = tokio::spawn(async {}).abort_handle();
         self.job = Some(RunningJob {
@@ -163,10 +168,10 @@ impl App {
             stdin: None,
             window: key,
         });
-        Some(JobTx {
+        JobTx {
             id,
             tx: self.tx.clone(),
-        })
+        }
     }
 
     pub(crate) fn set_job_task(&mut self, handle: tokio::task::AbortHandle) {
@@ -177,7 +182,7 @@ impl App {
 
     pub fn cancel_job(&mut self) {
         if let Some(j) = self.job.take() {
-            if matches!(&j.window,WindowKey::Output(name) if name=="Update"||name=="Doctor Removal")
+            if matches!(&j.window,WindowKey::Output(name) if name=="Update"||name=="Doctor Removal"||name=="Board update")
             {
                 self.job = Some(j);
                 self.set_status("Finishing the file operation…", false);
@@ -594,6 +599,11 @@ impl App {
         let current = self.job.as_ref().map(|j| (j.id, j.window.clone()));
         match msg {
             JobMsg::Line { job, text, error } => {
+                if matches!(&current,Some((id,WindowKey::Output(name))) if *id==job && name=="Board update")
+                {
+                    self.board_line(text);
+                    return;
+                }
                 if !error
                     && matches!(&current,Some((id,WindowKey::Output(name))) if *id==job&&name=="Run")
                 {
@@ -622,6 +632,11 @@ impl App {
                     return;
                 }
                 self.job = None;
+                if matches!(&key,WindowKey::Output(name) if name=="Board update") {
+                    self.restore_handoff();
+                    self.board_finished(outcome.success, outcome.summary);
+                    return;
+                }
                 if let Some(o) = self.output_mut(&key) {
                     o.progress.finish(outcome.success);
                     o.busy = false;

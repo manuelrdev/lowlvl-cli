@@ -53,14 +53,14 @@ pub const KNOWN_BOARDS: &[KnownBoard] = &[
     kb(
         0x2341,
         0x0043,
-        "Arduino Uno R3",
+        "Arduino UNO R3",
         "arduino:avr",
         Some("arduino:avr:uno"),
     ),
     kb(
         0x2341,
         0x0001,
-        "Arduino Uno",
+        "Arduino UNO",
         "arduino:avr",
         Some("arduino:avr:uno"),
     ),
@@ -95,14 +95,14 @@ pub const KNOWN_BOARDS: &[KnownBoard] = &[
     kb(
         0x2341,
         0x0069,
-        "Arduino Uno R4 Minima",
+        "Arduino UNO R4 Minima",
         "arduino:renesas_uno",
         Some("arduino:renesas_uno:minima"),
     ),
     kb(
         0x2341,
         0x1002,
-        "Arduino Uno R4 WiFi",
+        "Arduino UNO R4 WiFi",
         "arduino:renesas_uno",
         Some("arduino:renesas_uno:unor4wifi"),
     ),
@@ -179,6 +179,34 @@ pub const KNOWN_BOARDS: &[KnownBoard] = &[
     ),
     kb(0x303A, 0x0002, "ESP32-S2 board", "esp32:esp32", None),
     // Seeed Studio XIAO
+    kb(
+        0x2886,
+        0x0046,
+        "Seeed XIAO ESP32C3",
+        "esp32:esp32",
+        Some("esp32:esp32:XIAO_ESP32C3"),
+    ),
+    kb(
+        0x2886,
+        0x0048,
+        "Seeed XIAO ESP32C6",
+        "esp32:esp32",
+        Some("esp32:esp32:XIAO_ESP32C6"),
+    ),
+    kb(
+        0x2886,
+        0x0056,
+        "Seeed XIAO ESP32S3",
+        "esp32:esp32",
+        Some("esp32:esp32:XIAO_ESP32S3"),
+    ),
+    kb(
+        0x2886,
+        0x8056,
+        "Seeed XIAO ESP32S3",
+        "esp32:esp32",
+        Some("esp32:esp32:XIAO_ESP32S3"),
+    ),
     kb(
         0x2886,
         0x802F,
@@ -456,17 +484,31 @@ pub async fn check_board(
 ) -> Result<Option<BoardCheck>, String> {
     let key = board_key(hint.vid, hint.pid, hint.serial.as_deref(), &hint.port);
     let now = now_secs();
-    let mut state = o.state_path.map(BoardState::load).unwrap_or_default();
+    let state = o.state_path.map(BoardState::load).unwrap_or_default();
     if BoardState::fresh(&state.checked, &key, now, o.cooldown_hours) {
         return Ok(None);
     }
 
     // 1. Identify: arduino-cli first (exact FQBN), then the USB table, then the project.
     let detected = o.cli.board_list().await.map_err(|e| e.to_string())?;
+    check_detected(hint, o, &detected).await
+}
+
+/// Re-evaluate installed versions on connection, reusing only fresh indexes.
+/// A skipped network refresh alone does not establish that a board is current.
+pub async fn check_detected(
+    hint: &PortHint,
+    o: &CheckOptions<'_>,
+    detected: &[crate::arduino_cli::DetectedPort],
+) -> Result<Option<BoardCheck>, String> {
+    let key = board_key(hint.vid, hint.pid, hint.serial.as_deref(), &hint.port);
+    let now = now_secs();
+    let mut state = o.state_path.map(BoardState::load).unwrap_or_default();
     let from_cli = detected
         .iter()
         .find(|d| d.address == hint.port)
         .and_then(|d| d.boards.first())
+        .filter(|b| is_valid_fqbn(&b.fqbn))
         .map(|b| (b.name.clone(), Some(b.fqbn.clone())));
     let known = identify_usb(hint.vid, hint.pid);
     let (board, fqbn, platform) = if let Some((name, fqbn)) = from_cli {
@@ -503,13 +545,18 @@ pub async fn check_board(
     let installed = o.cli.core_list().await.map_err(|e| e.to_string())?;
     let core = match installed.iter().find(|p| p.id == platform) {
         Some(p) => core_update(p, true),
-        None => o
-            .cli
-            .core_search(&platform, &urls)
-            .await
-            .ok()
-            .and_then(|found| found.into_iter().find(|p| p.id == platform))
-            .and_then(|p| core_update(&p, false)),
+        None => {
+            let found = o
+                .cli
+                .core_search(&platform, &urls)
+                .await
+                .map_err(|e| e.to_string())?;
+            let p = found
+                .iter()
+                .find(|p| p.id == platform)
+                .ok_or_else(|| format!("platform {platform} not found"))?;
+            core_update(p, false)
+        }
     };
     updates.extend(core);
 
@@ -518,10 +565,11 @@ pub async fn check_board(
         let out = ToolCommand::new(fw)
             .args(["firmware", "list", "--format", "json", "-b", fqbn.as_str()])
             .timeout(FW_LIST_TIMEOUT)
-            .run()
+            .run_limited(512 * 1024)
             .await;
         if let Ok(out) = out
             && out.success()
+            && out.stdout.len() < 512 * 1024
         {
             let entries = parse_firmware_list(&out.stdout);
             if let Some(latest) = latest_firmware(&entries, fqbn) {
@@ -541,6 +589,17 @@ pub async fn check_board(
                     });
                 }
             }
+        } else if updates.is_empty()
+            && matches!(
+                fqbn.as_str(),
+                "arduino:renesas_uno:unor4wifi"
+                    | "arduino:samd:nano_33_iot"
+                    | "arduino:mbed_nano:nanorp2040connect"
+                    | "arduino:samd:mkrwifi1010"
+                    | "arduino:samd:mkr1000"
+            )
+        {
+            return Err("Board firmware check failed".into());
         }
     }
 
@@ -677,6 +736,10 @@ mod tests {
     #[test]
     fn usb_table_and_platforms() {
         let r4 = identify_usb(0x2341, 0x1002).unwrap();
+        assert_eq!(r4.name, "Arduino UNO R4 WiFi");
+        for (pid, model) in [(0x0046, "C3"), (0x0056, "S3"), (0x0048, "C6")] {
+            assert!(identify_usb(0x2886, pid).unwrap().name.ends_with(model));
+        }
         assert_eq!(r4.platform, "arduino:renesas_uno");
         assert!(
             identify_usb(0x1a86, 0x7523).is_none(),

@@ -161,38 +161,49 @@ pub fn parse_board_listall(bytes: &[u8]) -> Result<Vec<BoardMatch>, CliError> {
 
 /// `arduino-cli core list --format json`.
 pub fn parse_core_list(bytes: &[u8]) -> Result<Vec<InstalledPlatform>, CliError> {
-    let v = json(bytes)?;
-    let arr = match &v {
-        Value::Array(a) => a.as_slice(),
-        Value::Object(o) => o
-            .get("platforms")
-            .and_then(Value::as_array)
-            .map(Vec::as_slice)
-            .unwrap_or_default(),
-        _ => &[],
-    };
-    Ok(arr
-        .iter()
+    // Discard board definitions, tools and release metadata while reading.
+    // A platform may include many historical releases even in a filtered query.
+    #[derive(serde::Deserialize)]
+    struct Release {
+        name: Option<String>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Platform {
+        id: Option<String>,
+        name: Option<String>,
+        #[serde(alias = "installed")]
+        installed_version: Option<String>,
+        #[serde(alias = "latest")]
+        latest_version: Option<String>,
+        #[serde(default)]
+        releases: std::collections::BTreeMap<String, Release>,
+    }
+    #[derive(serde::Deserialize)]
+    struct List {
+        #[serde(default)]
+        platforms: Vec<Platform>,
+    }
+    let platforms: Vec<Platform> =
+        if bytes.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'[') {
+            serde_json::from_slice(bytes)
+        } else {
+            serde_json::from_slice::<List>(bytes).map(|l| l.platforms)
+        }
+        .map_err(|e| CliError::Parse(e.to_string()))?;
+    Ok(platforms
+        .into_iter()
         .filter_map(|p| {
-            let id = opt(p.get("id"))?;
-            let installed = opt(p.get("installed_version"))
-                .or_else(|| opt(p.get("installed")))
-                .unwrap_or_default();
-            let latest = opt(p.get("latest_version"))
-                .or_else(|| opt(p.get("latest")))
-                .unwrap_or_default();
-            let name = opt(p.get("name"))
-                .or_else(|| {
-                    p.get("releases")
-                        .and_then(|r| {
-                            r.get(if installed.is_empty() {
-                                &latest
-                            } else {
-                                &installed
-                            })
-                        })
-                        .and_then(|r| opt(r.get("name")))
-                })
+            let id = p.id?;
+            let installed = p.installed_version.unwrap_or_default();
+            let latest = p.latest_version.unwrap_or_default();
+            let version = if installed.is_empty() {
+                &latest
+            } else {
+                &installed
+            };
+            let name = p
+                .name
+                .or_else(|| p.releases.get(version)?.name.clone())
                 .unwrap_or_else(|| id.clone());
             Some(InstalledPlatform {
                 id,

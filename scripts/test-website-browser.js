@@ -256,6 +256,20 @@ async function verifyModules(page) {
   for(const [i,label] of [[4,"Environment Doctor"],[5,"Check Update"],[2,"Braille Plotter"]]){
     await act("group-"+i);assert.ok((await page.locator("#panel-6 section").innerText()).includes(label));
   }
+  await act("group-4");
+  await act("board-interval");
+  assert.match(await page.locator('[data-do="board-interval"]').innerText(),/24 h/);
+  await act("board-now");
+  await page.waitForSelector("#fw-h");
+  await page.keyboard.press("n");
+  assert.match(await page.locator("#panel-6").innerText(),/update available/);
+  await act("board-auto");
+  await page.waitForSelector("#fw-h");
+  await page.keyboard.press("y");
+  await page.waitForSelector("#st-modal pre");
+  await page.waitForSelector('.board-state[data-current="true"]');
+  await tab(6);
+  await act("group-2");
   await act("advanced");await act("plot");
   await tab(2);await act("file-sensor");await act("split");
   assert.ok((await page.locator("#other-file").innerText()).includes("#pragma once"));

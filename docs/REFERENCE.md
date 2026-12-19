@@ -111,7 +111,7 @@ filters = ["time", "colorize"]
 auto_check_updates = false   # legacy field, startup is local
 check_cooldown_hours = 6      # at most one GitHub request per 6 h (ETag-cached)
 skipped_cli_version = ""      # set by [S] Skip Version on the Home banner
-auto_check_board_updates = false         # session opt-in only
+auto_check_board_updates = false         # saved opt-in for connected boards
 board_update_check_cooldown_hours = 12   # per board
 skipped_board_updates = []    # "core:esp32:esp32@3.1.0", "fw:<fqbn>@<version>"
 
@@ -182,9 +182,9 @@ build to get the real core include paths. arduino-language-server isn't used.
 
 ## Network endpoints
 
-Startup is local. Choose Check / Install Update to contact GitHub. Board checks
-are off until enabled in Preferences for this session. Legacy automatic check
-settings are ignored. Use `--offline` and avoid network-dependent package,
+Choose Check / Install Update to contact GitHub. Enabling Board update under
+Environment & Packages saves your preference and checks boards at startup and
+on connection. Check for update runs a board check immediately. Use `--offline` and avoid network-dependent package,
 cloud and external tool commands for disconnected work.
 
 | When | URL | Notes |

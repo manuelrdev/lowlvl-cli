@@ -20,7 +20,7 @@ const IDS: [&[usize]; 6] = [
     &[0],
     &[17, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
     &[12, 28, 29, 30, 31, 32, 33, 34, 35],
-    &[36, 37, 10, 11],
+    &[36, 37, 10, 11, 41],
     &[9, 13, 14, 38],
 ];
 #[derive(Default)]
@@ -55,7 +55,7 @@ impl App {
         };
         self.overlays.push(Overlay::Prefs { sel: 0 });
     }
-    fn settings_rows(&self) -> Vec<(usize, String, String)> {
+    pub(crate) fn settings_rows(&self) -> Vec<(usize, String, String)> {
         let c = &self.config.studio;
         let mut all = self.pref_rows();
         all[0].0 = "Live Theme Picker".into();
@@ -91,6 +91,7 @@ impl App {
                 ("About", env!("CARGO_PKG_VERSION").into()),
                 ("Current units", c.current_units.clone()),
                 ("Current scale × 0.001", c.current_scale.to_string()),
+                ("Check for update", "Enter >".into()),
             ]
             .map(|(k, v)| (k.into(), v)),
         );
@@ -196,6 +197,12 @@ impl App {
                 let dir = if k.code == K::Left { -1 } else { 1 };
                 let c = &mut self.config.studio;
                 match id {
+                    41 => {
+                        if k.code == K::Enter {
+                            self.check_connected_board();
+                        }
+                        return Some(Overlay::Prefs { sel });
+                    }
                     0..=14 => {
                         self.pref_change(id, dir);
                         return Some(Overlay::Prefs { sel });
@@ -483,6 +490,9 @@ impl App {
                     20 => "Compare two points on a trace.",
                     21 => "Zoom around the mouse pointer.",
                     22 => "Suffix shown beside the signal value.",
+                    10 => "Check connected boards at startup and when plugged in.",
+                    11 => "Choose the interval between automatic board checks.",
+                    41 => "Check the connected board now, even with automatic checks off.",
                     36 => "Inspect dependencies, paths and repair actions.",
                     37 => "Manage optional tools and modules.",
                     38 => "Show license, version and privacy information.",

@@ -374,6 +374,11 @@ impl App {
                 return;
             }
             match ov {
+                Overlay::BoardUpdate { .. } => {
+                    if let Some(yes) = crate::boardglue::board_click(self.screen, x, y) {
+                        self.key_click(K::Char(if yes { 'y' } else { 'n' }));
+                    }
+                }
                 Overlay::Prefs { .. } => self.settings_click(x, y),
                 Overlay::Packages => self.package_click(x, y),
                 Overlay::ThemePicker { sel, .. } => {

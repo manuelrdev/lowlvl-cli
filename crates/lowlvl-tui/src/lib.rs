@@ -85,7 +85,7 @@ fn spawn_background(app: &App) {
     let tx = app.tx.clone();
     let enabled = app.detect_ports.clone();
     tokio::spawn(async move {
-        let mut last: Option<Vec<String>> = None;
+        let mut last = None;
         loop {
             if !enabled.load(std::sync::atomic::Ordering::Relaxed) {
                 last = None;
@@ -97,9 +97,8 @@ fn spawn_background(app: &App) {
                 .ok()
                 .and_then(Result::ok)
                 .unwrap_or_default();
-            let names: Vec<String> = ports.iter().map(|p| p.name.clone()).collect();
-            if last.as_ref() != Some(&names) {
-                last = Some(names);
+            if last.as_ref() != Some(&ports) {
+                last = Some(ports.clone());
                 if tx.send(AppEvent::Ports(ports)).is_err() {
                     break;
                 }
@@ -142,7 +141,7 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
                 tui.terminal.draw(|f| app.render(f))?;
                 app.dirty = false;
                 if !app.started {
-                    // Mark the workspace ready without initiating network checks.
+                    // Start opted-in board checks only after the first draw.
                     app.after_first_frame();
                 }
             }

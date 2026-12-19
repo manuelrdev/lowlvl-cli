@@ -691,6 +691,7 @@ int main() {
           setMem(0, 0);
           renderStatus();
           $("cancel-board").click();
+          if(boardAuto) checkBoard();
         };
         list.append(button);
       }
@@ -725,6 +726,12 @@ int main() {
     fileTabs();
     $("console").textContent="✓ "+t("Save")+" · "+S.ex.file;
   }
+  let boardAuto=false, intervalIndex=2;
+  const intervals=[1,6,12,24,72,168];
+  const boardStates=new Map();
+  function boardState(){
+    return boardStates.get(S.ex.fqbn) || (boardAuto?"checking...":"automatic checks off");
+  }
   function panels() {
     $("st-tab-editor").textContent="2: "+t("Code Studio");
     $("st-tools").textContent="5: "+t("Packages");
@@ -750,7 +757,9 @@ int main() {
         case 3: right=item("probe",["probe-rs","OpenOCD","J-Link"][probe])+item("baud",S.baud+" baud")+item("serial","Serial Monitor");break;
         case 4: {
           const name=checks[doctor], missing=name==="cppcheck";
-          right=`<b>${tr("Environment Doctor")}</b> ${item("packages","Packages")}<div class="inspect"><div>${checks.map((v,i)=>action("check-"+i,(i===10?"⚠ ":"✓ ")+v,i===doctor)).join("")}</div><pre>${esc(name)}\n${missing?"⚠ brew install cppcheck\ncppcheck --version":doctor<3?["config/config.toml","9 TOML","TrueColor UTF-8"][doctor]:doctor<12||doctor===14?`✓ /usr/local/bin/${esc(name)}\n${esc(name)} --version`:doctor===12?"arduino:renesas_uno":"COM4 · UNO R4 WiFi"}\n${esc(model.packages.filter(p=>p.dependencies.join(" ").includes(name)).map(p=>p.label).join("\n"))}</pre></div>`;break;
+          right=item("board-auto","Board update",boardAuto)+
+            item("board-interval",t("Board update check every")+" · "+intervals[intervalIndex]+" h")+
+            item("board-now","Check for update")+`<p>${tr(boardState())}</p><b>${tr("Environment Doctor")}</b> ${item("packages","Packages")}<div class="inspect"><div>${checks.map((v,i)=>action("check-"+i,(i===10?"⚠ ":"✓ ")+v,i===doctor)).join("")}</div><pre>${esc(name)}\n${missing?"⚠ brew install cppcheck\ncppcheck --version":doctor<3?["config/config.toml","9 TOML","TrueColor UTF-8"][doctor]:doctor<12||doctor===14?`✓ /usr/local/bin/${esc(name)}\n${esc(name)} --version`:doctor===12?"arduino:renesas_uno":"COM4 · UNO R4 WiFi"}\n${esc(model.packages.filter(p=>p.dependencies.join(" ").includes(name)).map(p=>p.label).join("\n"))}</pre></div>`;break;
         }
         case 5:right=item("update","Check Update")+item("about","About")+item("meter","CPU / RAM")+`<pre>${esc(check)}</pre>`;break;
       }
@@ -783,6 +792,13 @@ int main() {
     if(id.startsWith("bit-")) word=(word^(1<<i))>>>0;
     if(id.startsWith("theme-")) { $("st-theme").value=String(i); applyTheme(THEMES[i]); }
     switch(id){
+      case "board-auto":
+        boardAuto=!boardAuto;
+        if(boardAuto) return checkBoard();
+        if(boardState()!=="up to date") boardStates.delete(S.ex.fqbn);
+        break;
+      case "board-interval": intervalIndex=(intervalIndex+1)%intervals.length;break;
+      case "board-now": return checkBoard();
       case "theme":return openPicker();
       case "install": {
         const remove=installed.has(pkg)&&!marked.size;
@@ -863,7 +879,7 @@ int main() {
     const focus = host.contains(document.activeElement);
     const headings = ["Quick Actions","Recent Projects","Embedded & PlatformIO Tools"];
     host.innerHTML = `<div class="dash-top"><div><pre>${esc(logo)}</pre>Arduino · C/C++ · ${tr("Terminal IDE")} · v${model.version}</div>
-      <div><b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}</div></div>
+      <div><b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}<br><span class="board-state" data-current="${boardState()==="up to date"}">${tr("Update")}: ${tr(boardState())}</span></div></div>
       <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${g.map(k => tile(labels.indexOf(k))).join("")}</div></section>`).join("")}</div>`;
     if (focus) focusTile();
   }
@@ -1040,66 +1056,72 @@ int main() {
       ? { board: S.ex.board, port: S.ex.port, what: "Board core (esp32:esp32)", from: "3.0.7", to: "3.1.1", core: true }
       : { board: R4.board, port: R4.port, what: "Wi-Fi module firmware (ESP32-S3)", from: "0.4.1", to: "0.5.2", core: false };
   }
+  function checkBoard(){
+    if(S.modal) return;
+    const id=S.ex.fqbn;
+    if(S.ex.kind==="cpp"){setStep(t("No board connected"));return;}
+    if(boardStates.get(id)==="up to date"){
+      renderHome();setStep(t("up to date"));return;
+    }
+    boardStates.set(id,"checking...");
+    renderHome();
+    setTimeout(()=>{
+      if(boardStates.get(id)!=="checking...")return;
+      boardStates.set(id,"update available");
+      renderHome();
+      if(S.ex.fqbn===id && !S.modal && $("st-modal").hidden)fwPrompt();
+    },300);
+  }
   function fwPrompt() {
-    const U = upd();
-    const m = $("st-modal");
-    S.modal = { sel: 0 };
-    m.hidden = false;
-    m.innerHTML = `<div class="t-dialog" role="dialog" aria-modal="true" aria-labelledby="fw-h">
-      <h4 id="fw-h">⬆ Board update available</h4>
-      <dl><dt>Board</dt><dd>${esc(U.board)}</dd><dt>Port</dt><dd>${esc(U.port)}</dd><dt>Update</dt><dd>${esc(U.what)}</dd>
-      <dt>Version</dt><dd>${esc(U.from)} → ${esc(U.to)}</dd></dl>
-      <p class="warn">Keep the board plugged in until it finishes. The Serial Monitor is paused during the update and reconnects afterwards.</p>
-      <div class="choices"><button type="button" data-c="0">Update Now</button><button type="button" data-c="1">Skip This Version</button><button type="button" data-c="2">Remind Later</button></div>
-      <p class="demo">Demo: lowlvl-cli shows this when you plug in a board that has a newer core or firmware. Versions here are examples. ←/→ choose · Enter confirm · Esc later</p></div>`;
-    const btns = [...m.querySelectorAll("[data-c]")];
-    const mark = () => btns.forEach((b, i) => b.classList.toggle("sel", i === S.modal.sel));
-    mark();
-    btns[0].focus();
-    const choose = (c) => {
-      m.hidden = true;
-      m.innerHTML = "";
-      S.modal = null;
-      setWin(3);
-      if (c === 0) fwUpdate();
-      else serialPush(c === 1 ? `board update: skipped ${upd().to} (you won't be asked about this version again)` : "board update: will ask again next time this board is connected", "note");
-      renderSerial(true);
-      $("st-term").focus();
+    if(S.modal)return;
+    const U=upd(), m=$("st-modal"), id=S.ex.fqbn;
+    const state=S.modal={sel:0,busy:false};
+    boardStates.set(id,"update available");
+    m.hidden=false;
+    m.innerHTML=`<div class="t-dialog" role="dialog" aria-modal="true" aria-labelledby="fw-h" translate="no">
+      <h4 id="fw-h">${tr("Board Update Available")}</h4>
+      <p>${esc(U.board)} · ${esc(U.port)}</p>
+      <p>${U.core?"esp32:esp32":"ESP32-S3"} · ${esc(U.from)} → ${esc(U.to)}</p>
+      <p class="demo">${tr("Browser simulation")}</p>
+      <div class="choices"><button type="button" data-c="0">[Y] ${tr("Yes")}</button><button type="button" data-c="1">[N] ${tr("No")}</button></div>
+      <pre aria-live="polite"></pre></div>`;
+    const buttons=[...m.querySelectorAll("[data-c]")];
+    function close(){
+      m.onclick=m.onkeydown=null;
+      m.hidden=true;m.replaceChildren();S.modal=null;
+      renderHome();$("st-term").focus({preventScroll:true});
+    }
+    function choose(yes){
+      if(state.busy)return;
+      if(!yes){close();return;}
+      state.busy=true;
+      stop(true);
+      m.querySelector(".choices").remove();
+      const output=m.querySelector("pre");
+      output.tabIndex=-1;output.focus();
+      let progress=0;
+      const timer=setInterval(()=>{
+        progress+=20;
+        output.textContent+= (U.core?"arduino-cli":"arduino-fwuploader")+" · "+progress+"%\n";
+        if(progress<100)return;
+        clearInterval(timer);
+        boardStates.set(id,"up to date");
+        output.textContent+=t("Update complete — restarting lowlvl-cli...");
+        setTimeout(()=>{close();setWin(1,false);},1000);
+      },300);
+    }
+    m.onclick=e=>{const b=e.target.closest("[data-c]");if(b)choose(b.dataset.c==="0");};
+    m.onkeydown=e=>{
+      e.stopPropagation();e.preventDefault();
+      if(state.busy)return;
+      const key=e.key.toLowerCase();
+      if(key==="y"||key==="enter"&&e.target===buttons[0])choose(true);
+      else if(["n","escape","enter"].includes(key))choose(false);
+      else if(["arrowleft","arrowright","tab"].includes(key))buttons[e.target===buttons[0]?1:0].focus();
     };
-    m.onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) choose(Number(b.dataset.c)); };
-    m.onkeydown = (e) => {
-      if (e.key === "ArrowRight" || e.key === "Tab") { e.preventDefault(); S.modal.sel = (S.modal.sel + 1) % 3; mark(); btns[S.modal.sel].focus(); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); S.modal.sel = (S.modal.sel + 2) % 3; mark(); btns[S.modal.sel].focus(); }
-      else if (e.key === "Enter") { e.preventDefault(); choose(S.modal.sel); }
-      else if (e.key === "Escape") { e.preventDefault(); choose(2); }
-    };
+    buttons[0].focus();
   }
-  function fwUpdate() {
-    const U = upd();
-    const wasRunning = S.running;
-    stop(true);
-    const token = ++runToken; // a later Run, Stop or update cancels this one
-    serialPush(`── demo: Board update (${U.what}) ──`, "note");
-    serialPush(`releasing ${U.port}: Serial Monitor paused`, "note");
-    serialPush(U.core ? "$ arduino-cli core upgrade esp32:esp32" : `$ arduino-fwuploader firmware flash -b arduino:renesas_uno:unor4wifi -a ${U.port} -m ESP32-S3@${U.to}`, "note");
-    let p = 0;
-    const t = setInterval(() => {
-      if (token !== runToken) { clearInterval(t); return; }
-      p += 20;
-      serialPush(U.core ? `Downloading and installing esp32:esp32@${U.to}… ${p}%` : `Flashing firmware… ${p}%`);
-      setStep(`Updating ${p}%`, p);
-      renderSerial(true);
-      if (p >= 100) {
-        clearInterval(t);
-        serialPush(U.core ? `Platform esp32:esp32@${U.to} installed` : `Firmware ${U.to} flashed`, "dec");
-        serialPush(`reconnecting Serial Monitor on ${U.port}… connected`, "note");
-        setStep("✓ Update finished");
-        renderSerial(true);
-        if (wasRunning) startVM();
-      }
-    }, 350);
-  }
-  $("st-fw").addEventListener("click", fwPrompt);
+  $("st-fw").addEventListener("click",fwPrompt);
 
   /* ======================= plotter ======================= */
   const hiddenSeries = new Set();

@@ -51,8 +51,14 @@ pub enum AppEvent {
     Memory(Result<Box<MemoryReport>, String>),
     Update(UpdateMsg),
     /// Result of a connected-board update check.
+    BoardIdentified {
+        id: u64,
+        name: Option<String>,
+    },
     BoardChecked {
-        port: String,
+        id: u64,
+        manual: bool,
+        check: bool,
         result: Result<Option<lowlvl_engine::boards::BoardCheck>, String>,
     },
     /// Text for a named Output window.

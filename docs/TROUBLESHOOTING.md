@@ -149,22 +149,21 @@ errors in the editor without clangd. clangd adds live checking while you type,
 completion, hover and go-to-definition.
 
 **Does lowlvl-cli send telemetry?**
-No. Check for CLI updates manually. Board checks require your consent each
-session. Use `--offline` to skip both. External tools such as arduino-cli can
+No. Check for CLI updates manually. Board checks use your saved **Board update** preference. Use `--offline` to skip both. External tools such as arduino-cli can
 download files when you use package managers.
 
 **The board update prompt says the firmware version is "unknown".**
 Reading the Wi-Fi/BLE module's firmware version requires uploading a checker
 sketch, which would replace your sketch, so lowlvl-cli never does that just to
 check. It remembers the version it last flashed; until then it shows "unknown".
-Choose **Skip This Version** if your board is already up to date.
+Choose **No** if your board is already up to date.
 
 **No board update checks happen.**
 They need arduino-cli (and, for module firmware, arduino-fwuploader) to be
 found by the Doctor, a USB board that arduino-cli or the built-in USB table
 recognizes (boards behind CH340/CP210x bridges are recognized only through the
-open project's board setting), and *Check connected boards for updates* on in
-Preferences. Each board is checked at most once per 12 hours; background errors
+open project's board setting). Enable **Board update** in Preferences → Environment & Packages
+or choose **Check for update** to bypass the interval. Background errors
 go to `lowlvl-cli.log` in the logs folder.
 
 **Why is the license Apache-2.0 when arduino-cli is GPL-3.0?**

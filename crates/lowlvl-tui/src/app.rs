@@ -168,9 +168,8 @@ impl App {
             }
             None => Config::default(),
         };
-        // Older config files inherited automatic checks. Consent is session-only.
+        // CLI releases remain manual. Board checks have their own persisted opt-in.
         config.updates.auto_check_updates = false;
-        config.updates.auto_check_board_updates = false;
         let registry =
             ThemeRegistry::load(opts.paths.as_ref().map(AppPaths::themes_dir).as_deref());
         warnings.extend(registry.warnings.iter().cloned());
@@ -312,6 +311,7 @@ impl App {
 
     pub fn on_tick(&mut self) {
         self.poll_package();
+        self.maybe_check_boards();
         self.frame = self.frame.wrapping_add(1);
         if self.tick_interval() <= Duration::from_millis(80) {
             self.dirty = true;
@@ -1109,14 +1109,8 @@ impl App {
                 "Working on it... output is in its window.".into(),
             );
         }
-        if let Some(p) = self.ports.iter().find(|p| p.usb.is_some()) {
-            let board = p
-                .usb
-                .as_ref()
-                .and_then(|u| lowlvl_engine::boards::identify_usb(u.vid, u.pid))
-                .map(|b| b.name.to_string())
-                .or_else(|| p.chip.map(str::to_string))
-                .unwrap_or_else(|| "A board".into());
+        if let Some(p) = self.connected_board() {
+            let board = self.board_name(p);
             let port = p.name.rsplit(['/', '\\']).next().unwrap_or(&p.name);
             return (
                 home::Mood::Happy,
@@ -1225,17 +1219,9 @@ impl App {
             },
             Health::Info,
         ));
-        if let Some(port) = self
-            .selected_port
-            .as_ref()
-            .or_else(|| self.ports.first().map(|p| &p.name))
-        {
-            let board = self
-                .ports
-                .iter()
-                .find(|p| p.name == *port)
-                .and_then(|p| p.chip)
-                .unwrap_or("Serial device");
+        if let Some(info) = self.connected_board() {
+            let port = &info.name;
+            let board = self.board_name(info);
             lines.push((format!("Board: {board}"), Health::Ok));
             lines.push((
                 format!("Port: {port} @ {}", self.config.serial.default_baud),
@@ -1243,18 +1229,7 @@ impl App {
             ));
         }
         let (mood, speech) = self.robot_says();
-        let update = match (&self.cli_update, self.offline, u.auto_check_updates) {
-            (Some(rel), _, _) => (
-                format!("v{} available — press U on Home", rel.version),
-                Health::Warn,
-            ),
-            (None, true, _) => ("checks off (--offline)".into(), Health::Info),
-            (None, false, false) => ("automatic checks off".into(), Health::Info),
-            (None, false, true) => (
-                format!("Up to date (v{})", env!("CARGO_PKG_VERSION")),
-                Health::Ok,
-            ),
-        };
+        let update = self.board_status();
         let manifest = match self.project.as_ref() {
             Some(project) if project.manifest.is_some() => "lowlvl.toml loaded",
             Some(_) => "lowlvl.toml missing",
@@ -1290,12 +1265,11 @@ impl App {
         let mut left = format!(
             " lowlvl-cli v{} │ {}",
             env!("CARGO_PKG_VERSION"),
-            self.ports
-                .iter()
-                .find(|p| Some(&p.name) == self.selected_port.as_ref())
-                .and_then(|p| p.chip)
+            self.connected_board()
+                .map(|p| self.board_name(p))
                 .unwrap_or("No board")
         );
+        let board_width = display_width(&left);
         if let Some(p) = &self.project
             && let Some((name, env)) = p.env(self.env_name.as_deref())
         {
@@ -1337,7 +1311,7 @@ impl App {
             left.push_str(&format!(" │ ⇄ {}", self.serial.len()));
         }
         let errors = self.diags.count(lowlvl_core::diag::Severity::Error);
-        let error_label = if errors == 0 {
+        let mut error_label = if errors == 0 {
             " │ ✔ 0 err".to_string()
         } else {
             format!(" │ ✖ {errors} err")
@@ -1387,8 +1361,21 @@ impl App {
             ),
             None => (String::new(), bar),
         };
-        let theme = format!(" │ {} ", self.pal.theme.name);
-        if w < 100 {
+        let mut theme = format!(" │ {} ", self.pal.theme.name);
+        if board_width + display_width(&theme) + display_width(&error_label) + 1 > w {
+            theme.clear();
+        }
+        if board_width + display_width(&error_label) + 1 > w {
+            error_label.clear();
+        }
+        if w < 100
+            || display_width(&right)
+                + display_width(&theme)
+                + display_width(&error_label)
+                + board_width
+                + 1
+                > w
+        {
             right.clear();
         }
         let right_w = display_width(&right) + display_width(&theme) + display_width(&error_label);
@@ -1426,7 +1413,7 @@ impl App {
         let pal = &self.pal;
         match ov {
             Overlay::BoardUpdate { check, sel } => {
-                crate::boardglue::render_board_prompt(f, area, pal, check, *sel);
+                crate::boardglue::render_board_prompt(f, area, pal, check, *sel, &self.boards);
             }
             Overlay::Palette { input, sel } => {
                 let items: Vec<(String, String)> = self
@@ -1595,6 +1582,137 @@ mod window_tests {
             serial_tx,
             true,
         )
+    }
+
+    fn uno_port() -> PortInfo {
+        PortInfo {
+            name: "/dev/cu.usbmodem1".into(),
+            kind: "USB",
+            chip: Some("Arduino"),
+            usb: Some(lowlvl_engine::serial::UsbInfo {
+                vid: 0x2341,
+                pid: 0x1002,
+                serial_number: Some("uno".into()),
+                manufacturer: Some("Arduino".into()),
+                product: None,
+            }),
+        }
+    }
+
+    #[test]
+    fn board_preferences_persist_and_home_uses_usb_model() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.desk.prefs.group = 4;
+        let fields = a
+            .settings_rows()
+            .into_iter()
+            .map(|(_, k, _)| k)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            fields,
+            [
+                "Environment Doctor",
+                "Packages & Optional Modules",
+                "Board update",
+                "Board update check every",
+                "Check for update"
+            ]
+        );
+        a.pref_change(10, 1);
+        let mut a = app(d.path());
+        assert!(a.config.updates.auto_check_board_updates);
+        a.offline = false;
+        a.ports = vec![uno_port()];
+        a.board_ports_changed();
+        assert!(
+            a.home_status()
+                .lines
+                .iter()
+                .any(|(s, _)| s == "Board: Arduino UNO R4 WiFi")
+        );
+        assert_ne!(a.home_status().update.0, "automatic checks off");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn board_check_manual_defer_and_update_in_place() {
+        use crate::boardglue::Phase;
+        use lowlvl_engine::toolchain::DetectedTool;
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.offline = false;
+        a.overlays.clear();
+        let (tx, mut rx) = App::channel();
+        a.tx = tx;
+        let path = d.path().join("arduino-cli");
+        std::fs::write(&path,r#"#!/bin/sh
+case "$1 $2" in
+"board list") echo '{"detected_ports":[{"port":{"address":"other"},"matching_boards":[{"name":"Wrong Board","fqbn":"a:b:c"}]},{"port":{"address":"/dev/cu.usbmodem1"},"matching_boards":[{"name":"Arduino UNO R4 WiFi","fqbn":"arduino:renesas_uno:unor4wifi"}]}]}' ;;
+"core list") if test -f "$0.new"; then v=2.0.0; else v=1.0.0; fi
+echo "[{\"id\":\"arduino:renesas_uno\",\"installed\":\"1.0.0\",\"latest\":\"$v\"}]" ;;
+"core update-index") exit 0 ;;
+"core upgrade") echo "Installing 90%" ;;
+*) exit 2 ;;
+esac
+"#).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut tc = Toolchains::default();
+        tc.tools.insert(
+            "arduino-cli".into(),
+            DetectedTool {
+                id: "arduino-cli".into(),
+                path: path.clone(),
+                version: None,
+            },
+        );
+        a.toolchains = Some(tc);
+        a.config.updates.auto_check_board_updates = true;
+        a.ports = vec![uno_port()];
+        a.board_ports_changed();
+        a.after_first_frame();
+        assert_eq!(a.board_status().0, "checking...");
+        macro_rules! next {
+            () => {
+                a.handle_event(
+                    tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv())
+                        .await
+                        .unwrap()
+                        .unwrap(),
+                )
+            };
+        }
+        next!();
+        next!();
+        assert!(matches!(a.home_status().update,(ref s,Health::Ok) if s=="up to date"));
+        std::fs::write(path.with_extension("new"), "").unwrap();
+        a.pref_change(10, 1);
+        for key in [KeyCode::Char('N'), KeyCode::Esc, KeyCode::Char('y')] {
+            a.check_connected_board();
+            next!();
+            next!();
+            assert!(matches!(
+                a.overlays.last(),
+                Some(Overlay::BoardUpdate { .. })
+            ));
+            a.key_click(key);
+            if key != KeyCode::Char('y') {
+                assert!(a.overlays.is_empty() && a.job.is_none() && !a.restart_trigger.pending());
+                assert_eq!(a.board_status().0, "update available");
+            }
+        }
+        assert_eq!(a.boards.phase, Phase::Running);
+        a.key_click(KeyCode::Esc);
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::BoardUpdate { .. })
+        ));
+        while a.job.is_some() {
+            next!();
+        }
+        assert_eq!(a.boards.phase, Phase::Restarting);
+        assert!(a.restart_trigger.pending());
     }
 
     fn studio_files(a: &mut App, root: &std::path::Path) {

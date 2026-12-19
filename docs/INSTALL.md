@@ -307,9 +307,9 @@ Or use **Help → Check for Updates** on the Home window. The updater:
    running `lowlvl-cli.exe` on Windows is renamed aside first. Any failure rolls
    back.
 
-Start a check from Home with **Check / Install Update**. No check runs at startup.
-The TUI restarts automatically after a verified update. Board checks require
-opt-in each session. Use `--offline` to disable update checks.
+Start a check from Home with **Check / Install Update**. CLI release checks are manual.
+The TUI restarts automatically after a verified update. Enable **Board update** in
+Preferences → Environment & Packages to check connected boards on startup. Use `--offline` to disable update checks.
 
 Package-manager installs
 should be updated with the package manager instead (`brew upgrade`, `paru`,

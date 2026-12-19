@@ -399,7 +399,11 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 /* Modular workspace. All interactive surfaces share the selected terminal palette. */
 #st-term [hidden] {display:none!important}
 #st-home .dash-grid section:first-child button,#st-home .dash-grid section:last-child button:nth-child(n+6){color:var(--t-fg)}
-#st-home .dash-grid section:first-child > div{max-height:16em}
+#st-home .dash-grid section:is(:first-child,:last-child){padding:.35em;gap:.35em}
+#st-home .dash-grid section:is(:first-child,:last-child) > div{gap:.25em;grid-auto-rows:minmax(min-content,1fr)}
+#st-home .dash-grid section:first-child button{text-align:center}
+.board-state{color:var(--acc2)}
+.board-state[data-current="true"]{color:var(--ok)}
 .studio-actions,.scope-menu,.choices{display:flex;flex-wrap:wrap;gap:.35em;padding:.45em}
 .workspace,.studio-actions,#console {background:var(--alt);color:var(--t-fg);font:inherit}
 .workspace,.inspect {display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr);flex:1;min-height:0;overflow:auto}

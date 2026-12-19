@@ -9,7 +9,7 @@ description: How lowlvl-cli updates itself safely, and how it offers core and fi
 
 ### The update banner
 
-Choose Check / Install Update to contact GitHub. Board checks require session opt-in in Preferences.
+Choose Check / Install Update to contact GitHub.
 
 ```output title="Home"
 ⬆ Update available: lowlvl-cli v0.4.0 (current v0.3.5) — [U] Update Now  [S] Skip Version  [Esc] Later
@@ -49,7 +49,7 @@ On Windows, the running `lowlvl-cli.exe` is renamed aside so it can be replaced 
 When you plug in a board, lowlvl-cli can check whether there's a newer **core** for it (the compiler and libraries that arduino-cli installs per board family) and, for boards with a Wi-Fi/Bluetooth module, newer **module firmware**. If there is, it asks:
 
 ```output title="Board update prompt"
-╭─ Board update available ─────────────────────────────────╮
+╭─ Board Update Available ─────────────────────────────────╮
 │ Board            Arduino UNO R4 WiFi                     │
 │ Port             /dev/ttyACM0                            │
 │ Board Core SDK   1.2.0 → 1.3.2                           │
@@ -57,15 +57,14 @@ When you plug in a board, lowlvl-cli can check whether there's a newer **core** 
 │                                                          │
 │ ⚠ Do not unplug USB while updating.                      │
 │                                                          │
-│ [ Update Now ]  [ Skip This Version ]  [ Remind Later ]  │
+│ [Y] Yes  [N] No   Update now?                            │
 ╰──────────────────────────────────────────────────────────╯
 ```
 
 | Choice | Key | Does |
 |---|---|---|
-| **Update Now** | [[U]] | updates the core with arduino-cli and flashes the module firmware with arduino-fwuploader, showing progress. The Serial Monitor pauses and reconnects afterwards |
-| **Skip This Version** | [[S]] | won't ask about these versions again |
-| **Remind Later** | [[L]] / [[Esc]] | asks again next time (at most every 12 hours per board) |
+| **Yes** | [[Y]] | Watch progress in the popup. After success, lowlvl-cli restarts. |
+| **No** | [[N]] / [[Esc]] | Keep the update available without restarting. |
 
 You can see this prompt in the [browser studio](site:#playground): Serial Monitor tab → **Board update prompt**.
 
@@ -74,7 +73,7 @@ You can see this prompt in the [browser studio](site:#playground): Serial Monito
 
 ### Why the firmware version can say "unknown"
 
-Reading the module's firmware version requires uploading a small checker sketch, which would replace **your** sketch. lowlvl-cli never does that just to check. It remembers the version it last flashed; until then it shows "unknown". If you know the board is up to date, choose **Skip This Version**.
+A firmware probe would overwrite your sketch. The CLI shows the last version it flashed or unknown.
 
 ### Which boards get firmware updates
 
@@ -82,16 +81,20 @@ Boards whose Wi-Fi/Bluetooth module can be updated with arduino-fwuploader, such
 
 ## Turning checks off
 
+In Preferences → Environment & Packages, enable Board update to check at startup and on connection. This setting is saved.
+
+Choose Check for update to check now, even when automatic checks are off.
+
 In **Preferences** ([[Ctrl+,]]):
 
 | Setting | Default |
 |---|---|
 | *Check for lowlvl-cli updates* | off |
-| *Check connected boards for updates* | off |
+| *Board update* | off |
 | *Board update check every* | 12 h |
 
 Or start with `lowlvl-cli --offline` to skip all checks for that session.
 
 ## What the checks send
 
-Nothing about you or your code. The lowlvl-cli check asks GitHub for the latest release's version number. The board check is done by arduino-cli and arduino-fwuploader, which download their public package lists. There's no telemetry, account or tracking. Failures are written to the log in `logs/`, never shown as errors.
+Nothing about you or your code. The lowlvl-cli check asks GitHub for the latest release's version number. The board check is done by arduino-cli and arduino-fwuploader, which download their public package lists. There's no telemetry, account or tracking. Failures are written to the log in `logs/`.
