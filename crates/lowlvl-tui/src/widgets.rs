@@ -156,15 +156,15 @@ pub fn popup_block<'a>(title: &'a str, pal: &Palette) -> Block<'a> {
 }
 
 /// Render a popup with an input line on top and a selectable list below.
-pub struct ListPopup<'a> {
+pub struct ListPopup<'a, S = String> {
     pub title: &'a str,
     pub input: Option<&'a LineInput>,
-    pub items: &'a [(String, String)],
+    pub items: &'a [(S, S)],
     pub selected: usize,
     pub footer: &'a str,
 }
 
-impl ListPopup<'_> {
+impl<S: AsRef<str>> ListPopup<'_, S> {
     pub fn render(&self, f: &mut Frame, area: Rect, pal: &Palette) {
         f.render_widget(Clear, area);
         let block = popup_block(self.title, pal).title_bottom(Span::styled(
@@ -190,6 +190,7 @@ impl ListPopup<'_> {
         let start = sel.saturating_sub(list_rows.saturating_sub(1));
         let w = inner.width as usize;
         for (i, (label, hint)) in self.items.iter().enumerate().skip(start).take(list_rows) {
+            let (label, hint) = (label.as_ref(), hint.as_ref());
             let hint_w = display_width(hint);
             let label_c = clip(label, w.saturating_sub(hint_w + 3));
             let pad = w.saturating_sub(display_width(&label_c) + hint_w + 2);

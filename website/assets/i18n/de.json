@@ -1493,6 +1493,8 @@
     "Select": "Auswählen",
     "Include in Sketch": "In Sketch einbinden",
     "Problems": "Probleme",
-    "Reset": "Zurücksetzen"
+    "Reset": "Zurücksetzen",
+    "Select Board": "Board auswählen",
+    "Run": "Starten"
   }
 }

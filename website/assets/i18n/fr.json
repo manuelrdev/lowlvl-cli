@@ -1493,6 +1493,8 @@
     "Select": "Sélectionner",
     "Include in Sketch": "Inclure dans le sketch",
     "Problems": "Problèmes",
-    "Reset": "Réinitialiser"
+    "Reset": "Réinitialiser",
+    "Select Board": "Choisir une carte",
+    "Run": "Exécuter"
   }
 }

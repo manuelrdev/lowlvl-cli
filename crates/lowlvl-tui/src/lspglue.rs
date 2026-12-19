@@ -129,18 +129,16 @@ impl App {
                             .compilation_database(&root, &fqbn, &build)
                             .await
                             .map_err(|e| e.to_string())?;
-                        let text = std::fs::read_to_string(&db_path).map_err(|e| e.to_string())?;
-                        let db: serde_json::Value =
-                            serde_json::from_str(&text).map_err(|e| e.to_string())?;
                         let shadow = ino_shadow::shadow_path(&root, &ino);
-                        let out = ino_shadow::rewrite_compile_db(&db, &build, &root, &shadow);
                         let dir = shadow
                             .parent()
                             .map(Path::to_path_buf)
                             .ok_or("bad shadow path")?;
-                        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-                        std::fs::write(dir.join("compile_commands.json"), out.to_string())
-                            .map_err(|e| e.to_string())?;
+                        tokio::task::spawn_blocking(move || {
+                            ino_shadow::write_shadow_db(&db_path, &build, &root, &shadow)
+                        })
+                        .await
+                        .map_err(|e| e.to_string())??;
                         Ok::<PathBuf, String>(dir)
                     }
                     .await;

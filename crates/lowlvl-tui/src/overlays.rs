@@ -543,19 +543,22 @@ pub fn render_info(
     );
 }
 
+pub(crate) fn list_rect(screen: Rect, count: usize) -> Rect {
+    let h = (count as u16 + 4).clamp(6, screen.height.saturating_sub(4).max(6));
+    centered(screen, screen.width.saturating_sub(10).clamp(40, 90), h)
+}
 #[allow(clippy::too_many_arguments)]
-pub fn render_list(
+pub fn render_list<S: AsRef<str>>(
     f: &mut Frame,
     screen: Rect,
     pal: &Palette,
     title: &str,
     input: Option<&LineInput>,
-    items: &[(String, String)],
+    items: &[(S, S)],
     sel: usize,
     footer: &str,
 ) {
-    let h = (items.len() as u16 + 4).clamp(6, screen.height.saturating_sub(4).max(6));
-    let area = centered(screen, screen.width.saturating_sub(10).clamp(40, 90), h);
+    let area = list_rect(screen, items.len());
     ListPopup {
         title,
         input,

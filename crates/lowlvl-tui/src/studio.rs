@@ -30,6 +30,7 @@ pub struct Desk {
     panes: Vec<(Rect, usize)>,
     buttons: Vec<(Rect, Action)>,
     split_button: Rect,
+    toolbar_end: u16,
     optimization: Rect,
     files: Vec<(Rect, usize)>,
     pub output: Option<u64>,
@@ -40,8 +41,22 @@ pub struct Desk {
     pub packages: crate::packages::Manager,
 }
 impl Desk {
+    pub(crate) fn picker_screen(&self, screen: Rect) -> Rect {
+        // The centered popup already has two rows of top margin.
+        let skip = self.toolbar_end.saturating_sub(2);
+        if screen.height < skip + 10 {
+            return screen;
+        }
+        Rect::new(
+            screen.x,
+            screen.y + skip,
+            screen.width,
+            screen.height - skip,
+        )
+    }
     pub fn begin(&mut self, r: Rect) {
         self.main = r;
+        self.toolbar_end = 0;
         self.home.clear();
         self.tabs.clear();
         self.modules.clear();
@@ -200,11 +215,18 @@ impl App {
         r.y += 1;
         r.height -= 1;
         x = r.x;
+        let compact = r.width < 125;
+        let verify = if compact {
+            "Verify"
+        } else {
+            "Verify / Compile"
+        };
+        let run = if compact { "Run" } else { "Upload / Run" };
         for (label, action) in [
             (format!("[{m}+O] Open"), Some(Action::Open)),
             (format!("[{m}+S] Save"), Some(Action::Save)),
-            (format!("[{m}+R] Verify / Compile"), Some(Action::Verify)),
-            (format!("[{m}+U] Upload / Run"), Some(Action::Upload)),
+            (format!("[{m}+R] {verify}"), Some(Action::Verify)),
+            (format!("[{m}+U] {run}"), Some(Action::Upload)),
             ("[F4] Split".into(), None),
             ("[F8] Problems".into(), Some(Action::NextDiagnostic)),
             (format!("[{m}+W] Close"), Some(Action::CloseWindow)),
@@ -232,6 +254,7 @@ impl App {
         }
         r.y += 1;
         r.height -= 1;
+        self.desk.toolbar_end = r.y;
         if r.height >= 10 {
             f.render_widget(
                 Paragraph::new(
@@ -398,7 +421,9 @@ impl App {
                 Overlay::Palette { sel, input } => {
                     self.list_click(y, *sel, self.palette_items(&input.text).len())
                 }
-                Overlay::Picker { sel, items, .. } => self.list_click(y, *sel, items.len()),
+                Overlay::Picker {
+                    sel, items, input, ..
+                } => self.list_click(y, *sel, Self::picker_filter(items, &input.text).len()),
                 _ => self.key_click(K::Enter),
             }
             return;
@@ -595,12 +620,18 @@ impl App {
         }
     }
     fn list_click(&mut self, y: u16, sel: usize, count: usize) {
-        let h = (count as u16 + 4).clamp(6, self.screen.height.saturating_sub(4).max(6));
-        let top = self.screen.height.saturating_sub(h) / 2 + 2;
-        if y < top || y >= top + h - 4 {
+        let screen = if matches!(self.overlays.last(), Some(Overlay::Picker { .. })) {
+            self.desk.picker_screen(self.screen)
+        } else {
+            self.screen
+        };
+        let area = crate::overlays::list_rect(screen, count);
+        let top = area.y + 2;
+        if y < top || y >= area.bottom().saturating_sub(1) {
             return;
         }
-        let i = (sel + 1).saturating_sub((h - 4) as usize) + (y - top) as usize;
+        let i =
+            (sel + 1).saturating_sub(area.height.saturating_sub(3) as usize) + (y - top) as usize;
         if i >= count {
             return;
         }

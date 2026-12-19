@@ -19,7 +19,6 @@ use lowlvl_core::config::{Config, DiagnosticStyle};
 use lowlvl_core::keymap::{Action, Keymap};
 use lowlvl_core::paths::AppPaths;
 use lowlvl_core::theme::{ColorDepth, Slot, ThemeRegistry};
-use lowlvl_engine::arduino_cli::BoardMatch;
 use lowlvl_engine::project::Project;
 use lowlvl_engine::serial::PortInfo;
 use lowlvl_engine::toolchain::Toolchains;
@@ -123,13 +122,12 @@ pub struct App {
     pub next_job: u64,
     pub suspend: Option<ExternalCmd>,
     pub lsp: Option<LspState>,
-    pub boards_cache: Option<Vec<BoardMatch>>,
     pub frame: usize,
     pub screen: Rect,
     pub cursor_screen: Option<(u16, u16)>,
     pub untitled_seq: u64,
     pub format_then_save: std::collections::HashSet<u64>,
-    pub pending_board_picker: bool,
+    pub pending_board_picker: Option<u64>,
     pub launch_path: Option<PathBuf>,
     pub serial_tx: tokio::sync::mpsc::Sender<lowlvl_engine::serial::SerialEvent>,
     pub serial: std::collections::HashMap<String, crate::serialglue::SerialConn>,
@@ -226,13 +224,12 @@ impl App {
             next_job: 1,
             suspend: None,
             lsp: None,
-            boards_cache: None,
             frame: 0,
             screen: Rect::default(),
             cursor_screen: None,
             untitled_seq: 0,
             format_then_save: Default::default(),
-            pending_board_picker: false,
+            pending_board_picker: None,
             launch_path: opts.path,
             serial_tx,
             serial: Default::default(),
@@ -450,6 +447,10 @@ impl App {
             return;
         }
         if k.code == KeyCode::Esc {
+            if self.pending_board_picker.take().is_some() {
+                self.set_status("Board selection cancelled", false);
+                return;
+            }
             if self.diags.toast_expanded {
                 self.diags.toast_expanded = false;
                 return;
@@ -1457,13 +1458,13 @@ impl App {
                 sel,
                 ..
             } => {
-                let filtered: Vec<(String, String)> = Self::picker_filter(items, &input.text)
+                let filtered: Vec<(&str, &str)> = Self::picker_filter(items, &input.text)
                     .into_iter()
-                    .map(|i| (items[i].0.clone(), items[i].1.clone()))
+                    .map(|i| (items[i].0.as_str(), items[i].1.as_str()))
                     .collect();
                 overlays::render_list(
                     f,
-                    area,
+                    self.desk.picker_screen(area),
                     pal,
                     title,
                     Some(input),
@@ -1494,6 +1495,9 @@ impl App {
     }
 
     pub fn picker_filter(items: &[(String, String, String)], q: &str) -> Vec<usize> {
+        if q.is_empty() {
+            return (0..items.len().min(500)).collect();
+        }
         let mut v: Vec<(i64, usize)> = items
             .iter()
             .enumerate()
@@ -1501,9 +1505,7 @@ impl App {
                 crate::widgets::fuzzy_score(q, &format!("{l} {h}")).map(|s| (-s, i))
             })
             .collect();
-        if !q.is_empty() {
-            v.sort();
-        }
+        v.sort();
         v.into_iter().map(|(_, i)| i).take(500).collect()
     }
 
@@ -1598,6 +1600,62 @@ mod window_tests {
     fn studio_files(a: &mut App, root: &std::path::Path) {
         for (n,(name,src)) in [("sensor.hpp","#pragma once\n#include <cstdint>\n\nnamespace adc {\n  constexpr float vref = 3.3f;\n  constexpr uint32_t mask = 0xFFF;\n\n  struct Sample {\n    uint32_t raw;\n    float volts() const;\n  };\n}\n"),("sensor.cpp","#include \"sensor.hpp\"\n#include <cassert>\n\n// Convert a right-aligned 12-bit ADC sample.\nfloat adc::Sample::volts() const {\n  return vref * (raw & mask) / mask;\n}\n\nint main() {\n  const adc::Sample full{0xFFF};\n  assert(full.volts() == adc::vref);\n  assert(adc::Sample{0}.volts() == 0);\n  return 0;\n}\n")].into_iter().enumerate(){
             a.open_window(WindowKey::Untitled(n as u64+1),Content::Editor(Box::new(Editor::from_text(Some(root.join(name)),src))));
+        }
+    }
+    #[test]
+    fn board_popup_leaves_toolbar_visible_and_releases_rows() {
+        use crate::msg::ManagerMsg;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.open_window(
+            WindowKey::Untitled(1),
+            Content::Editor(Box::new(Editor::from_text(None, "void setup() {}"))),
+        );
+        let reply = |id| {
+            AppEvent::Manager(ManagerMsg::Boards(
+                id,
+                Ok((0..423)
+                    .map(|n| lowlvl_engine::arduino_cli::BoardMatch {
+                        name: format!("ESP32 Dev Module {n}"),
+                        fqbn: format!("esp32:esp32:dev{n}"),
+                    })
+                    .collect()),
+            ))
+        };
+        a.pending_board_picker = Some(1);
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        a.handle_background(reply(1));
+        assert!(a.overlays.is_empty());
+        for width in [64, 90, 152, 188] {
+            a.pending_board_picker = Some(2);
+            a.handle_background(reply(2));
+            let mut term =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 40)).unwrap();
+            term.draw(|f| a.render(f)).unwrap();
+            let lines: Vec<String> = term
+                .backend()
+                .buffer()
+                .content
+                .chunks(width as usize)
+                .map(|r| r.iter().map(|c| c.symbol()).collect())
+                .collect();
+            let row = lines.iter().position(|l| l.contains("Verify")).unwrap();
+            assert!(lines[row].contains(if width < 125 {
+                "Verify "
+            } else {
+                "Verify / Compile"
+            }));
+            assert!(
+                lines
+                    .iter()
+                    .position(|l| l.contains("Select Board"))
+                    .unwrap()
+                    > row
+            );
+            assert!(lines.iter().any(|l| l.contains("esp32:esp32:dev0")));
+            press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+            assert!(a.overlays.is_empty() && a.pending_board_picker.is_none());
         }
     }
     #[test]

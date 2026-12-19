@@ -1493,6 +1493,8 @@
     "Select": "选择",
     "Include in Sketch": "添加到草图",
     "Problems": "问题",
-    "Reset": "重置"
+    "Reset": "重置",
+    "Select Board": "选择开发板",
+    "Run": "运行"
   }
 }

@@ -100,7 +100,7 @@ pub enum ManagerMsg {
     Libraries(Result<Vec<LibraryInfo>, String>),
     LibrarySearch(Result<Vec<LibraryInfo>, String>),
     Installed(Result<String, String>),
-    Boards(Result<Vec<BoardMatch>, String>),
+    Boards(u64, Result<Vec<BoardMatch>, String>),
     DetectedPorts(Result<Vec<DetectedPort>, String>),
 }
 

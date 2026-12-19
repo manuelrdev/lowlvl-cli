@@ -870,32 +870,18 @@ impl App {
             self.set_status("open a sketch or project first", true);
             return;
         }
-        match self.boards_cache.clone() {
-            Some(boards) => {
-                let items = boards
-                    .into_iter()
-                    .map(|b| (b.name.clone(), b.fqbn.clone(), b.fqbn))
-                    .collect();
-                self.overlays.push(Overlay::Picker {
-                    title: "Select Board".into(),
-                    input: LineInput::default(),
-                    items,
-                    sel: 0,
-                    kind: PickerKind::Board,
-                });
-            }
-            None => {
-                let Some(cli) = self.cli() else { return };
-                self.pending_board_picker = true;
-                self.set_status("loading board list…", false);
-                let tx = self.tx.clone();
-                tokio::spawn(async move {
-                    let _ = tx.send(AppEvent::Manager(ManagerMsg::Boards(
-                        cli.board_listall().await.map_err(|e| e.to_string()),
-                    )));
-                });
-            }
+        if self.pending_board_picker.is_some() {
+            return;
         }
+        let Some(cli) = self.cli() else { return };
+        let tx = self.tx.clone();
+        let id = self.ws.fresh_id();
+        self.pending_board_picker = Some(id);
+        self.set_status("loading board list…", false);
+        tokio::spawn(async move {
+            let result = cli.board_listall().await.map_err(|e| e.to_string());
+            let _ = tx.send(AppEvent::Manager(ManagerMsg::Boards(id, result)));
+        });
     }
 
     pub fn open_port_picker(&mut self) {
@@ -950,7 +936,7 @@ impl App {
 
     fn reload_boards(&mut self) {
         let Some(cli) = self.cli() else { return };
-        self.boards_cache = None;
+        self.pending_board_picker = None;
         self.set_status("updating board & library indexes…", false);
         let tx = self.tx.clone();
         tokio::spawn(async move {
@@ -2260,15 +2246,32 @@ impl App {
 
     fn manager_message(&mut self, msg: ManagerMsg) {
         match msg {
-            ManagerMsg::Boards(r) => match r {
-                Ok(b) => {
-                    self.boards_cache = Some(b);
-                    if std::mem::take(&mut self.pending_board_picker) {
-                        self.open_board_picker();
-                    }
+            ManagerMsg::Boards(id, result) => {
+                if self.pending_board_picker != Some(id) {
+                    return;
                 }
-                Err(e) => self.set_status(format!("board list: {e}"), true),
-            },
+                self.pending_board_picker = None;
+                match result {
+                    Ok(boards) if boards.is_empty() => {
+                        self.set_status("No boards found. Install a core in Boards Manager.", true)
+                    }
+                    Ok(boards) => {
+                        // The popup is the only owner. Esc and Enter drop the whole list.
+                        let items = boards
+                            .into_iter()
+                            .map(|b| (b.name, b.fqbn.clone(), b.fqbn))
+                            .collect();
+                        self.overlays.push(Overlay::Picker {
+                            title: "Select Board".into(),
+                            input: LineInput::default(),
+                            items,
+                            sel: 0,
+                            kind: PickerKind::Board,
+                        });
+                    }
+                    Err(e) => self.set_status(format!("board list: {e}"), true),
+                }
+            }
             ManagerMsg::DetectedPorts(_) => {}
             ManagerMsg::Installed(r) => {
                 let (text, err) = match r {
@@ -2281,7 +2284,7 @@ impl App {
                         m.message = text.clone();
                     }
                 }
-                self.boards_cache = None;
+                self.pending_board_picker = None;
                 self.set_status(text, err);
             }
             other => {

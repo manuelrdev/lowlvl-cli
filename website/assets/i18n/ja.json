@@ -1493,6 +1493,8 @@
     "Select": "選択",
     "Include in Sketch": "スケッチに追加",
     "Problems": "問題",
-    "Reset": "リセット"
+    "Reset": "リセット",
+    "Select Board": "ボードを選択",
+    "Run": "実行"
   }
 }

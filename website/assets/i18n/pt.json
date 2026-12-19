@@ -1493,6 +1493,8 @@
     "Select": "Selecionar",
     "Include in Sketch": "Incluir no sketch",
     "Problems": "Problemas",
-    "Reset": "Redefinir"
+    "Reset": "Redefinir",
+    "Select Board": "Selecionar placa",
+    "Run": "Executar"
   }
 }

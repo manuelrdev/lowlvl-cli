@@ -1493,6 +1493,8 @@
     "Select": "선택",
     "Include in Sketch": "스케치에 포함",
     "Problems": "문제",
-    "Reset": "초기화"
+    "Reset": "초기화",
+    "Select Board": "보드 선택",
+    "Run": "실행"
   }
 }

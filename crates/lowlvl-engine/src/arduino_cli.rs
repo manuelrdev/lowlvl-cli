@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Typed wrapper around the external `arduino-cli` executable (GPL-3.0).
 //!
-//! arduino-cli is only ever run as a separate process with `--format json`;
+//! arduino-cli runs as a separate process, using JSON except for the board catalog;
 //! no arduino-cli code is linked, vendored or redistributed. JSON parsing is
 //! lenient so both the 0.3x and 1.x output shapes work.
 
-use crate::proc::{Output, ProcError, ToolCommand};
+use crate::proc::{Output, ProcError, ProcEvent, ToolCommand};
 use lowlvl_core::diag::{ArduinoCompileResult, parse_arduino_compile_json};
 use lowlvl_core::manifest::{Env, LibrarySpec, is_valid_fqbn};
 use serde::Serialize;
@@ -118,20 +118,42 @@ pub fn parse_board_list(bytes: &[u8]) -> Result<Vec<DetectedPort>, CliError> {
         .collect())
 }
 
-/// `arduino-cli board listall --format json` → boards.
+/// The last column is the fully qualified board name. Board names can
+/// contain whitespace. Ignore headings, notices and malformed rows.
+fn board_row(line: &str) -> Option<BoardMatch> {
+    let (name, fqbn) = line.trim().rsplit_once(char::is_whitespace)?;
+    let name = name.trim_end();
+    if name.is_empty() || !is_valid_fqbn(fqbn) {
+        return None;
+    }
+    Some(BoardMatch {
+        name: name.into(),
+        fqbn: fqbn.into(),
+    })
+}
+
+/// Compatibility parser for callers with JSON. Skip platform and release
+/// metadata during deserialization, even when every row repeats it.
 pub fn parse_board_listall(bytes: &[u8]) -> Result<Vec<BoardMatch>, CliError> {
-    let v = json(bytes)?;
-    let arr = v
-        .get("boards")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
-    Ok(arr
-        .iter()
-        .filter_map(|b| {
+    #[derive(serde::Deserialize)]
+    struct Catalog {
+        #[serde(default)]
+        boards: Vec<Row>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Row {
+        name: Option<String>,
+        fqbn: Option<String>,
+    }
+    let catalog: Catalog =
+        serde_json::from_slice(bytes).map_err(|e| CliError::Parse(e.to_string()))?;
+    Ok(catalog
+        .boards
+        .into_iter()
+        .filter_map(|r| {
             Some(BoardMatch {
-                name: s(b.get("name")),
-                fqbn: opt(b.get("fqbn"))?,
+                name: r.name.unwrap_or_default(),
+                fqbn: r.fqbn.filter(|v| !v.is_empty())?,
             })
         })
         .collect())
@@ -474,10 +496,57 @@ impl ArduinoCli {
     }
 
     pub async fn board_listall(&self) -> Result<Vec<BoardMatch>, CliError> {
-        let out = self
-            .json_cmd(&["board", "listall", "--format", "json"], QUICK)
-            .await?;
-        parse_board_listall(&out.stdout)
+        // JSON repeats the entire platform release per board. Consume the
+        // two-column text from ToolCommand's bounded BufReader pumps instead.
+        let command = self
+            .cmd()
+            .args(["board", "listall", "--no-color"])
+            .timeout(QUICK);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+        let mut boards = Vec::new();
+        let mut error = String::new();
+        let mut remaining = 2 * 1024 * 1024usize;
+        let mut too_large = false;
+        let consume = async {
+            while let Some(event) = rx.recv().await {
+                match event {
+                    ProcEvent::Stdout(line) => {
+                        if let Some(board) = board_row(&line) {
+                            let cost = board.name.len()
+                                + board.fqbn.len()
+                                + std::mem::size_of::<BoardMatch>();
+                            if cost > remaining || boards.len() >= 16_384 {
+                                too_large = true;
+                                continue;
+                            }
+                            remaining -= cost;
+                            boards.push(board);
+                        }
+                    }
+                    ProcEvent::Stderr(line) if error.is_empty() => {
+                        error = line.chars().take(512).collect()
+                    }
+                    _ => {}
+                }
+            }
+        };
+        let (status, ()) = tokio::join!(command.stream(tx), consume);
+        if status? != Some(0) {
+            return Err(CliError::Failed(if error.is_empty() {
+                "board listall failed".into()
+            } else {
+                error
+            }));
+        }
+        if too_large {
+            return Err(CliError::Parse(
+                "board catalog exceeds the 2 MiB / 16384 board limit".into(),
+            ));
+        }
+        if boards.is_empty() && !error.is_empty() {
+            return Err(CliError::Failed(error));
+        }
+        Ok(boards)
     }
 
     pub async fn core_list(&self) -> Result<Vec<InstalledPlatform>, CliError> {
@@ -887,6 +956,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(all.len(), 1);
+    }
+
+    #[test]
+    fn board_table_skips_headers_and_preserves_names() {
+        for line in [
+            "",
+            "Board Name  FQBN",
+            "warning: tool missing",
+            "name  core:missing",
+        ] {
+            assert_eq!(board_row(line), None);
+        }
+        let b = board_row("  ESP32‑S3  Dev Module  \tesp32:esp32:esp32s3\r").unwrap();
+        assert_eq!(b.name, "ESP32‑S3  Dev Module");
+        assert_eq!(b.fqbn, "esp32:esp32:esp32s3");
+        let catalog=br#"{"boards":[{"name":"Uno","fqbn":"arduino:avr:uno","platform":{"release":{"history":[1,2,3]}}}]}"#;
+        assert_eq!(
+            parse_board_listall(catalog).unwrap(),
+            vec![board_row("Uno arduino:avr:uno").unwrap()]
+        );
     }
 
     #[test]

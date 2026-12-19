@@ -224,6 +224,15 @@ async function verifyModules(page) {
   assert.ok(await page.locator("#st-modal").isVisible());
   await page.keyboard.press("Escape");
   await tab(2);
+  await act("select-board");
+  await page.fill("#st-modal input","esp32:esp32:esp32s3");
+  assert.equal(await page.locator("#st-modal .catalog button").count(),1);
+  await page.keyboard.press("Enter");
+  assert.match(await page.locator("#st-status").textContent(),/ESP32S3 Dev Module/);
+  await page.keyboard.press("Alt+p");
+  await page.waitForSelector("#cancel-board");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#st-modal .catalog").count(),0);
   assert.match(await page.locator("#files").textContent(),/Ctrl\+S|Cmd\+S/);
   await tab(6);
   await act("group-2");

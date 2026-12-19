@@ -151,40 +151,108 @@ pub fn rewrite_compile_db(
     sketch_root: &Path,
     shadow: &Path,
 ) -> Value {
-    let build_sketch = build_dir.join("sketch");
-    let bs = build_sketch.to_string_lossy().replace('\\', "/");
-    let shadow_s = shadow.to_string_lossy().into_owned();
-    let entries = db.as_array().cloned().unwrap_or_default();
-    let out: Vec<Value> = entries
-        .into_iter()
-        .filter_map(|mut e| {
-            let file = e.get("file")?.as_str()?.replace('\\', "/");
-            let rel = file.strip_prefix(&bs)?.trim_start_matches('/').to_string();
-            let target = if rel.ends_with(".ino.cpp") {
-                shadow_s.clone()
-            } else {
-                sketch_root.join(&rel).to_string_lossy().into_owned()
-            };
-            let orig = e.get("file")?.as_str()?.to_string();
-            if let Some(args) = e.get_mut("arguments").and_then(Value::as_array_mut) {
-                for a in args.iter_mut() {
-                    if a.as_str() == Some(orig.as_str()) {
-                        *a = Value::String(target.clone());
+    Value::Array(
+        db.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| rewrite_entry(entry.clone(), build_dir, sketch_root, shadow))
+            .collect(),
+    )
+}
+fn rewrite_entry(
+    mut e: Value,
+    build_dir: &Path,
+    sketch_root: &Path,
+    shadow: &Path,
+) -> Option<Value> {
+    let bs = build_dir
+        .join("sketch")
+        .to_string_lossy()
+        .replace('\\', "/");
+    let file = e.get("file")?.as_str()?.replace('\\', "/");
+    let rel = file.strip_prefix(&bs)?.strip_prefix('/')?.to_string();
+    let target = if rel.ends_with(".ino.cpp") {
+        shadow.to_string_lossy().into_owned()
+    } else {
+        sketch_root.join(&rel).to_string_lossy().into_owned()
+    };
+    let orig = e.get("file")?.as_str()?.to_string();
+    if let Some(args) = e.get_mut("arguments").and_then(Value::as_array_mut) {
+        for a in args.iter_mut() {
+            if a.as_str() == Some(orig.as_str()) {
+                *a = Value::String(target.clone());
+            }
+        }
+    }
+    if let Some(cmd) = e
+        .get("command")
+        .and_then(Value::as_str)
+        .map(|c| c.replace(&orig, &target))
+    {
+        e["command"] = Value::String(cmd);
+    }
+    e["file"] = Value::String(target);
+    Some(e)
+}
+
+/// Keep at most one command in memory. Arduino's database includes every
+/// core file and repeats the full compiler argument list for each of them.
+pub fn write_shadow_db(
+    source: &Path,
+    build: &Path,
+    root: &Path,
+    shadow: &Path,
+) -> Result<(), String> {
+    use serde::{
+        Deserializer,
+        de::{Error, SeqAccess, Visitor},
+    };
+    use std::io::{BufReader, BufWriter, Write};
+    struct Commands<'a> {
+        build: &'a Path,
+        root: &'a Path,
+        shadow: &'a Path,
+        writer: BufWriter<&'a mut std::fs::File>,
+    }
+    impl<'de> Visitor<'de> for Commands<'_> {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("an array of compiler commands")
+        }
+        fn visit_seq<A: SeqAccess<'de>>(mut self, mut seq: A) -> Result<(), A::Error> {
+            let w = &mut self.writer;
+            w.write_all(b"[").map_err(A::Error::custom)?;
+            let mut first = true;
+            while let Some(row) = seq.next_element::<Value>()? {
+                if let Some(command) = rewrite_entry(row, self.build, self.root, self.shadow) {
+                    if !first {
+                        w.write_all(b",").map_err(A::Error::custom)?;
                     }
+                    serde_json::to_writer(&mut *w, &command).map_err(A::Error::custom)?;
+                    first = false;
                 }
             }
-            if let Some(cmd) = e
-                .get("command")
-                .and_then(Value::as_str)
-                .map(|c| c.replace(&orig, &target))
-            {
-                e["command"] = Value::String(cmd);
-            }
-            e["file"] = Value::String(target);
-            Some(e)
-        })
-        .collect();
-    Value::Array(out)
+            w.write_all(b"]")
+                .and_then(|_| w.flush())
+                .map_err(A::Error::custom)
+        }
+    }
+    let dir = shadow.parent().ok_or("bad shadow path")?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+    let file = std::fs::File::open(source).map_err(|e| e.to_string())?;
+    let mut de = serde_json::Deserializer::from_reader(BufReader::new(file));
+    de.deserialize_seq(Commands {
+        build,
+        root,
+        shadow,
+        writer: BufWriter::new(tmp.as_file_mut()),
+    })
+    .map_err(|e| e.to_string())?;
+    de.end().map_err(|e| e.to_string())?;
+    tmp.persist(dir.join("compile_commands.json"))
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -221,6 +289,25 @@ mod tests {
         assert!(s.text.starts_with("#include <Arduino.h>\nint x;"));
     }
 
+    #[test]
+    fn streamed_database_drops_core_commands_and_preserves_last_good_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("db.json");
+        let shadow = dir.path().join("demo.ino.cpp");
+        let db = serde_json::json!([{"file":"/b/core/x.c"},{"file":"/b/sketch/demo.ino.cpp","command":"cc /b/sketch/demo.ino.cpp"},{"file":"/b/sketch/foo.cpp"}]);
+        let rewrite = || write_shadow_db(&source, Path::new("/b"), Path::new("/s"), &shadow);
+        std::fs::write(&source, db.to_string()).unwrap();
+        rewrite().unwrap();
+        let output = dir.path().join("compile_commands.json");
+        let saved = std::fs::read(&output).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&saved).unwrap(),
+            rewrite_compile_db(&db, Path::new("/b"), Path::new("/s"), &shadow)
+        );
+        std::fs::write(&source, "[{}").unwrap();
+        assert!(rewrite().is_err());
+        assert_eq!(std::fs::read(output).unwrap(), saved);
+    }
     #[test]
     fn rewrite_db() {
         let db = serde_json::json!([

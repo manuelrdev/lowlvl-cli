@@ -494,6 +494,7 @@ int main() {
   /* ======================= windows & status ======================= */
   const tabs = [...document.querySelectorAll("#st-tabs [data-win]")];
   function setWin(n, remember = true) {
+    $("cancel-board")?.click();
     if (n>6&&!installed.has(n-7))return;
     if (remember && n !== S.win) {
       rememberView();
@@ -513,6 +514,13 @@ int main() {
     if (e.defaultPrevented) return;
     const key = e.key, n = Number(key);
     const inText = e.target === code || e.target === $("tx-command");
+    if ($("cancel-board")) {
+      if (key === "Escape") { e.preventDefault(); $("cancel-board").click(); }
+      else if (key === "Enter" && e.target.matches("input")) {
+        e.preventDefault(); $("st-modal").querySelector(".catalog button")?.click();
+      }
+      return;
+    }
     if (S.modal?.picker) {
       if (key === "Tab") {
         const choices = [...picker.querySelectorAll("button")];
@@ -551,6 +559,9 @@ int main() {
     const command=e.metaKey||e.ctrlKey;
     if(command && key===","){e.preventDefault();setWin(6);return;}
     if(S.win===2){
+      if (e.altKey && (e.code === "KeyP" || key.toLowerCase() === "p") && S.ex.kind !== "cpp") {
+        e.preventDefault(); selectBoard(); return;
+      }
       const op=command?({o:"open-file",n:"new-file",w:"close-file"})[key.toLowerCase()]:key==="F4"?"split":null;
       if(op){e.preventDefault();perform(op);return;}
     }
@@ -649,13 +660,52 @@ int main() {
   const textFor = id => buffers.get(id) ?? sample(id).code;
   const isDirty = id => textFor(id) !== (saved.get(id) ?? sample(id).code);
   const action = (id,label,on) => `<button type="button" data-do="${id}" ${on===undefined?"":`aria-pressed="${on}"`}>${tr(label)}</button>`;
+  function selectBoard() {
+    const modal = $("st-modal");
+    const boards = [R4, XIAO_B, {...XIAO_B, board:"ESP32S3 Dev Module", fqbn:"esp32:esp32:esp32s3"}];
+    modal.innerHTML = `<div class="theme-card" translate="no" role="dialog" aria-labelledby="board-title">
+      <b id="board-title">${tr("Select Board")}</b>
+      <input aria-label="${tr("Search")}" placeholder="${tr("Search")}">
+      <div class="catalog"></div><button id="cancel-board">Esc ↩</button></div>`;
+    modal.style.top = $("files").offsetHeight + "px";
+    modal.hidden = false;
+    $("cancel-board").onclick = () => {
+      modal.hidden = true;
+      modal.style.removeProperty("top");
+      modal.replaceChildren();
+      $("st-term").focus({preventScroll:true});
+    };
+    const input = modal.querySelector("input"), list = modal.querySelector(".catalog");
+    input.oninput = () => {
+      list.replaceChildren();
+      for (const board of boards) {
+        const row = board.board + " · " + board.fqbn;
+        if (!row.toLowerCase().includes(input.value.trim().toLowerCase())) continue;
+        const button = document.createElement("button");
+        button.textContent = row;
+        button.onclick = () => {
+          stop(true);
+          S.ex = {...S.ex, ...board};
+          $("st-board-name").textContent = board.board;
+          $("st-port").textContent = board.port + " · 115200 baud";
+          setMem(0, 0);
+          renderStatus();
+          $("cancel-board").click();
+        };
+        list.append(button);
+      }
+    };
+    input.oninput();
+    input.focus();
+  }
   function fileTabs() {
     closed.delete(S.ex.id);
     const ids = [...new Set(["blink","rgb","header","sensor",S.ex.id])].filter(id=>!closed.has(id));
     $("files").innerHTML = ids.map(id=>action("file-"+id,sample(id).file+(isDirty(id)?" ●":""),id===S.ex.id)).join("")+
       action("new-file","[+] "+mod+"+N")+action("opt",optimization+" ▾")+
-      [["open-file","O","Open"],["save","S","Save"],["verify","R","Verify"],["run","U","Upload / Run"],["split","F4","Split View"],["problems","F8","Problems"],["close-file","W","Close"]]
-        .map(([id,key,name])=>action(id,"["+(key.length===1?mod+"+":"")+key+"] "+t(name),id==="split"?split:undefined)).join("");
+      [["open-file","O","Open"],["save","S","Save"],["verify","R","Verify"],["run","U","Run"],["split","F4","Split View"],["problems","F8","Problems"],["close-file","W","Close"]]
+        .map(([id,key,name])=>action(id,"["+(key.length===1?mod+"+":"")+key+"] "+t(name),id==="split"?split:undefined)).join("")+
+      (S.ex.kind==="cpp" ? "" : action("select-board","[Alt+P] "+t("Select Board")));
     const other=$("other-file");
     other.hidden=!split;
     if (split) other.innerHTML=`<b>${esc(sample(secondary).file)}</b><pre class="t-hl">${syntax?highlight(textFor(secondary)):esc(textFor(secondary))}</pre>`;
@@ -722,6 +772,7 @@ int main() {
     if(field)field.oninput=()=>{for(const b of host.querySelectorAll("aside button"))b.hidden=!b.textContent.toLowerCase().includes(field.value.toLowerCase());};
   }
   function perform(id) {
+    if(id==="select-board")return selectBoard();
     const i=Number(id.split("-")[1]);
     if(id.startsWith("file-"))return openFile(id.slice(5));
     if(id.startsWith("group-")) {if(i!==category)rememberView();collapsed=i===category&&!collapsed;category=i;}
