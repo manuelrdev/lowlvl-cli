@@ -76,7 +76,10 @@ async function drive(page) {
 async function collect() {
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true }).catch(error => {
+    server.close();
+    throw error;
+  });
   const strings = new Set();
   const attributes = new Map();
   try {

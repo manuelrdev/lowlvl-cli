@@ -83,9 +83,15 @@ fn spawn_background(app: &App) {
     });
     // Serial port list for the Home page and port picker (cheap, never opens ports).
     let tx = app.tx.clone();
+    let enabled = app.detect_ports.clone();
     tokio::spawn(async move {
         let mut last: Option<Vec<String>> = None;
         loop {
+            if !enabled.load(std::sync::atomic::Ordering::Relaxed) {
+                last = None;
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                continue;
+            }
             let ports = tokio::task::spawn_blocking(lowlvl_engine::serial::list_ports)
                 .await
                 .ok()

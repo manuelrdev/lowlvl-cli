@@ -191,6 +191,7 @@ impl PlotView {
             return;
         }
         let scale = c.scale_mv.max(1) as f64 / 1000.;
+        let current_scale = c.current_scale.max(1) as f64 / 1000.;
         let len = ((n as f64 / s.zoom).round() as usize).max(2).min(n);
         let mut start = (n - len).saturating_sub((s.offset * n as f64).round() as usize);
         if matches!(s.trigger.as_str(), "Rising" | "Falling")
@@ -221,12 +222,41 @@ impl PlotView {
                 .and_then(|t| t.values.get(i))
                 .filter(|y| y.is_finite())
             {
-                peak = peak.max(y.abs());
-                power += x * y;
+                peak = peak.max(y.abs() * current_scale);
+                power += x * y * current_scale;
                 pairs += 1;
             }
         }
         if count == 0 {
+            return;
+        }
+        let vpp = hi - lo;
+        // Include all visible traces when fitting the shared display range.
+        if self.hidden & 1 != 0 {
+            lo = f64::INFINITY;
+            hi = f64::NEG_INFINITY;
+        }
+        for (i, ch) in self.data.series.iter().enumerate().take(4).skip(1) {
+            if self.hidden & (1 << i) != 0 {
+                continue;
+            }
+            let factor = if i == 1 { current_scale } else { scale };
+            for v in ch
+                .values
+                .iter()
+                .take(end)
+                .skip(start)
+                .filter(|v| v.is_finite())
+            {
+                lo = lo.min(v * factor);
+                hi = hi.max(v * factor);
+            }
+        }
+        if !lo.is_finite() {
+            f.render_widget(
+                Paragraph::new("No visible samples · 1..4 toggle channels"),
+                row(a.y + 2),
+            );
             return;
         }
         let span = (hi - lo).max(0.001);
@@ -314,7 +344,7 @@ impl PlotView {
                         if s.logic {
                             i as f64 + if v > s.threshold { 0.75 } else { 0. }
                         } else {
-                            v * scale
+                            v * if i == 1 { current_scale } else { scale }
                         }
                     };
                     for k in start + 1..end.min(ch.values.len()) {
@@ -399,19 +429,19 @@ impl PlotView {
             if let Some(ch) = self.data.series.get(1)
                 && let (Some(x), Some(y)) = (ch.values.get(a1), ch.values.get(b))
             {
-                msg += &format!("   ΔI {:.3} mA", y - x);
+                msg += &format!("   ΔI {:.3} {}", (y - x) * current_scale, c.current_units);
             }
             f.render_widget(Paragraph::new(msg).style(accent), row(a.bottom() - 3));
         }
         let mut stats = format!(
             " Vpp {:.4} {}    Vrms {:.4} {}    {} samples",
-            hi - lo,
+            vpp,
             c.units,
             (sum / count as f64).sqrt(),
             c.units,
             len
         );
-        if pairs > 0 && c.units == "V" {
+        if pairs > 0 && c.units == "V" && c.current_units == "mA" {
             stats += &format!(
                 "    Ipeak {peak:.2} mA    Power {:.2} mW",
                 power / pairs as f64

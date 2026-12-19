@@ -92,6 +92,7 @@ pub struct RunningJob {
 
 pub struct App {
     pub tx: UnboundedSender<AppEvent>,
+    pub detect_ports: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub paths: Option<AppPaths>,
     pub config: Config,
     pub registry: ThemeRegistry,
@@ -191,6 +192,9 @@ impl App {
         };
         let first_run = !config.first_run_completed && opts.theme.is_none();
         let mut app = Self {
+            detect_ports: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+                config.studio.detect,
+            )),
             tx,
             paths: opts.paths,
             config,

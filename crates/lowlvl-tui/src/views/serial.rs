@@ -433,6 +433,7 @@ impl SerialView {
 
 pub const HOST: &str = "Host stdout";
 pub struct PlotView {
+    pub channel_hits: Vec<Rect>,
     pub scope: super::scope::Scope,
     pub hidden: u16,
     pub port: String,
@@ -446,6 +447,7 @@ impl PlotView {
         Self {
             port: port.into(),
             hidden: 0,
+            channel_hits: Vec::new(),
             scope: Default::default(),
             data: PlotData::new(500),
             paused: false,
@@ -474,7 +476,8 @@ impl PlotView {
         }
     }
 
-    pub fn render(&self, f: &mut Frame, area: Rect, pal: &Palette, connected: bool) {
+    pub fn render(&mut self, f: &mut Frame, area: Rect, pal: &Palette, connected: bool) {
+        self.channel_hits.clear();
         let base = pal.base();
         f.render_widget(Paragraph::new("").style(base), area);
         if area.height < 5 || area.width < 20 {
@@ -488,7 +491,7 @@ impl PlotView {
         };
         let w = area.width as usize;
         let title = clip(
-            " Unicode Braille Serial Plotter (2x4 Sub-Pixel)",
+            " [P Prefs] Unicode Braille Serial Plotter (2x4 Sub-Pixel)",
             w.saturating_sub(pause.len() + 1),
         );
         f.render_widget(
@@ -540,8 +543,12 @@ impl PlotView {
                     Paragraph::new(pill).block(border),
                     Rect::new(x, area.y + 1, width, 3),
                 );
+                self.channel_hits.push(Rect::new(x, area.y + 1, width, 3));
                 x += width;
             } else {
+                let width = pill.width() as u16;
+                self.channel_hits.push(Rect::new(x, area.y + 1, width, 1));
+                x = x.saturating_add(width);
                 spans.push(pill);
             }
         }

@@ -18,7 +18,7 @@ const GROUPS: [&str; 6] = [
 const IDS: [&[usize]; 6] = [
     &[15, 6, 7, 8, 5, 1, 2, 3, 4, 16],
     &[0],
-    &[17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+    &[17, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
     &[12, 28, 29, 30, 31, 32, 33, 34, 35],
     &[36, 37, 10, 11],
     &[9, 13, 14, 38],
@@ -88,6 +88,8 @@ impl App {
                 ("Environment Doctor", "Enter ›".into()),
                 ("Packages & Optional Modules", "Enter ›".into()),
                 ("About", env!("CARGO_PKG_VERSION").into()),
+                ("Current units", c.current_units.clone()),
+                ("Current scale × 0.001", c.current_scale.to_string()),
             ]
             .map(|(k, v)| (k.into(), v)),
         );
@@ -112,7 +114,9 @@ impl App {
             match k.code {
                 K::Enter => {
                     if !value.is_empty() || id == 34 {
-                        if id == 22 {
+                        if id == 39 {
+                            self.config.studio.current_units = value;
+                        } else if id == 22 {
                             self.config.studio.units = value
                         } else {
                             self.config.studio.svd = value
@@ -194,10 +198,11 @@ impl App {
                     19 => c.grid = !c.grid,
                     20 => c.cursors = !c.cursors,
                     21 => c.wheel = !c.wheel,
-                    22 | 34 => {
+                    22 | 34 | 39 => {
                         s.edit = Some((id, value.clone()));
                         return Some(Overlay::Prefs { sel });
                     }
+                    40 => cycle(&mut c.current_scale, &[1, 10, 100, 1000, 2000, 5000], dir),
                     23 => cycle(&mut c.scale_mv, &[1, 10, 100, 1000, 2000, 5000], dir),
                     24 => cycle(
                         &mut c.sample_us,
@@ -214,7 +219,11 @@ impl App {
                         dir,
                     ),
                     27 => choices(&mut c.source, &["Serial", "RTT", "Host stdout"], dir),
-                    28 => c.detect = !c.detect,
+                    28 => {
+                        c.detect = !c.detect;
+                        self.detect_ports
+                            .store(c.detect, std::sync::atomic::Ordering::Relaxed);
+                    }
                     29 => choices(&mut c.backend, &["probe-rs", "OpenOCD", "J-Link"], dir),
                     30 => choices(&mut c.interface, &["SWD", "JTAG"], dir),
                     31 => cycle(&mut c.clock_khz, &[100, 500, 1000, 2000, 4000, 8000], dir),

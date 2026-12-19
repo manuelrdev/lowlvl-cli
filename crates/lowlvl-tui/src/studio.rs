@@ -211,7 +211,11 @@ impl App {
         }
         if let Some(ov) = self.overlays.last() {
             if wheel != 0 {
-                self.key_click(if wheel > 0 { K::Down } else { K::Up });
+                if matches!(ov, Overlay::Packages) && x >= (self.screen.width * 2 / 5).min(50) {
+                    self.key_click(if wheel > 0 { K::PageDown } else { K::PageUp });
+                } else {
+                    self.key_click(if wheel > 0 { K::Down } else { K::Up });
+                }
                 return;
             }
             if !click {
@@ -333,6 +337,10 @@ impl App {
             }
             if wheel != 0 {
                 self.key_click(K::Char(if wheel > 0 { '-' } else { '+' }));
+            } else if click && y == main.y && x < main.x + 10 {
+                self.settings(2);
+            } else if click && let Some(i) = v.channel_hits.iter().position(|r| r.contains(pt)) {
+                v.hidden ^= 1 << i;
             } else if click {
                 self.key_click(K::Char(' '));
             }
@@ -373,12 +381,16 @@ impl App {
                 let line = (e.scroll_top + (y - r.y) as usize).min(e.len_lines() - 1);
                 let desired = ((x - r.x) as usize).saturating_sub(gutter) + e.scroll_left;
                 let text = e.line(line);
-                let col = (0..=text.chars().count())
-                    .collect::<Vec<_>>()
-                    .partition_point(|i| {
-                        view::display_col(&text, *i, e.tab_width.max(1)) < desired
-                    });
-                e.set_cursor_line_col(line, col.min(text.chars().count()));
+                let (mut lo, mut hi) = (0, text.chars().count());
+                while lo < hi {
+                    let mid = lo + (hi - lo) / 2;
+                    if view::display_col(&text, mid, e.tab_width.max(1)) < desired {
+                        lo = mid + 1;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                e.set_cursor_line_col(line, lo);
             }
             return;
         }

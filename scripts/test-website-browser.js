@@ -406,7 +406,10 @@ async function checkComparison(page, measurements) {
 
 async function main() {
   const { server, origin } = await startServer();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true }).catch(error => {
+    server.close();
+    throw error;
+  });
   try {
     for (const prefix of ["", "/lowlvl-cli"]) {
       for (const viewport of [{width:1440,height:900},{width:3440,height:1440}]) {
@@ -417,7 +420,7 @@ async function main() {
         await verifyPlayground(browser, origin + prefix, viewport);
       }
       await verifyCrossNavigation(browser, origin, prefix);
-      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/serial/", "/wiki/using/home-screen/"]) {
+      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/serial/", "/wiki/using/home-screen/", "/wiki/using/preferences/", "/wiki/packages/modules/", "/wiki/packages/creating-packages/", "/wiki/guides/embedded-examples/", "/wiki/reference/folder-structure/"]) {
         await verifyWikiCoverage(browser, origin, prefix, route, {width:1440,height:900});
       }
       const page = await browser.newPage();
@@ -440,6 +443,11 @@ async function main() {
           }
         }
       }
+      await page.goto(origin+prefix+"/wiki/installation/install/");
+      const instructions = (await page.locator("pre code").allTextContents()).join("\n");
+      assert.ok(instructions.includes(origin + prefix + "/install.sh"));
+      assert.ok(instructions.includes(origin + prefix + "/install.ps1"));
+      assert.ok(!instructions.includes("$SITE/"));
       await page.goto(origin+prefix+"/");
       for (const width of [375,1280,1920,3440]) {
         await page.setViewportSize({width,height:width === 3440 ? 1440 : 900});
