@@ -26,7 +26,7 @@ pub const MAX_UNDO_GROUPS: usize = 2000;
 /// Most text kept in the undo and redo history together. Whole-document
 /// replacements (clang-format, Replace All) on a large file would otherwise
 /// keep two copies of the file per step.
-pub const MAX_HISTORY_BYTES: usize = 64 * 1024 * 1024;
+pub const MAX_HISTORY_BYTES: usize = 8 * 1024 * 1024;
 
 impl Edit {
     fn bytes(&self) -> usize {

@@ -107,7 +107,7 @@ impl SerialView {
             dropped: 0,
             rx_bytes: 0,
             lines: VecDeque::new(),
-            max_lines: max_lines.clamp(100, 1_000_000),
+            max_lines: max_lines.clamp(100, 2_000),
             assembler: LineAssembler::default(),
             hex: HexAssembler::default(),
             esp: EspTraceDetector::default(),

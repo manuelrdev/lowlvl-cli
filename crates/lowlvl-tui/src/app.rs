@@ -432,6 +432,15 @@ impl App {
         if !is_press(&k) {
             return;
         }
+        if matches!(
+            self.overlays.last(),
+            Some(Overlay::Prefs { .. } | Overlay::Packages)
+        ) && (has_control(&k) || crate::input::has_command(&k) || crate::input::has_alt(&k))
+            && let KeyCode::Char(n @ '1'..='8') = k.code
+        {
+            self.workspace_tab(n as u8 - b'0');
+            return;
+        }
         // 1. overlays are modal
         if let Some(ov) = self.overlays.pop() {
             let depth = self.overlays.len();
@@ -449,8 +458,9 @@ impl App {
                 self.drawer_key(&k);
                 return;
             }
+            let history = self.ws.has_history();
             match &mut self.ws.active_mut().content {
-                Content::Home => {
+                Content::Home if !history || self.cli_update.is_some() => {
                     self.cli_banner_key(k.code);
                 }
                 Content::Editor(e) if e.find.is_some() => e.find = None,
@@ -469,7 +479,7 @@ impl App {
                     self.banner_armed = false;
                     self.diags.banner_dismissed = true;
                     self.diags.toast_until = None;
-                    self.ws.back();
+                    self.ws.back(&mut self.overlays, &mut self.desk.prefs);
                 }
             }
             return;
@@ -914,6 +924,14 @@ impl App {
             diag::render_toast(&self.diags, f, area, &self.pal);
         }
         self.render_overlay(f, area);
+        if matches!(
+            self.overlays.last(),
+            Some(Overlay::Packages | Overlay::Prefs { .. })
+        ) {
+            self.desk.tabs.clear();
+            self.render_tabs(f, Rect::new(0, 0, area.width, 1));
+            self.render_status(f, Rect::new(0, area.height - 1, area.width, 1));
+        }
         // Clear widgets reset terminal colors. Restore the active surface behind them.
         if self.pal.theme.name != lowlvl_core::theme::NATIVE_THEME {
             let bg = self.pal.bg_color(Slot::UiBg);
@@ -927,94 +945,48 @@ impl App {
 
     fn render_tabs(&mut self, f: &mut Frame, area: Rect) {
         let mut spans = Vec::new();
-        let width =
-            (area.width as usize).saturating_sub((0..2).filter(|&i| self.unlocked(i)).count() * 22);
-        let narrow = width < 60 || width / self.ws.len() < 12;
-        // Full titles when they all fit on the row; otherwise 22 columns each.
-        let natural: usize = self
-            .ws
-            .windows()
-            .iter()
-            .map(|w| display_width(&w.content.title()) + 10)
-            .sum();
-        let limit = if natural <= width {
-            60
-        } else {
-            (width / self.ws.len()).saturating_sub(9)
-        };
-        for (i, w) in self.ws.windows().iter().enumerate() {
-            let mut title = w.content.title();
-
-            if let (Content::Editor(e), Some(p)) = (&w.content, w.content_path()) {
-                let n = self.diags.error_count_for(&p);
-                if n > 0 {
-                    title.push_str(&format!(" ✖{n}"));
-                }
-                let _ = e;
+        let active = self.tab_number();
+        let narrow = area.width < 125;
+        for (i, name) in [
+            "Home",
+            "Code Studio",
+            "Serial",
+            "Plotter",
+            "Packages",
+            "Preferences",
+            "RTOS/GDB",
+            "Hex/Mem/SVD",
+        ]
+        .iter()
+        .enumerate()
+        {
+            if i >= 6 && !self.unlocked(i - 6) {
+                continue;
             }
+            let n = i + 1;
             let text = if narrow {
-                format!(" {} ", i + 1)
+                format!("[{n}] ")
             } else {
-                format!(" [{}: {}] ", i + 1, clip(&title, limit))
+                format!("[{n}: {name}] ")
             };
-            let st = if i == self.ws.active_index() {
+            let x = spans.iter().map(Span::width).sum::<usize>() as u16;
+            self.desk
+                .tabs
+                .push((Rect::new(x, 0, text.len() as u16, 1), n));
+            let style = if active == n as u8 {
                 self.pal
                     .bg(Slot::UiSelectionBg)
                     .patch(self.pal.fg(Slot::UiAccent))
-                    .add_modifier(
-                        ratatui::style::Modifier::BOLD | ratatui::style::Modifier::UNDERLINED,
-                    )
+                    .add_modifier(ratatui::style::Modifier::BOLD)
             } else {
-                self.pal
-                    .bg(Slot::UiStatusBg)
-                    .patch(self.pal.fg(Slot::UiTabInactiveFg))
+                self.pal.fg(Slot::UiTabInactiveFg)
             };
-            self.desk.tabs.push((
-                Rect::new(
-                    spans.iter().map(Span::width).sum::<usize>() as u16,
-                    0,
-                    display_width(&text) as u16,
-                    1,
-                ),
-                i,
-            ));
-            spans.push(Span::styled(text, st));
-            spans.push(Span::styled(" ", self.pal.bg(Slot::UiStatusBg)));
-        }
-        for (i, label) in [" [Alt+R RTOS/GDB] ", " [Alt+H Hex/Mem/SVD] "]
-            .iter()
-            .enumerate()
-        {
-            if self.unlocked(i) {
-                self.desk.modules.push((
-                    Rect::new(
-                        spans.iter().map(Span::width).sum::<usize>() as u16,
-                        0,
-                        label.len() as u16,
-                        1,
-                    ),
-                    i,
-                ));
-                spans.push(Span::styled(*label, self.pal.fg(Slot::UiAccent)));
-            }
-        }
-        if matches!(self.ws.active().content, Content::Home) {
-            let label = format!(
-                " [F Recent · {}] ",
-                ["All", "Sketches", "C/C++"][self.desk.filter]
-            );
-            self.desk.filter_hit = Rect::new(
-                spans.iter().map(Span::width).sum::<usize>() as u16,
-                0,
-                display_width(&label) as u16,
-                1,
-            );
-            spans.push(Span::styled(label, self.pal.fg(Slot::UiTabInactiveFg)));
+            spans.push(Span::styled(text, style));
         }
         let hint = if cfg!(target_os = "macos") {
-            "Cmd+1..9  "
+            "Cmd+1..8  "
         } else {
-            "Ctrl+1..9 / Alt+1..9  "
+            "Ctrl+1..8  "
         };
         let room =
             (area.width as usize).saturating_sub(spans.iter().map(Span::width).sum::<usize>());
@@ -1095,9 +1067,9 @@ impl App {
             Content::Serial(v) => v.render(f, area, &pal, focused),
             Content::Plot(p) => {
                 if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
-                    if p.data.capacity != self.config.studio.samples.clamp(16, 8192) {
+                    if p.data.capacity != self.config.studio.samples.clamp(16, 2048) {
                         p.data
-                            .set_capacity(self.config.studio.samples.clamp(16, 8192));
+                            .set_capacity(self.config.studio.samples.clamp(16, 2048));
                     }
                     if p.scope.preset != self.config.studio.trigger {
                         p.scope.preset.clone_from(&self.config.studio.trigger);
@@ -1315,12 +1287,13 @@ impl App {
             .bg(Slot::UiStatusBg)
             .patch(self.pal.fg(Slot::UiStatusFg));
         let mut left = format!(
-            " {}",
+            " lowlvl-cli v{} │ {}",
+            env!("CARGO_PKG_VERSION"),
             self.ports
                 .iter()
                 .find(|p| Some(&p.name) == self.selected_port.as_ref())
                 .and_then(|p| p.chip)
-                .unwrap_or("lowlvl-cli")
+                .unwrap_or("No board")
         );
         if let Some(p) = &self.project
             && let Some((name, env)) = p.env(self.env_name.as_deref())
@@ -1395,23 +1368,12 @@ impl App {
         if self.job.is_some() {
             right.push_str(&format!(" │ {} busy", self.spinner()));
         }
+        let m = crate::studio::mod_key();
         if area.width >= 120 {
-            let m = if cfg!(target_os = "macos") {
-                "Cmd"
-            } else {
-                "Ctrl"
-            };
-            right.push_str(&format!(" │ {m}+R: Compile • {m}+U: Upload"));
+            right = format!(
+                "{m}+S Save • {m}+R Compile • {m}+U Upload • {m}+, Prefs • F1 Palette • Esc Back"
+            );
         }
-
-        right.push_str(&format!(
-            " │ {}: Palette ",
-            self.keymap
-                .chords_for(Action::CommandPalette)
-                .last()
-                .map(ToString::to_string)
-                .unwrap_or_default()
-        ));
         let w = area.width as usize;
         let (mid, mid_style) = match &self.status {
             Some((t, err, _)) => (
@@ -1734,6 +1696,63 @@ mod window_tests {
             .map(String::from)
             .to_vec();
         snap(&mut a, "home");
+        {
+            use crate::views::manager::ManagerKind;
+            use lowlvl_core::memory::{ElfMachine, Usage, parse_nm};
+            use lowlvl_engine::arduino_cli::LibraryInfo;
+            for (kind, name) in [
+                (ManagerKind::Boards, "boards"),
+                (ManagerKind::Libraries, "libraries"),
+            ] {
+                let mut view = ManagerView::new(kind);
+                view.busy = false;
+                if kind == ManagerKind::Libraries {
+                    view.installed_libs = [
+                        ("ArduinoJson", "7.0.4", "Parse structured serial messages"),
+                        ("Servo", "1.2.2", "Drive hobby servos"),
+                        ("Wire", "1.0", "Communicate with I²C sensors"),
+                        ("SPI", "1.0", "Exchange data with SPI peripherals"),
+                    ]
+                    .map(|(name, version, sentence)| LibraryInfo {
+                        name: name.into(),
+                        version: version.into(),
+                        sentence: sentence.into(),
+                    })
+                    .to_vec();
+                    view.show_installed();
+                }
+                a.open_window(WindowKey::Manager(name), Content::Manager(Box::new(view)));
+                snap(&mut a, name);
+                a.ws.close(a.ws.active_index());
+            }
+            let report = lowlvl_engine::memory::MemoryReport {
+                elf: "build/sensor.elf".into(),
+                machine: ElfMachine::Arm,
+                tools: "arm-none-eabi-size · nm".into(),
+                usage: Usage {
+                    flash: 91820,
+                    ram: 11736,
+                    eeprom: 0,
+                },
+                sections: vec![],
+                symbols: parse_nm(
+                    "20000000 00001000 B samples\n00004000 00000c30 T setup\n00006000 00000830 T loop\n20001000 00000400 B serial_rx\n00008000 00000148 T adc::volts",
+                ),
+            };
+            let limits = crate::views::memory::Limits {
+                flash_max: Some(262144),
+                ram_max: Some(32768),
+                ..Default::default()
+            };
+            a.open_window(
+                WindowKey::Memory,
+                Content::Memory(Box::new(crate::views::memory::MemoryView::new(
+                    report, limits,
+                ))),
+            );
+            snap(&mut a, "memory");
+            a.ws.close(a.ws.active_index());
+        }
         a.settings(2);
         a.config.plotter_mode = PlotMode::Advanced;
         snap(&mut a, "preferences");
@@ -1914,6 +1933,54 @@ mod window_tests {
                     .telemetry_style,
                 expected
             );
+        }
+    }
+    #[test]
+    fn workspace_and_panel_history() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        assert_eq!(lowlvl_core::config::Config::default().editor.tab_width, 2);
+        a.open_window(
+            WindowKey::Untitled(1),
+            Content::Editor(Box::new(Editor::from_text(None, "int x;"))),
+        );
+        press(&mut a, KeyCode::Char('6'), KeyModifiers::CONTROL);
+        assert_eq!(a.tab_number(), 6);
+        press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+        a.open_window(
+            WindowKey::Plot("test".into()),
+            Content::Plot(Box::new(crate::views::serial::PlotView::new("test"))),
+        );
+        a.ws.focus(2);
+        a.overlays.clear();
+        a.settings(2);
+        press(&mut a, KeyCode::Char('4'), KeyModifiers::CONTROL);
+        assert_eq!(a.tab_number(), 4);
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert_eq!(a.tab_number(), 6);
+        assert_eq!(a.desk.prefs.group, 2);
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert_eq!(a.tab_number(), 2);
+    }
+    #[test]
+    fn settings_section_back_reaches_editor_then_home() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.open_window(
+            WindowKey::Untitled(1),
+            Content::Editor(Box::new(Editor::from_text(None, ""))),
+        );
+        press(&mut a, KeyCode::Char('6'), KeyModifiers::CONTROL);
+        a.screen = Rect::new(0, 0, 152, 42);
+        a.settings_click(6, 12);
+        assert_eq!(a.desk.prefs.group, 2);
+        for n in [6, 2, 1] {
+            press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+            assert_eq!(a.tab_number(), n);
         }
     }
     #[test]

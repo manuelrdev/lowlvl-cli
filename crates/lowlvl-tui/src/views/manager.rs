@@ -136,7 +136,7 @@ impl ManagerView {
     pub fn set_library_results(&mut self, list: Vec<LibraryInfo>) {
         self.items = list
             .into_iter()
-            .take(300)
+            .take(100)
             .map(|l| {
                 let inst = self
                     .installed_libs
@@ -170,6 +170,12 @@ impl ManagerView {
         focused: bool,
         spinner: &str,
     ) {
+        let border = ratatui::widgets::Block::bordered()
+            .border_style(pal.border(focused))
+            .title(" Manager ");
+        let inside = border.inner(area);
+        f.render_widget(border, area);
+        let area = inside;
         let base = pal.base();
         let w = area.width as usize;
         let help = match self.kind {
@@ -203,7 +209,18 @@ impl ManagerView {
             let badge = match &it.installed {
                 Some(v) if !v.is_empty() => format!("[installed {v}]"),
                 Some(_) => "[installed]".to_string(),
-                None => String::new(),
+                None => {
+                    if self.kind == ManagerKind::Boards {
+                        "[Install Core]".into()
+                    } else {
+                        "[Install]".into()
+                    }
+                }
+            };
+            let badge = if self.kind == ManagerKind::Libraries && w > 64 {
+                format!("{badge}  [Include in Sketch]")
+            } else {
+                badge
             };
             let left = format!(" {}  — {}", it.label, it.detail);
             let room = w.saturating_sub(display_width(&badge) + 2);

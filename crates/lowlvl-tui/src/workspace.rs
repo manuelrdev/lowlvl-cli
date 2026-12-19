@@ -73,13 +73,18 @@ pub enum OpenError {
     Full,
 }
 
+struct NavTarget {
+    id: u64,
+    panels: Vec<crate::overlays::Overlay>,
+    settings: Option<crate::views::preferences::Settings>,
+}
 pub struct Workspace {
     windows: Vec<Window>,
     active: usize,
     next_id: u64,
     /// Window ids, most recently focused last.
     mru: Vec<u64>,
-    history: std::collections::VecDeque<u64>,
+    nav_history: Vec<NavTarget>,
 }
 
 impl Default for Workspace {
@@ -99,7 +104,7 @@ impl Workspace {
             active: 0,
             next_id: 1,
             mru: vec![0],
-            history: Default::default(),
+            nav_history: Vec::new(),
         }
     }
 
@@ -146,28 +151,58 @@ impl Workspace {
     }
 
     fn remember(&mut self, next: usize) {
-        if next != self.active {
-            if self.history.len() == 64 {
-                self.history.pop_front();
-            }
-            self.history.push_back(self.active().id);
-        }
-    }
-    pub fn back(&mut self) {
-        if self.active == 0 {
+        if next == self.active {
             return;
         }
-        while let Some(id) = self.history.pop_back() {
-            if let Some(i) = self.windows.iter().position(|w| w.id == id)
+        if let Content::Manager(m) = &mut self.active_mut().content {
+            m.query.set("");
+            m.last_query.clear();
+            m.show_installed();
+            m.items.shrink_to_fit();
+        }
+        if self.nav_history.len() >= 32 {
+            self.nav_history.remove(0);
+        }
+        self.nav_history.push(NavTarget {
+            id: self.active().id,
+            panels: vec![],
+            settings: None,
+        });
+    }
+    pub(crate) fn suspend(
+        &mut self,
+        from: u64,
+        panels: Vec<crate::overlays::Overlay>,
+        settings: crate::views::preferences::Settings,
+    ) {
+        if let Some(t) = self.nav_history.last_mut().filter(|t| t.id == from) {
+            t.panels = panels;
+            t.settings = Some(settings);
+        }
+    }
+    pub(crate) fn back(
+        &mut self,
+        panels: &mut Vec<crate::overlays::Overlay>,
+        settings: &mut crate::views::preferences::Settings,
+    ) {
+        while let Some(target) = self.nav_history.pop() {
+            if let Some(i) = self.windows.iter().position(|w| w.id == target.id)
                 && i != self.active
             {
                 self.active = i;
                 self.touch();
+                *panels = target.panels;
+                if let Some(s) = target.settings {
+                    *settings = s;
+                }
                 return;
             }
         }
         self.active = 0;
         self.touch();
+    }
+    pub(crate) fn has_history(&self) -> bool {
+        !self.nav_history.is_empty()
     }
     fn touch(&mut self) {
         let id = self.windows[self.active].id;

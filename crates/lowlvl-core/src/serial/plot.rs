@@ -44,11 +44,19 @@ pub struct PlotData {
     pub samples: u64,
 }
 
+#[cfg(test)]
+#[test]
+fn plot_capacity_is_bounded() {
+    let mut p = PlotData::new(usize::MAX);
+    assert_eq!(p.capacity, 2048);
+    p.set_capacity(9999);
+    assert_eq!(p.capacity, 2048);
+}
 impl PlotData {
     pub fn new(capacity: usize) -> Self {
         Self {
             series: Vec::new(),
-            capacity: capacity.max(2),
+            capacity: capacity.clamp(2, 2048),
             samples: 0,
         }
     }
@@ -90,7 +98,7 @@ impl PlotData {
     }
 
     pub fn set_capacity(&mut self, cap: usize) {
-        self.capacity = cap.clamp(10, 100_000);
+        self.capacity = cap.clamp(10, 2048);
         for s in &mut self.series {
             while s.values.len() > self.capacity {
                 s.values.pop_front();

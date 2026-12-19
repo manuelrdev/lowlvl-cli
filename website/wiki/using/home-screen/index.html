@@ -119,15 +119,17 @@
 <h1>Home Screen &amp; Workspaces</h1>
 <p class="lead">How windows work in lowlvl-cli, what the Home screen shows, and how to move between sketches, monitors and tools.</p>
 <h2 id="windows-not-menus">Windows, not menus<a class="anchor" href="#windows-not-menus" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Everything in lowlvl-cli opens as a numbered <strong>window</strong>, shown as a tab along the top:</p>
-<div class="code out"><div class="code-head"><span>Tabs</span></div><pre translate="no"><code translate="no"> 1: Home   2: Blink.ino   3: Serial Monitor   4: Serial Plotter</code></pre></div>
+<p>Use the numbered tabs to switch workspaces.</p>
+<div class="code out"><div class="code-head"><span>Tabs</span></div><pre translate="no"><code translate="no"> 1: Home   2: Code Studio   3: Serial   4: Plotter   5: Packages   6: Preferences
+ 7: RTOS/GDB   8: Hex/Mem/SVD</code></pre></div>
 <ul>
 <li><strong>Window 1 is always Home.</strong> It can't be closed.</li>
-<li>Each sketch, file, Serial Monitor, Serial Plotter, Boards Manager and so on opens as the next window.</li>
-<li>Jump to a window with <kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>Ctrl</kbd>+<kbd>9</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>Alt</kbd>+<kbd>9</kbd>). <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>F6</kbd> goes to the next one.</li>
+<li>Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.</li>
+<li>Jump to a window with <kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>Ctrl</kbd>+<kbd>8</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>Alt</kbd>+<kbd>8</kbd>). <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>F6</kbd> goes to the next one.</li>
 <li><kbd>Ctrl</kbd>+<kbd>W</kbd> closes the current window and takes you back to Home. If the file has unsaved changes, you're asked first. Closing a Serial Monitor frees its port.</li>
 </ul>
 <p>Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.</p>
+<figure class="screen"><img src="../../../assets/screenshots/preferences.png" alt="Preferences"><figcaption>Preferences</figcaption></figure>
 <h2 id="the-home-screen">The Home screen<a class="anchor" href="#the-home-screen" aria-label="Link to this section" translate="no">#</a></h2>
 <figure class="screen"><img src="../../../assets/screenshots/home.png" alt="Open Preferences for themes, diagnostics and updates. Press F to filter recent projects."><figcaption>Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.</figcaption></figure>
 <p>Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.</p>

@@ -69,8 +69,10 @@ pub(crate) async fn forward(mut rx: mpsc::Receiver<ProcEvent>, jt: JobTx) -> (St
         match ev {
             ProcEvent::Stdout(l) => jt.line(l, false),
             ProcEvent::Stderr(l) => {
-                err.push_str(&l);
-                err.push('\n');
+                if err.len() + l.len() < 1024 * 1024 {
+                    err.push_str(&l);
+                    err.push('\n');
+                }
                 jt.line(l, true);
             }
             ProcEvent::Exited(c) => code = c,
@@ -435,7 +437,7 @@ impl App {
         if (intent == Intent::Debug || !flags.iter().any(|s| s.starts_with("-O")))
             && matches!(
                 self.config.studio.optimization.as_str(),
-                "-Og" | "-O2" | "-O0" | "-Os"
+                "-Og" | "-O2" | "-O0" | "-Os" | "-Oz"
             )
         {
             flags.push(self.config.studio.optimization.clone());

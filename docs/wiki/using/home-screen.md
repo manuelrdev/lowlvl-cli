@@ -5,18 +5,21 @@ description: How windows work in lowlvl-cli, what the Home screen shows, and how
 ---
 ## Windows, not menus
 
-Everything in lowlvl-cli opens as a numbered **window**, shown as a tab along the top:
+Use the numbered tabs to switch workspaces.
 
 ```output title="Tabs"
- 1: Home   2: Blink.ino   3: Serial Monitor   4: Serial Plotter
+ 1: Home   2: Code Studio   3: Serial   4: Plotter   5: Packages   6: Preferences
+ 7: RTOS/GDB   8: Hex/Mem/SVD
 ```
 
 - **Window 1 is always Home.** It can't be closed.
-- Each sketch, file, Serial Monitor, Serial Plotter, Boards Manager and so on opens as the next window.
-- Jump to a window with [[Ctrl+1]]…[[Ctrl+9]] (or [[Alt+1]]…[[Alt+9]]). [[Ctrl+Tab]] / [[F6]] goes to the next one.
+- Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.
+- Jump to a window with [[Ctrl+1]]…[[Ctrl+8]] (or [[Alt+1]]…[[Alt+8]]). [[Ctrl+Tab]] / [[F6]] goes to the next one.
 - [[Ctrl+W]] closes the current window and takes you back to Home. If the file has unsaved changes, you're asked first. Closing a Serial Monitor frees its port.
 
 Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.
+
+![Preferences](screenshots/preferences.png)
 
 ## The Home screen
 

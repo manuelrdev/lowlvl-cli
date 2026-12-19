@@ -76,11 +76,11 @@ fn json(bytes: &[u8]) -> Result<Value, CliError> {
 pub fn parse_board_list(bytes: &[u8]) -> Result<Vec<DetectedPort>, CliError> {
     let v = json(bytes)?;
     let items = match &v {
-        Value::Array(a) => a.clone(),
+        Value::Array(a) => a.as_slice(),
         Value::Object(o) => o
             .get("detected_ports")
             .and_then(Value::as_array)
-            .cloned()
+            .map(Vec::as_slice)
             .unwrap_or_default(),
         _ => return Err(CliError::Parse("expected array or object".into())),
     };
@@ -124,7 +124,7 @@ pub fn parse_board_listall(bytes: &[u8]) -> Result<Vec<BoardMatch>, CliError> {
     let arr = v
         .get("boards")
         .and_then(Value::as_array)
-        .cloned()
+        .map(Vec::as_slice)
         .unwrap_or_default();
     Ok(arr
         .iter()
@@ -141,13 +141,13 @@ pub fn parse_board_listall(bytes: &[u8]) -> Result<Vec<BoardMatch>, CliError> {
 pub fn parse_core_list(bytes: &[u8]) -> Result<Vec<InstalledPlatform>, CliError> {
     let v = json(bytes)?;
     let arr = match &v {
-        Value::Array(a) => a.clone(),
+        Value::Array(a) => a.as_slice(),
         Value::Object(o) => o
             .get("platforms")
             .and_then(Value::as_array)
-            .cloned()
+            .map(Vec::as_slice)
             .unwrap_or_default(),
-        _ => Vec::new(),
+        _ => &[],
     };
     Ok(arr
         .iter()
@@ -186,13 +186,13 @@ pub fn parse_core_list(bytes: &[u8]) -> Result<Vec<InstalledPlatform>, CliError>
 pub fn parse_lib_list(bytes: &[u8]) -> Result<Vec<LibraryInfo>, CliError> {
     let v = json(bytes)?;
     let arr = match &v {
-        Value::Array(a) => a.clone(),
+        Value::Array(a) => a.as_slice(),
         Value::Object(o) => o
             .get("installed_libraries")
             .and_then(Value::as_array)
-            .cloned()
+            .map(Vec::as_slice)
             .unwrap_or_default(),
-        _ => Vec::new(),
+        _ => &[],
     };
     Ok(arr
         .iter()
@@ -207,25 +207,73 @@ pub fn parse_lib_list(bytes: &[u8]) -> Result<Vec<LibraryInfo>, CliError> {
         .collect())
 }
 
-/// `arduino-cli lib search <q> --format json`.
+/// Consume one CLI result at a time. Unknown fields (including release
+/// histories) are skipped by serde without allocating a JSON tree.
+fn search_rows<'de, D, T>(d: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    struct Rows<T>(std::marker::PhantomData<T>);
+    impl<'de, T: serde::Deserialize<'de>> serde::de::Visitor<'de> for Rows<T> {
+        type Value = Vec<T>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("Arduino search results")
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<T>, A::Error> {
+            let mut rows = Vec::new();
+            while rows.len() < 100 {
+                let Some(item) = seq.next_element()? else {
+                    return Ok(rows);
+                };
+                rows.push(item);
+            }
+            while seq.next_element::<serde::de::IgnoredAny>()?.is_some() {}
+            Ok(rows)
+        }
+    }
+    d.deserialize_seq(Rows(std::marker::PhantomData))
+}
+
 pub fn parse_lib_search(bytes: &[u8]) -> Result<Vec<LibraryInfo>, CliError> {
-    let v = json(bytes)?;
-    let arr = v
-        .get("libraries")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    Ok(arr
-        .iter()
-        .filter_map(|l| {
-            let latest = l.get("latest");
-            Some(LibraryInfo {
-                name: opt(l.get("name"))?,
-                version: s(latest.and_then(|x| x.get("version"))),
-                sentence: s(latest.and_then(|x| x.get("sentence"))),
-            })
+    #[derive(serde::Deserialize)]
+    struct Results {
+        #[serde(default, deserialize_with = "search_rows")]
+        libraries: Vec<Row>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Row {
+        name: String,
+        latest: Option<Latest>,
+    }
+    #[derive(Default, serde::Deserialize)]
+    struct Latest {
+        version: Option<String>,
+        sentence: Option<String>,
+    }
+    let rows: Results =
+        serde_json::from_slice(bytes).map_err(|e| CliError::Parse(e.to_string()))?;
+    Ok(rows
+        .libraries
+        .into_iter()
+        .map(|row| {
+            let latest = row.latest.unwrap_or_default();
+            LibraryInfo {
+                name: row.name,
+                version: latest.version.unwrap_or_default(),
+                sentence: latest.sentence.unwrap_or_default(),
+            }
         })
         .collect())
+}
+
+#[cfg(test)]
+#[test]
+fn search_is_bounded() {
+    let row = r#"{"name":"sensor","releases":{"old":{"unused":"payload"}}}"#;
+    let data = format!(r#"{{"libraries":[{}]}}"#, vec![row; 7001].join(","));
+    assert_eq!(parse_lib_search(data.as_bytes()).unwrap().len(), 100);
+    assert!(sanitize_query("  ").is_err());
 }
 
 /// `arduino-cli version --format json` → `1.1.1`.
@@ -446,10 +494,27 @@ impl ArduinoCli {
         parse_lib_list(&out.stdout)
     }
 
+    async fn filtered_search(&self, cmd: crate::proc::ToolCommand) -> Result<Output, CliError> {
+        // Cap both pipes while still draining them. Never parse a partial document.
+        const MAX_SEARCH: usize = 4 * 1024 * 1024;
+        let out = cmd.timeout(NETWORK).run_limited(MAX_SEARCH).await?;
+        if out.stdout.len() == MAX_SEARCH {
+            return Err(CliError::Failed(
+                "Too many results. Use a more specific search.".into(),
+            ));
+        }
+        if !out.success() {
+            return Err(CliError::Failed(error_message(&out)));
+        }
+        Ok(out)
+    }
     pub async fn lib_search(&self, query: &str) -> Result<Vec<LibraryInfo>, CliError> {
         let q = sanitize_query(query)?;
         let out = self
-            .json_cmd(&["lib", "search", "--format", "json", "--", &q], NETWORK)
+            .filtered_search(
+                self.cmd()
+                    .args(["lib", "search", "--format", "json", "--", &q]),
+            )
             .await?;
         parse_lib_search(&out.stdout)
     }
@@ -587,10 +652,7 @@ impl ArduinoCli {
         push_urls(&mut args, urls);
         args.push("--".into());
         args.push(q);
-        let out = self.cmd().args(&args).timeout(NETWORK).run().await?;
-        if !out.success() {
-            return Err(CliError::Failed(error_message(&out)));
-        }
+        let out = self.filtered_search(self.cmd().args(&args)).await?;
         parse_core_list(&out.stdout)
     }
 

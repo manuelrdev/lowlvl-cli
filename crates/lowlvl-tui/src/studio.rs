@@ -30,6 +30,8 @@ pub struct Desk {
     panes: Vec<(Rect, usize)>,
     buttons: Vec<(Rect, Action)>,
     split_button: Rect,
+    optimization: Rect,
+    files: Vec<(Rect, usize)>,
     pub output: Option<u64>,
     console: Rect,
     problem: Rect,
@@ -47,11 +49,74 @@ impl Desk {
         self.panes.clear();
         self.buttons.clear();
         self.split_button = Rect::default();
+        self.optimization = Rect::default();
+        self.files.clear();
         self.console = Rect::default();
         self.problem = Rect::default();
     }
 }
+pub(crate) fn mod_key() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "Cmd"
+    } else {
+        "Ctrl"
+    }
+}
 impl App {
+    pub(crate) fn tab_number(&self) -> u8 {
+        match self.overlays.last() {
+            Some(Overlay::Prefs { .. }) => 6,
+            Some(Overlay::Packages) => self.desk.packages.module_tab(),
+            _ => match self.ws.active().content {
+                Content::Home => 1,
+                Content::Serial(_) => 3,
+                Content::Plot(_) => 4,
+                Content::Doctor(_) => 6,
+                Content::Manager(_) | Content::Memory(_) => 1,
+                _ => 2,
+            },
+        }
+    }
+    pub(crate) fn workspace_tab(&mut self, n: u8) {
+        if n == self.tab_number() && !(n == 1 && !matches!(self.ws.active().content, Content::Home))
+        {
+            return;
+        }
+        match n {
+            5 => self.show_packages(),
+            6 => self.settings(0),
+            7 | 8 if self.unlocked((n - 7) as usize) => self.open_module((n - 7) as usize),
+            1..=4 => {
+                let id = self.ws.active().id;
+                let mut previous = std::mem::take(&mut self.overlays);
+                let dest = self.ws.windows().iter().rposition(|w| {
+                    matches!(
+                        (n, &w.content),
+                        (1, Content::Home)
+                            | (2, Content::Editor(_))
+                            | (3, Content::Serial(_))
+                            | (4, Content::Plot(_))
+                    )
+                });
+                if let Some(i) = dest {
+                    self.ws.focus(i + 1);
+                } else if n == 2 {
+                    self.dispatch(Action::Open);
+                } else {
+                    self.open_serial(n == 4);
+                }
+                if self.ws.active().id != id && !previous.is_empty() {
+                    self.ws
+                        .suspend(id, previous, std::mem::take(&mut self.desk.prefs));
+                } else if !self.overlays.is_empty() {
+                    previous.append(&mut self.overlays);
+                    self.overlays = previous;
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub fn studio_key(&mut self, k: &KeyEvent) -> bool {
         if k.modifiers == KeyModifiers::ALT && matches!(k.code, K::Char('r' | 'h')) {
             let i = usize::from(k.code == K::Char('h'));
@@ -103,15 +168,53 @@ impl App {
         }
         let p = &self.pal;
         let mut x = r.x;
+        let m = mod_key();
+        for (i, window) in self.ws.windows().iter().enumerate() {
+            if let Content::Editor(e) = &window.content {
+                let name = format!(" {}{} × ", if e.is_dirty() { "● " } else { "" }, e.title());
+                let b = Rect::new(x, r.y, crate::editor::view::display_width(&name) as u16, 1);
+                if b.right() + 15 > r.right() {
+                    break;
+                }
+                f.render_widget(
+                    Paragraph::new(name).style(if i == self.ws.active_index() {
+                        p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiAccent))
+                    } else {
+                        p.base()
+                    }),
+                    b,
+                );
+                self.desk.files.push((b, i));
+                x = b.right();
+            }
+        }
+        let add = Rect::new(x, r.y, 3, 1);
+        self.desk.buttons.push((add, Action::NewSketch));
+        f.render_widget(Paragraph::new("[+]").style(p.fg(Slot::UiAccent)), add);
+        self.desk.optimization = Rect::new(r.right().saturating_sub(10), r.y, 10, 1);
+        f.render_widget(
+            Paragraph::new(format!("[ {} ▾ ]", self.config.studio.optimization))
+                .style(p.fg(Slot::UiAccent2)),
+            self.desk.optimization,
+        );
+        r.y += 1;
+        r.height -= 1;
+        x = r.x;
         for (label, action) in [
-            (" Open ", Some(Action::Open)),
-            (" Save ", Some(Action::Save)),
-            (" Verify ", Some(Action::Verify)),
-            (" Upload/Run ", Some(Action::Upload)),
-            (" Split F4 ", None),
-            (" Problems ", Some(Action::ToggleDiagnosticsDrawer)),
-            (" Close ", Some(Action::CloseWindow)),
+            (format!("[{m}+O] Open"), Some(Action::Open)),
+            (format!("[{m}+S] Save"), Some(Action::Save)),
+            (format!("[{m}+R] Verify / Compile"), Some(Action::Verify)),
+            (format!("[{m}+U] Upload / Run"), Some(Action::Upload)),
+            ("[F4] Split".into(), None),
+            ("[F8] Problems".into(), Some(Action::NextDiagnostic)),
+            (format!("[{m}+W] Close"), Some(Action::CloseWindow)),
+            (format!("[{m}+N] New"), Some(Action::NewSketch)),
         ] {
+            if x + label.len() as u16 > r.right() && r.height > 5 {
+                r.y += 1;
+                r.height -= 1;
+                x = r.x;
+            }
             let b = Rect::new(x, r.y, label.len() as u16, 1);
             if b.right() > r.right() {
                 break;
@@ -129,6 +232,17 @@ impl App {
         }
         r.y += 1;
         r.height -= 1;
+        if r.height >= 10 {
+            f.render_widget(
+                Paragraph::new(
+                    " #pre    kw    type    fn()    {struct}    CONST    0xFF    \"str\"    //cmt",
+                )
+                .style(p.fg(Slot::UiMuted)),
+                Rect::new(r.x, r.y, r.width, 1),
+            );
+            r.y += 1;
+            r.height -= 1;
+        }
         let idx = self.ws.active_index();
         if let Some(id) = self.desk.output
             && r.height >= 11
@@ -139,7 +253,11 @@ impl App {
             r.height -= h;
             let out = Rect::new(r.x, r.bottom(), r.width, h);
             self.desk.console = out;
-            o.render(f, out, p, false, "·");
+            let b = ratatui::widgets::Block::bordered()
+                .title(" Integrated Compile & Test Terminal ")
+                .border_style(p.border(false));
+            o.render(f, b.inner(out), p, false, "·");
+            f.render_widget(b, out);
             if let Some(d) = self.diags.current() {
                 r.height -= 1;
                 self.desk.problem = Rect::new(r.x, r.bottom(), r.width, 1);
@@ -207,6 +325,17 @@ impl App {
                 M::Drag(MouseButton::Left) | M::Up(MouseButton::Left)
             )
         {
+            return;
+        }
+        if click
+            && y == 0
+            && matches!(
+                self.overlays.last(),
+                None | Some(Overlay::Packages | Overlay::Prefs { .. })
+            )
+            && let Some((_, n)) = self.desk.tabs.iter().find(|(b, _)| b.contains(pt))
+        {
+            self.workspace_tab(*n as u8);
             return;
         }
         if let Some(ov) = self.overlays.last() {
@@ -282,7 +411,7 @@ impl App {
             } else if x >= self.meter_start {
                 self.dispatch(Action::CycleTelemetry);
             } else if let Some((_, i)) = self.desk.tabs.iter().find(|(b, _)| b.contains(pt)) {
-                self.ws.focus(*i + 1);
+                self.workspace_tab(*i as u8);
             }
             return;
         }
@@ -363,6 +492,24 @@ impl App {
         if !click {
             return;
         }
+        if self.desk.optimization.contains(pt) {
+            self.config.studio.optimization = match self.config.studio.optimization.as_str() {
+                "-O0" => "-O2",
+                "-O2" => "-Os",
+                "-Os" => "-Oz",
+                _ => "-O0",
+            }
+            .into();
+            self.save_config();
+            return;
+        }
+        if let Some(&(b, i)) = self.desk.files.iter().find(|(b, _)| b.contains(pt)) {
+            self.ws.focus(i + 1);
+            if x + 2 >= b.right() {
+                self.dispatch(Action::CloseWindow);
+            }
+            return;
+        }
         if self.desk.split_button.contains(pt) {
             self.key_click(K::F(4));
             return;
@@ -419,8 +566,18 @@ impl App {
                 }
             }
             Content::Manager(v) => {
-                let i = v.sel.saturating_sub(main.height.saturating_sub(4) as usize)
-                    + row.saturating_sub(2);
+                if row < 4 {
+                    return;
+                }
+                let i = v.sel.saturating_sub(main.height.saturating_sub(6) as usize) + row - 4;
+                if i < v.items.len()
+                    && v.kind == crate::views::manager::ManagerKind::Libraries
+                    && x >= main.width.saturating_sub(24)
+                {
+                    v.sel = i;
+                    self.manager_key(&KeyEvent::new(K::Char('h'), KeyModifiers::ALT));
+                    return;
+                }
                 if i < v.items.len() {
                     if i == v.sel {
                         self.key_click(K::Enter)
@@ -431,7 +588,7 @@ impl App {
             }
             Content::Memory(v) => {
                 v.sel = row
-                    .saturating_sub(6)
+                    .saturating_sub(7)
                     .min(v.report.symbols.len().saturating_sub(1))
             }
             _ => {}

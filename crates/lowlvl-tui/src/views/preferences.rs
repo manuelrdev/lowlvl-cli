@@ -27,6 +27,7 @@ const IDS: [&[usize]; 6] = [
 pub struct Settings {
     pub group: usize,
     pub tree: bool,
+    previous: Vec<(usize, usize)>,
     collapsed: bool,
     query: String,
     search: bool,
@@ -44,7 +45,7 @@ fn choices(v: &mut String, opts: &[&str], dir: i32) {
     );
 }
 fn width(w: u16) -> u16 {
-    (w / 3).clamp(12, 31)
+    (w / 3).clamp(10, 28)
 }
 impl App {
     pub fn settings(&mut self, group: usize) {
@@ -145,7 +146,7 @@ impl App {
                 K::Backspace => {
                     s.query.pop();
                 }
-                K::Char(ch) => s.query.push(ch),
+                K::Char(ch) if s.query.len() < 128 => s.query.push(ch),
                 _ => {}
             }
             return Some(Overlay::Prefs { sel: 0 });
@@ -155,7 +156,13 @@ impl App {
                 s.query.clear();
                 sel = 0
             }
-            K::Esc => return None,
+            K::Esc => {
+                let (group, old) = s.previous.pop()?;
+                s.group = group;
+                s.collapsed = false;
+                s.tree = false;
+                sel = old;
+            }
             K::Char('/') => {
                 s.search = true;
                 s.tree = false;
@@ -167,6 +174,10 @@ impl App {
                 s.collapsed = false;
             }
             K::Up | K::Down if s.tree => {
+                if s.previous.len() == 32 {
+                    s.previous.remove(0);
+                }
+                s.previous.push((s.group, sel));
                 s.group = (s.group + if k.code == K::Down { 1 } else { 5 }) % 6;
                 s.query.clear();
                 sel = 0
@@ -179,7 +190,9 @@ impl App {
             K::Up => sel = sel.saturating_sub(1),
             K::Down => sel = (sel + 1).min(rows.len().saturating_sub(1)),
             K::Left | K::Right | K::Enter | K::Char(' ') => {
-                let &(id, _, ref value) = rows.get(sel)?;
+                let Some(&(id, _, ref value)) = rows.get(sel) else {
+                    return Some(Overlay::Prefs { sel: 0 });
+                };
                 let dir = if k.code == K::Left { -1 } else { 1 };
                 let c = &mut self.config.studio;
                 match id {
@@ -212,7 +225,7 @@ impl App {
                         ],
                         dir,
                     ),
-                    25 => cycle(&mut c.samples, &[256, 512, 1024, 2048, 4096, 8192], dir),
+                    25 => cycle(&mut c.samples, &[256, 512, 1024, 2048], dir),
                     26 => choices(
                         &mut c.trigger,
                         &["Auto", "Rising", "Falling", "Single"],
@@ -229,9 +242,22 @@ impl App {
                     31 => cycle(&mut c.clock_khz, &[100, 500, 1000, 2000, 4000, 8000], dir),
                     32 => c.rtt = !c.rtt,
                     33 => c.swo = !c.swo,
-                    35 => choices(&mut c.optimization, &["-Os", "-O2", "-Og", "-O0"], dir),
+                    35 => choices(
+                        &mut c.optimization,
+                        &["-Os", "-O2", "-Og", "-O0", "-Oz"],
+                        dir,
+                    ),
                     36 => {
+                        let id = self.ws.active().id;
                         self.dispatch(Action::Doctor);
+                        if id == self.ws.active().id {
+                            return Some(Overlay::Prefs { sel });
+                        }
+                        self.ws.suspend(
+                            id,
+                            vec![Overlay::Prefs { sel }],
+                            std::mem::take(&mut self.desk.prefs),
+                        );
                         return None;
                     }
                     37 => {
@@ -251,29 +277,63 @@ impl App {
         Some(Overlay::Prefs { sel })
     }
     pub fn settings_click(&mut self, x: u16, y: u16) {
-        let n = self.settings_rows().len();
-        if y <= 1 {
+        let h = self.screen.height;
+        if h < 11 {
+            return;
+        }
+        if y < 4 {
             self.key_click(K::Char('/'));
             return;
         }
-        if y < 3 {
+        if y == h - 3 {
+            self.key_click(match x {
+                0..=12 => K::Char('/'),
+                13..=31 => K::Tab,
+                32..=54 => K::Enter,
+                _ => K::Esc,
+            });
             return;
         }
-        let row = (y - 3) as usize;
+        if y < 5 || y >= h - 4 {
+            return;
+        }
+        let n = self.settings_rows().len();
+        let step = if h > 23 { 4 } else { 1 };
+        let count = ((h - 9) / step).max(1) as usize;
         let s = &mut self.desk.prefs;
         if let Some(Overlay::Prefs { sel }) = self.overlays.last_mut() {
             s.search = false;
             if x < width(self.screen.width) {
-                if row < 6 {
-                    s.collapsed = s.group == row && !s.collapsed;
-                    s.group = row;
-                    s.tree = s.collapsed;
-                    s.query.clear();
-                    *sel = 0;
+                let i = if h >= 24 {
+                    match y {
+                        5 | 6 => 0,
+                        7..=8 => 0,
+                        9..=10 => 1,
+                        11..=12 => 2,
+                        13 => 3,
+                        14..=15 => 4,
+                        16..=18 => 5,
+                        _ => return,
+                    }
+                } else {
+                    (y - 5) as usize
+                };
+                if i >= 6 {
+                    return;
                 }
+                if s.group != i {
+                    if s.previous.len() == 32 {
+                        s.previous.remove(0);
+                    }
+                    s.previous.push((s.group, *sel));
+                }
+                s.collapsed = s.group == i && !s.collapsed && y != 5;
+                s.group = i;
+                s.tree = s.collapsed;
+                s.query.clear();
+                *sel = if y == 18 { 3 } else { 0 };
             } else if !s.collapsed {
-                let i =
-                    row + (*sel + 1).saturating_sub(self.screen.height.saturating_sub(5) as usize);
+                let i = (*sel + 1).saturating_sub(count) + ((y - 5) / step) as usize;
                 if i < n {
                     *sel = i;
                     s.tree = false;
@@ -285,87 +345,172 @@ impl App {
     pub fn render_preferences(&self, f: &mut Frame, a: Rect, sel: usize) {
         let p = &self.pal;
         let st = &self.desk.prefs;
-        let selected = p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg));
+        if a.height < 11 {
+            return;
+        }
+        let w = width(a.width);
+        let h = a.height;
+        let rect = |x, y, width, height| Rect::new(x, y, width, height).intersection(a);
         let accent = p.fg(Slot::UiAccent);
+        let muted = p.fg(Slot::UiMuted);
+        let selected = p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg));
+        let box_for = |name: String, on| Block::bordered().border_style(p.border(on)).title(name);
         f.render_widget(Clear, a);
         f.render_widget(Block::default().style(p.base()), a);
-        let w = width(a.width);
-        let h = a.height.saturating_sub(5) as usize;
         let input = st.edit.as_ref().map(|(_, v)| v).unwrap_or(&st.query);
-        let mut line = |x, y, width, text: String, style| {
-            f.render_widget(
-                Paragraph::new(text).style(style),
-                Rect::new(x, y, width, 1).intersection(a),
-            )
-        };
-        line(
-            0,
-            0,
-            a.width,
-            " Preferences   / Search     Tab Categories     ← → Change     Esc Back".into(),
-            accent,
-        );
-        line(
-            0,
-            1,
-            a.width,
-            format!(
-                " {}  {}{}",
-                if st.edit.is_some() { "Edit" } else { "Search" },
-                input,
+        let path = self
+            .paths
+            .as_ref()
+            .map(|v| {
+                if cfg!(test) {
+                    "~/Developer/lowlvl-cli/config/config.toml".into()
+                } else {
+                    v.config_file().display().to_string()
+                }
+            })
+            .unwrap_or_default();
+        let left = if a.width > 100 { a.width / 2 } else { a.width };
+        f.render_widget(
+            Paragraph::new(format!(
+                " {}{}",
+                if input.is_empty() {
+                    "/ Search settings…"
+                } else {
+                    input
+                },
                 if st.search || st.edit.is_some() {
                     "▏"
                 } else {
                     ""
                 }
-            ),
-            p.bg(Slot::UiBgElev),
+            ))
+            .block(box_for(" [User] Preferences ".into(), st.search)),
+            rect(0, 1, left, 3),
         );
-        for (i, name) in GROUPS.iter().enumerate() {
-            let on = i == st.group;
-            line(
-                0,
-                3 + i as u16,
-                w,
-                format!(" {} {name}", if on && !st.collapsed { "▾" } else { "›" }),
-                if on && st.tree {
-                    selected
-                } else if on {
-                    accent
+        f.render_widget(
+            Paragraph::new(path).right_aligned().style(muted),
+            rect(left, 2, a.width - left, 1),
+        );
+        f.render_widget(box_for(" Settings ".into(), st.tree), rect(0, 4, w, h - 7));
+        let tree = [
+            "Commonly Used",
+            "",
+            "Text Editor",
+            "  Syntax & Formatting",
+            "Appearance",
+            "  Live Theme Picker",
+            "Features",
+            "  Braille Plotter",
+            "  Embedded & Probes",
+            "System",
+            "  Environment Doctor",
+            "Application",
+            "  Check Update",
+            "  About",
+        ];
+        for (i, name) in (if h >= 24 {
+            tree.as_slice()
+        } else {
+            GROUPS.as_slice()
+        })
+        .iter()
+        .enumerate()
+        {
+            let group = if h >= 24 {
+                [0, 0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 5][i]
+            } else {
+                i
+            };
+            let on = group == st.group;
+            let child = name.starts_with("  ");
+            let icon = if child || i < 2 {
+                " "
+            } else if on && st.collapsed {
+                "▸"
+            } else {
+                "▾"
+            };
+            if child && on && st.collapsed {
+                continue;
+            }
+            let y = 5 + i as u16;
+            if y >= h - 4 {
+                break;
+            }
+            f.render_widget(
+                Paragraph::new(format!("{icon} {name}")).style(if on && !name.is_empty() {
+                    if child { accent } else { selected }
                 } else {
                     p.base()
-                },
+                }),
+                rect(1, y, w - 2, 1),
             );
         }
+        let step = if h >= 24 { 4 } else { 1 };
+        let count = ((h - 9) / step).max(1) as usize;
+        let rows = self.settings_rows();
+        let start = (sel + 1).saturating_sub(count);
+        let name = if st.query.is_empty() {
+            GROUPS[st.group]
+        } else {
+            "Search results"
+        };
+        f.render_widget(
+            box_for(format!(" {name} · {} ", rows.len()), !st.tree),
+            rect(w, 4, a.width - w, h - 7),
+        );
         if !st.collapsed {
-            for (i, (_, name, value)) in self
-                .settings_rows()
-                .iter()
-                .enumerate()
-                .skip((sel + 1).saturating_sub(h))
-                .take(h)
-                .enumerate()
-                .map(|(row, (i, v))| ((row, i), v))
-            {
-                line(
-                    w,
-                    3 + i.0 as u16,
-                    a.width.saturating_sub(w),
-                    format!(" {:<30}  {}", name, value),
-                    if !st.tree && i.1 == sel {
-                        selected
-                    } else {
-                        p.bg(Slot::UiBgElev)
-                    },
+            for (i, (id, title, value)) in rows.iter().enumerate().skip(start).take(count) {
+                let y = 5 + (i - start) as u16 * step;
+                let r = rect(w + 1, y, a.width - w - 2, step);
+                let inner = if step > 1 {
+                    let b = box_for(format!(" {title} "), i == sel);
+                    let area = b.inner(r);
+                    f.render_widget(b, r);
+                    area
+                } else {
+                    r
+                };
+                let help = match id {
+                    0 => "Preview colors and syntax before applying a theme.",
+                    6 => "Indentation width in spaces.",
+                    9 => "Check GitHub for a signed release on request.",
+                    15 => "Color source tokens in Code Studio.",
+                    16 => "Show two open files side by side.",
+                    17 => "Choose a minimal trace or the full oscilloscope.",
+                    18 => "Label sample numbers and signal values.",
+                    19 => "Draw reference squares behind the waveforms.",
+                    20 => "Compare two points on a trace.",
+                    21 => "Zoom around the mouse pointer.",
+                    22 => "Suffix shown beside the signal value.",
+                    36 => "Inspect dependencies, paths and repair actions.",
+                    37 => "Manage optional tools and modules.",
+                    38 => "Show license, version and privacy information.",
+                    _ => title.as_str(),
+                };
+                let value = match value.as_str() {
+                    "true" | "On" | "on" => "[x] Enabled".into(),
+                    "false" | "Off" | "off" => "[ ] Disabled".into(),
+                    _ if *id == 6 => format!("[{value} spaces]"),
+                    _ => format!("[ {value} ]"),
+                };
+                let size = (value.chars().count() as u16 + 2).min(inner.width / 2);
+                f.render_widget(
+                    Paragraph::new(if step == 1 { title.as_str() } else { help })
+                        .style(if i == sel { selected } else { muted }),
+                    rect(inner.x, inner.y, inner.width - size, 1),
+                );
+                f.render_widget(
+                    Paragraph::new(value).right_aligned().style(accent),
+                    rect(inner.right() - size, inner.y, size, 1),
                 );
             }
         }
-        line(
-            0,
-            a.height.saturating_sub(1),
-            a.width,
-            " Enter Open / edit    Space Toggle    Changes saved locally".into(),
-            accent,
+        f.render_widget(
+            Paragraph::new(" [/] Search   [Tab] Switch pane   [Enter / Space] Toggle   [Esc] Back")
+                .style(accent),
+            rect(0, h - 3, a.width, 1),
         );
+        f.render_widget(Paragraph::new(format!(" config.toml: theme=\"{}\" | syntax={} | plotter.mode=\"{}\" | probe=\"{}\"   ·   Auto-save",p.theme.name,self.config.studio.syntax,format!("{:?}",self.config.plotter_mode).to_lowercase(),self.config.studio.backend)).style(muted),rect(0,h-2,a.width,1));
     }
 }

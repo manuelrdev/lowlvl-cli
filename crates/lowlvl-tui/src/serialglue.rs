@@ -568,7 +568,7 @@ impl App {
             KeyCode::Char(n @ '1'..='9') if !ctrl => p.hidden ^= 1 << (n as u8 - b'1'),
             KeyCode::Char(' ') => p.paused = !p.paused,
             KeyCode::Char('+' | '=') => p.data.set_capacity(p.data.capacity / 2),
-            KeyCode::Char('-' | '_') => p.data.set_capacity(p.data.capacity * 2),
+            KeyCode::Char('-' | '_') => p.data.set_capacity((p.data.capacity * 2).min(2048)),
             KeyCode::Char('l') if ctrl => {
                 p.data.clear();
                 p.hidden = 0;

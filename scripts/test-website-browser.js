@@ -217,6 +217,21 @@ async function verifyModules(page) {
   assert.deepEqual(await page.locator(".dash-grid section:first-child button").allTextContents(),m.quick);
   assert.deepEqual((await page.locator(".dash-grid section:last-child button").allTextContents()).slice(-3),["Import .ini","Shortcuts","Packages"]);
   assert.ok(await page.evaluate(()=>[2,14].every(i=>getComputedStyle(document.querySelector(`[data-tile="${i}"]`)).color===getComputedStyle(document.querySelector('[data-tile="0"]')).color)));
+  await click('[data-tile="7"]');
+  await page.fill("#st-modal input","ESP32");
+  assert.equal(await page.locator("#st-modal .catalog button").count(),2);
+  await page.keyboard.press("Escape");
+  assert.ok(await page.locator("#st-modal").isVisible());
+  await page.keyboard.press("Escape");
+  await tab(2);
+  assert.match(await page.locator("#files").textContent(),/Ctrl\+S|Cmd\+S/);
+  await tab(6);
+  await act("group-2");
+  await act("plot");
+  for(const n of [6,6,2,1]){
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(`#st-tabs [data-win="${n}"]`).getAttribute("aria-selected"),"true");
+  }
   await click('[data-tile="14"]');
   for (let i=0;i<2;i++) {
     const unlocked=page.locator(`#st-tabs [data-win="${i+7}"]`);

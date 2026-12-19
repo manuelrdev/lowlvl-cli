@@ -104,6 +104,12 @@ impl MemoryView {
     }
 
     pub fn render(&mut self, f: &mut Frame, area: Rect, pal: &Palette, focused: bool) {
+        let border = ratatui::widgets::Block::bordered()
+            .border_style(pal.border(focused))
+            .title(" Firmware Memory Inspector ");
+        let inside = border.inner(area);
+        f.render_widget(border, area);
+        let area = inside;
         let base = pal.base();
         f.render_widget(Paragraph::new("").style(base), area);
         if area.height < 8 {

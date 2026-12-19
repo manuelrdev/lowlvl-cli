@@ -76,19 +76,24 @@ pub(crate) const KEYS: &[(char, &str)] = &[
     ('2', "2"),
     ('3', "3"),
     ('4', "4"),
-    (' ', "Pause"),
-    ('+', "+"),
-    ('-', "-"),
-    ('r', "Reset"),
-    ('a', "A"),
-    ('b', "B"),
+    (' ', "Space Pause"),
+    ('+', "+ Zoom"),
+    ('-', "- Zoom"),
+    ('r', "R Reset Zoom"),
+    ('a', "A Cursor"),
+    ('b', "B Cursor"),
     ('t', "Trigger"),
-    ('g', "Grid"),
+    ('g', "G Grid"),
     ('d', "Logic"),
-    ('p', "Prefs"),
+    ('p', "p Settings"),
 ];
 impl PlotView {
     pub fn scope_key(&mut self, key: K, c: &StudioConfig) {
+        let key = if let K::Char(c) = key {
+            K::Char(c.to_ascii_lowercase())
+        } else {
+            key
+        };
         let s = &mut self.scope;
         match key {
             K::Char(n @ '1'..='4') => self.hidden ^= 1 << (n as u8 - b'1'),
@@ -178,7 +183,16 @@ impl PlotView {
         let accent = p.fg(Slot::UiAccent);
         let keys = KEYS
             .iter()
-            .map(|(k, l)| format!("[{}] ", if *k == ' ' && self.paused { "Play " } else { l }))
+            .map(|(k, l)| {
+                format!(
+                    "[{}] ",
+                    if *k == ' ' && self.paused {
+                        "Space Play "
+                    } else {
+                        l
+                    }
+                )
+            })
             .collect::<String>();
         f.render_widget(Paragraph::new(keys).style(accent), row(a.y));
         let Some(first) = self.data.series.first() else {

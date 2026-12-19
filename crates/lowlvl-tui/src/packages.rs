@@ -290,14 +290,23 @@ pub struct Manager {
     pending_count: usize,
     confirmed: bool,
 }
+fn row_step(h: u16) -> u16 {
+    if h >= 32 { 3 } else { 1 }
+}
 impl Manager {
+    pub(crate) fn module_tab(&self) -> u8 {
+        match self.tool {
+            Some(i @ 0..=1) => 7 + i as u8,
+            _ => 5,
+        }
+    }
     fn offset(&self, h: u16) -> usize {
         let active = if self.tool.is_some() {
             self.command
         } else {
             self.sel
         };
-        (active + 1).saturating_sub(h.saturating_sub(6).max(1) as usize)
+        (active + 1).saturating_sub((h.saturating_sub(10) / row_step(h)).max(1) as usize)
     }
     fn list(&self) -> Vec<usize> {
         self.catalog
@@ -454,7 +463,7 @@ impl App {
                 K::Backspace => {
                     m.query.pop();
                 }
-                K::Char(ch) => m.query.push(ch),
+                K::Char(ch) if m.query.len() < 128 => m.query.push(ch),
                 _ => {}
             }
             m.sel = 0;
@@ -542,8 +551,9 @@ impl App {
             K::Char('/') => m.search = true,
             K::Up => m.sel = m.sel.saturating_sub(1),
             K::Down => m.sel = (m.sel + 1).min(list.len().saturating_sub(1)),
-            K::Char('s') => m.marked = [1, 4].into(),
-            K::Char('e') => m.marked = [0, 1, 2, 3, 5].into(),
+            K::Char('3') => m.marked = [2, 5].into(),
+            K::Char('1' | 's') => m.marked = [1, 4].into(),
+            K::Char('2' | 'e') => m.marked = [0, 1, 2, 3, 5].into(),
             K::Char(' ') => {
                 if let Some(i) = current
                     && !m.marked.remove(&i)
@@ -620,26 +630,43 @@ impl App {
     }
     pub fn package_click(&mut self, x: u16, y: u16) {
         let m = &mut self.desk.packages;
-        if y < 2 {
-            let key = if m.tool.is_some() {
-                if x < 12 { K::Esc } else { K::Enter }
+        let h = self.screen.height;
+        if h < 12 {
+            return;
+        }
+        let split = self.screen.width * 5 / 12;
+        if y == 2 && m.tool.is_none() {
+            self.key_click(K::Char(if x < split {
+                '/'
+            } else if x < split + 18 {
+                '1'
+            } else if x < split + 39 {
+                '2'
             } else {
-                match x {
-                    0..=9 => K::Char('/'),
-                    10..=20 => K::Char('s'),
-                    21..=31 => K::Char('e'),
-                    32..=41 => K::Char('i'),
-                    42..=51 => K::Char('d'),
-                    _ => K::Enter,
-                }
-            };
-            self.key_click(key);
+                '3'
+            }));
             return;
         }
-        if y < 4 || x >= (self.screen.width * 2 / 5).min(50) {
+        if y == h.saturating_sub(3) {
+            self.key_click(if x >= 70 {
+                K::Char('i')
+            } else if x < 15 {
+                K::Enter
+            } else if x < 28 {
+                K::Char('d')
+            } else if x < 45 {
+                K::Char(' ')
+            } else if x < 58 {
+                K::Char('/')
+            } else {
+                K::Esc
+            });
             return;
         }
-        let row = (y - 4) as usize + m.offset(self.screen.height);
+        if y < 6 || x >= split || y >= h.saturating_sub(4) {
+            return;
+        }
+        let row = ((y - 6) / row_step(h)) as usize + m.offset(h);
         if let Some(i) = m.tool {
             if row < m.catalog[i].commands.len() {
                 m.command = row;
@@ -648,119 +675,183 @@ impl App {
         } else if row < m.list().len() {
             m.sel = row;
             m.confirmed = false;
-            self.key_click(if x < 5 { K::Char(' ') } else { K::Enter });
+            if x < 6 {
+                self.key_click(K::Char(' '));
+            }
         }
     }
     pub fn render_packages(&self, f: &mut Frame, a: Rect) {
         let m = &self.desk.packages;
         let p = &self.pal;
-        let left = (a.width * 2 / 5).min(50);
-        let right = a.width - left;
+        if a.height < 12 {
+            return;
+        }
+        let rect = |x, y, w, h| Rect::new(x, y, w, h).intersection(a);
+        let split = a.width * 5 / 12;
+        let width = a.width - split;
+        let accent = p.fg(Slot::UiAccent);
+        let block = |title: String| Block::bordered().title(title).border_style(p.border(false));
         f.render_widget(Clear, a);
         f.render_widget(Block::default().style(p.base()), a);
-        let text = |x, y, w| Rect::new(x, y, w, 1).intersection(a);
-        let accent = p.fg(Slot::UiAccent);
-        let head = if m.tool.is_some() {
-            " [Esc Back] [Enter Run]   ↑↓ Command    PgUp/PgDn Output"
-        } else {
-            " / Search  S Student  E Senior   I Install D Remove   Enter Open / Confirm"
-        };
-        f.render_widget(Paragraph::new(head).style(accent), text(0, 0, a.width));
+        f.render_widget(
+            Paragraph::new(" Optional Embedded Packages & CLI Modules").style(accent),
+            rect(0, 1, split, 1),
+        );
         f.render_widget(
             Paragraph::new(format!(
-                " Packages    {}{}",
+                " [/] Search  {}{}",
                 m.query,
                 if m.search { "▏" } else { "" }
             ))
             .style(p.bg(Slot::UiBgElev)),
-            text(0, 1, a.width),
+            rect(0, 2, split, 1),
+        );
+        f.render_widget(
+            Paragraph::new(" Base core · ~10–15 MB target · optional tools run on demand")
+                .style(p.fg(Slot::UiMuted)),
+            rect(0, 3, split, 1),
+        );
+        f.render_widget(
+            Paragraph::new("[1] Student Core  [2] Firmware Stack   [3] ARM/RISC-V Pro Probe Pack")
+                .style(accent)
+                .block(block(" Quick presets · select before installing ".into())),
+            rect(split, 1, width, 3),
         );
         let list = m.list();
-        let Some(&index) = m.tool.as_ref().or_else(|| list.get(m.sel)) else {
+        let tool = m.tool.is_some();
+        let bottom = a.height - 3;
+        let footer = if tool {
+            " [Enter] Run                                                [Esc] Back"
+        } else {
+            " [Enter] Act   [D] Remove  [Space] Select   [/] Search    [Esc] Back   [I] Install"
+        };
+        f.render_widget(
+            Paragraph::new(footer).style(accent),
+            rect(0, bottom, a.width, 1),
+        );
+        f.render_widget(
+            Paragraph::new(&*m.message).style(p.fg(Slot::UiAccent2)),
+            rect(0, bottom + 1, a.width, 1),
+        );
+        let Some(&i) = m.tool.as_ref().or_else(|| list.get(m.sel)) else {
             return;
         };
-        let pack = &m.catalog[index];
-        let rows: Vec<String> = if m.tool.is_some() {
-            pack.commands.clone()
+        let pack = &m.catalog[i];
+        let label = if tool {
+            " Commands ".into()
         } else {
-            list.iter()
-                .map(|i| {
-                    format!(
-                        "[{}] {} · {} [{}]",
-                        if m.marked.contains(i) { "x" } else { " " },
-                        m.catalog[*i].category,
-                        m.catalog[*i].name,
-                        if m.installed.contains(i) {
-                            "INSTALLED"
-                        } else {
-                            "OPTIONAL"
-                        }
-                    )
-                })
-                .collect()
+            format!(" Optional Packages ({}) ", list.len())
         };
+        f.render_widget(block(label), rect(0, 4, split, bottom - 4));
         let offset = m.offset(a.height);
-        for (i, row) in rows
-            .iter()
-            .enumerate()
-            .skip(offset)
-            .take(a.height.saturating_sub(6) as usize)
-        {
-            let selected = i == if m.tool.is_some() { m.command } else { m.sel };
-            f.render_widget(
-                Paragraph::new(row.as_str()).style(if selected {
-                    p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg))
-                } else {
-                    p.base()
-                }),
-                text(0, 4 + (i - offset) as u16, left),
-            );
+        let step = row_step(a.height);
+        let total = if tool {
+            pack.commands.len()
+        } else {
+            list.len()
+        };
+        for j in (offset..total).take(((a.height - 10) / step) as usize) {
+            let y = 6 + (j - offset) as u16 * step;
+            let selected = j == if tool { m.command } else { m.sel };
+            let st = if selected {
+                p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg))
+            } else {
+                p.base()
+            };
+            let w = split.saturating_sub(4);
+            if tool {
+                f.render_widget(
+                    Paragraph::new(pack.commands[j].as_str()).style(st),
+                    rect(2, y, w, 1),
+                );
+                continue;
+            }
+            let idx = list[j];
+            let row = &m.catalog[idx];
+            let installed = m.installed.contains(&idx);
+            let badge = if installed {
+                "[INSTALLED]"
+            } else {
+                "[OPTIONAL] "
+            };
+            let mark = if m.marked.contains(&idx) { "x" } else { " " };
+            let mut title = format!("[{mark}] {}", row.name);
+            if step > 1 {
+                title.push_str(&format!(
+                    "\n    {} · {}",
+                    row.id,
+                    if row.ram_mb == 0 {
+                        "on demand".into()
+                    } else {
+                        format!("{} MB", row.ram_mb)
+                    }
+                ));
+            }
+            f.render_widget(Paragraph::new(title).style(st), rect(2, y, w, step.min(2)));
+            if w > 28 {
+                f.render_widget(
+                    Paragraph::new(badge).style(st.patch(p.fg(if installed {
+                        Slot::UiOk
+                    } else {
+                        Slot::DiagWarning
+                    }))),
+                    rect(split - 14, y, 11, 1),
+                );
+            }
         }
-        let root = self.package_root().join("packages").join(&pack.id);
-        let detail = if m.tool.is_some() {
+        let installed = m.installed.contains(&i);
+        let status = if installed { "INSTALLED" } else { "OPTIONAL" };
+        let info = if tool {
             format!(
-                "{}   v{}\n{}\n\n> {} {}▏\n\n{}",
-                pack.name, pack.version, pack.usage, pack.commands[m.command], m.input, m.message
+                "\n {}\n\n > {} {}▏\n\n{}",
+                pack.usage, pack.commands[m.command], m.input, m.message
             )
         } else {
             format!(
-                "{}   v{}\n{}\n\n{}\n\nTargets  {}\nTools    {}\nDisk     {} bytes (script)   RAM  {}\nPath     {}\n\nInstall  I then Enter     Verify  SHA-256 before every run\n{}\npython3 -I tool.py {}\n{}\n\n{}",
-                pack.name,
-                pack.version,
+                "\n Package ID      {}\n Category        {}\n Version         v{}\n Disk / RAM      {} B · {}\n Unlocks         {}\n Architectures   {}\n Dependencies    {}\n\n {}\n\n {}\n\n SHA-256\n {}",
                 pack.id,
-                pack.description,
-                pack.architectures,
-                pack.dependencies.join(" · "),
+                pack.category,
+                pack.version,
                 pack.disk_bytes,
                 if pack.ram_mb == 0 {
-                    "on demand, unmeasured".into()
+                    "on demand".into()
                 } else {
                     format!("{} MB", pack.ram_mb)
                 },
-                root.display(),
-                pack.sha256,
-                pack.commands[0],
+                pack.commands.join(" · "),
+                pack.architectures,
+                pack.dependencies.join(" · "),
+                pack.description,
                 pack.usage,
-                m.message
+                pack.sha256
             )
         };
+        let cmd = if !tool && bottom > 18 { 3 } else { 0 };
         f.render_widget(
-            Paragraph::new(detail)
+            Paragraph::new(info)
+                .block(block(format!(" {} · {} ", pack.name, status)))
                 .wrap(Wrap { trim: false })
-                .scroll((m.scroll, 0))
-                .style(p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiFg))),
-            Rect::new(left, 3, right, a.height.saturating_sub(5)),
+                .scroll((m.scroll, 0)),
+            rect(split, 4, width, bottom - 4 - cmd),
         );
+        if cmd > 0 {
+            f.render_widget(
+                Paragraph::new(format!(" $ lowlvl-cli pkg install {}", pack.id))
+                    .style(accent)
+                    .block(block(" CLI ".into())),
+                rect(split, bottom - cmd, width, cmd),
+            );
+        }
         if m.pending.is_some() {
-            let i = m.pending_count % 12;
+            let j = m.pending_count % 12;
             f.render_widget(
                 Paragraph::new(format!(
-                    " Working [{}#{}]",
-                    " ".repeat(i),
-                    " ".repeat(11 - i)
+                    " Working [{}█{}]",
+                    "░".repeat(j),
+                    "░".repeat(11 - j)
                 ))
                 .style(accent),
-                text(0, a.height.saturating_sub(1), a.width),
+                rect(0, bottom + 1, a.width, 1),
             );
         }
     }

@@ -11,7 +11,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use std::collections::VecDeque;
 
-const MAX_LINES: usize = 20_000;
+const MAX_LINES: usize = 1_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
@@ -64,14 +64,15 @@ impl OutputView {
                 .chars()
                 .map(|c| if c == '\t' { ' ' } else { c })
                 .filter(|c| !c.is_control())
+                .take(4096)
                 .collect();
             if self.busy {
                 self.progress.observe(&clean);
             }
             self.lines.push_back((clean, kind));
-        }
-        while self.lines.len() > MAX_LINES {
-            self.lines.pop_front();
+            while self.lines.len() > MAX_LINES {
+                self.lines.pop_front();
+            }
         }
         if self.scroll_back > 0 {
             self.scroll_back += 1;

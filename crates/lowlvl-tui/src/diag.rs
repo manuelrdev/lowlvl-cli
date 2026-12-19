@@ -49,6 +49,19 @@ pub fn canon(p: &Path) -> PathBuf {
 
 impl DiagStore {
     pub fn set(&mut self, origin: Origin, mut diags: Vec<Diagnostic>, toast_ms: u32) {
+        // Bound retained diagnostics even for repeated failures from generated files.
+        diags.truncate(256);
+        diags.shrink_to_fit();
+        if !self.sets.contains_key(&origin)
+            && self.sets.len() >= 12
+            && let Some(key) = self
+                .sets
+                .keys()
+                .find(|k| matches!(k, Origin::Lsp(_)))
+                .cloned()
+        {
+            self.sets.remove(&key);
+        }
         for d in &mut diags {
             if let Some(p) = &d.path {
                 d.path = Some(canon(p));

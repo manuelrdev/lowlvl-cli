@@ -102,7 +102,7 @@ pub async fn monitor(tx: watch::Sender<Reading>) {
             break;
         }
         #[cfg(not(windows))]
-        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     }
 }
 impl Reading {

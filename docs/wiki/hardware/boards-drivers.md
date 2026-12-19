@@ -11,6 +11,8 @@ Every board that arduino-cli supports, which is every board the Arduino IDE 2 su
 
 The **Boards Manager** ([[Ctrl+Shift+B]] / [[Alt+B]]) has ★ presets that add the right download source and install the core in one step:
 
+![Boards Manager](screenshots/boards.png)
+
 | Preset | Covers |
 |---|---|
 | Arduino AVR | Uno R3, Nano, Mega 2560, Leonardo, Micro |
@@ -21,6 +23,8 @@ The **Boards Manager** ([[Ctrl+Shift+B]] / [[Alt+B]]) has ★ presets that add t
 | Raspberry Pi Pico / RP2040 | Pico, Pico W, and other RP2040/RP2350 boards (Earle Philhower's core) |
 | STM32 | Nucleo, Blue Pill, Black Pill (STM32duino) |
 | Teensy | Teensy 3.x and 4.x (PJRC) |
+
+![Library Manager](screenshots/libraries.png)
 
 Type in the Boards Manager to search for anything else. A core is installed once per board family and kept in `arduino-data/` in your [Developer folder](wiki:installation/developer-folder).
 

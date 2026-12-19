@@ -496,8 +496,7 @@ int main() {
   function setWin(n, remember = true) {
     if (n>6&&!installed.has(n-7))return;
     if (remember && n !== S.win) {
-      historyStack.push(S.win);
-      if (historyStack.length > 64) historyStack.shift();
+      rememberView();
     }
     S.win = n;
     for (const b of tabs) b.setAttribute("aria-selected", String(Number(b.dataset.win) === n));
@@ -531,13 +530,38 @@ int main() {
       e.preventDefault(); return;
     }
     if (S.modal) return;
-    if($("back-home")){if(key==="Escape")$("back-home").click();return;}
+    if($("back-home")){
+      if(key==="Escape"){
+        if(e.target.matches("input")){$("back-home").focus();return;}
+        $("back-home").click();
+      }
+      if(key==="ArrowDown"||key==="ArrowUp"){e.preventDefault();const bs=[...root.querySelectorAll(".catalog button")];bs[Math.max(0,Math.min(bs.length-1,bs.indexOf(e.target)+(key==="ArrowDown"?1:-1)))]?.focus();}
+      return;
+    }
     if (key === "Escape") {
       e.preventDefault();
-      if (S.win !== 1) setWin(historyStack.pop() || 1,false);
+      if(e.target.matches("input")){e.target.value="";e.target.dispatchEvent(new Event("input"));$("st-term").focus();return;}
+      const prev=historyStack.pop();
+      if(prev)({category,collapsed,doctor,pkg,selected}=prev);
+      setWin(prev?.win||1,false);
       if (S.win === 1) focusTile(); else $("st-term").focus({preventScroll:true});
       return;
     }
+    if(e.target.matches("input"))return;
+    const command=e.metaKey||e.ctrlKey;
+    if(command && key===","){e.preventDefault();setWin(6);return;}
+    if(S.win===2){
+      const op=command?({o:"open-file",n:"new-file",w:"close-file"})[key.toLowerCase()]:key==="F4"?"split":null;
+      if(op){e.preventDefault();perform(op);return;}
+    }
+    if(!command && !e.altKey && [5,6].includes(S.win)){
+      if(key==="/"){e.preventDefault();root.querySelector(".t-win:not([hidden]) input")?.focus();return;}
+      if(S.win===5){
+        const op=({"1":"preset-0","2":"preset-1","3":"preset-2",i:"install",d:"install"," ":"mark"})[key];
+        if(op){e.preventDefault();if((key==="d"&&!installed.has(pkg))||(key==="i"&&installed.has(pkg)&&!marked.size))return;perform(op);return;}
+      }
+    }
+    if(S.win===4&&!command&&key.toLowerCase()==="g"){scope.grid=!scope.grid;renderPlot();return;}
     if (key === "F1") { e.preventDefault(); openPicker(true); return; }
     if (S.win === 1 && key.startsWith("Arrow")) { e.preventDefault(); move(key); return; }
     if (S.win === 1 && key === "Enter" && e.target === $("st-term")) {
@@ -581,8 +605,8 @@ int main() {
   function renderStatus() {
     const errs = (S.diags.length ? S.diags : S.live).length;
     const li = lineInfo();
-    const parts = [S.ex.board, S.ex.kind==="cpp" ? S.ex.port : S.ex.port + " @ " + (S.baud || 115200),
-      (errs ? "✖ " : "✔ ") + errs + " err", mod + "+R · " + mod + "+U · F1", S.theme];
+    const parts = ["lowlvl-cli v"+model.version,S.ex.board, S.ex.kind==="cpp" ? S.ex.port : S.ex.port + " @ " + (S.baud || 115200),
+      (errs ? "✖ " : "✔ ") + errs + " err", `${mod}+S ${t("Save")} · ${mod}+R ${t("Verify")} · ${mod}+U ${t("Upload / Run")} · ${mod}+, ${t("Preferences")} · F1 · Esc`, S.theme];
     if (S.win === 2) parts.splice(2,0,`Ln ${li.line}, Col ${li.col}`);
     $("st-status").textContent = parts.join(" │ ");
     $("st-title").textContent = `lowlvl-cli v${model.version} — ${S.ex.file}`;
@@ -601,6 +625,14 @@ int main() {
   const tr = key => esc(t(key));
   const mod = /mac/i.test(navigator.platform) ? "Cmd" : "Ctrl";
   const historyStack = [];
+  function rememberView() {
+    historyStack.push({win:S.win,category,collapsed,doctor,pkg,selected});
+    if (historyStack.length > 32) historyStack.shift();
+  }
+  const marked=new Set(), cores=new Set(["UNO R4 WiFi"]),closed=new Set();
+  const presets=[[1,4],[0,1,2,3,5],[2,5]];
+  let optimization="-O0", tabSize=2;
+
   let meter = 0, selected = 0, preferred = 0;
   const model = window.lowlvlManifest;
   const groups = [model.quick, ["Blink.ino","rgb_demo.ino","sensor.hpp","sensor.cpp"], model.tools];
@@ -618,9 +650,12 @@ int main() {
   const isDirty = id => textFor(id) !== (saved.get(id) ?? sample(id).code);
   const action = (id,label,on) => `<button type="button" data-do="${id}" ${on===undefined?"":`aria-pressed="${on}"`}>${tr(label)}</button>`;
   function fileTabs() {
-    const ids = [...new Set(["blink","rgb","header","sensor",S.ex.id])];
+    closed.delete(S.ex.id);
+    const ids = [...new Set(["blink","rgb","header","sensor",S.ex.id])].filter(id=>!closed.has(id));
     $("files").innerHTML = ids.map(id=>action("file-"+id,sample(id).file+(isDirty(id)?" ●":""),id===S.ex.id)).join("")+
-      action("split","Split View",split)+action("save","Save");
+      action("new-file","[+] "+mod+"+N")+action("opt",optimization+" ▾")+
+      [["open-file","O","Open"],["save","S","Save"],["verify","R","Verify"],["run","U","Upload / Run"],["split","F4","Split View"],["problems","F8","Problems"],["close-file","W","Close"]]
+        .map(([id,key,name])=>action(id,"["+(key.length===1?mod+"+":"")+key+"] "+t(name),id==="split"?split:undefined)).join("");
     const other=$("other-file");
     other.hidden=!split;
     if (split) other.innerHTML=`<b>${esc(sample(secondary).file)}</b><pre class="t-hl">${syntax?highlight(textFor(secondary)):esc(textFor(secondary))}</pre>`;
@@ -650,15 +685,15 @@ int main() {
     let left="", right="";
     if(S.win===5){
       const p=model.packages[pkg];
-      left=model.packages.map((v,i)=>action("pkg-"+i,(installed.has(i)?"✓ ":"＋ ")+v.label,i===pkg)).join("");
+      left=model.packages.map((v,i)=>action("pkg-"+i,(marked.has(i)?"[x] ":"[ ] ")+v.label+" · "+(installed.has(i)?"✓":t("Install")),i===pkg)).join("");
       right=`<b>${esc(p.label)} · v${esc(p.version)}</b><p>${tr(["Inspect RTOS tasks and control a local debug session.", "Decode registers, memory dumps and faults.", "Inspect debug probes and capture RTT or SWO.", "Check C++ source, stack use and ELF symbols.", "Add Arduino cores and common sensor libraries.", "Find cross compilers and add ARM or RISC-V targets."][pkg])}</p>
         <pre>${esc(p.architectures)}\n${esc(p.dependencies.join(" · "))}\n${p.disk_bytes} B · $LOWLVL_HOME/packages/${esc(p.id)}\n${esc(p.usage)}\nSHA-256  ${esc(p.sha256)}</pre>
-        ${action("install",installed.has(pkg)?"Remove":"Install")} ${installed.has(pkg)&&pkg<2?action("open",p.label):""}`;
+        ${action("install",installed.has(pkg)&&!marked.size?"[D] "+t("Remove"):"[I] "+t("Install"))} ${action("mark","[Space] "+t("Select"),marked.has(pkg))} ${installed.has(pkg)&&pkg<2?action("open",p.label):""}`;
     } else if(S.win===6){
       left=model.groups.map((name,i)=>action("group-"+i,name,i===category&&!collapsed)).join("");
       const item=(id,label,v)=>action(id,label,v);
       if(!collapsed) switch(category){
-        case 0: right=item("syntax","Syntax highlighting",syntax)+item("split","Split View",split)+item("edit","Code Studio");break;
+        case 0: right=item("tab-size",t("Tab width")+" · "+tabSize)+item("syntax","Syntax highlighting",syntax)+item("split","Split View",split)+item("edit","Code Studio");break;
         case 1: right=item("theme","Live Theme Picker")+`<div class="choices">${THEMES.slice(0,9).map((v,i)=>action("theme-"+i,v.name,v.name===S.theme)).join("")}</div><pre class="t-hl">${highlight(textFor("header"))}</pre>`;break;
         case 2: right=`<b>${tr("Braille Plotter")}</b><p>${item("minimal","Minimal",!scope.advanced)}${item("advanced","Advanced",scope.advanced)}</p>`+
             item("axes","Axes",scope.axes)+item("grid","Grid",scope.grid)+item("cursors","Cursors A/B",scope.cursors)+item("plot","Braille Plotter");break;
@@ -677,30 +712,62 @@ int main() {
       left=`<b>Hex/Mem/SVD</b><pre>GPIOA.MODER\n0x${word.toString(16).toUpperCase().padStart(8,"0")}\n${word}</pre>`;
       right=`<div class="bits">${Array.from({length:32},(_,i)=>action("bit-"+(31-i),String(word>>>(31-i)&1),Boolean(word>>>(31-i)&1))).join("")}</div><pre>MODER0 [1:0] = ${word&3}\n${[0,8,16,24].map(i=>(word>>>i&255).toString(16).padStart(2,"0")).join(" ")}</pre>`;
     }
+    if(S.win<7){
+      left=`<input class="workspace-search" aria-label="${tr("Search")}" placeholder="[/] ${tr("Search")}">`+left;
+      if(S.win===5)right=`<div class="presets">${["Student","Firmware","ARM/RISC-V"].map((s,i)=>action("preset-"+i,"["+(i+1)+"] "+s)).join("")}</div>`+right;
+      else right+=`<pre>config.toml · ${esc(S.theme)} · syntax=${syntax} · ${scope.advanced?"advanced":"minimal"} · Esc ↩</pre>`;
+    }
     host.innerHTML=`<aside>${left}</aside><section><small>${tr("Browser simulation")}</small><br>${right}</section>`;
+    const field=host.querySelector("input");
+    if(field)field.oninput=()=>{for(const b of host.querySelectorAll("aside button"))b.hidden=!b.textContent.toLowerCase().includes(field.value.toLowerCase());};
   }
   function perform(id) {
     const i=Number(id.split("-")[1]);
     if(id.startsWith("file-"))return openFile(id.slice(5));
-    if(id.startsWith("group-")) {collapsed=i===category&&!collapsed;category=i;}
+    if(id.startsWith("group-")) {if(i!==category)rememberView();collapsed=i===category&&!collapsed;category=i;}
     if(id.startsWith("pkg-")) pkg=i;
+    if(id.startsWith("preset-")){marked.clear();presets[i].forEach(j=>marked.add(j));pkg=presets[i][0];}
     if(id.startsWith("check-")) doctor=i;
     if(id.startsWith("task-")) task=i;
     if(id.startsWith("bit-")) word=(word^(1<<i))>>>0;
     if(id.startsWith("theme-")) { $("st-theme").value=String(i); applyTheme(THEMES[i]); }
     switch(id){
       case "theme":return openPicker();
-      case "install": if(installed.has(pkg)){installed.delete(pkg);historyStack.splice(0,historyStack.length,...historyStack.filter(n=>n!==7+pkg));}else installed.add(pkg);renderMeter();break;
-      case "open":return setWin(7+pkg);
+      case "install": {
+        const remove=installed.has(pkg)&&!marked.size;
+        for(const index of marked.size?marked:[pkg]){
+          if(remove){installed.delete(index);historyStack.splice(0,historyStack.length,...historyStack.filter(n=>n.win!==7+index));}
+          else installed.add(index);
+        }
+        marked.clear();renderMeter();break;
+      }
+      case "mark": if(marked.has(pkg))marked.delete(pkg);else marked.add(pkg);break;
+      case "tab-size": tabSize=tabSize===2?4:2;code.style.tabSize=hl.style.tabSize=String(tabSize);break;
+      case "opt": optimization=({"-O0":"-O2","-O2":"-Os","-Os":"-Oz","-Oz":"-O0"})[optimization];fileTabs();break;
+      case "verify":return verify(false);
+      case "run":return run();
+      case "problems":if(S.diags[0])jumpTo(S.diags[0]);else verify(false);return;
+      case "open-file": $("st-example").focus();return;
+      case "new-file":{
+        const id="draft"+EXAMPLES.length;
+        EXAMPLES.push({...sample("blink"),id,file:id+".ino",code:"void setup() {}\nvoid loop() {}\n"});
+        $("st-example").add(new Option(id+".ino",id));return openFile(id);
+      }
+      case "close-file":{
+        const next=["blink","rgb","header","sensor"].find(i=>i!==S.ex.id&&!closed.has(i));
+        if(next){closed.add(S.ex.id);return openFile(next);}
+        return setWin(1);
+      }
+      case "open":setWin(7+pkg);$("st-term").focus({preventScroll:true});return;
       case "save":return saveBuffer();
       case "split":split=!split;if(S.ex.id==="header")secondary="sensor";if(S.ex.id==="sensor")secondary="header";fileTabs();break;
       case "syntax":syntax=!syntax;renderEditor();fileTabs();break;
       case "edit":return setWin(2);
       case "minimal":case "advanced":scope.advanced=id==="advanced";break;
       case "grid":case "axes":case "cursors":scope[id]=!scope[id];break;
-      case "plot":return setWin(4);
-      case "serial":return setWin(3);
-      case "packages":return setWin(5);
+      case "plot":setWin(4);$("st-term").focus({preventScroll:true});return;
+      case "serial":setWin(3);$("st-term").focus({preventScroll:true});return;
+      case "packages":setWin(5);$("st-term").focus({preventScroll:true});return;
       case "probe":probe=(probe+1)%3;break;
       case "baud":S.baud=S.baud===115200?9600:115200;$("st-port").textContent=S.ex.port+" · "+S.baud+" baud";break;
       case "update":check=`v${model.version} → ${$("version-text").textContent}`;break;
@@ -796,10 +863,26 @@ int main() {
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
     else if([9,10,14].includes(i))setWin(i===9?3:i===10?4:5);
     else {
-      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:mod+"+1…8 · "+mod+"+S · F1 · Esc"};
+      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`${mod}+1…8    ${mod}+, ${t("Preferences")}\n${mod}+N [+]    ${mod}+O ${t("Open")}    ${mod}+W ${t("Close")}\n${mod}+S ${t("Save")}    ${mod}+R ${t("Verify")}    ${mod}+U ${t("Upload / Run")}\nF4 ${t("Split View")}    F8 ${t("Problems")}    F1 · Esc`};
       $("st-modal").hidden=false;
       $("st-modal").innerHTML=`<div class="theme-card" translate="no"><b>${tr(labels[i])}</b><pre>${esc(details[i])}</pre><button id="back-home">Esc ↩</button></div>`;
       $("back-home").onclick=()=>{$("st-modal").hidden=true;$("st-modal").replaceChildren();focusTile();};
+      if(i===7||i===8){
+        const list=i===7?["UNO R4 WiFi","UNO R4 Minima","ESP32","XIAO ESP32S3","RP2040","STM32","Teensy"]:["Wire","SPI","Servo","ArduinoJson"];
+        const panel=$("back-home").parentElement;
+        panel.querySelector("pre").innerHTML=`<input placeholder="[/] ${tr("Search")}"><div class="catalog"></div>`;
+        const field=panel.querySelector("input"),catalog=panel.querySelector(".catalog");
+        const refresh=()=>{catalog.innerHTML=list.filter(v=>v.toLowerCase().includes(field.value.toLowerCase())).map(v=>`<button data-choice="${v}">${v}  ·  ${tr(i===8?"Include in Sketch":cores.has(v)?"Select":"Install")}</button>`).join("");};
+        field.oninput=refresh;refresh();
+        catalog.onclick=e=>{
+          const name=e.target.dataset.choice;if(!name)return;
+          if(i===7&&!cores.has(name)){cores.add(name);refresh();return;}
+          $("back-home").click();openFile("blink");
+          if(i===8){const include="#include <"+name+".h>\n";if(!code.value.includes(include)){code.value=include+code.value;code.dispatchEvent(new Event("input"));}}
+          else $("st-board-name").textContent=name+" · "+t("Browser simulation");
+        };
+        field.focus();return;
+      }
       $("back-home").focus();return;
     }
     $("st-term").focus({preventScroll:true});
@@ -1004,6 +1087,7 @@ int main() {
   const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
   const plotEl=$("st-plot");
   function scopeAction(key, at=.5) {
+    if(key==="g")scope.grid=!scope.grid;
     const old=scope.zoom;
     if(key==="p"){category=2;collapsed=false;setWin(6);return;}
     if(key==="+"||key==="-") {
@@ -1050,10 +1134,10 @@ int main() {
     plotDirty=false;
     const el=plotEl, advanced=scope.advanced;
     const names=S.plotOrder;
-    const keys=advanced?["+","-","r","a","b","x","p"]:["p"];
-    const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()}</button>`).join(" ");
+    const keys=advanced?["+","-","r","a","b","x","g","p"]:["p"];
+    const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()} ${tr(({p:"Preferences",g:"Grid",r:"Reset"})[key]||"")}</button>`).join(" ");
     const legend=names.map((name,i)=>`<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">${i+1} ${esc(name)} ${S.plot.get(name).at(-1)}</button>`).join(" ");
-    const header=`<span class="scope-menu">${legend} <button data-trace=" ">${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
+    const header=`<span class="scope-menu">${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
     if(!names.length){el.innerHTML=header+"\n"+tr("Run a sketch to plot values");return;}
     const axes=advanced&&scope.axes;
     const w=Math.max(20,Math.min(cols(el),132)-(axes?11:2)), h=Math.max(6,Math.floor(el.clientHeight/(parseFloat(getComputedStyle(el).lineHeight)||19))-7);
@@ -1217,7 +1301,7 @@ int main() {
     const len = code.value.length;
     const flash = ex.base[0] + len * 6, ram = ex.base[1] + Math.round(len / 3);
     const steps = ex.kind === "cpp"
-      ? [[`$ clang++ -std=c++20 -Wall -O2 ${ex.file}`, 30], ["Compiling…", 70], ["Linking…", 100]]
+      ? [[`$ clang++ -std=c++20 -Wall ${optimization} ${ex.file}`, 30], ["Compiling…", 70], ["Linking…", 100]]
       : [[`$ arduino-cli compile --fqbn ${ex.fqbn}`, 20], ["Compiling sketch…", 45], ["Compiling core…", 60], ["Linking…", 70],
         [`$ arduino-cli upload -p ${ex.port} --fqbn ${ex.fqbn}`, 80], [`Uploading to ${ex.port}…`, 95], ["Done uploading.", 100]];
     let i = 0;

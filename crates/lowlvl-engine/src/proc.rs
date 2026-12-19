@@ -181,6 +181,9 @@ impl ToolCommand {
 
     /// Run to completion, capturing stdout/stderr (each capped).
     pub async fn run(&self) -> Result<Output, ProcError> {
+        self.run_limited(MAX_CAPTURE_BYTES).await
+    }
+    pub(crate) async fn run_limited(&self, limit: usize) -> Result<Output, ProcError> {
         let name = self.name();
         let (mut child, guard) = self.spawn(self.build(Stdio::null())?)?;
         let out = child.stdout.take();
@@ -190,7 +193,11 @@ impl ToolCommand {
             source,
         };
         let work = async {
-            let (o, e, status) = tokio::join!(read_capped(out), read_capped(err), child.wait());
+            let (o, e, status) = tokio::join!(
+                read_capped(out, limit),
+                read_capped(err, limit),
+                child.wait()
+            );
             Ok::<_, std::io::Error>((o?, e?, status?))
         };
         let (stdout, stderr, status) = match self.timeout {
@@ -291,8 +298,12 @@ impl ToolCommand {
                 }
                 Ok::<_, std::io::Error>(())
             };
-            let (_, o, e, status) =
-                tokio::join!(feed, read_capped(out), read_capped(err), child.wait());
+            let (_, o, e, status) = tokio::join!(
+                feed,
+                read_capped(out, MAX_CAPTURE_BYTES),
+                read_capped(err, MAX_CAPTURE_BYTES),
+                child.wait()
+            );
             Ok::<_, std::io::Error>((o?, e?, status?))
         };
         let t = self.timeout.unwrap_or(Duration::from_secs(60));
@@ -340,7 +351,7 @@ impl ToolCommand {
     }
 }
 
-async fn read_capped<R: AsyncRead + Unpin>(r: Option<R>) -> std::io::Result<Vec<u8>> {
+async fn read_capped<R: AsyncRead + Unpin>(r: Option<R>, limit: usize) -> std::io::Result<Vec<u8>> {
     use tokio::io::AsyncReadExt;
     let Some(mut r) = r else {
         return Ok(Vec::new());
@@ -353,7 +364,7 @@ async fn read_capped<R: AsyncRead + Unpin>(r: Option<R>) -> std::io::Result<Vec<
             break;
         }
         // Keep draining past the cap so the child never blocks on a full pipe.
-        let room = MAX_CAPTURE_BYTES.saturating_sub(buf.len());
+        let room = limit.saturating_sub(buf.len());
         buf.extend_from_slice(&chunk[..n.min(room)]);
     }
     Ok(buf)

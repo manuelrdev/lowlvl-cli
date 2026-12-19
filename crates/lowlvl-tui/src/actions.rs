@@ -111,23 +111,7 @@ impl App {
     pub fn dispatch(&mut self, a: Action) {
         use Action::*;
         match a {
-            FocusWindow(n) => {
-                if !self.ws.focus(usize::from(n)) {
-                    match (self.ws.len(), n) {
-                        (1, 2) => self.dispatch(Open),
-                        (1, 3) => self.dispatch(SerialMonitor),
-                        (1, 4) => self.dispatch(SerialPlotter),
-                        (1, 5) => {
-                            self.home_sel = self
-                                .home_items()
-                                .iter()
-                                .position(|it| it.section == "Tools")
-                                .unwrap_or_default();
-                        }
-                        _ => self.set_status(format!("no window {n}"), false),
-                    }
-                }
-            }
+            FocusWindow(n) => self.workspace_tab(n),
             NextWindow => self.ws.next(),
             PrevWindow => self.ws.prev(),
             CloseWindow => self.close_active(),
@@ -763,6 +747,9 @@ impl App {
             }
             KeyCode::Enter => {
                 let q = m.query.text.trim().to_string();
+                if m.busy {
+                    return;
+                }
                 if !q.is_empty() && q != m.last_query {
                     m.last_query = q.clone();
                     m.busy = true;
@@ -1422,7 +1409,7 @@ impl App {
             }
             6 => {
                 c.editor.tab_width = (i32::from(c.editor.tab_width) + if dir < 0 { -1 } else { 1 })
-                    .clamp(1, 16) as u8
+                    .clamp(2, 16) as u8
             }
             7 => c.editor.insert_spaces = !c.editor.insert_spaces,
             8 => c.editor.format_on_save = !c.editor.format_on_save,
@@ -2317,6 +2304,9 @@ impl App {
                         "boards",
                         Box::new(move |m: &mut ManagerView| match r {
                             Ok(l) => {
+                                if m.last_query.is_empty() {
+                                    return;
+                                }
                                 m.message = format!("{} results", l.len());
                                 m.set_platform_results(l);
                             }
@@ -2341,6 +2331,9 @@ impl App {
                         "libraries",
                         Box::new(move |m: &mut ManagerView| match r {
                             Ok(l) => {
+                                if m.last_query.is_empty() {
+                                    return;
+                                }
                                 m.message = format!("{} results", l.len());
                                 m.set_library_results(l);
                             }

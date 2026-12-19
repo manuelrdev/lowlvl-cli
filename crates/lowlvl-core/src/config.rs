@@ -120,7 +120,7 @@ impl Default for SerialConfig {
         Self {
             default_baud: 115_200,
             line_ending: LineEnding::Nl,
-            ring_lines: 10_000,
+            ring_lines: 2_000,
             filters: vec!["time".into(), "colorize".into()],
         }
     }
@@ -353,7 +353,7 @@ impl Config {
                 self.schema_version
             ));
         }
-        if !(1..=16).contains(&self.editor.tab_width) {
+        if !(2..=16).contains(&self.editor.tab_width) {
             warnings.push(format!(
                 "editor.tab_width {} out of range; using 2",
                 self.editor.tab_width

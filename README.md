@@ -31,6 +31,16 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 
 ![Home with CPU and RAM bars](docs/assets/home.png)
 
+### Boards, libraries and firmware memory
+
+Open Boards Manager with **Alt+B** and Library Manager with **Alt+I**. Search by name, then press Enter to inspect the results. In the memory inspector, compare Flash and RAM usage and look up the largest symbols in your ELF file.
+
+![Board families and core installation](docs/assets/boards.png)
+
+![Library Manager with installed libraries](docs/assets/libraries.png)
+
+![Flash, RAM and ELF symbols](docs/assets/memory.png)
+
 ### Live Theme Picker
 
 Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
@@ -38,6 +48,8 @@ Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Cu
 ![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.png)
 
 ### Modular firmware workspace · v0.4.0
+
+Use Ctrl+1 through Ctrl+6 for Home, Code Studio, Serial, Plotter, Packages and Preferences. Installed modules unlock Ctrl+7 and Ctrl+8. Esc retraces your steps. On macOS, Cmd works when the terminal forwards it.
 
 Open two files, press F4 for a split view and use Tab to switch between editors.
 Ctrl+S saves the active file. In the plotter, press P to switch modes in Preferences.

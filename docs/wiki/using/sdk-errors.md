@@ -103,3 +103,5 @@ lsp = "auto"                    # live errors: "auto" (if clangd is found), "on"
 - **Firmware Memory Inspector** (palette): after a Verify, shows how much flash and RAM your sketch uses, per section and per function or variable, biggest first. Type to filter.
 - **ESP32 crash decoding**: when an ESP32 or ESP8266 crashes, the Serial Monitor turns the backtrace into function names and line numbers. See [Serial Monitor & Braille Plotter](wiki:using/serial#esp32-crash-backtraces).
 - **Export Compiled Binary** ([[Ctrl+Alt+S]]) saves the `.hex`/`.bin` files to a `build/` folder inside the sketch.
+
+![Firmware Memory Inspector](screenshots/memory.png)

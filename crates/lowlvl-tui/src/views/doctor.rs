@@ -246,12 +246,22 @@ fn render_detail(f: &mut Frame, area: Rect, pal: &Palette, check: Option<&Check>
                     pal.fg(Slot::UiAccent)
                         .add_modifier(ratatui::style::Modifier::BOLD),
                 )),
+                Line::from(""),
+                Line::from(Span::styled(
+                    "Version / binary path / check result",
+                    pal.fg(Slot::UiAccent),
+                )),
                 Line::from(tilde_paths(&check.detail)),
             ];
             lines.push(Line::from(format!(
                 "Status · {:?}   Host · {}",
                 check.status,
                 std::env::consts::OS
+            )));
+            lines.push(Line::from(""));
+            lines.push(Line::from(Span::styled(
+                "IDE impact",
+                pal.fg(Slot::UiAccent),
             )));
             lines.push(Line::from(match check.id.as_str() {
                 "cppcheck" | "clang-tidy" => "Static analysis for C/C++ source files",

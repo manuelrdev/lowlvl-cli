@@ -12,7 +12,7 @@ Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then 
 | Action | Keys |
 |---|---|
 | Command Palette (every action, searchable) | [[F1]] or [[Ctrl+Shift+P]] |
-| Go to window 1–9 | [[Ctrl+1]]…[[Ctrl+9]] or [[Alt+1]]…[[Alt+9]] |
+| Go to window 1–8 | [[Ctrl+1]]…[[Ctrl+8]] or [[Alt+1]]…[[Alt+8]] |
 | Next / previous window | [[Ctrl+Tab]] / [[Ctrl+Shift+Tab]], or [[F6]] / [[Shift+F6]] |
 | Close window, back to Home | [[Ctrl+W]] |
 | New sketch / open / save | [[Ctrl+N]] / [[Ctrl+O]] / [[Ctrl+S]] |
@@ -89,7 +89,7 @@ On macOS these actions also answer to **Cmd**:
 
 | Cmd | Action | Cmd | Action |
 |---|---|---|---|
-| [[⌘+1]]…[[⌘+9]] | go to window 1–9 | [[⌘+W]] | close window, back to Home |
+| [[⌘+1]]…[[⌘+8]] | go to window 1–8 | [[⌘+W]] | close window, back to Home |
 | [[⌘+Q]] | quit and stop every task | [[⌘+N]] | new sketch |
 | [[⌘+O]] | open | [[⌘+S]] / [[⌘+Shift+S]] | save / save as |
 | [[⌘+R]] | verify | [[⌘+U]] | upload / run |
@@ -97,7 +97,7 @@ On macOS these actions also answer to **Cmd**:
 | [[⌘+,]] | preferences | [[⌘+Shift+P]] | command palette |
 
 > [!WARNING] ⌘Q closes the whole terminal?
-> Most Mac terminals keep [[⌘+Q]], [[⌘+W]] and [[⌘+1]]…[[⌘+9]] for their own windows and tabs, so pressing them quits or closes the **terminal**, not lowlvl-cli. Use [[Ctrl+Q]] and [[Ctrl+W]], which always work, or tell your terminal to pass the Cmd keys on, as shown below. lowlvl-cli still stops every task it started if the terminal closes.
+> Most Mac terminals keep [[⌘+Q]], [[⌘+W]] and [[⌘+1]]…[[⌘+8]] for their own windows and tabs, so pressing them quits or closes the **terminal**, not lowlvl-cli. Use [[Ctrl+Q]] and [[Ctrl+W]], which always work, or tell your terminal to pass the Cmd keys on, as shown below. lowlvl-cli still stops every task it started if the terminal closes.
 
 For Cmd to reach lowlvl-cli, the terminal must support the improved keyboard mode **and** not use the key itself. Unbind the keys you want:
 
@@ -121,7 +121,7 @@ keybind = cmd+digit_9=unbind
 ```
 @@ iTerm2
 1. *Settings → Profiles → Keys →* turn on **Report keys using CSI u**.
-2. *Settings → Keys → Key Bindings*: click **+** for each of [[⌘+W]], [[⌘+R]] and [[⌘+1]]…[[⌘+9]], press the key, and set *Action* to **Ignore**. (iTerm2's own menu shortcuts like [[⌘+Q]] can be changed in macOS *System Settings → Keyboard → Keyboard Shortcuts → App Shortcuts*.)
+2. *Settings → Keys → Key Bindings*: click **+** for each of [[⌘+W]], [[⌘+R]] and [[⌘+1]]…[[⌘+8]], press the key, and set *Action* to **Ignore**. (iTerm2's own menu shortcuts like [[⌘+Q]] can be changed in macOS *System Settings → Keyboard → Keyboard Shortcuts → App Shortcuts*.)
 3. Open a new iTerm2 tab.
 @@ WezTerm
 Add to `~/.wezterm.lua`:

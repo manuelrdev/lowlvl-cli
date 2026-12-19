@@ -430,3 +430,21 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
  .t-editor:has(#other-file:not([hidden])){display:grid;grid-template-columns:auto 1fr;grid-template-rows:40% 60%}
  #other-file{grid-column:1/-1}
 }
+
+.workspace aside,.workspace section,.catalog button,#console{border:1px solid var(--t-border)}
+.workspace input,.theme-card input,.catalog button{color:var(--t-fg);background:var(--t-bg);font:inherit;padding:.55em;width:100%;margin-bottom:.45em}
+.catalog button{text-align:left;cursor:pointer}
+.catalog{overflow:auto;max-height:18em}
+.workspace button[hidden]{display:none}
+#files{max-height:8em;overflow:auto}
+#files button{padding:.3em .55em}
+#panel-6 section>button{display:block;text-align:left;width:98%;margin-bottom:.5em;padding:.75em}
+.presets{border:1px solid var(--t-border);padding:.55em;margin-bottom:.8em}
+
+#tool-panel{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+#tool-panel aside button{padding:.8em .5em;text-align:left}
+#panel-6 aside button{text-align:left}
+#panel-6 aside button:before{content:"▸ ";color:var(--t-muted)}
+#panel-6 aside button[aria-pressed=true]:before{content:"▾ ";color:var(--t-accent)}
+.t-status{overflow-x:auto;text-overflow:clip}
+@media(max-width:620px){#tool-panel{grid-template-columns:1fr;grid-template-rows:40% 60%}}
