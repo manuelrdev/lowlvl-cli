@@ -13,8 +13,8 @@
   <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download Windows zip" src="docs/assets/badges/download-windows.svg"></a>
   <a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest"><img alt="Download Linux tar.gz" src="docs/assets/badges/download-linux.svg"></a>
   <br><br>
-  <a href="https://manuelrdev.github.io/lowlvl-cli/"><img alt="Website and playground" src="https://img.shields.io/badge/WEBSITE-PLAYGROUND-303844?style=for-the-badge"></a>
-  <a href="https://manuelrdev.github.io/lowlvl-cli/wiki/"><img alt="lowlvl Wiki" src="https://img.shields.io/badge/DOCS-LOWLVL%20WIKI-303844?style=for-the-badge"></a>
+  <a href="https://manuelrdev.github.io/lowlvl-cli/"><img alt="Website and playground" src="docs/assets/badges/playground.svg"></a>
+  <a href="https://manuelrdev.github.io/lowlvl-cli/wiki/"><img alt="lowlvl Wiki" src="docs/assets/badges/wiki.svg"></a>
 
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
@@ -29,20 +29,20 @@ Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then 
 
 Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. Set `mouse_enabled = true` in `config.toml` to click the meter or a Home card. Screenshot readings are examples.
 
-![Home with CPU and RAM bars](docs/assets/home.svg)
+![Home with CPU and RAM bars](docs/assets/home.png)
 
 ### Live Theme Picker
 
 Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
 
-![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.svg)
+![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.png)
 
 ### Modular firmware workspace · v0.4.0
 
 Open two files, press F4 for a split view and use Tab to switch between editors.
 Ctrl+S saves the active file. In the plotter, press P to switch modes in Preferences.
 
-![Split editor and output](docs/assets/studio.svg)
+![Split editor and output](docs/assets/studio.png)
 
 <details>
 <summary>Preferences, packages and module examples</summary>
@@ -51,19 +51,19 @@ The captures use demonstration input and sample build and diagnostic results.
 The six optional packages run on demand with Python 3. Inspect local packages
 before execution. They run with your permissions.
 
-![Workspace preferences](docs/assets/preferences.svg)
+![Workspace preferences](docs/assets/preferences.png)
 
-![Application and updates](docs/assets/application.svg)
+![Application and updates](docs/assets/application.png)
 
-![About this installation](docs/assets/about.svg)
+![About this installation](docs/assets/about.png)
 
-![Packages and optional modules](docs/assets/packages.svg)
+![Packages and optional modules](docs/assets/packages.png)
 
-![Task and queue snapshot](docs/assets/rtos.svg)
+![Task and queue snapshot](docs/assets/rtos.png)
 
-![Register bit calculator](docs/assets/memhex.svg)
+![Register bit calculator](docs/assets/memhex.png)
 
-![Minimal plotter](docs/assets/minimal.svg)
+![Minimal plotter](docs/assets/minimal.png)
 
 </details>
 
@@ -73,25 +73,25 @@ before execution. They run with your permissions.
 
 The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.
 
-![Editor and diagnostics](docs/assets/editor-error.svg)
+![Editor and diagnostics](docs/assets/editor-error.png)
 
 ### Environment Doctor
 
 Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools.
 
-![Environment Doctor](docs/assets/doctor.svg)
+![Environment Doctor](docs/assets/doctor.png)
 
 ### Board updates
 
 Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.
 
-![Board updates](docs/assets/progress.svg)
+![Board updates](docs/assets/progress.png)
 
 ### Serial Plotter
 
 The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program. You can also use Ctrl+Shift+L or Cmd+Shift+L from the editor or build output.
 
-![Serial Plotter](docs/assets/plotter.svg)
+![Serial Plotter](docs/assets/plotter.png)
 
 Try the [browser playground](https://manuelrdev.github.io/lowlvl-cli/#playground) to
 edit a sketch, switch themes, verify code, upload to a virtual board, and explore

@@ -247,7 +247,48 @@
       "storage_type": "NVMe SSD"
     }
   },
-  "releases": {},
+  "releases": {
+    "macos-arm64": {
+      "name": "lowlvl-cli-0.4.0-aarch64-apple-darwin.tar.gz",
+      "version": "0.4.0",
+      "digest": "f20a13bc964c07ac72a5f54250809ea79908d3b4a5e88cceaa52fe71a62b8f96",
+      "target": "aarch64-apple-darwin",
+      "size": 4462103,
+      "binary_bytes": 9173760
+    },
+    "macos-x64": {
+      "name": "lowlvl-cli-0.4.0-x86_64-apple-darwin.tar.gz",
+      "version": "0.4.0",
+      "digest": "7cc536281bdf56b7cb9878197d105a39f212cb4f1b9054dee4e6f236135573f0",
+      "target": "x86_64-apple-darwin",
+      "size": 4823294,
+      "binary_bytes": 10752488
+    },
+    "linux-x64": {
+      "name": "lowlvl-cli-0.4.0-x86_64-unknown-linux-musl.tar.gz",
+      "version": "0.4.0",
+      "digest": "e71bbfbe1ffb5eeb1f49de9daee5229cb27098e29fae7f2e747c2f9dd411d2ce",
+      "target": "x86_64-unknown-linux-musl",
+      "size": 5005733,
+      "binary_bytes": 11437576
+    },
+    "linux-arm64": {
+      "name": "lowlvl-cli-0.4.0-aarch64-unknown-linux-musl.tar.gz",
+      "version": "0.4.0",
+      "digest": "e5e073014954a33397b82d7052c3e161729cb5c506fe1a118476d12f033ef41c",
+      "target": "aarch64-unknown-linux-musl",
+      "size": 4553656,
+      "binary_bytes": 8991712
+    },
+    "windows-x64": {
+      "name": "lowlvl-cli-0.4.0-x86_64-pc-windows-msvc.zip",
+      "version": "0.4.0",
+      "digest": "8cf6d9aa98d8a93786e2b71ab728b42fea1db6e694344969f1b1fb8d5d997f9e",
+      "target": "x86_64-pc-windows-msvc",
+      "size": 4613666,
+      "binary_bytes": 11239424
+    }
+  },
   "arduino": {
     "macos": [
       "macOS_arm64.dmg",

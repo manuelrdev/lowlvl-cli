@@ -3,7 +3,7 @@ title: C/C++ SDK & Error Warnings
 nav: C/C++ SDK & Error Warnings
 description: Build plain C and C++ programs, get live errors while you type, and choose how errors are shown.
 ---
-![The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.](screenshots/editor-error.svg)
+![The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.](screenshots/editor-error.png)
 
 ## Two kinds of code, one editor
 

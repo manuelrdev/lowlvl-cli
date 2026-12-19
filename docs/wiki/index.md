@@ -7,4 +7,4 @@ New here? Start with [Quick Start](wiki:getting-started/quick-start): install, p
 > [!TIP] Something not working?
 > Run `lowlvl-cli --doctor`. It checks your compilers, board tools, drivers and permissions, and prints the exact fix for anything that's missing. See [Environment Doctor & Troubleshooting](wiki:reference/doctor).
 
-![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.png)

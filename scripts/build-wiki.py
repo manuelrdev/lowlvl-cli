@@ -206,10 +206,15 @@ class Renderer:
             if not st:
                 i += 1
                 continue
-            image = re.fullmatch(r"!\[([^]]+)\]\(screenshots/([a-z-]+)\.svg\)", st)
+            if st == "<!-- board-cards -->":
+                site = (ROOT / "website/index.html").read_text(encoding="utf8")
+                out.append(site.split("<!-- boards:start -->")[1].split("<!-- boards:end -->")[0])
+                i += 1
+                continue
+            image = re.fullmatch(r"!\[([^]]+)\]\(screenshots/([a-z-]+)\.png\)", st)
             if image:
                 caption, name = image.groups()
-                src = rel(self.page.path, "../assets/screenshots/" + name + ".svg")
+                src = rel(self.page.path, "../assets/screenshots/" + name + ".png")
                 label = html.escape(caption)
                 out.append(f'<figure class="screen"><img src="{src}" alt="{label}"><figcaption>{label}</figcaption></figure>')
                 i += 1
@@ -481,6 +486,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
 <meta name="wiki-root" content="{root}">
 <link rel="icon" href="{site}assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{root}assets/wiki.css">
+<link rel="stylesheet" href="{site}assets/boards.css">
 <script src="{root}assets/theme.js"></script>
 <script src="{root}assets/wiki.js" defer></script>
 <script src="{site}assets/i18n.js" defer></script>

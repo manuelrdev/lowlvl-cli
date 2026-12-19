@@ -3,7 +3,7 @@ title: Keybindings (macOS / Windows / Linux)
 nav: Keybindings
 description: Every important shortcut, why some keys have two versions, how to use Cmd on macOS, and how to change keys.
 ---
-![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.png)
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
@@ -181,4 +181,4 @@ Alt+R / Alt+H      RTOS/GDB / Hex/Mem/SVD
 Home → F           All → Sketches → C/C++
 ```
 
-![Split editor and build output](screenshots/studio.svg)
+![Split editor and build output](screenshots/studio.png)

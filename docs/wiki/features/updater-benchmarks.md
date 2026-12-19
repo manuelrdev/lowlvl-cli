@@ -46,8 +46,8 @@ Seven new processes render to a 120×36 virtual terminal. The first launch keeps
 
 | `OS` | `First frame (ms)` | `p95 (ms)` | `Monitor RAM (MB)` | `Binary (MB)` | `Download (MB) / release` |
 |---|---|---|---|---|---|
-| `macos-arm64` | 11.40 | 12.41 | 8.31 | 8.94 | — |
-| `macos-x64` | Pending local run | — | — | — | — |
-| `linux-x64` | 2.72 | 2.93 | 5.20 | 11.11 | — |
-| `linux-arm64` | Pending local run | — | — | — | — |
-| `windows-x64` | 7.36 | 7.60 | 10.49 | 10.79 | — |
+| `macos-arm64` | 11.40 | 12.41 | 8.31 | 8.94 | `4.46 · v0.4.0` |
+| `macos-x64` | Pending local run | — | — | — | `4.82 · v0.4.0` |
+| `linux-x64` | 2.72 | 2.93 | 5.20 | 11.11 | `5.01 · v0.4.0` |
+| `linux-arm64` | Pending local run | — | — | — | `4.55 · v0.4.0` |
+| `windows-x64` | 7.36 | 7.60 | 10.49 | 10.79 | `4.61 · v0.4.0` |

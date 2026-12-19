@@ -20,7 +20,7 @@ Think of the windows as one workspace: a sketch, its monitor and its plotter sid
 
 ## The Home screen
 
-![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.png)
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
@@ -47,4 +47,4 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 
 Use Tab to change panes and / to search. Enter edits a value or opens a tool.
 
-![Workspace preferences](screenshots/preferences.svg)
+![Workspace preferences](screenshots/preferences.png)

@@ -12,9 +12,11 @@
 <meta property="og:description" content="Arduino &amp; C/C++ IDE for your terminal: one small binary, and a live in-browser studio to try it.">
 <link rel="icon" href="assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/boards.css">
 <script src="assets/i18n.js" defer></script>
 <script src="assets/app.js" defer></script>
 <script src="assets/playground.js" defer></script>
+<script src="assets/playground-manifest.js" defer></script>
 <script src="assets/studio.js" defer></script>
 </head>
 <body>
@@ -113,7 +115,7 @@
   <div class="wrap">
     <h2>Try it in your browser</h2>
     <p class="sub">A working model of lowlvl-cli. Edit the sketch, press <kbd>Verify</kbd> or
-      <kbd>Upload / Run</kbd>, and switch windows with <kbd>1</kbd>–<kbd>5</kbd> (<kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>5</kbd>
+      <kbd>Upload / Run</kbd>, and switch windows with <kbd>1</kbd>–<kbd>8</kbd> (<kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>8</kbd>
       while typing). Arduino sketches really run, on a small interpreter with a virtual board;
       nothing leaves the page.</p>
   </div>
@@ -141,22 +143,28 @@
         <div class="term-chrome" aria-hidden="true"><i></i><i></i><i></i><span id="st-title">lowlvl-cli</span></div>
         <div class="t-tabs" role="tablist" aria-label="Windows" id="st-tabs">
           <button role="tab" data-win="1" aria-selected="false">1: Home</button>
-          <button role="tab" data-win="2" aria-selected="true" id="st-tab-editor" translate="no">2: Blink.ino</button>
+          <button role="tab" data-win="2" aria-selected="true" id="st-tab-editor" translate="no">2: Code Studio</button>
           <button role="tab" data-win="3" aria-selected="false">3: Serial Monitor</button>
           <button role="tab" data-win="4" aria-selected="false">4: Serial Plotter</button>
           <button role="tab" data-win="5" aria-selected="false" translate="no" id="st-tools"></button>
+          <button role="tab" data-win="6" aria-selected="false" translate="no"></button>
+          <button role="tab" data-win="7" aria-selected="false" translate="no" hidden>7: RTOS/GDB</button>
+          <button role="tab" data-win="8" aria-selected="false" translate="no" hidden>8: Hex/Mem/SVD</button>
           <button type="button" id="st-meter" translate="no"></button>
         </div>
         <div class="t-body">
           <div class="t-win" data-win="1" hidden><div class="t-home" id="st-home" translate="no"></div></div>
           <div class="t-win" data-win="2">
+            <div class="studio-actions" id="files" translate="no"></div>
             <div class="t-editor">
+              <button type="button" id="other-file" hidden translate="no"></button>
               <pre class="t-gutter" id="st-gutter" aria-hidden="true" translate="no"></pre>
               <div class="t-code">
                 <pre class="t-hl" id="st-hl" aria-hidden="true" translate="no"></pre>
                 <textarea id="st-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch source" translate="no"></textarea>
               </div>
             </div>
+            <pre id="console" translate="no" aria-live="polite"></pre>
             <div class="t-toast" id="st-toast" role="alert" translate="no" hidden></div>
             <div class="t-drawer" id="st-drawer" translate="no" hidden></div>
             <div class="t-banner" id="st-banner" role="alert" translate="no" hidden></div>
@@ -165,6 +173,7 @@
             <div class="t-serial-head">
               <span id="st-port" translate="no">COM4 · 115200 baud</span>
               <span class="t-actions">
+                <button type="button" id="hexlify" aria-pressed="false" translate="no">Hexlify</button>
                 <button type="button" id="st-panic">Decode ESP32 panic</button>
                 <button type="button" id="st-fw">Board update prompt</button>
                 <button type="button" id="st-clear">Clear</button>
@@ -174,7 +183,10 @@
             <form id="tx" translate="no"><label for="tx-command">TX</label><input id="tx-command" autocomplete="off" placeholder="RED ON / RGB OFF" maxlength="80"><button type="submit">↵</button></form>
           </div>
           <div class="t-win" data-win="4" hidden><pre class="t-plot" id="st-plot" aria-label="Serial Plotter" translate="no"></pre></div>
-          <div class="t-win" data-win="5" hidden><div class="t-home" id="tool-panel" translate="no"></div></div>
+          <div class="t-win" data-win="5" hidden><div class="workspace" id="tool-panel" translate="no"></div></div>
+          <div class="t-win" data-win="6" hidden><div class="workspace" id="panel-6" translate="no"></div></div>
+          <div class="t-win" data-win="7" hidden><div class="workspace" id="panel-7" translate="no"></div></div>
+          <div class="t-win" data-win="8" hidden><div class="workspace" id="panel-8" translate="no"></div></div>
           <div class="t-modal" id="picker" translate="no" hidden></div>
           <div class="t-modal" id="st-modal" hidden></div>
         </div>
@@ -212,12 +224,12 @@
   <h2>Inside lowlvl-cli v0.4.0</h2>
   <p class="sub">Captured from the real lowlvl-cli terminal UI, including its workspace tabs and status bar.</p>
   <div class="showcase-grid">
-    <figure><img src="assets/screenshots/home.svg" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
-    <figure><img src="assets/screenshots/theme-picker.svg" alt="Theme picker with live code, errors and plot"><figcaption>Theme picker with live code, errors and plot</figcaption></figure>
-    <figure><img src="assets/screenshots/studio.svg" alt="Split editor and build output"><figcaption>Split editor and build output</figcaption></figure>
-    <figure><img src="assets/screenshots/doctor.svg" alt="Interactive Environment Doctor with dependency status and actions"><figcaption>Environment Doctor · selectable dependency actions</figcaption></figure>
-    <figure><img src="assets/screenshots/packages.svg" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
-    <figure><img src="assets/screenshots/plotter.svg" alt="Live Braille plotter"><figcaption>Live Braille plotter</figcaption></figure>
+    <figure><img src="assets/screenshots/home.png" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
+    <figure><img src="assets/screenshots/theme-picker.png" alt="Theme picker with live code, errors and plot"><figcaption>Theme picker with live code, errors and plot</figcaption></figure>
+    <figure><img src="assets/screenshots/studio.png" alt="Split editor and build output"><figcaption>Split editor and build output</figcaption></figure>
+    <figure><img src="assets/screenshots/doctor.png" alt="Interactive Environment Doctor with dependency status and actions"><figcaption>Environment Doctor · selectable dependency actions</figcaption></figure>
+    <figure><img src="assets/screenshots/packages.png" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
+    <figure><img src="assets/screenshots/plotter.png" alt="Live Braille plotter"><figcaption>Live Braille plotter</figcaption></figure>
   </div>
 </section>
 
@@ -345,12 +357,17 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
   <p class="note">We only compare what each project publishes. We don't publish RAM or startup numbers for other tools: measure on your own machine if you need them.</p>
 
   <h3 class="boards-h">Boards people use it with</h3>
-  <ul class="badges" aria-label="Supported boards">
-    <li>Seeed XIAO ESP32S3 / C3 / C6</li><li>Seeed XIAO SAMD21 / RP2040</li>
-    <li>ESP32 / ESP32-S3 / ESP32-C6</li><li>Arduino UNO R4 WiFi</li><li>Arduino UNO R4 Minima</li>
-    <li>Arduino UNO / Nano / Mega (AVR)</li><li>Raspberry Pi Pico / Pico W</li>
-    <li>STM32 (Blue Pill, Nucleo)</li><li>Teensy 4.x</li><li class="more">any board with an arduino-cli core</li>
-  </ul>
+<!-- boards:start -->
+<div class="brand-grid" role="group" aria-label="Supported boards">
+<section class="brand-card" translate="no"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16C3 -1 -4 27 8 23C14 22 18 9 24 9C34 9 33 27 22 23L16 16M6 16h5m10 0h6m-3 -3v6"/></svg><strong>Arduino</strong></header><ul><li>UNO R4 WiFi</li><li>UNO R4 Minima</li><li>UNO / Nano / Mega (AVR)</li></ul></section>
+<section class="brand-card" translate="no"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 11h18v17H7zM11 16h10v7H11zM16 11C6 10 7 3 7 3Q16 3 16 11Q16 3 25 3Q25 10 16 11M4 14v2m0 4v2m24-8v2m0 4v2"/></svg><strong>Seeed Studio</strong></header><ul><li>XIAO ESP32S3 / C3 / C6</li><li>XIAO SAMD21 / RP2040</li></ul></section>
+<section class="brand-card" translate="no"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8Q16 -1 26 8M10 12Q16 6 22 12M14 16Q16 14 18 16M9 19h14v9H9zM5 21h4m-4 5h4m14-5h4m-4 5h4"/></svg><strong>Espressif</strong></header><ul><li>ESP32</li><li>ESP32-S3</li><li>ESP32-C6</li></ul></section>
+<section class="brand-card" translate="no"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 10Q5 10 6 2Q15 2 16 10Q17 2 26 2Q27 10 16 10M8 12Q16 7 24 12Q31 21 16 30Q1 21 8 12M16 10L8 23M16 10l8 13M6 17h20M12 26l4-9 4 9"/></svg><strong>Raspberry Pi</strong></header><ul><li>Raspberry Pi Pico</li><li>Raspberry Pi Pico W</li></ul></section>
+<section class="brand-card" translate="no"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7h18v18H7zM11 11h10v10H11zM10 3v4m6-4v4m6-4v4M10 25v4m6-4v4m6-4v4M3 10h4m-4 6h4m-4 6h4m18-12h4m-4 6h4m-4 6h4"/></svg><strong>STMicroelectronics</strong></header><ul><li>STM32 Blue Pill</li><li>STM32 Nucleo</li></ul></section>
+<section class="brand-card" translate="no"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8h26v16H3zM1 13h6v6H1zM12 12h8v8h-8zM7 5v3m6-3v3m6-3v3m6-3v3M7 24v3m6-3v3m6-3v3m6-3v3M24 14v4"/></svg><strong>PJRC / Teensy</strong></header><ul><li>Teensy 4.0 / 4.1 (4.x)</li></ul></section>
+<section class="brand-card"><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v4m0 18v4M3 16h4m18 0h4M7 7l3 3m12 12 3 3M7 25l3-3M22 10l3-3M25 16a9 9 0 1 1-18 0a9 9 0 1 1 18 0M20 16a4 4 0 1 1-8 0a4 4 0 1 1 8 0"/></svg><strong>Universal / Any Core</strong></header><ul><li>Any board with an arduino-cli core</li></ul></section>
+</div>
+<!-- boards:end -->
 </section>
 </main>
 

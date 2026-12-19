@@ -31,6 +31,7 @@ function contentType(file) {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".png":"image/png",
     ".svg": "image/svg+xml",
   })[path.extname(file)] || "application/octet-stream";
 }
@@ -112,7 +113,7 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     if (!isWiki) {
       const {studio} = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json"),"utf8"));
       assert.equal(await page.locator("#rgb-9").textContent(),studio.Red);
-      assert.equal(await page.locator("#st-home [data-tile='2']").textContent(),studio["Live Theme Picker"]);
+      assert.equal(await page.locator("#st-home [data-tile='2']").textContent(),studio["Preferences"]);
       assert.equal(await page.locator("#st-code").inputValue(), codeBefore, "editor contents changed during language selection");
       assert.equal(await page.locator("#ex-toml").innerText(), snippetBefore, "a code example was translated");
       assert.equal(await page.locator("#st-code").evaluate((el) => el.getAttribute("translate")), "no");
@@ -171,6 +172,80 @@ async function checkWidth(page) {
   assert.ok(extra <= 0, `${page.url()} overflows by ${extra}px at ${page.viewportSize().width}`);
 }
 
+async function verifyImages(browser, origin) {
+  const page = await browser.newPage();
+  const files = new Set();
+  for (const name of fs.readdirSync(WEB_ROOT,{recursive:true})) {
+    if(!name.endsWith(".html"))continue;
+    const html=fs.readFileSync(path.join(WEB_ROOT,name),"utf8");
+    for(const [,src] of html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g))
+      files.add(path.resolve(WEB_ROOT,path.dirname(name),src));
+  }
+  const readme=fs.readFileSync(path.join(WEB_ROOT,"../README.md"),"utf8");
+  for (const match of readme.matchAll(/<img\b[^>]*\bsrc="([^"]+)"|!\[[^\]]*\]\(([^)]+)\)/g))
+    files.add(path.resolve(WEB_ROOT,"..",match[1]||match[2]));
+  for(const file of files){
+    assert.ok(fs.existsSync(file),file);
+    const png=file.endsWith(".png");
+    const src=`data:image/${png?"png":"svg+xml"};base64,${fs.readFileSync(file).toString("base64")}`;
+    const [w,h]=await page.evaluate(async url=>{
+      const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight];
+    },src);
+    assert.ok(w>0&&h>0,file);
+    if(png)assert.deepEqual([w,h],[3080,1552],file);
+  }
+  for(const route of ["/","/wiki/hardware/boards-drivers/"]){
+    await page.goto(origin+route);
+    for(const width of [375,768,1440,3440]) {
+      await page.setViewportSize({width,height:920});
+      const cards=page.locator(".brand-card");
+      assert.equal(await cards.count(),7);
+      assert.ok(await cards.evaluateAll(nodes=>nodes.every(n=>n.querySelector("svg path")&&n.querySelector("li")&&n.scrollWidth<=n.clientWidth+1)));
+      await checkWidth(page);
+    }
+  }
+  await page.close();
+}
+
+async function verifyModules(page) {
+  const click=selector=>page.locator(selector).click({timeout:5000});
+  const tab=n=>click(`#st-tabs [data-win="${n}"]`);
+  const act=id=>click(`.t-win:not([hidden]) [data-do="${id}"]`);
+  await tab(1);
+  const m=await page.evaluate(()=>window.lowlvlManifest);
+  assert.ok((await page.locator("#st-home").innerText()).includes("v"+m.version));
+  assert.deepEqual(await page.locator(".dash-grid section:first-child button").allTextContents(),m.quick);
+  assert.deepEqual((await page.locator(".dash-grid section:last-child button").allTextContents()).slice(-3),["Import .ini","Shortcuts","Packages"]);
+  assert.ok(await page.evaluate(()=>[2,14].every(i=>getComputedStyle(document.querySelector(`[data-tile="${i}"]`)).color===getComputedStyle(document.querySelector('[data-tile="0"]')).color)));
+  await click('[data-tile="14"]');
+  for (let i=0;i<2;i++) {
+    const unlocked=page.locator(`#st-tabs [data-win="${i+7}"]`);
+    assert.ok(await unlocked.isHidden());
+    await act("pkg-"+i);
+    const ram=async()=> (await page.locator("#st-meter").innerText()).split("RAM").at(-1);
+    const before=await ram();
+    await act("install");assert.ok(await unlocked.isVisible());assert.notEqual(await ram(),before);
+    await tab(i+7);await act(i?"bit-3":"step");await tab(5);
+    await act("install");assert.ok(await unlocked.isHidden());
+  }
+  await tab(6);
+  for(const [i,label] of [[4,"Environment Doctor"],[5,"Check Update"],[2,"Braille Plotter"]]){
+    await act("group-"+i);assert.ok((await page.locator("#panel-6 section").innerText()).includes(label));
+  }
+  await act("advanced");await act("plot");
+  await tab(2);await act("file-sensor");await act("split");
+  assert.ok((await page.locator("#other-file").innerText()).includes("#pragma once"));
+  await click("#st-run");
+  await page.waitForFunction(() => document.getElementById("console").textContent.includes("2 tests · exit 0"), null, {timeout:8000});
+  await tab(2);
+  await page.fill("#st-code","int main() {return 0;}");
+  assert.match(await page.locator("#files").innerText(),/●/);
+  await page.keyboard.press("Control+s");
+  assert.doesNotMatch(await page.locator("#files").innerText(),/●/);
+  await act("split");await tab(1);
+}
+
+
 async function checkStudio(page) {
   const click = selector => page.locator(selector).click();
   const key = name => page.keyboard.press(name);
@@ -201,13 +276,13 @@ async function checkStudio(page) {
   }
   for (const set of [sizes,widths,sources]) assert.equal(set.size,3);
   await tab(1);
-  await page.locator(tile(9)).focus();
-  for (const [direction,id] of [["Down",11],["Down",13],["Down",14],["Right",15],["Right",16],
-    ["Up",13],["Up",12],["Up",10],["Left",9]]) {
+  await page.locator(tile(7)).focus();
+  for (const [direction,id] of [["Down",9],["Down",11],["Down",12],["Right",13],["Right",14],
+    ["Up",11],["Up",10],["Up",8],["Left",7]]) {
     await key("Arrow"+direction);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.tile), String(id));
   }
-  await click(tile(11));
+  await click(tile(9));
   await tab(4);
   for (const n of [3,1]) {
     await key("Escape");
@@ -216,6 +291,8 @@ async function checkStudio(page) {
   const bg = () => page.locator("#st-term").evaluate(el => getComputedStyle(el).backgroundColor);
   const initial = await bg();
   await click(tile(2));
+  await click('[data-do="group-1"]');
+  await click('[data-do="theme"]');
   assert.equal(await page.locator("#picker [data-theme-index]").count(),9);
   await key("ArrowDown");
   assert.notEqual(await bg(),initial);
@@ -261,17 +338,14 @@ async function verifyPlayground(browser, origin, viewport) {
   // Test-only release metadata. Never simulate a hardware measurement.
   const fixture = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets/benchmarks.json")));
   fixture.measurements = {};
-  const targets = {"macos-arm64":"aarch64-apple-darwin","windows-x64":"x86_64-pc-windows-msvc",
-    "linux-x64":"x86_64-unknown-linux-musl", "macos-x64":"x86_64-apple-darwin"};
-  Object.entries(targets).forEach(([key,target],i) => {
-    fixture.releases[key] = {name:"test-"+target, target, version:"9.9.9", size:(7+i)*1e6, binary_bytes:(11+i)*1e6};
-  });
+  const release = Object.values(fixture.releases)[0].version;
   await page.route("**/assets/benchmarks.json", r => r.fulfill({json:fixture}));
   await page.goto(`${origin}/`);
-  await page.waitForFunction(() => document.querySelector("#version-text").textContent === "v9.9.9");
+  await page.waitForFunction(v => document.querySelector("#version-text").textContent === "v"+v, release);
   await page.waitForFunction(() => window.lowlvlPlayground && window.lowlvlI18n);
   await page.waitForFunction(() => document.querySelectorAll("#st-theme option").length >= 9);
 
+  await verifyModules(page);
   await checkStudio(page);
   for (const id of ["blink", "xiao", "fft"]) {
     await page.locator("#st-example").selectOption(id);
@@ -325,7 +399,20 @@ async function verifyPlayground(browser, origin, viewport) {
   assert.equal(await page.locator("#st-plot [data-trace='1']").getAttribute("aria-pressed"), "false");
   await page.keyboard.press("1");
   await page.keyboard.press("Space");
-  assert.match(await page.locator("#st-plot").textContent(), /Resume/);
+  const plot = page.locator("#st-plot");
+  assert.match(await plot.textContent(), /Resume/);
+  assert.match(await plot.textContent(), /Δt [0-9.]+ ms/);
+  const cursor = plot.locator(".scope-cursor").first();
+  await cursor.hover();
+  await page.mouse.wheel(0,-120);
+  await page.waitForFunction(() => document.querySelector("#st-plot").textContent.includes("1.35×"));
+  const box = await cursor.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 55, box.y + box.height / 2, {steps:4});
+  await page.mouse.up();
+  assert.ok((await cursor.boundingBox()).x > box.x + 30);
+  await page.keyboard.press("r");
   await page.keyboard.press("Space");
   for (const win of [1, 2, 3, 4, 5]) {
     await page.locator(`#st-tabs [data-win="${win}"]`).click();
@@ -375,6 +462,7 @@ async function checkComparison(page, measurements) {
     Number(document.querySelector("#bench-track.sweep")?.dataset.starts) > n, count, {timeout:3000});
   await track.scrollIntoViewIfNeeded();
   await waitForSweep(0);
+  const sizes=[new Set(),new Set()],inks=[new Set(),new Set()];
   const colors = new Set(), glows = new Set(), streaks = new Set();
   for (const os of ["macos", "macos", "windows", "windows", "linux", "linux"]) {
     const before = Number(await track.getAttribute("data-starts"));
@@ -386,7 +474,12 @@ async function checkComparison(page, measurements) {
       return [fill.backgroundColor, fill.boxShadow, getComputedStyle(el, "::after").backgroundImage,
         el.firstElementChild.offsetWidth];
     });
-    assert.ok(width >= 16 && glow !== "none" && streak !== "none");
+    await page.locator(".bars .fill").evaluateAll(async els=>{
+      await Promise.all(els.flatMap(el=>el.getAnimations().map(a=>a.finished)));
+    });
+    const fills=await page.locator(".bars .fill").evaluateAll(els=>els.map(el=>[el.getBoundingClientRect().width,getComputedStyle(el).backgroundColor]));
+    fills.forEach(([w,c],i)=>{assert.ok(w>0);sizes[i].add(w);inks[i].add(c);});
+    assert.ok(width > 0 && glow !== "none" && streak !== "none");
     colors.add(color);
     glows.add(glow);
     streaks.add(streak);
@@ -396,7 +489,7 @@ async function checkComparison(page, measurements) {
     assert.equal(await ram.innerText(), log.ram_monitor_open_mb.median.toFixed(2) + " MB");
     assert.doesNotMatch(await page.locator(".stats").innerText(), /undefined|NaN/);
   }
-  for (const set of [colors, glows, streaks]) assert.equal(set.size, 3);
+  for (const set of [colors, glows, streaks,...sizes,...inks]) assert.equal(set.size, 3);
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.click('[data-platform="macos"]');
   assert.equal(await track.evaluate(el => getComputedStyle(el, "::after").animationName), "none");
@@ -405,12 +498,14 @@ async function checkComparison(page, measurements) {
 }
 
 async function main() {
+  require("node:child_process").execFileSync("python3",[path.join(__dirname,"check-playground-parity.py")]);
   const { server, origin } = await startServer();
   const browser = await chromium.launch({ headless: true }).catch(error => {
     server.close();
     throw error;
   });
   try {
+    await verifyImages(browser,origin);
     for (const prefix of ["", "/lowlvl-cli"]) {
       for (const viewport of [{width:1440,height:900},{width:3440,height:1440}]) {
         await verifyTranslationPage(browser, origin, prefix, "main", viewport);

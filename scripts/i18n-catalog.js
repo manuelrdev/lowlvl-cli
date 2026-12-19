@@ -22,7 +22,7 @@ const ROOT = path.resolve(__dirname, "..");
 const WEB_ROOT = path.join(ROOT, "website");
 const I18N = path.join(WEB_ROOT, "assets", "i18n");
 const LANGUAGES = ["es", "pt", "fr", "de", "ja", "zh", "ko"];
-const TYPES = { ".css": "text/css", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml" };
+const TYPES = { ".css": "text/css", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png":"image/png" };
 
 function wikiPages() {
   const out = [];
@@ -104,7 +104,7 @@ async function collect() {
   }
   // Text that only ever shows a variable value (sizes, versions, ports) has
   // nothing to translate.
-  const dynamic = /^(\$ |Download \.|Updating \d|Uploading to |No .* build for this CPU|Sources: .*as listed by GitHub today)/;
+  const dynamic = /^(\$ |Download \.|Updating \d|Uploading to |No .* build for this CPU|Sources: .*as listed by GitHub today|[a-f0-9]{64}$|v\d+\.\d+\.\d+$|lowlvl-cli-\d.* · v\d|lowlvl-cli v\d.* — )/;
   const sorted = [...strings].filter((k) => !dynamic.test(k)).sort();
   const attrs = {};
   for (const name of [...attributes.keys()].sort()) {

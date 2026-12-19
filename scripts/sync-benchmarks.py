@@ -128,7 +128,7 @@ def main():
                 data = json.loads(subprocess.check_output(["git","show",":"+path.relative_to(ROOT).as_posix()], cwd=ROOT))
                 require(validate(data) == key, "Invalid staged record")
             public[key] = data
-    catalog = {"measurements": public, "releases": releases() if args.release else {},
+    catalog = {"measurements": public, "releases": releases() if args.release else json.loads((ROOT / "scripts/release-sizes.json").read_text()),
                "arduino": {"macos":["macOS_arm64.dmg",198369391],"windows":["Windows_64bit.exe",160327776],
                            "linux":["Linux_64bit.AppImage",205407957]}, "arduino_version":"2.3.11"}
     rows = ["| `OS / CPU` | `GPU` | `RAM (GiB)` | `Storage` | `Version / UTC` |",

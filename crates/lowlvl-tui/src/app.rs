@@ -1725,6 +1725,14 @@ mod window_tests {
                 .unwrap();
             }
         };
+        // Seed illustrative state only in the documentation harness.
+        a.reading = crate::telemetry::Reading {
+            cpu: Some(1.1),
+            mb: Some(11.4),
+        };
+        a.config.recent_projects = ["Blink.ino", "rgb_demo.ino", "sensor.cpp"]
+            .map(String::from)
+            .to_vec();
         snap(&mut a, "home");
         a.settings(2);
         a.config.plotter_mode = PlotMode::Advanced;
@@ -1768,12 +1776,74 @@ mod window_tests {
         studio_files(&mut a, std::path::Path::new(""));
         a.config.studio.split = true;
         snap(&mut a, "studio");
+        a.config.studio.split = false;
+        if let Content::Editor(e) = &mut a.ws.active_mut().content {
+            e.replace_all_text(&e.text().replace("return 0;", "return 0"));
+        }
+        let error = "sensor.cpp:13:11: error: expected ';' after return statement";
+        a.diags.set(
+            crate::diag::Origin::Build,
+            lowlvl_core::diag::parse_gcc(error.as_bytes(), lowlvl_core::diag::Source::Compiler),
+            0,
+        );
+        if let Some(w) = a.ws.get_mut_by_id(a.desk.output.unwrap())
+            && let Content::Output(o) = &mut w.content
+        {
+            o.clear();
+            o.push(error, LineKind::Error);
+        }
+        snap(&mut a, "editor-error");
+        a.diags.clear_origin(&crate::diag::Origin::Build);
+        open_output(&mut a, "Board update");
+        if let Content::Output(o) = &mut a.ws.active_mut().content {
+            o.busy = true;
+            o.job = Some(1);
+            for l in [
+                "Board Core SDK esp32:esp32",
+                "Downloading packages...",
+                "esp32:esptool_py  5.0 MB / 5.0 MB  100%",
+                "esp32:esp32-libs  142.4 MB / 284.0 MB • 50% • 18.2 MB/s",
+            ] {
+                o.push(l, LineKind::Normal);
+            }
+        }
+        snap(&mut a, "progress");
+        a.ws = app(dir.path()).ws;
         a.open_window(
             WindowKey::Doctor,
             Content::Doctor(Box::new({
                 let mut view = crate::views::doctor::tests::view();
-                view.selected = 1;
-                view.report.as_mut().unwrap().checks[1].fix = Some("brew install cppcheck".into());
+                use lowlvl_engine::doctor::{Check, Status};
+                view.selected = 10;
+                view.report.as_mut().unwrap().checks = [
+                    ("Config file", "config/config.toml"),
+                    ("Themes", "9 built-in palettes"),
+                    ("Terminal", "TrueColor • UTF-8"),
+                    ("arduino-cli", "1.3.1"),
+                    ("clang", "18.1"),
+                    ("clang++", "18.1"),
+                    ("gcc", "14.2"),
+                    ("clangd", "18.1"),
+                    ("clang-format", "18.1"),
+                    ("clang-tidy", "18.1"),
+                    ("cppcheck", "missing"),
+                    ("gdb", "15.2"),
+                    ("Arduino cores", "arduino:renesas_uno • arduino:avr"),
+                    ("Serial ports", "UNO R4 WiFi"),
+                    ("Python", "3.12"),
+                ]
+                .into_iter()
+                .map(|(name, detail)| {
+                    let missing = name == "cppcheck";
+                    Check {
+                        id: name.into(),
+                        title: name.into(),
+                        status: if missing { Status::Warn } else { Status::Ok },
+                        detail: detail.into(),
+                        fix: missing.then(|| "brew install cppcheck\ncppcheck --version".into()),
+                    }
+                })
+                .collect();
                 view
             })),
         );

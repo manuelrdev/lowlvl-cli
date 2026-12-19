@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Prints one frame of the real Serial Plotter view, fed with `label:value`
-//! lines, as ANSI text. `scripts/capture-svg.py` turns it into
-//! `docs/assets/plotter.svg`.
+//! lines, as ANSI text. The PNG capture harness uses the TestBackend instead.
 //!
 //! The data takes the same path as bytes from a board (`PlotView::feed`); only
 //! the serial port is left out, because macOS can't open a pseudo-terminal as

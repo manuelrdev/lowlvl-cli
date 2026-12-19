@@ -12,6 +12,7 @@
 <meta name="wiki-root" content="../../">
 <link rel="icon" href="../../../assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/wiki.css">
+<link rel="stylesheet" href="../../../assets/boards.css">
 <script src="../../assets/theme.js"></script>
 <script src="../../assets/wiki.js" defer></script>
 <script src="../../../assets/i18n.js" defer></script>
@@ -117,7 +118,7 @@
 <p class="crumb">lowlvl-cli Features</p>
 <h1>Packages and optional modules</h1>
 <p class="lead">Install only what you need. Optional tools run in separate processes and require Python 3.</p>
-<figure class="screen"><img src="../../../assets/screenshots/packages.svg" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/packages.png" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
 <p>Select a command, type only its arguments and confirm twice. Use paths without spaces.</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Home → Packages  /  Preferences → Environment &amp; Packages → Packages
 / → search → Enter    ↑ ↓ → inspect    Space → mark multiple
@@ -133,7 +134,7 @@ threads firmware.elf 3333        localhost GDB server with RTOS support
 stack firmware.elf 3333          SP, backtrace, locals
 halt / step / resume             firmware.elf 3333
 qemu firmware.elf                LM3S6965EVB only, 10 s limit</code></pre></div>
-<figure class="screen"><img src="../../../assets/screenshots/rtos.svg" alt="Task and queue snapshot"><figcaption>Task and queue snapshot</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/rtos.png" alt="Task and queue snapshot"><figcaption>Task and queue snapshot</figcaption></figure>
 <h2 id="hex-mem-svd">Hex/Mem/SVD<a class="anchor" href="#hex-mem-svd" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-mod-memhex   Alt+H
 dump firmware.bin 0x40         hex + ASCII, 512 bytes
@@ -145,7 +146,7 @@ svd board.svd GPIOA.MODER 0x1
 live 0x20000000 3333           64 bytes via Python-enabled ARM GDB
 fault 0x02000000 0x40000000    DIVBYZERO + FORCED
 esp app.elf 0x40081234         Xtensa addr2line</code></pre></div>
-<figure class="screen"><img src="../../../assets/screenshots/memhex.svg" alt="Register bit calculator"><figcaption>Register bit calculator</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/memhex.png" alt="Register bit calculator"><figcaption>Register bit calculator</figcaption></figure>
 <h2 id="swd-jtag">SWD / JTAG<a class="anchor" href="#swd-jtag" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-pkg-probes
 Preferences → Embedded &amp; Probes → SWD / JTAG → clock (kHz)

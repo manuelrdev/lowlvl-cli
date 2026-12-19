@@ -1,8 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The website's interactive model of lowlvl-cli: four windows (Home, Editor,
-   Serial Monitor, Serial Plotter), the real theme colors, a linter, four error
-   styles, and a virtual board driven by playground.js. Text only goes into the
-   page through textContent or escaped HTML; no eval, no network. */
+/* Interactive CLI model. Arduino runs in the local interpreter. Host builds and devices are simulated. */
 "use strict";
 
 (function () {
@@ -136,6 +133,25 @@ void loop() {
   delay(600);
 }`;
   const EXAMPLES = [
+    {id:"header", file:"sensor.hpp",label:"sensor.hpp [C++20]",kind:"cpp",...HOST,code:`#pragma once
+#include <cstdint>
+namespace adc {
+  constexpr float vref = 3.3f;
+  constexpr uint32_t mask = 0xFFF;
+  constexpr float volts(uint32_t raw) {
+    return vref * (raw & mask) / mask;
+  }
+}
+`},
+    {id:"sensor",file:"sensor.cpp",label:"sensor.cpp [C++20]",kind:"cpp",...HOST,code:`#include "sensor.hpp"
+#include <cassert>
+
+int main() {
+  assert(adc::volts(0) == 0);
+  assert(adc::volts(0xFFF) == adc::vref);
+  return 0;
+}
+`},
     { id: "blink", file: "Blink.ino", label: "Blink.ino [Uno R4 WiFi]", kind: "ino", code: BLINK_R4, ...R4 },
     { id:"rgb", file:"rgb_demo.ino", label:"rgb_demo.ino [Uno R4 WiFi]", kind:"ino", code:RGB, ...R4 },
     { id: "xiao", file: "xiao_esp32s3_temp.ino", label: "xiao_esp32s3_temp.ino [Seeed XIAO]", kind: "ino", code: XIAO, ...XIAO_B },
@@ -212,9 +228,9 @@ void loop() {
 
   /* ======================= syntax highlighting ======================= */
   const KW = new Set("if else for while do return break continue switch case default static const constexpr void struct class public private protected new delete true false nullptr sizeof auto template typename using namespace inline volatile unsigned signed".split(" "));
-  const TY = new Set("int float double char bool long short uint8_t uint16_t uint32_t int8_t int16_t int32_t int64_t uint64_t size_t String byte word boolean".split(" "));
+  const TY = new Set("int float double char bool long short uint8_t uint16_t uint32_t int8_t int16_t int32_t int64_t uint64_t size_t TaskHandle_t String byte word boolean".split(" "));
   const BI = new Set("pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros Serial HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN A0 A1 A2 A3 map constrain tone noTone random Wire SPI std".split(" "));
-  const TOK = /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?)|(^\s*#\s*\w+[^\n]*)|(\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?[fFuUlL]*\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|([{}()[\];,])/gm;
+  const TOK = /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?)|(^\s*#\s*\w+[^\n]*)|(\b0b[01]+\b|\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?[fFuUlL]*\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|([{}()[\];,])/gm;
   function highlight(src) {
     let out = "";
     let last = 0;
@@ -331,7 +347,7 @@ void loop() {
       }
     }
     const d = semicolons(src, clean).map((x) => ({ ...x, file }));
-    if (!/\bint\s+main\s*\(/.test(clean)) d.push({ sev: "error", line: 1, col: 1, msg: "undefined reference to 'main': a C++ program needs int main()", file });
+    if (!file.endsWith(".hpp") && !/\bint\s+main\s*\(/.test(clean)) d.push({ sev: "error", line: 1, col: 1, msg: "undefined reference to 'main': a C++ program needs int main()", file });
     return d;
   }
 
@@ -358,7 +374,7 @@ void loop() {
     const inline = S.style === "inline" || !S.diags.length;
     hl.innerHTML = lines.map((l, i) => {
       const d = byLine.get(i + 1);
-      if (!d) return highlight(l);
+      if (!d) return syntax ? highlight(l) : esc(l);
       const c = Math.max(0, Math.min(l.length, d.col - 1));
       const a = l.slice(0, c), bpart = l.slice(c, c + Math.max(1, (l.slice(c).match(/^\w+/) || [" "])[0].length)), rest = l.slice(c + bpart.length);
       const ghost = inline && (S.style === "inline" || S.live.length) ? `<span class="ghost">  ✖ ${esc(d.msg)}</span>` : "";
@@ -424,6 +440,7 @@ void loop() {
 
   function verify(quiet) {
     const d = lint(code.value, S.ex.kind, S.ex.file);
+    $("console").textContent=t("Browser simulation")+" · "+S.ex.file+"\n"+(d.length?d.map(v=>v.line+":"+v.col+" "+v.msg).join("\n"):"✓ "+t("Verify"));
     S.diags = d;
     S.live = [];
     S.verified = !d.length;
@@ -438,6 +455,7 @@ void loop() {
   }
   let liveT = 0;
   code.addEventListener("input", () => {
+    buffers.set(S.ex.id,code.value);fileTabs();
     if (S.diags.length) { S.diags = []; renderDiags(""); }
     renderEditor();
     clearTimeout(liveT);
@@ -476,6 +494,7 @@ void loop() {
   /* ======================= windows & status ======================= */
   const tabs = [...document.querySelectorAll("#st-tabs [data-win]")];
   function setWin(n, remember = true) {
+    if (n>6&&!installed.has(n-7))return;
     if (remember && n !== S.win) {
       historyStack.push(S.win);
       if (historyStack.length > 64) historyStack.shift();
@@ -483,9 +502,9 @@ void loop() {
     S.win = n;
     for (const b of tabs) b.setAttribute("aria-selected", String(Number(b.dataset.win) === n));
     for (const w of root.querySelectorAll(".t-win")) w.hidden = Number(w.dataset.win) !== n;
-    if (n === 1 || n === 5) renderHome();
+    renderHome();
     if (n !== 2 && document.activeElement === code) $("st-term").focus({preventScroll:true});
-    if (n === 2) renderEditor();
+    if (n === 2) {renderEditor();fileTabs();}
     if (n === 3) renderSerial(true);
     if (n === 4) renderPlot();
     renderStatus();
@@ -512,6 +531,7 @@ void loop() {
       e.preventDefault(); return;
     }
     if (S.modal) return;
+    if($("back-home")){if(key==="Escape")$("back-home").click();return;}
     if (key === "Escape") {
       e.preventDefault();
       if (S.win !== 1) setWin(historyStack.pop() || 1,false);
@@ -523,10 +543,23 @@ void loop() {
     if (S.win === 1 && key === "Enter" && e.target === $("st-term")) {
       e.preventDefault(); activate(selected); return;
     }
-    if (S.win === 4 && !e.altKey && !e.ctrlKey && !e.metaKey && ["1","2","3"," "].includes(key)) {
+    if (S.win === 4 && !e.altKey && !e.ctrlKey && !e.metaKey && ["1","2","3","4"," "].includes(key)) {
       e.preventDefault(); toggleTrace(key); return;
     }
-    if (n >= 1 && n <= 5 && (e.altKey || e.ctrlKey || e.metaKey || !inText)) {
+    if((e.ctrlKey||e.metaKey)&&key.toLowerCase()==="s"&&S.win===2){ e.preventDefault();saveBuffer();return; }
+    if(S.win===4&&!e.ctrlKey&&!e.metaKey&&["p","r","a","b","x","+","-","ArrowLeft","ArrowRight"].includes(key)){
+      e.preventDefault(); scopeAction(key); return;
+    }
+    if(S.win>=5&&key.startsWith("Arrow")){
+      e.preventDefault();
+      const panel=root.querySelector(".t-win:not([hidden]) .workspace");
+      const side=key==="ArrowLeft"?"aside":key==="ArrowRight"?"section":e.target.closest("section")&&panel.querySelector("section").contains(e.target)?"section":"aside";
+      const buttons=[...panel.querySelectorAll(side+" button")];
+      const old=buttons.indexOf(e.target);
+      const index=old<0?0:Math.max(0,Math.min(buttons.length-1,old+(key==="ArrowUp"?-1:1)));
+      buttons[index]?.focus();return;
+    }
+    if (n >= 1 && n <= 8 && (e.altKey || e.ctrlKey || e.metaKey || !inText)) {
       e.preventDefault();
       setWin(n);
       // Keep keyboard focus inside the terminal: the editor is hidden on other windows.
@@ -552,7 +585,7 @@ void loop() {
       (errs ? "✖ " : "✔ ") + errs + " err", mod + "+R · " + mod + "+U · F1", S.theme];
     if (S.win === 2) parts.splice(2,0,`Ln ${li.line}, Col ${li.col}`);
     $("st-status").textContent = parts.join(" │ ");
-    $("st-title").textContent = `lowlvl-cli — ${S.ex.file}`;
+    $("st-title").textContent = `lowlvl-cli v${model.version} — ${S.ex.file}`;
   }
 
   /* ======================= Home window ======================= */
@@ -568,13 +601,125 @@ void loop() {
   const tr = key => esc(t(key));
   const mod = /mac/i.test(navigator.platform) ? "Cmd" : "Ctrl";
   const historyStack = [];
-  let meter = 0, selected = 0, preferred = 0, detail = "Tools";
-  const groups = [
-    ["New / Edit Arduino Sketch", "New / Edit C/C++ File", "Live Theme Picker", "Environment Doctor", "Check / Install Update", "Preferences"],
-    ["Blink.ino", "rgb_demo.ino", "fft_filter.cpp"],
-    ["Boards Mgr", "Library Mgr", "Serial Monitor", "Braille Plotter", "Firmware Memory Inspector", "Import .ini", "Shortcuts", "About"]
-  ];
-  const rows = [[9,10],[11,12],[13],[14,15,16]];
+  let meter = 0, selected = 0, preferred = 0;
+  const model = window.lowlvlManifest;
+  const groups = [model.quick, ["Blink.ino","rgb_demo.ino","sensor.hpp","sensor.cpp"], model.tools];
+  const rows = [[7,8],[9,10],[11],[12,13,14]];
+  const buffers = new Map(), saved = new Map();
+  let split = false, secondary = "header", hex = false;
+  const scope = {advanced:false, axes:true, grid:true, cursors:true, zoom:1, offset:0, a:.25, b:.75, active:null, drag:null};
+  const installed = new Set();
+  let pkg = 0, category = 0, collapsed = false, doctor = 0, check = "", probe = 0;
+  let task = 0, halted = false, word = 0x40021000, syntax = true;
+  const checks = ["Config file","Themes","Terminal","arduino-cli","clang","clang++","gcc","clangd","clang-format","clang-tidy","cppcheck","gdb","Arduino cores","Serial","Python"];
+  const tasks = [["adc","Running",128],["uart","Blocked",12],["idle","Ready",256]];
+  const sample = id => EXAMPLES.find(x=>x.id===id);
+  const textFor = id => buffers.get(id) ?? sample(id).code;
+  const isDirty = id => textFor(id) !== (saved.get(id) ?? sample(id).code);
+  const action = (id,label,on) => `<button type="button" data-do="${id}" ${on===undefined?"":`aria-pressed="${on}"`}>${tr(label)}</button>`;
+  function fileTabs() {
+    const ids = [...new Set(["blink","rgb","header","sensor",S.ex.id])];
+    $("files").innerHTML = ids.map(id=>action("file-"+id,sample(id).file+(isDirty(id)?" ●":""),id===S.ex.id)).join("")+
+      action("split","Split View",split)+action("save","Save");
+    const other=$("other-file");
+    other.hidden=!split;
+    if (split) other.innerHTML=`<b>${esc(sample(secondary).file)}</b><pre class="t-hl">${syntax?highlight(textFor(secondary)):esc(textFor(secondary))}</pre>`;
+  }
+  function openFile(id) {
+    if (S.ex.id !== id) {
+      if (secondary===id) secondary=S.ex.id;
+      loadExample(id,true);
+    }
+    setWin(2);
+    code.focus();
+  }
+  function saveBuffer() {
+    buffers.set(S.ex.id, code.value);
+    saved.set(S.ex.id,code.value);
+    try { localStorage.setItem("lowlvl:file:"+S.ex.id,code.value); } catch {}
+    fileTabs();
+    $("console").textContent="✓ "+t("Save")+" · "+S.ex.file;
+  }
+  function panels() {
+    $("st-tab-editor").textContent="2: "+t("Code Studio");
+    $("st-tools").textContent="5: "+t("Packages");
+    tabs.find(el=>el.dataset.win==="6").textContent="6: "+t("Preferences");
+    for (let i=0;i<2;i++) tabs.find(el=>+el.dataset.win===7+i).hidden=!installed.has(i);
+    if(S.win<5) return;
+    const host=S.win===5?$("tool-panel"):$("panel-"+S.win);
+    let left="", right="";
+    if(S.win===5){
+      const p=model.packages[pkg];
+      left=model.packages.map((v,i)=>action("pkg-"+i,(installed.has(i)?"✓ ":"＋ ")+v.label,i===pkg)).join("");
+      right=`<b>${esc(p.label)} · v${esc(p.version)}</b><p>${tr(["Inspect RTOS tasks and control a local debug session.", "Decode registers, memory dumps and faults.", "Inspect debug probes and capture RTT or SWO.", "Check C++ source, stack use and ELF symbols.", "Add Arduino cores and common sensor libraries.", "Find cross compilers and add ARM or RISC-V targets."][pkg])}</p>
+        <pre>${esc(p.architectures)}\n${esc(p.dependencies.join(" · "))}\n${p.disk_bytes} B · $LOWLVL_HOME/packages/${esc(p.id)}\n${esc(p.usage)}\nSHA-256  ${esc(p.sha256)}</pre>
+        ${action("install",installed.has(pkg)?"Remove":"Install")} ${installed.has(pkg)&&pkg<2?action("open",p.label):""}`;
+    } else if(S.win===6){
+      left=model.groups.map((name,i)=>action("group-"+i,name,i===category&&!collapsed)).join("");
+      const item=(id,label,v)=>action(id,label,v);
+      if(!collapsed) switch(category){
+        case 0: right=item("syntax","Syntax highlighting",syntax)+item("split","Split View",split)+item("edit","Code Studio");break;
+        case 1: right=item("theme","Live Theme Picker")+`<div class="choices">${THEMES.slice(0,9).map((v,i)=>action("theme-"+i,v.name,v.name===S.theme)).join("")}</div><pre class="t-hl">${highlight(textFor("header"))}</pre>`;break;
+        case 2: right=`<b>${tr("Braille Plotter")}</b><p>${item("minimal","Minimal",!scope.advanced)}${item("advanced","Advanced",scope.advanced)}</p>`+
+            item("axes","Axes",scope.axes)+item("grid","Grid",scope.grid)+item("cursors","Cursors A/B",scope.cursors)+item("plot","Braille Plotter");break;
+        case 3: right=item("probe",["probe-rs","OpenOCD","J-Link"][probe])+item("baud",S.baud+" baud")+item("serial","Serial Monitor");break;
+        case 4: {
+          const name=checks[doctor], missing=name==="cppcheck";
+          right=`<b>${tr("Environment Doctor")}</b> ${item("packages","Packages")}<div class="inspect"><div>${checks.map((v,i)=>action("check-"+i,(i===10?"⚠ ":"✓ ")+v,i===doctor)).join("")}</div><pre>${esc(name)}\n${missing?"⚠ brew install cppcheck\ncppcheck --version":doctor<3?["config/config.toml","9 TOML","TrueColor UTF-8"][doctor]:doctor<12||doctor===14?`✓ /usr/local/bin/${esc(name)}\n${esc(name)} --version`:doctor===12?"arduino:renesas_uno":"COM4 · UNO R4 WiFi"}\n${esc(model.packages.filter(p=>p.dependencies.join(" ").includes(name)).map(p=>p.label).join("\n"))}</pre></div>`;break;
+        }
+        case 5:right=item("update","Check Update")+item("about","About")+item("meter","CPU / RAM")+`<pre>${esc(check)}</pre>`;break;
+      }
+    } else if(S.win===7){
+      left=tasks.map(([name],i)=>action("task-"+i,name,i===task)).join("");
+      const [name,status,stack]=tasks[task];
+      right=`<b>RTOS/GDB</b><pre>${name} · ${halted?"Halted":status}\nStack high-water · ${stack} words ${stack<=16?"⚠":""}\nQUEUE samples   8\nMUTEX bus       adc</pre>`+action("halt",halted?"Resume":"Pause")+action("step","Step");
+    } else {
+      left=`<b>Hex/Mem/SVD</b><pre>GPIOA.MODER\n0x${word.toString(16).toUpperCase().padStart(8,"0")}\n${word}</pre>`;
+      right=`<div class="bits">${Array.from({length:32},(_,i)=>action("bit-"+(31-i),String(word>>>(31-i)&1),Boolean(word>>>(31-i)&1))).join("")}</div><pre>MODER0 [1:0] = ${word&3}\n${[0,8,16,24].map(i=>(word>>>i&255).toString(16).padStart(2,"0")).join(" ")}</pre>`;
+    }
+    host.innerHTML=`<aside>${left}</aside><section><small>${tr("Browser simulation")}</small><br>${right}</section>`;
+  }
+  function perform(id) {
+    const i=Number(id.split("-")[1]);
+    if(id.startsWith("file-"))return openFile(id.slice(5));
+    if(id.startsWith("group-")) {collapsed=i===category&&!collapsed;category=i;}
+    if(id.startsWith("pkg-")) pkg=i;
+    if(id.startsWith("check-")) doctor=i;
+    if(id.startsWith("task-")) task=i;
+    if(id.startsWith("bit-")) word=(word^(1<<i))>>>0;
+    if(id.startsWith("theme-")) { $("st-theme").value=String(i); applyTheme(THEMES[i]); }
+    switch(id){
+      case "theme":return openPicker();
+      case "install": if(installed.has(pkg)){installed.delete(pkg);historyStack.splice(0,historyStack.length,...historyStack.filter(n=>n!==7+pkg));}else installed.add(pkg);renderMeter();break;
+      case "open":return setWin(7+pkg);
+      case "save":return saveBuffer();
+      case "split":split=!split;if(S.ex.id==="header")secondary="sensor";if(S.ex.id==="sensor")secondary="header";fileTabs();break;
+      case "syntax":syntax=!syntax;renderEditor();fileTabs();break;
+      case "edit":return setWin(2);
+      case "minimal":case "advanced":scope.advanced=id==="advanced";break;
+      case "grid":case "axes":case "cursors":scope[id]=!scope[id];break;
+      case "plot":return setWin(4);
+      case "serial":return setWin(3);
+      case "packages":return setWin(5);
+      case "probe":probe=(probe+1)%3;break;
+      case "baud":S.baud=S.baud===115200?9600:115200;$("st-port").textContent=S.ex.port+" · "+S.baud+" baud";break;
+      case "update":check=`v${model.version} → ${$("version-text").textContent}`;break;
+      case "about":check=`lowlvl-cli v${model.version}\nApache-2.0 · $LOWLVL_HOME\n${t("Browser simulation")}`;break;
+      case "meter":cycleMeter();break;
+      case "halt":halted=!halted;break;
+      case "step":halted=true;task=(task+1)%tasks.length;break;
+    }
+    panels();
+    root.querySelector(`.t-win:not([hidden]) [data-do="${id}"]`)?.focus({preventScroll:true});
+  }
+  $("st-term").addEventListener("click",e=>{
+    const b=e.target.closest("[data-do]");
+    if(b)perform(b.dataset.do);
+  });
+  $("other-file").onclick=()=>openFile(secondary);
+  $("hexlify").onclick=()=>{hex=!hex;$("hexlify").setAttribute("aria-pressed",String(hex));renderSerial(true);};
+  const serialText = s=>hex?Array.from(new TextEncoder().encode(s),b=>b.toString(16).padStart(2,"0")).join(" "):esc(s);
+
   const labels = groups.flat();
   const logo = String.raw` _     _____        ___     __ _        ____ _     ___
 | |   / _ \ \      / / |   / /| |      / ___| |   |_ _|
@@ -587,35 +732,19 @@ void loop() {
     el.title = t("Simulated CPU and RAM");
     el.setAttribute("aria-label", el.title);
     el.dataset.mode = ["bar","numbers","off"][meter];
-    el.textContent = meter === 2 ? "·" : `CPU ${meter ? "" : "[█░░░░] "}${cpu}%  RAM ${meter ? "" : "[██░░░] "}9.4 MB`;
+    el.textContent = meter === 2 ? "·" : `CPU ${meter ? "" : "[█░░░░] "}${cpu}%  RAM ${meter ? "" : "[██░░░] "}${(9.4+installed.size*.2).toFixed(1)} MB`;
   }
   function cycleMeter() { meter = (meter + 1) % 3; renderMeter(); }
   $("st-meter").onclick = cycleMeter;
   setInterval(() => { if (!document.hidden && meter !== 2) renderMeter(); }, 1000);
 
   function renderHome() {
-    $("st-tools").textContent = "5: " + t("Tools");
-    if (S.win === 5) {
-      const info = {
-        "Environment Doctor": "✓ Arduino UNO R4 WiFi · COM4 · 115200",
-        "Firmware Memory Inspector": "Flash " + $("st-flash-v").textContent + " · RAM " + $("st-ram-v").textContent,
-        "Boards Mgr": "Arduino UNO R4 WiFi · Seeed XIAO ESP32S3",
-        "Library Mgr": "Arduino.h · Serial · Wire · SPI",
-        "Shortcuts": mod + "+R · " + mod + "+U · Alt+1…5 · F1 · Esc",
-        "Import .ini": "[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",
-        "About": "lowlvl-cli v0.3.3 · Apache-2.0",
-      };
-      $("tool-panel").innerHTML = `<h3>${tr(detail)}</h3><pre>${esc(info[detail] || "lowlvl-cli v0.3.3")}</pre>
-        <div class="tool-links">${[9,10,11,12,13,14,15,16,2,3,5].map(tile).join("")}
-        <button id="toggle-mode">CPU / RAM</button></div><p>Esc ↩</p>`;
-      $("toggle-mode").onclick = cycleMeter;
-      return;
-    }
+    panels();
     if (S.win !== 1) return;
     const host = $("st-home");
     const focus = host.contains(document.activeElement);
     const headings = ["Quick Actions","Recent Projects","Embedded & PlatformIO Tools"];
-    host.innerHTML = `<div class="dash-top"><div><pre>${esc(logo)}</pre>Arduino · C/C++ · ${tr("Terminal IDE")} · v0.3.3</div>
+    host.innerHTML = `<div class="dash-top"><div><pre>${esc(logo)}</pre>Arduino · C/C++ · ${tr("Terminal IDE")} · v${model.version}</div>
       <div><b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}</div></div>
       <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${g.map(k => tile(labels.indexOf(k))).join("")}</div></section>`).join("")}</div>`;
     if (focus) focusTile();
@@ -639,13 +768,13 @@ void loop() {
     const dx = Number(key==="ArrowRight") - Number(key==="ArrowLeft");
     const dy = Number(key==="ArrowDown") - Number(key==="ArrowUp");
     const clamp = (x,n) => Math.min(n, Math.max(0,x));
-    if (selected < 6) selected = dx > 0 ? 6 + Math.min(2,selected) : clamp(selected+dy,5);
-    else if (selected < 9) {
-      if (dx > 0) { selected = rows[selected-6][0]; preferred = 0; }
-      else selected = dx < 0 ? selected-6 : 6 + clamp(selected-6+dy,2);
-    } else {
-      const row = rows.findIndex(r=>r.includes(selected)), col = rows[row].indexOf(selected);
-      if (dx < 0 && !col) selected = 6 + Math.min(2,row);
+    if (selected < 3) selected=dx>0?3+selected:clamp(selected+dy,2);
+    else if(selected<7){
+      if(dx>0){selected=rows[selected-3][0];preferred=0;}
+      else selected=dx<0?Math.min(2,selected-3):3+clamp(selected-3+dy,3);
+    }else{
+      const row=rows.findIndex(r=>r.includes(selected)),col=rows[row].indexOf(selected);
+      if(dx<0&&!col) selected=3+row;
       else if (dx) {
         const next = rows[row][clamp(col+dx,rows[row].length-1)];
         if (next !== selected) preferred = rows[row].indexOf(next) / (rows[row].length-1);
@@ -663,21 +792,19 @@ void loop() {
       const row = rows.find(r=>r.includes(i));
       if (row?.length > 1) preferred = row.indexOf(i)/(row.length-1);
     }
-    if (i === 2) return openPicker();
-    if (i === 4) { document.querySelector(".dl-card").scrollIntoView({block:"center"}); return; }
-    if ([0,1,6,7,8].includes(i)) {
-      const id = i===7 ? "rgb" : i===1 || i===8 ? "fft" : "blink";
-      if (id !== S.ex.id) loadExample(id);
-      setWin(2); code.focus(); return;
+    if(i===2){category=0;collapsed=false;setWin(6);}
+    else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
+    else if([9,10,14].includes(i))setWin(i===9?3:i===10?4:5);
+    else {
+      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:mod+"+1…8 · "+mod+"+S · F1 · Esc"};
+      $("st-modal").hidden=false;
+      $("st-modal").innerHTML=`<div class="theme-card" translate="no"><b>${tr(labels[i])}</b><pre>${esc(details[i])}</pre><button id="back-home">Esc ↩</button></div>`;
+      $("back-home").onclick=()=>{$("st-modal").hidden=true;$("st-modal").replaceChildren();focusTile();};
+      $("back-home").focus();return;
     }
-    detail = labels[i];
-    setWin(i===11 ? 3 : i===12 ? 4 : 5);
     $("st-term").focus({preventScroll:true});
   }
-  for (const id of ["st-home","tool-panel"]) $(id).onclick = e => {
-    const b = e.target.closest("[data-tile]");
-    if (b) activate(+b.dataset.tile);
-  };
+  $("st-home").onclick=e=>{const b=e.target.closest("[data-tile]");if(b)activate(+b.dataset.tile);};
 
   const picker = $("picker");
   const descriptions = ["Terminal colors","Midnight blue","Arduino teal","Warm charcoal","Soft pastels","Purple and pink","Arctic blue","Warm paper","Black and white"];
@@ -752,7 +879,7 @@ void loop() {
     if (!el || S.win !== 3 || (!serialDirty && !force)) return;
     serialDirty = false;
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
-    el.innerHTML = S.serial.map((l) => l.cls ? `<span class="${l.cls}">${esc(l.t)}</span>` : esc(l.t)).join("\n") + (S.partial ? "\n" + esc(S.partial) : "");
+    el.innerHTML = S.serial.map((l) => l.cls ? `<span class="${l.cls}">${serialText(l.t)}</span>` : serialText(l.t)).join("\n") + (S.partial ? "\n" + esc(S.partial) : "");
     if (atBottom || force) el.scrollTop = el.scrollHeight;
   }
   $("st-clear").addEventListener("click", () => { S.serial = []; S.partial = ""; renderSerial(true); });
@@ -853,8 +980,10 @@ void loop() {
   $("st-plot").onclick = e => {
     const b = e.target.closest("[data-trace]");
     if (b) toggleTrace(b.dataset.trace);
+    if (e.target.dataset.scope) scopeAction(e.target.dataset.scope);
     $("st-term").focus({preventScroll:true});
   };
+  const sampleTimes = new Map();
   function plotLine(line) {
     if (paused) return;
     const pairs = line.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/g);
@@ -862,83 +991,123 @@ void loop() {
     for (const p of pairs) {
       const m = p.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/);
       const name = m[1].trim();
-      if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) continue; S.plot.set(name, []); S.plotOrder.push(name); }
+      if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) continue; S.plot.set(name, []); sampleTimes.set(name, []); S.plotOrder.push(name); }
       const arr = S.plot.get(name);
       arr.push(Number(m[2]));
-      if (arr.length > 400) arr.shift();
+      const times = sampleTimes.get(name);
+      times.push(S.vt);
+      if (arr.length > 400) { arr.shift(); times.shift(); }
     }
     plotDirty = true;
   }
   let plotDirty = false;
   const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
-  function renderPlot() {
-    const el = $("st-plot");
-    if (!el || S.win !== 4) return;
-    plotDirty = false;
-    const W = Math.min(cols(el), 140);
-    const lh = parseFloat(getComputedStyle(el).lineHeight) || 19;
-    const H = Math.max(8, Math.floor((el.clientHeight - 12) / lh) - 3);
-    if (!S.plotOrder.length) {
-      el.innerHTML = `<span class="c-mut">\n  ${tr("No numbers yet")}\n  ${tr("Run a sketch to plot values")} · temp:24.5,raw:25.1</span>`;
-      return;
+  const plotEl=$("st-plot");
+  function scopeAction(key, at=.5) {
+    const old=scope.zoom;
+    if(key==="p"){category=2;collapsed=false;setWin(6);return;}
+    if(key==="+"||key==="-") {
+      scope.zoom=Math.max(1,Math.min(32,old*(key==="+"?1.35:1/1.35)));
+      scope.offset+=at*(1/old-1/scope.zoom);
     }
-    const labelW = 8;
-    const gw = W - labelW - 1;
-    const pts = gw * 2;
-    let lo = Infinity, hi = -Infinity;
-    for (const [i,n] of S.plotOrder.entries()) if (!hiddenSeries.has(i)) for (const v of S.plot.get(n).slice(-pts)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-    if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
-    if (lo === hi) { lo -= 1; hi += 1; }
-    const span = hi - lo;
-    lo -= span * 0.08; hi += span * 0.08;
-    const cells = Array.from({ length: H }, () => new Array(gw).fill(0));
-    const owner = Array.from({ length: H }, () => new Array(gw).fill(-1));
-    const dy = (v) => Math.round((hi - v) / (hi - lo) * (H * 4 - 1));
-    S.plotOrder.forEach((n, si) => {
-      if (hiddenSeries.has(si)) return;
-      const data = S.plot.get(n).slice(-pts);
-      const off = pts - data.length;
-      let prev = null;
-      data.forEach((v, i) => {
-        const x = off + i;
-        const y = dy(v);
-        const ys = prev === null ? [y] : Array.from({ length: Math.abs(y - prev) + 1 }, (_, k) => prev + Math.sign(y - prev) * k);
-        for (const yy of ys) {
-          const cx = Math.floor(x / 2), cy = Math.floor(yy / 4);
-          if (cx < 0 || cx >= gw || cy < 0 || cy >= H) continue;
-          cells[cy][cx] |= DOTS[yy % 4][x % 2];
-          owner[cy][cx] = si;
-        }
-        prev = y;
-      });
-    });
-    const fmt = (v) => { const a = Math.abs(v); return (a >= 1000 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2)).padStart(labelW - 1); };
-    const legend = S.plotOrder.map((name,i) =>
-      `<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">[${i+1}] ${esc(name)}: ${S.plot.get(name).at(-1)}</button>`).join(" ");
-    const out = [legend + ` <button data-trace=" ">Space · ${tr(paused ? "Resume" : "Pause")}</button>`, " 20 FPS"];
-    for (let r = 0; r < H; r++) {
-      const label = r === 0 ? fmt(hi) : r === H - 1 ? fmt(lo) : r === Math.floor(H / 2) ? fmt((hi + lo) / 2) : " ".repeat(labelW - 1);
-      let line = `<span class="c-mut">${label}┤</span>`;
-      let run = -2, buf = "";
-      const flush = () => { if (buf) line += `<span class="br${run >= 0 ? ` c-s${run}` : ""}">${buf}</span>`; buf = ""; };
-      for (let c = 0; c < gw; c++) {
-        const o = cells[r][c] ? owner[r][c] : -1;
-        if (o !== run) { flush(); run = o; }
-        buf += cells[r][c] ? String.fromCharCode(0x2800 + cells[r][c]) : " ";
-      }
-      flush();
-      out.push(line);
+    if(key==="r")Object.assign(scope,{zoom:1,offset:0,a:.25,b:.75,active:null});
+    if(["a","b","x"].includes(key))scope.active=key==="x"?null:key;
+    if(key==="ArrowLeft"||key==="ArrowRight"){
+      const dx=key==="ArrowRight"?.02:-.02;
+      if(scope.active)scope[scope.active]=Math.min(1,Math.max(0,scope[scope.active]+dx));
+      else scope.offset+=dx/scope.zoom;
     }
-    out.push(`<span class="c-mut">${" ".repeat(labelW - 1)}└${"─".repeat(gw)}</span>`);
-    el.innerHTML = out.join("\n");
-    // Braille often comes from a fallback font with wider glyphs: squeeze them to one cell
-    if (brailleFix === null) {
-      const m = (t) => { const sp = document.createElement("span"); sp.textContent = t.repeat(20); el.append(sp); const w = sp.getBoundingClientRect().width / 20; sp.remove(); return w; };
-      brailleFix = m("0") - m("⣿");
-    }
-    if (Math.abs(brailleFix) > 0.05) for (const sp of el.querySelectorAll(".br")) sp.style.letterSpacing = `${brailleFix}px`;
+    scope.offset=Math.max(0,Math.min(1-1/scope.zoom,scope.offset));
+    renderPlot();
   }
-  let brailleFix = null;
+  function position(e){
+    const r=plotEl.querySelector(".trace-area")?.getBoundingClientRect();
+    if(!r)return .5;
+    return Math.max(0,Math.min(1,(e.clientX-r.left)/(r.width*Number(plotEl.dataset.cols))));
+  }
+  plotEl.addEventListener("wheel",e=>{
+    if(!scope.advanced)return;
+    e.preventDefault();
+    scopeAction(e.deltaY<0?"+":"-",position(e));
+  },{passive:false});
+  plotEl.onpointerdown=e=>{
+    if(!scope.advanced||e.target.closest("button")||!plotEl.querySelector(".trace-area"))return;
+    const x=position(e);
+    scope.active=scope.cursors&&["a","b"].find(k=>Math.abs(scope[k]-x)<.035)||null;
+    scope.drag=x;
+    plotEl.setPointerCapture(e.pointerId);
+  };
+  plotEl.onpointermove=e=>{
+    if(scope.drag===null)return;
+    const x=position(e);
+    if(scope.active)scope[scope.active]=x;
+    else scope.offset=Math.max(0,Math.min(1-1/scope.zoom,scope.offset+(scope.drag-x)/scope.zoom));
+    scope.drag=x; renderPlot();
+  };
+  plotEl.onlostpointercapture=plotEl.onpointerup=()=>{scope.drag=null;};
+  function renderPlot(){
+    if(S.win!==4)return;
+    plotDirty=false;
+    const el=plotEl, advanced=scope.advanced;
+    const names=S.plotOrder;
+    const keys=advanced?["+","-","r","a","b","x","p"]:["p"];
+    const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()}</button>`).join(" ");
+    const legend=names.map((name,i)=>`<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">${i+1} ${esc(name)} ${S.plot.get(name).at(-1)}</button>`).join(" ");
+    const header=`<span class="scope-menu">${legend} <button data-trace=" ">${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
+    if(!names.length){el.innerHTML=header+"\n"+tr("Run a sketch to plot values");return;}
+    const axes=advanced&&scope.axes;
+    const w=Math.max(20,Math.min(cols(el),132)-(axes?11:2)), h=Math.max(6,Math.floor(el.clientHeight/(parseFloat(getComputedStyle(el).lineHeight)||19))-7);
+    const n=Math.max(...names.map(k=>S.plot.get(k).length)), len=advanced?Math.min(n,Math.max(2,Math.round(n/scope.zoom))):n;
+    const start=advanced?Math.min(n-len,Math.round(n*scope.offset)):0;
+    const data=names.map(name=>S.plot.get(name).slice(start,start+len));
+    const values=data.flatMap((a,i)=>hiddenSeries.has(i)?[]:a);
+    const lo=values.length?Math.min(...values):0;
+    const hi=Math.max(lo+.001,values.length?Math.max(...values):1);
+    const cells=Array.from({length:h},()=>Array(w).fill(0)), owners=cells.map(r=>r.map(()=>-1));
+    function dot(x,y,i){
+      const r=y>>2,c=x>>1;
+      cells[r][c]|=DOTS[y%4][x%2];owners[r][c]=i;
+    }
+    if(advanced&&scope.grid)for(let y=0;y<4*h;y+=2)for(let x=0;x<2*w;x+=2)
+      if(x%20===0||y%20===0)dot(x,y,-1);
+    data.forEach((series,i)=>{
+      if(hiddenSeries.has(i)||!series.length)return;
+      let prev;
+      for(let x=0;x<w*2;x++){
+        const v=series[Math.round(x*(series.length-1)/(2*w-1))];
+        const y=Math.round((hi-v)/(hi-lo)*(4*h-1));
+        for(let j=Math.min(prev??y,y);j<=Math.max(prev??y,y);j++)dot(x,j,i);
+        prev=y;
+      }
+    });
+    const cursors=advanced&&scope.cursors;
+    const column=key=>Math.round(scope[key]*(w-1));
+    let lines=[];
+    for(let y=0;y<h;y++){
+      const label=axes?(y%5===0||y===h-1?(hi-(hi-lo)*y/(h-1)).toFixed(2).padStart(8):"        ")+"│":"";
+      let line=`<span class="c-mut">${label}</span>`;
+      for(let x=0;x<w;x++){
+        const cursor=cursors&&["a","b"].find(k=>column(k)===x);
+        const i=owners[y][x];
+        const glyph=cursor?(y?"│":cursor.toUpperCase()):String.fromCharCode(0x2800+cells[y][x]);
+        line+=`<span class="dot ${cursor?"scope-cursor":i<0?"c-mut":"c-s"+i}">${glyph}</span>`;
+      }
+      lines.push(line);
+    }
+    const axis=axes?`\n         ${[0,.25,.5,.75,1].map(f=>String(start+Math.round((len-1)*f)).padEnd(Math.floor(w/4))).join("").trimEnd()}  #`:"";
+    let delta = "";
+    const channel = data.findIndex((series,i) => series.length && !hiddenSeries.has(i));
+    if (cursors && channel >= 0) {
+      const samples = data[channel], name = names[channel], times = sampleTimes.get(name);
+      const a = Math.round(scope.a*(samples.length-1)), b = Math.round(scope.b*(samples.length-1));
+      const ms = Math.abs(times[start+b]-times[start+a]);
+      delta = `\nA/B   Δn ${Math.abs(b-a)}   Δt ${ms.toFixed(2)} ms   Δ${esc(name)} ${(samples[b]-samples[a]).toFixed(3)}`;
+    }
+    el.innerHTML=header+"\n"+lines.join("\n")+axis+delta+(advanced?`   ${scope.zoom.toFixed(2)}×`:"");
+    el.dataset.cols=String(w);
+    el.querySelector(".dot").classList.add("trace-area");
+    el.classList.toggle("advanced",advanced);
+  }
 
   /* ======================= virtual board ======================= */
   const LED_COLORS = { 10:"#34ef87", 11:"#409aff", 13: "#ffb000", 9: "#ff4d4d", 4: "#ff4d4d", 5: "#ffd23f", 6: "#3ddc84" };
@@ -1015,12 +1184,15 @@ void loop() {
     input.value = "";
   };
   document.addEventListener("lowlvl:languagechange", () => {
-    renderHome(); renderRGB(); renderMeter(); renderPlot();
+    renderHome(); renderRGB(); renderMeter(); renderPlot();fileTabs();
     if (S.modal?.palette) $("pick-theme").textContent = t("Live Theme Picker");
     else if (S.modal?.picker) preview(S.modal.index);
   });
   function setStep(text, pct) {
     $("st-step").textContent = text;
+    const log=$("console");
+    log.textContent=(log.textContent+"\n"+text).split("\n").slice(-5).join("\n");
+    log.scrollTop=log.scrollHeight;
     if (pct !== undefined) $("st-progress").style.width = `${pct}%`;
   }
   function setMem(flash, ram) {
@@ -1033,6 +1205,7 @@ void loop() {
 
   let runToken = 0;
   function run(opts) {
+    if(S.ex.id==="header")openFile("sensor");
     const show = !(opts && opts.quiet);
     if (!verify(!show)) { if (!show) verify(false); return; }
     stop(true);
@@ -1048,7 +1221,7 @@ void loop() {
       : [[`$ arduino-cli compile --fqbn ${ex.fqbn}`, 20], ["Compiling sketch…", 45], ["Compiling core…", 60], ["Linking…", 70],
         [`$ arduino-cli upload -p ${ex.port} --fqbn ${ex.fqbn}`, 80], [`Uploading to ${ex.port}…`, 95], ["Done uploading.", 100]];
     let i = 0;
-    S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = [];
+    S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = []; sampleTimes.clear();
     serialPush(`── ${ex.kind === "cpp" ? "build and run" : "upload"}: ${ex.file} → ${ex.board} (simulated) ──`, "note");
     S.building = true;
     renderHome();
@@ -1095,17 +1268,26 @@ void loop() {
     S.running = true;
     $("st-run").disabled = false;
     serialPush("(a browser can't run C++20: what the program prints is computed by this page from the same math)", "note");
+    if(S.ex.id==="sensor"){
+      const header=textFor("header");
+      const vref=Number(header.match(/vref\s*=\s*([\d.]+)/)?.[1]);
+      const mask=Number(header.match(/mask\s*=\s*(0x[\da-f]+|\d+)/i)?.[1]);
+      const tests=[...code.value.matchAll(/assert\(adc::volts\((0x[\da-f]+|\d+)\)\s*==\s*(adc::vref|[\d.]+)\)/gi)];
+      const ok=mask&&Number.isFinite(vref)&&tests.length&&tests.every(([,v,expected])=>Math.abs(vref*(Number(v)&mask)/mask-(expected==="adc::vref"?vref:Number(expected)))<1e-6);
+      const output="./sensor · "+t("Browser simulation")+" · "+tests.length+" tests · exit "+(ok?0:1);
+      serialPush(output,ok?"note":"err");setStep(output,100);stop(true);return;
+    }
     const N = 64;
     const sig = Array.from({ length: N }, (_, n) => Math.sin(2 * Math.PI * 4 * n / N) + 0.35 * Math.sin(n * 2.7));
     const sm = sig.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 3); k <= i; k++) { s += sig[k]; c++; } return s / c; });
     let best = 1, bm = 0;
     for (let k = 1; k < N / 2; k++) { let re = 0, im = 0; for (let n = 0; n < N; n++) { re += sm[n] * Math.cos(-2 * Math.PI * k * n / N); im += sm[n] * Math.sin(-2 * Math.PI * k * n / N); } const mag = Math.hypot(re, im); if (mag > bm) { bm = mag; best = k; } }
     let n = 0;
-    const t = setInterval(() => {
-      if (token !== runToken) { clearInterval(t); return; }
+    const timer = setInterval(() => {
+      if (token !== runToken) { clearInterval(timer); return; }
       for (let k = 0; k < 4 && n < N; k++, n++) serialWrite(`in:${sig[n].toFixed(3)},filtered:${sm[n].toFixed(3)}\n`);
       if (n >= N) {
-        clearInterval(t);
+        clearInterval(timer);
         serialWrite(`strongest bin: ${best} of ${N / 2}\n`);
         serialPush("process exited with code 0", "note");
         S.running = false;
@@ -1166,16 +1348,20 @@ void loop() {
   }
 
   /* ======================= wiring ======================= */
-  function loadExample(id) {
+  function loadExample(id,retain=false) {
     stop(true);
     hiddenSeries.clear(); paused = false; S.baud = 115200;
     $("st-example").value = id;
     S.ex = EXAMPLES.find((x) => x.id === id) || EXAMPLES[0];
-    code.value = S.ex.code;
+    if(!retain)buffers.delete(id);
+    code.value = textFor(id);
+    if(id===secondary)secondary=id==="header"?"sensor":"header";
+    fileTabs();
+    $("console").textContent="";
     S.diags = []; S.live = [];
     S.pins = new Map();
-    S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = [];
-    $("st-tab-editor").textContent = `2: ${S.ex.file}`;
+    S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = []; sampleTimes.clear();
+    $("st-tab-editor").textContent = "2: "+t("Code Studio");
     $("st-board-name").textContent = S.ex.board;
     $("st-port").textContent = `${S.ex.port} · 115200 baud`;
     root.querySelector(".board-pcb").hidden = S.ex.kind === "cpp";
@@ -1216,7 +1402,10 @@ void loop() {
     window.addEventListener("resize", () => { renderHome(); renderPlot(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.running) S.wall0 = performance.now() - S.vt / S.speed; });
     renderRGB(); renderMeter();
-    loadExample("blink");
+    for (const ex of EXAMPLES){
+      try{const value=localStorage.getItem("lowlvl:file:"+ex.id);if(value!==null){buffers.set(ex.id,value);saved.set(ex.id,value);}}catch{}
+    }
+    loadExample("blink",true);
     setWin(1);
     loadThemes();
     // bring the board to life the first time the studio scrolls into view (stays on Home)

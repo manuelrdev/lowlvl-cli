@@ -9,7 +9,7 @@ The first time you start lowlvl-cli, the Welcome screen lists every theme. As yo
 
 Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
 
-![Theme picker with live code, errors and plot](screenshots/theme-picker.svg)
+![Theme picker with live code, errors and plot](screenshots/theme-picker.png)
 
 For one session only, start with `lowlvl-cli --theme gruvbox-dark`. `lowlvl-cli --list-themes` lists all of them.
 

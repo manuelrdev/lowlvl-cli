@@ -3,7 +3,7 @@ title: Packages and optional modules
 nav: Packages and optional modules
 description: Install only what you need. Optional tools run in separate processes and require Python 3.
 ---
-![Packages and optional modules](screenshots/packages.svg)
+![Packages and optional modules](screenshots/packages.png)
 
 Select a command, type only its arguments and confirm twice. Use paths without spaces.
 
@@ -29,7 +29,7 @@ halt / step / resume             firmware.elf 3333
 qemu firmware.elf                LM3S6965EVB only, 10 s limit
 ```
 
-![Task and queue snapshot](screenshots/rtos.svg)
+![Task and queue snapshot](screenshots/rtos.png)
 
 ## Hex/Mem/SVD
 
@@ -46,7 +46,7 @@ fault 0x02000000 0x40000000    DIVBYZERO + FORCED
 esp app.elf 0x40081234         Xtensa addr2line
 ```
 
-![Register bit calculator](screenshots/memhex.svg)
+![Register bit calculator](screenshots/memhex.png)
 
 ## SWD / JTAG
 

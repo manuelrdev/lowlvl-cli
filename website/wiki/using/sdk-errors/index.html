@@ -12,6 +12,7 @@
 <meta name="wiki-root" content="../../">
 <link rel="icon" href="../../../assets/lowlvl-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/wiki.css">
+<link rel="stylesheet" href="../../../assets/boards.css">
 <script src="../../assets/theme.js"></script>
 <script src="../../assets/wiki.js" defer></script>
 <script src="../../../assets/i18n.js" defer></script>
@@ -117,7 +118,7 @@
 <p class="crumb">lowlvl-cli Features</p>
 <h1>C/C++ SDK &amp; Error Warnings</h1>
 <p class="lead">Build plain C and C++ programs, get live errors while you type, and choose how errors are shown.</p>
-<figure class="screen"><img src="../../../assets/screenshots/editor-error.svg" alt="The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner."><figcaption>The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/editor-error.png" alt="The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner."><figcaption>The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.</figcaption></figure>
 <h2 id="two-kinds-of-code-one-editor">Two kinds of code, one editor<a class="anchor" href="#two-kinds-of-code-one-editor" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli builds two kinds of things:</p>
 <div class="table"><table><thead><tr><th></th><th>Arduino sketches</th><th>C/C++ programs ("host")</th></tr></thead><tbody><tr><td>Runs on</td><td>a board</td><td>your computer</td></tr><tr><td>Built by</td><td>arduino-cli, with the board core's compiler</td><td>clang, gcc or zig on your computer</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd> Verify</td><td>compiles for the board</td><td>compiles</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd> Upload / Run</td><td>flashes the board</td><td>builds and <strong>runs</strong> the program; output appears in its own window</td></tr></tbody></table></div>

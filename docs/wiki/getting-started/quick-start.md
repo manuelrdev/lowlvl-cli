@@ -40,7 +40,7 @@ The first time, a Welcome screen lists the themes. Press [[↑]] and [[↓]] to 
 
 ## 3. Install your board's core
 
-![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.png)
 
 A *core* is the compiler and settings for a family of boards. You install it once per family.
 

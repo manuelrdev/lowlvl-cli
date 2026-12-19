@@ -89,6 +89,8 @@ jobs:
         run: shellcheck scripts/*.sh
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Check CLI and interactive playground parity
+        run: python3 scripts/check-playground-parity.py
       - name: Website playground interpreter
         run: node scripts/test-playground.js
       - name: Website scripts parse

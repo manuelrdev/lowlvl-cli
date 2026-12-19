@@ -106,4 +106,4 @@ Tab / Shift+Tab → Ctrl+S in each file → sensor.cpp → Upload/Run
 exit 0 → change first assertion to volts(0) == 1 → run again → assertion failure
 ```
 
-![Split editor and build output](screenshots/studio.svg)
+![Split editor and build output](screenshots/studio.png)

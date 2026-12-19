@@ -239,7 +239,7 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .bar-row { display: grid; grid-template-columns: 9.5em 1fr 5.5em; align-items: center; gap: .8rem; }
 .who { font-weight: 600; font-size: .92rem; }
 .track { height: 22px; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.fill { display: block; height: 100%; width: var(--w, 0%); min-width: 4px; transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.fill { display: block; height: 100%; width: var(--w, 0%); min-width: 0; transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
 .bench[data-os="macos"] { --bar: #24edab; --flash: #91fff5; }
 .bench[data-os="windows"] { --bar: #349cff; --flash: #c2edff; }
 .bench[data-os="linux"] { --bar: #ffb627; --flash: #fff39b; }
@@ -247,14 +247,13 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 @media (prefers-color-scheme: light) {
   #bench-switch, #bench-factor { --highlight: color-mix(in srgb, var(--bar) 48%, black); }
 }
-#bench-track { position: relative; }
+.bars .track { position: relative; }
 .fill.ours {
-  min-width: min(18px, 100%);
   border-radius: 4px;
   background: var(--bar);
   box-shadow: 0 0 4px var(--flash), 0 0 14px var(--bar);
 }
-.fill.theirs { background: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
+.fill.theirs { background: color-mix(in srgb, var(--bar) 55%, var(--muted)); box-shadow: 0 0 8px var(--bar); }
 .val { font: 600 .9rem var(--mono); text-align: right; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.6rem 0 .6rem; }
 .facts > div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.2rem; }
@@ -303,7 +302,7 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 #bench-factor { color: var(--highlight); font: bold 1.2rem var(--mono); }
 #bench-src { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
-  #bench-track.sweep::after {
+  .bars .track.sweep::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -396,3 +395,38 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .requirements { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
 .requirements h3, .requirements p { margin: 0 0 .45rem; }
 .requirements p { font-size: .87rem; color: var(--muted); }
+
+/* Modular workspace. All interactive surfaces share the selected terminal palette. */
+#st-term [hidden] {display:none!important}
+#st-home .dash-grid section:first-child button,#st-home .dash-grid section:last-child button:nth-child(n+6){color:var(--t-fg)}
+#st-home .dash-grid section:first-child > div{max-height:16em}
+.studio-actions,.scope-menu,.choices{display:flex;flex-wrap:wrap;gap:.35em;padding:.45em}
+.workspace,.studio-actions,#console {background:var(--alt);color:var(--t-fg);font:inherit}
+.workspace,.inspect {display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr);flex:1;min-height:0;overflow:auto}
+.workspace :is(aside,section),.inspect>div {min-width:0;overflow:auto;padding:.75em}
+.workspace section{background:var(--t-bg)}
+.workspace pre,#console {font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.workspace :is(b,small){color:var(--t-accent);display:inline-block;margin-bottom:.65rem}
+.workspace button,.studio-actions button,#other-file{font:inherit;color:var(--t-fg);background:var(--elev);cursor:pointer;padding:.5em .75em;border:1px solid var(--t-border);border-radius:.35em;overflow-wrap:anywhere;text-align:left}
+.workspace button{margin:.18em}
+.workspace aside button,.inspect button{width:100%;display:block;margin:0 0 .45em}
+.workspace button:is(:hover,:focus-visible,[aria-pressed=true]),.studio-actions button:is(:hover,:focus-visible,[aria-pressed=true]),#hexlify[aria-pressed=true]{background:var(--t-sel);border-color:var(--t-accent);color:var(--t-fg)}
+.inspect{grid-template-columns:1fr 1fr}
+.bits{display:grid;grid-template-columns:repeat(8,1fr)}
+.bits button{padding:.25em;text-align:center}
+#other-file{flex:0 0 45%;min-width:0;overflow:auto;align-content:start;border-radius:0;padding:0;background:var(--t-bg)}
+#other-file b{color:var(--t-accent);padding:.6em}
+#other-file .t-hl,.workspace .t-hl{position:static;overflow:visible}
+#console{margin:0;padding:.6em;max-height:7em;overflow:auto;border-top:1px solid var(--t-border)}
+#console:empty{display:none}
+#st-plot .dot{display:inline-block;width:1ch;text-align:center;vertical-align:top}
+#st-plot.advanced{touch-action:none;user-select:none;cursor:grab}
+#st-plot .scope-cursor{color:var(--t-accent);background:var(--t-sel);cursor:ew-resize}
+#st-plot .scope-menu{white-space:normal}
+@media(max-width:640px){
+ .workspace,.inspect{display:block}
+ .workspace aside button{display:inline-block;width:auto;margin:.15em}
+ .studio-actions button{padding:.32em}
+ .t-editor:has(#other-file:not([hidden])){display:grid;grid-template-columns:auto 1fr;grid-template-rows:40% 60%}
+ #other-file{grid-column:1/-1}
+}

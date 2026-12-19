@@ -3,7 +3,7 @@ title: Serial Monitor & Braille Plotter
 nav: Serial Monitor & Plotter
 description: Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.
 ---
-![Filter serial messages in the monitor or plot named values as separate Braille traces.](screenshots/plotter.svg)
+![Filter serial messages in the monitor or plot named values as separate Braille traces.](screenshots/plotter.png)
 
 The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program.
 
@@ -117,7 +117,7 @@ The scale adjusts itself to the values on screen. Line colors come from the them
 
 ## Oscilloscope controls
 
-![Minimal plotter](screenshots/minimal.svg)
+![Minimal plotter](screenshots/minimal.png)
 
 Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.
 

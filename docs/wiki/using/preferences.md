@@ -13,8 +13,8 @@ Environment & Packages → Environment Doctor / Packages
 Application → Check Update / CPU + RAM / Shortcuts / About
 ```
 
-![Workspace preferences](screenshots/preferences.svg)
+![Workspace preferences](screenshots/preferences.png)
 
-![Application and updates](screenshots/application.svg)
+![Application and updates](screenshots/application.png)
 
-![About this installation](screenshots/about.svg)
+![About this installation](screenshots/about.png)

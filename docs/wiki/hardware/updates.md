@@ -3,7 +3,7 @@ title: Auto Updates & Board Firmware
 nav: Auto Updates & Board Firmware
 description: How lowlvl-cli updates itself safely, and how it offers core and firmware updates for the boards you plug in.
 ---
-![Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.](screenshots/progress.svg)
+![Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.](screenshots/progress.png)
 
 ## Updating lowlvl-cli
 
@@ -12,7 +12,7 @@ description: How lowlvl-cli updates itself safely, and how it offers core and fi
 Choose Check / Install Update to contact GitHub. Board checks require session opt-in in Preferences.
 
 ```output title="Home"
-⬆ Update available: lowlvl-cli v0.3.3 (current v0.3.2) — [U] Update Now  [S] Skip Version  [Esc] Later
+⬆ Update available: lowlvl-cli v0.4.0 (current v0.3.5) — [U] Update Now  [S] Skip Version  [Esc] Later
 ```
 
 | Key | Does |

@@ -243,17 +243,21 @@ function paintBench() {
   $("bench-src").textContent = [asset?.name || pending,
     suffix && "arduino-ide_" + catalog.arduino_version + "_" + suffix].filter(Boolean).join(" / ");
   $("bench-factor").textContent = x && y ? t("About {n}× smaller").replace("{n}", Math.round(y / x)) : "";
+  // Keep both archives on the same linear byte scale across all targets.
+  const maxBytes = Math.max(1, ...Object.values(catalog.arduino || {}).map(pair => pair[1]),
+    ...Object.values(catalog.releases || {}).map(asset => asset.size));
   for (const [id, size] of [["b-ours",x],["b-ide",y]]) {
     $(id+"-v").textContent = size ? fmtSize(size) : "–";
-    $(id).style.setProperty("--w", (size ? size / Math.max(x || 0, y || 0) * 100 : 0) + "%");
+    $(id).style.setProperty("--w", (size ? size / maxBytes * 100 : 0) + "%");
   }
 }
 
 function sweepBench() {
-  const track = $("bench-track");
-  track.classList.remove("sweep");
-  void track.offsetWidth;
-  track.classList.add("sweep");
+  for (const track of document.querySelectorAll(".bars .track")) {
+    track.classList.remove("sweep");
+    void track.offsetWidth;
+    track.classList.add("sweep");
+  }
 }
 
 async function setupBench() {

@@ -5,6 +5,8 @@ description: Which boards work, how to install their cores, and how to get a boa
 ---
 ## Which boards work
 
+<!-- board-cards -->
+
 Every board that arduino-cli supports, which is every board the Arduino IDE 2 supports: official Arduino boards, ESP32 and ESP8266, Seeed XIAO, Raspberry Pi Pico, STM32, Teensy and hundreds more from third-party cores.
 
 The **Boards Manager** ([[Ctrl+Shift+B]] / [[Alt+B]]) has ★ presets that add the right download source and install the core in one step:
