@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.3.5</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.4.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -94,6 +94,11 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
+<li><a href="../../using/preferences/">Workspace preferences</a></li>
+<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/creating-packages/">Create a local package</a></li>
+<li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
+<li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
 <li><a href="../../support/report/">Report a Bug</a></li>
@@ -118,7 +123,7 @@
 <div class="table"><table><thead><tr><th></th><th>Arduino sketches</th><th>C/C++ programs ("host")</th></tr></thead><tbody><tr><td>Runs on</td><td>a board</td><td>your computer</td></tr><tr><td>Built by</td><td>arduino-cli, with the board core's compiler</td><td>clang, gcc or zig on your computer</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd> Verify</td><td>compiles for the board</td><td>compiles</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd> Upload / Run</td><td>flashes the board</td><td>builds and <strong>runs</strong> the program; output appears in its own window</td></tr></tbody></table></div>
 <p>A folder with <code translate="no">Name/Name.ino</code> opens as a sketch. A folder or file with <code translate="no">.c</code>/<code translate="no">.cpp</code> files and no sketch opens as a host program. Projects with a <a href="../../hardware/platformio/#lowlvl-toml"><code translate="no">lowlvl.toml</code></a> can mix both, for example firmware for a board plus unit tests that run on your computer.</p>
 <h2 id="writing-c-c-programs">Writing C/C++ programs<a class="anchor" href="#writing-c-c-programs" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Home → <strong>New C/C++ Project</strong> makes a folder with <code translate="no">src/main.cpp</code>. <strong>New Single C/C++ File</strong> makes just one file. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to build and run.</p>
+<p>Home → New / Edit C/C++ File</p>
 <p>lowlvl-cli picks a compiler for you: clang if it's installed, then gcc, then zig. To choose one, or a language standard, add a <code translate="no">lowlvl.toml</code>:</p>
 <div class="code" data-lang="toml"><div class="code-head"><span>lowlvl.toml</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">[project]
 name = "signal-tools"
@@ -169,7 +174,7 @@ lsp = "auto"                    # live errors: "auto" (if clangd is found), "on"
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/sdk-errors.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+  <span>Last updated <time datetime="2026-12-19">2026-12-19</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

@@ -114,3 +114,17 @@ The scale adjusts itself to the values on screen. Line colors come from the them
 - **"Permission denied" on Linux:** you're not in the serial-port group yet. Log out and back in after installing.
 - **"Port is busy":** another program (Arduino IDE, a 3D-printer slicer, another terminal) has it open. Close it.
 - **"N bytes dropped" in the header:** the board sends faster than the terminal can draw. Print less often or lower the baud rate.
+
+## Oscilloscope controls
+
+![Minimal plotter](screenshots/minimal.svg)
+
+Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.
+
+```text
+p → Braille Plotter → Advanced
+Space → pause   + / - / wheel → zoom   X → ←/→ pan   R → reset
+A / B → ←/→     Δt, 1/Δt, ΔV, ΔI
+G → grid   D → logic   T → Auto / Rising / Falling / Single   [ ] → level
+1..4 → traces   CH1 → V   CH2 → mA
+```

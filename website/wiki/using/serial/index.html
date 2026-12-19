@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.3.5</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.4.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -94,6 +94,11 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
+<li><a href="../../using/preferences/">Workspace preferences</a></li>
+<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/creating-packages/">Create a local package</a></li>
+<li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
+<li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
 <li><a href="../../support/report/">Report a Bug</a></li>
@@ -179,14 +184,22 @@ decoded backtrace:
 <li><strong>"Port is busy":</strong> another program (Arduino IDE, a 3D-printer slicer, another terminal) has it open. Close it.</li>
 <li><strong>"N bytes dropped" in the header:</strong> the board sends faster than the terminal can draw. Print less often or lower the baud rate.</li>
 </ul>
+<h2 id="oscilloscope-controls">Oscilloscope controls<a class="anchor" href="#oscilloscope-controls" aria-label="Link to this section" translate="no">#</a></h2>
+<figure class="screen"><img src="../../../assets/screenshots/minimal.svg" alt="Minimal plotter"><figcaption>Minimal plotter</figcaption></figure>
+<p>Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">p → Braille Plotter → Advanced
+Space → pause   + / - / wheel → zoom   X → ←/→ pan   R → reset
+A / B → ←/→     Δt, 1/Δt, ΔV, ΔI
+G → grid   D → logic   T → Auto / Rising / Falling / Single   [ ] → level
+1..4 → traces   CH1 → V   CH2 → mA</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/sdk-errors/"><span>← Previous</span><b>C/C++ SDK &amp; Error Warnings</b></a><a class="next" href="../../using/themes/"><span>Next →</span><b>Themes &amp; Live Preview</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#serial-monitor">Serial Monitor</a></li><li class="l3"><a href="#uploading-while-the-monitor-is-open">Uploading while the monitor is open</a></li><li class="l3"><a href="#views-and-logging">Views and logging</a></li><li class="l2"><a href="#esp32-crash-backtraces">ESP32 crash backtraces</a></li><li class="l2"><a href="#serial-plotter">Serial Plotter</a></li><li class="l3"><a href="#what-to-print">What to print</a></li><li class="l2"><a href="#when-nothing-shows-up">When nothing shows up</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#serial-monitor">Serial Monitor</a></li><li class="l3"><a href="#uploading-while-the-monitor-is-open">Uploading while the monitor is open</a></li><li class="l3"><a href="#views-and-logging">Views and logging</a></li><li class="l2"><a href="#esp32-crash-backtraces">ESP32 crash backtraces</a></li><li class="l2"><a href="#serial-plotter">Serial Plotter</a></li><li class="l3"><a href="#what-to-print">What to print</a></li><li class="l2"><a href="#when-nothing-shows-up">When nothing shows up</a></li><li class="l2"><a href="#oscilloscope-controls">Oscilloscope controls</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/serial.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+  <span>Last updated <time datetime="2026-12-19">2026-12-19</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

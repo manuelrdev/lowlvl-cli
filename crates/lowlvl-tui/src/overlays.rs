@@ -93,6 +93,7 @@ pub enum Overlay {
         sel: usize,
         kind: PickerKind,
     },
+    Packages,
     Prefs {
         sel: usize,
     },
@@ -604,25 +605,6 @@ pub fn render_completion(
         footer: "Enter insert · Esc",
     }
     .render(f, area, pal);
-}
-
-pub fn render_prefs(
-    f: &mut Frame,
-    screen: Rect,
-    pal: &Palette,
-    rows: &[(String, String)],
-    sel: usize,
-) {
-    render_list(
-        f,
-        screen,
-        pal,
-        "Preferences",
-        None,
-        rows,
-        sel,
-        "Enter/←/→ change · Esc close",
-    );
 }
 
 pub fn render_creator(f: &mut Frame, screen: Rect, pal: &Palette, st: &CreatorState) {

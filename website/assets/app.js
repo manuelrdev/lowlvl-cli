@@ -5,9 +5,8 @@
 "use strict";
 
 const REPO = "manuelrdev/lowlvl-cli";
-const [OWNER, NAME] = REPO.split("/");
 const GH = `https://github.com/${REPO}`;
-const SITE = location.hostname.endsWith(".github.io") ? `${location.origin}/${NAME}/` : `https://${OWNER}.github.io/${NAME}/`;
+const SITE = new URL("./", location.href).href;
 const $ = (id) => document.getElementById(id);
 
 /* Line-break chances after "/" and spaces so long commands wrap at sensible

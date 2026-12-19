@@ -14,6 +14,7 @@ use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 pub enum HomeAction {
     Act(Action),
     Recent(String),
+    Packages,
 }
 
 #[derive(Debug, Clone)]
@@ -33,15 +34,12 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
         action: HomeAction::Act(a),
     };
     let mut v = vec![
-        act("Quick Actions", "New Arduino Sketch", Action::NewSketch),
-        act("Quick Actions", "New Single C/C++ File", Action::NewFile),
-        act("Quick Actions", "Theme Picker", Action::ThemePicker),
-        act("Quick Actions", "Environment Doctor", Action::Doctor),
         act(
             "Quick Actions",
-            "Check / Install Update",
-            Action::CheckUpdates,
+            "New / Edit Arduino Sketch",
+            Action::NewSketch,
         ),
+        act("Quick Actions", "New / Edit C/C++ File", Action::NewFile),
         act("Quick Actions", "Preferences", Action::Preferences),
     ];
     v.extend([
@@ -56,12 +54,12 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
         ),
         act("Tools", "Import platformio.ini", Action::ImportPio),
         act("Tools", "Shortcuts", Action::KeyHelp),
-        act("Tools", "About", Action::About),
-        act("Tools", "New C/C++ Project", Action::NewProject),
-        act("Tools", "Open Project / Sketchbook…", Action::Open),
-        act("Tools", "Select Board & Port", Action::SelectBoardPort),
-        act("Tools", "Theme Creator / Duplicator", Action::ThemeCreator),
-        act("Tools", "Download Theme", Action::ThemeDownload),
+        HomeItem {
+            section: "Tools",
+            label: "Packages".into(),
+            badge: String::new(),
+            action: HomeAction::Packages,
+        },
     ]);
     // last, so Down from HELP continues into the RECENT PROJECTS card
     for (path, badge) in recent.iter().take(8) {
@@ -315,7 +313,7 @@ pub fn render(
     sel: usize,
     km: &Keymap,
     status: &HomeStatus,
-) -> Rect {
+) -> Vec<(Rect, usize)> {
     let base = pal.base();
     f.render_widget(Block::default().style(base), area);
     let area = match &status.banner {
@@ -349,7 +347,7 @@ pub fn render(
         _ => area,
     };
     if area.width < 24 || area.height < 6 {
-        return Rect::default();
+        return Vec::new();
     }
     if area.width >= NARROW && area.height >= 30 {
         return dashboard(f, area, pal, list, sel, km, status);
@@ -364,6 +362,7 @@ pub fn render(
         render_hero(f, rows[0], pal, status);
     }
     let body = rows[1];
+    let mut hits = Vec::new();
     if body.width >= NARROW {
         let cols = Layout::default()
             .direction(Direction::Horizontal)
@@ -398,7 +397,7 @@ pub fn render(
                 usize::MAX
             }
         };
-        render_menu(
+        let rows = render_menu(
             f,
             cols[0],
             pal,
@@ -409,7 +408,17 @@ pub fn render(
             },
             km,
         );
-        render_menu(
+        hits.extend(
+            rows.into_iter()
+                .zip(
+                    list.iter()
+                        .enumerate()
+                        .filter(|(_, it)| it.section == "Quick Actions")
+                        .map(|(i, _)| i),
+                )
+                .filter(|(r, _)| r.height > 0),
+        );
+        let rows = render_menu(
             f,
             cols[2],
             pal,
@@ -419,6 +428,34 @@ pub fn render(
                 selected: selected_in("Tools"),
             },
             km,
+        );
+        hits.extend(
+            rows.into_iter()
+                .zip(
+                    list.iter()
+                        .enumerate()
+                        .filter(|(_, it)| it.section == "Tools")
+                        .map(|(i, _)| i),
+                )
+                .filter(|(r, _)| r.height > 0),
+        );
+        let inner = card(pal, "RECENT PROJECTS").inner(cols[1]);
+        let offset = selected_in("Recent")
+            .saturating_add(1)
+            .saturating_sub(inner.height as usize);
+        let offset = if selected_in("Recent") == usize::MAX {
+            0
+        } else {
+            offset
+        };
+        hits.extend(
+            list.iter()
+                .enumerate()
+                .filter(|(_, it)| it.section == "Recent")
+                .skip(offset)
+                .take(inner.height as usize)
+                .enumerate()
+                .map(|(j, (i, _))| (Rect::new(inner.x, inner.y + j as u16, inner.width, 1), i)),
         );
         render_recent(
             f,
@@ -440,7 +477,7 @@ pub fn render(
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(3), Constraint::Length(status_h)])
             .split(body);
-        render_menu(
+        let rows = render_menu(
             f,
             parts[0],
             pal,
@@ -451,6 +488,7 @@ pub fn render(
             },
             km,
         );
+        hits.extend(rows.into_iter().zip(0..).filter(|(r, _)| r.height > 0));
         if status_h > 0 {
             f.render_widget(
                 Paragraph::new(status_rows).block(card(pal, "SYSTEM STATUS")),
@@ -458,7 +496,7 @@ pub fn render(
             );
         }
     }
-    Rect::default()
+    hits
 }
 
 fn dashboard(
@@ -469,8 +507,8 @@ fn dashboard(
     sel: usize,
     km: &Keymap,
     st: &HomeStatus,
-) -> Rect {
-    let mut picker = Rect::default();
+) -> Vec<(Rect, usize)> {
+    let mut hits = Vec::new();
     use ratatui::style::Modifier;
     let alt = p.bg(Slot::UiBgAlt).patch(p.fg(Slot::UiFg));
     let elev = p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiFg));
@@ -577,8 +615,11 @@ fn dashboard(
                 (it.section == ["Quick Actions", "Recent", "Tools"][n]).then_some(i)
             })
             .collect();
-        let button = |f: &mut Frame, b: Rect, i: usize, label: &str, hint: &str| {
+        let mut button = |f: &mut Frame, b: Rect, i: usize, label: &str, hint: &str| {
             let hot = i < list.len() && i == sel;
+            if i < list.len() {
+                hits.push((b, i));
+            }
             let base = if hot {
                 p.bg(Slot::UiSelectionBg).patch(accent)
             } else {
@@ -600,7 +641,12 @@ fn dashboard(
             };
             let mut lines = vec![Line::styled(
                 clip(label, inner.width as usize),
-                if hot {
+                if matches!(
+                    list.get(i).map(|v| &v.action),
+                    Some(HomeAction::Packages | HomeAction::Act(Action::Preferences))
+                ) {
+                    p.fg(Slot::UiFg)
+                } else if hot {
                     accent
                 } else {
                     match list.get(i).map(|v| &v.action) {
@@ -670,7 +716,7 @@ fn dashboard(
                         "Firmware Memory Inspector",
                         "Import .ini",
                         "Shortcuts",
-                        "About",
+                        "Packages",
                     ][j],
                     &hint,
                 );
@@ -686,7 +732,7 @@ fn dashboard(
                 "Open a sketch to get started",
             );
         }
-        let height = if n == 0 { (a.height / 6).min(5) } else { 4 };
+        let height = if n == 0 { a.height / 3 } else { 4 };
         let count = (a.height / height) as usize;
         let start = pos.saturating_sub(count - 1);
         for (j, &i) in indices.iter().skip(start).take(count).enumerate() {
@@ -697,16 +743,9 @@ fn dashboard(
                 ..a
             };
             if n == 0 {
-                if i == 2 {
-                    picker = b;
-                }
                 let hint = match i {
                     0 => chord(km, Action::NewSketch),
                     1 => "C++20".into(),
-                    2 => "9 Themes".into(),
-                    3 => "--doctor".into(),
-                    4 if st.update.0.contains("available") => st.update.0.clone(),
-                    4 => "Update".into(),
                     _ => chord(km, Action::Preferences),
                 };
                 button(
@@ -716,10 +755,7 @@ fn dashboard(
                     [
                         "[+] New / Edit Arduino Sketch",
                         "[+] New / Edit C/C++ File",
-                        "[*] Live Theme Picker",
-                        "[?] Environment Doctor",
-                        "[↑] Check / Install Update",
-                        "[=] Preferences & Error UI",
+                        "[=] Preferences",
                     ][i],
                     &hint,
                 );
@@ -739,7 +775,7 @@ fn dashboard(
             }
         }
     }
-    picker
+    hits
 }
 
 fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
@@ -868,7 +904,8 @@ struct Menu<'a> {
     selected: usize,
 }
 
-fn render_menu(f: &mut Frame, area: Rect, pal: &Palette, menu: Menu<'_>, km: &Keymap) {
+fn render_menu(f: &mut Frame, area: Rect, pal: &Palette, menu: Menu<'_>, km: &Keymap) -> Vec<Rect> {
+    let mut rows = Vec::new();
     let Menu {
         title,
         items: list,
@@ -896,12 +933,22 @@ fn render_menu(f: &mut Frame, area: Rect, pal: &Palette, menu: Menu<'_>, km: &Ke
         if i == sel {
             row_of_sel = lines.len();
         }
+        rows.push(lines.len() as u16);
         lines.push(item_line(pal, it, i == sel, w, km));
     }
     let h = inner.height as usize;
     // keep the selection visible, with its section heading when possible
     let scroll = (row_of_sel + 2).saturating_sub(h) as u16;
     f.render_widget(Paragraph::new(lines).block(block).scroll((scroll, 0)), area);
+    rows.into_iter()
+        .map(|i| {
+            if i >= scroll && i - scroll < inner.height {
+                Rect::new(inner.x, inner.y + (i - scroll), inner.width, 1)
+            } else {
+                Rect::default()
+            }
+        })
+        .collect()
 }
 
 fn render_recent(
@@ -1107,14 +1154,14 @@ mod tests {
         let start = list.iter().position(|i| i.section == "Tools").unwrap();
         let recent = list.len() - 2;
         let expected = [
-            [recent, 7, 6, 8],
-            [6, 7, 7, 9],
-            [recent + 1, 9, 6, 10],
-            [8, 9, 7, 10],
-            [recent + 1, 10, 8, 11],
-            [recent + 1, 12, 10, 11],
-            [11, 13, 10, 12],
-            [12, 13, 10, 13],
+            [recent, 4, 3, 5],
+            [3, 4, 4, 6],
+            [recent + 1, 6, 3, 7],
+            [5, 6, 4, 7],
+            [recent + 1, 7, 5, 8],
+            [recent + 1, 9, 7, 8],
+            [8, 10, 7, 9],
+            [9, 10, 7, 10],
         ];
         for (i, row) in expected.iter().enumerate() {
             for (dir, &target) in row.iter().enumerate() {
@@ -1126,15 +1173,15 @@ mod tests {
             }
         }
         let mut col = 0;
-        let mut i = 7;
-        for (dir, next) in [(3, 9), (3, 10), (3, 13), (2, 10), (2, 9), (2, 7)] {
+        let mut i = 4;
+        for (dir, next) in [(3, 6), (3, 7), (3, 10), (2, 7), (2, 6), (2, 4)] {
             i = navigate(&list, i, &mut col, dir);
             assert_eq!(i, next);
         }
         for (i, d, next) in [
             (0, 0, 0),
             (0, 1, recent),
-            (recent, 1, 6),
+            (recent, 1, 3),
             (recent, 0, 0),
             (recent, 3, recent + 1),
             (recent + 1, 2, recent),
@@ -1146,7 +1193,7 @@ mod tests {
     fn dashboard_keeps_update_and_port_visible() {
         for width in [90, 110, 152] {
             let text = screen(width, 42, &status(false), 4);
-            assert!(text.contains("Check / Install Update"), "{text}");
+            assert!(text.contains("Preferences"), "{text}");
             assert!(text.contains("Board : No board connected"), "{text}");
             assert!(text.contains("Port  : Disconnected"), "{text}");
         }
@@ -1186,15 +1233,12 @@ mod tests {
     #[test]
     fn home_actions_are_grouped_into_quick_actions_and_tools() {
         let list = items(&[]);
-        assert!(
-            list.iter().any(|item| {
-                item.section == "Quick Actions" && item.label == "Environment Doctor"
-            })
+        assert_eq!(
+            list.iter().filter(|i| i.section == "Quick Actions").count(),
+            3
         );
-        assert!(
-            list.iter()
-                .any(|item| { item.section == "Quick Actions" && item.label == "Theme Picker" })
-        );
+        assert_eq!(list[10].action, HomeAction::Packages);
+        assert_eq!(list[2].action, HomeAction::Act(Action::Preferences));
         assert!(
             list.iter()
                 .any(|item| item.section == "Tools" && item.label == "Boards Manager")

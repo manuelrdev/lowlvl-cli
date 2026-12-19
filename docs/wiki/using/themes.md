@@ -7,7 +7,7 @@ description: Pick a theme with a live preview, make your own in a few lines of T
 
 The first time you start lowlvl-cli, the Welcome screen lists every theme. As you move with [[↑]] / [[↓]] (or [[j]] / [[k]]), the **whole screen re-colors instantly**: a sample sketch with syntax colors, an error banner, borders, the status bar and a plotter wave. [[Enter]] keeps the highlighted theme; [[Esc]] keeps **Terminal Native**.
 
-Open Live Theme Picker from Home or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
+Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
 
 ![Theme picker with live code, errors and plot](screenshots/theme-picker.svg)
 

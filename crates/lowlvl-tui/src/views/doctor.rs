@@ -248,6 +248,21 @@ fn render_detail(f: &mut Frame, area: Rect, pal: &Palette, check: Option<&Check>
                 )),
                 Line::from(tilde_paths(&check.detail)),
             ];
+            lines.push(Line::from(format!(
+                "Status · {:?}   Host · {}",
+                check.status,
+                std::env::consts::OS
+            )));
+            lines.push(Line::from(match check.id.as_str() {
+                "cppcheck" | "clang-tidy" => "Static analysis for C/C++ source files",
+                "clangd" => "Live diagnostics and navigation in the editor",
+                "arduino-cli" => "Board discovery, sketch builds and upload",
+                "clang-format" => "C/C++ formatting and format on save",
+                "pio" | "platformio" => "PlatformIO projects and board environments",
+                "git" => "Version control and source checkouts",
+                "python" | "python3" => "Python-based tools and optional package runners",
+                _ => "Environment dependency or local configuration check",
+            }));
             if let Some(fix) = &check.fix {
                 lines.push(Line::from(""));
                 lines.push(Line::from("Suggested action:"));
@@ -270,7 +285,7 @@ fn render_detail(f: &mut Frame, area: Rect, pal: &Palette, check: Option<&Check>
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use lowlvl_engine::doctor::Os;
 
@@ -297,7 +312,7 @@ mod tests {
         screen_at(view, 100, 16)
     }
 
-    fn view() -> DoctorView {
+    pub(crate) fn view() -> DoctorView {
         DoctorView {
             report: Some(DoctorReport {
                 version: "0.3.0".into(),

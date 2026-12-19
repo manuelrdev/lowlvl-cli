@@ -433,6 +433,7 @@ impl SerialView {
 
 pub const HOST: &str = "Host stdout";
 pub struct PlotView {
+    pub scope: super::scope::Scope,
     pub hidden: u16,
     pub port: String,
     pub data: PlotData,
@@ -445,6 +446,7 @@ impl PlotView {
         Self {
             port: port.into(),
             hidden: 0,
+            scope: Default::default(),
             data: PlotData::new(500),
             paused: false,
             assembler: LineAssembler::default(),
@@ -458,8 +460,16 @@ impl PlotView {
 
     pub fn feed(&mut self, bytes: &[u8]) {
         for line in self.assembler.feed(bytes) {
-            if !self.paused {
-                self.data.push_line(&line);
+            if !self.paused
+                && self.data.push_line(&line)
+                && self.scope.trigger == "Single"
+                && let Some(s) = self.data.series.first()
+                && s.values.len() >= 2
+                && self
+                    .scope
+                    .crossing(s.values[s.values.len() - 2], s.values[s.values.len() - 1])
+            {
+                self.paused = true;
             }
         }
     }

@@ -169,6 +169,65 @@ pub struct ToolsConfig {
     pub pio: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum PlotMode {
+    #[default]
+    Minimal,
+    Advanced,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StudioConfig {
+    pub syntax: bool,
+    pub split: bool,
+    pub axes: bool,
+    pub grid: bool,
+    pub cursors: bool,
+    pub wheel: bool,
+    pub units: String,
+    pub scale_mv: u32,
+    pub sample_us: u32,
+    pub samples: usize,
+    pub trigger: String,
+    pub source: String,
+    pub detect: bool,
+    pub backend: String,
+    pub interface: String,
+    pub clock_khz: u32,
+    pub rtt: bool,
+    pub swo: bool,
+    pub svd: String,
+    pub optimization: String,
+}
+impl Default for StudioConfig {
+    fn default() -> Self {
+        Self {
+            syntax: true,
+            split: false,
+            axes: true,
+            grid: true,
+            cursors: true,
+            wheel: true,
+            units: "V".into(),
+            scale_mv: 1000,
+            sample_us: 1000,
+            samples: 1024,
+            trigger: "Auto".into(),
+            source: "Serial".into(),
+            detect: true,
+            backend: "probe-rs".into(),
+            interface: "SWD".into(),
+            clock_khz: 1000,
+            rtt: false,
+            swo: false,
+            svd: String::new(),
+            optimization: "-O0".into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -177,6 +236,8 @@ pub struct Config {
     pub theme: String,
     pub telemetry_style: TelemetryStyle,
     pub mouse_enabled: bool,
+    pub plotter_mode: PlotMode,
+    pub studio: StudioConfig,
     pub recent_projects: Vec<String>,
     pub editor: EditorConfig,
     pub diagnostics: DiagnosticsConfig,
@@ -193,7 +254,9 @@ impl Default for Config {
             schema_version: CONFIG_SCHEMA_VERSION,
             first_run_completed: false,
             telemetry_style: Default::default(),
-            mouse_enabled: false,
+            mouse_enabled: true,
+            plotter_mode: PlotMode::Minimal,
+            studio: StudioConfig::default(),
             theme: crate::theme::NATIVE_THEME.to_string(),
             recent_projects: Vec::new(),
             editor: EditorConfig::default(),

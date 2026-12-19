@@ -30,7 +30,7 @@ VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(enc
 SRC = ROOT / "docs" / "wiki"
 OUT = ROOT / "website" / "wiki"
 REPO = "manuelrdev/lowlvl-cli"
-LAST_UPDATED = "2026-12-18"
+LAST_UPDATED = "2026-12-19"
 
 NAV = [
     ("getting-started", "Getting Started", [
@@ -44,7 +44,9 @@ NAV = [
     ("features", "lowlvl-cli Features", [
         "hardware/boards-drivers", "reference/doctor", "using/sdk-errors", "using/serial",
         "using/themes", "features/updater-benchmarks", "using/home-screen", "using/keybindings",
-        "hardware/updates", "hardware/platformio"]),
+        "hardware/updates", "hardware/platformio", "using/preferences",
+        "packages/modules", "packages/creating-packages", "guides/embedded-examples",
+        "reference/folder-structure"]),
     ("support", "Support", ["support/report", "support/source"]),
     ("policy", "Policy", ["policy/privacy", "policy/terms", "policy/repository",
                           "policy/trademark", "policy/community"]),
@@ -628,7 +630,7 @@ def build() -> dict[Path, str]:
     files[OUT / "index.html"], _ = home(pages, known)
     check_fragments(files)
     files[OUT / "search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
-    return files
+    return {p: content.replace("https://manuelrdev.github.io/lowlvl-cli/", "$SITE/") for p, content in files.items()}
 
 
 def check_fragments(files: dict[Path, str]) -> None:

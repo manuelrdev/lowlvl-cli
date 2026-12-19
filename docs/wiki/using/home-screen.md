@@ -20,7 +20,7 @@ Think of the windows as one workspace: a sketch, its monitor and its plotter sid
 
 ## The Home screen
 
-![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
@@ -31,7 +31,7 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 | You want to… | Do this |
 |---|---|
 | start a new Arduino sketch | [[Ctrl+N]], or Home → New Arduino Sketch |
-| start a C/C++ program for your computer | Home → New C/C++ Project (a folder with `src/`) or New Single C/C++ File |
+| start a C/C++ program for your computer | Home → New / Edit C/C++ File |
 | open an existing sketch or project | [[Ctrl+O]]. Pick a sketch folder, a project folder, or a single `.ino`/`.c`/`.cpp` file |
 | open from the command line | `lowlvl-cli path/to/Blink` opens it as window 2 |
 | bring in a PlatformIO project | Home → Import platformio.ini… (see [PlatformIO Migration](wiki:hardware/platformio)) |
@@ -44,3 +44,7 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 ## Preferences
 
 [[Ctrl+,]] (or [[F10]]) opens **Preferences**: theme, error styles, tab width, Serial Monitor defaults and the update checks. Changes apply immediately and are saved in `config/config.toml` in your [Developer folder](wiki:installation/developer-folder).
+
+Use Tab to change panes and / to search. Enter edits a value or opens a tool.
+
+![Workspace preferences](screenshots/preferences.svg)

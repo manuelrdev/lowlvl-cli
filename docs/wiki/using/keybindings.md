@@ -3,7 +3,7 @@ title: Keybindings (macOS / Windows / Linux)
 nav: Keybindings
 description: Every important shortcut, why some keys have two versions, how to use Cmd on macOS, and how to change keys.
 ---
-![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
@@ -169,3 +169,16 @@ Modifiers are `ctrl`, `alt`, `shift` and (macOS) `cmd`, joined with `+`, then a 
 
 > [!NOTE]
 > If an entry has a typo, an unknown action or two actions on the same key, lowlvl-cli tells you on start and uses the default keys until it's fixed. It never half-applies a broken keymap.
+
+## Split editor and build output
+
+```text
+Tab / Shift+Tab    next / previous editor (2+ files)
+F4                 split
+Ctrl+S / Cmd+S     save
+Ctrl+W / Cmd+W     close
+Alt+R / Alt+H      RTOS/GDB / Hex/Mem/SVD
+Home → F           All → Sketches → C/C++
+```
+
+![Split editor and build output](screenshots/studio.svg)

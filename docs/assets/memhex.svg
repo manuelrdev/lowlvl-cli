@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3080" height="1552" viewBox="0 0 1540 776" font-family="Menlo,DejaVu Sans Mono,monospace" font-size="16" xml:space="preserve">
+<rect width="100%" height="100%" fill="#0f172a"/>
+<rect x="10" y="10" width="1520" height="18" fill="#0c0e14"/>
+<text x="10" y="24" fill="#38bdf8" textLength="1520" lengthAdjust="spacingAndGlyphs"> [Esc Back] [Enter Run]   ↑↓ Command    PgUp/PgDn Output                                                                                                </text>
+<rect x="10" y="28" width="1520" height="18" fill="#1a1e2c"/>
+<text x="10" y="42" fill="#e2e8f0" textLength="1520" lengthAdjust="spacingAndGlyphs"> Packages                                                                                                                                               </text>
+<rect x="10" y="46" width="1520" height="18" fill="#0c0e14"/>
+<rect x="10" y="64" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="64" width="1020" height="18" fill="#1a1e2c"/>
+<text x="510" y="78" fill="#e2e8f0" textLength="1020" lengthAdjust="spacingAndGlyphs">Hex/Mem/SVD   v0.4.0                                                                                  </text>
+<rect x="10" y="82" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="82" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="96" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">word                                              </text>
+<text x="510" y="96" fill="#e2e8f0" textLength="1020" lengthAdjust="spacingAndGlyphs">word VALUE · flip VALUE BIT · calc A xor B · dump FILE [OFFSET] · svd FILE [REG VALUE] · fault CFSR   </text>
+<rect x="10" y="100" width="500" height="18" fill="#243954"/>
+<rect x="510" y="100" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="114" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">flip                                              </text>
+<text x="510" y="114" fill="#e2e8f0" textLength="1020" lengthAdjust="spacingAndGlyphs">[HFSR] · esp ELF PC · live ADDRESS [PORT]                                                             </text>
+<rect x="10" y="118" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="118" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="132" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">calc                                              </text>
+<rect x="10" y="136" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="136" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="150" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">dump                                              </text>
+<text x="510" y="150" fill="#e2e8f0" textLength="1020" lengthAdjust="spacingAndGlyphs">&gt; flip 0x40021000 3▏                                                                                  </text>
+<rect x="10" y="154" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="154" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="168" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">hexlify                                           </text>
+<rect x="10" y="172" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="172" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="186" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">svd                                               </text>
+<text x="510" y="186" fill="#e2e8f0" textLength="1020" lengthAdjust="spacingAndGlyphs">exit status: 0                                                                                        </text>
+<rect x="10" y="190" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="190" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="204" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">fault                                             </text>
+<text x="510" y="204" fill="#e2e8f0" textLength="1020" lengthAdjust="spacingAndGlyphs">0x40021008   01000000000000100001000000001000   1073877000                                            </text>
+<rect x="10" y="208" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="208" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="222" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">esp                                               </text>
+<rect x="10" y="226" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="226" width="1020" height="18" fill="#1a1e2c"/>
+<text x="10" y="240" fill="#e2e8f0" textLength="500" lengthAdjust="spacingAndGlyphs">live                                              </text>
+<rect x="10" y="244" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="244" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="262" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="262" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="280" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="280" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="298" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="298" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="316" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="316" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="334" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="334" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="352" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="352" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="370" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="370" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="388" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="388" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="406" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="406" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="424" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="424" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="442" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="442" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="460" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="460" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="478" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="478" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="496" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="496" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="514" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="514" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="532" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="532" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="550" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="550" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="568" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="568" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="586" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="586" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="604" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="604" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="622" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="622" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="640" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="640" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="658" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="658" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="676" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="676" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="694" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="694" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="712" width="500" height="18" fill="#0c0e14"/>
+<rect x="510" y="712" width="1020" height="18" fill="#1a1e2c"/>
+<rect x="10" y="730" width="1520" height="18" fill="#0c0e14"/>
+<rect x="10" y="748" width="1520" height="18" fill="#0c0e14"/>
+</svg>

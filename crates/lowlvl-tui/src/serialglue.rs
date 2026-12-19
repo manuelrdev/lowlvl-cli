@@ -82,6 +82,15 @@ impl App {
 
     /// Open (or focus) the Serial Monitor or Plotter and connect.
     pub fn open_serial(&mut self, plot: bool) {
+        if plot && self.config.studio.source == "RTT" {
+            if let Some(i) = self.ws.index_of(&WindowKey::Plot("RTT".into())) {
+                self.ws.focus(i + 1);
+            } else {
+                self.show_packages();
+                self.set_status("Probe pack → rtt CHIP ELF", false);
+            }
+            return;
+        }
         let host = crate::views::serial::HOST;
         let key = WindowKey::Plot(host.into());
         let running = self
@@ -90,7 +99,8 @@ impl App {
             .is_some_and(|j| j.window == WindowKey::Output("Run".into()));
         let run_view = matches!(&self.ws.active().key,WindowKey::Output(name) if name=="Run");
         if plot
-            && (running
+            && (self.config.studio.source == "Host stdout"
+                || running
                 || run_view
                 || self.monitor_port().is_none()
                     && (self.host_plot.is_some() || self.ws.index_of(&key).is_some()))
@@ -547,6 +557,13 @@ impl App {
             return;
         };
         let port = p.port.clone();
+        if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced
+            && !ctrl
+            && k.code != KeyCode::F(3)
+        {
+            p.scope_key(k.code, &self.config.studio);
+            return;
+        }
         match k.code {
             KeyCode::Char(n @ '1'..='9') if !ctrl => p.hidden ^= 1 << (n as u8 - b'1'),
             KeyCode::Char(' ') => p.paused = !p.paused,

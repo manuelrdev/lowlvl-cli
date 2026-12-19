@@ -2,7 +2,7 @@
 title: Navigation Guide
 description: How this wiki is organized, how to search it, and where to go when you're stuck.
 ---
-![Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.](screenshots/home.svg)
+![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.svg)
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 

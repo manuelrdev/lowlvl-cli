@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.3.5</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.4.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -94,6 +94,11 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
+<li><a href="../../using/preferences/">Workspace preferences</a></li>
+<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/creating-packages/">Create a local package</a></li>
+<li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
+<li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
 <li><a href="../../support/report/">Report a Bug</a></li>
@@ -123,15 +128,17 @@
 </ul>
 <p>Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.</p>
 <h2 id="the-home-screen">The Home screen<a class="anchor" href="#the-home-screen" aria-label="Link to this section" translate="no">#</a></h2>
-<figure class="screen"><img src="../../../assets/screenshots/home.svg" alt="Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically."><figcaption>Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/home.svg" alt="Open Preferences for themes, diagnostics and updates. Press F to filter recent projects."><figcaption>Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.</figcaption></figure>
 <p>Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.</p>
 <p>Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.</p>
 <h2 id="opening-things">Opening things<a class="anchor" href="#opening-things" aria-label="Link to this section" translate="no">#</a></h2>
-<div class="table"><table><thead><tr><th>You want to…</th><th>Do this</th></tr></thead><tbody><tr><td>start a new Arduino sketch</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, or Home → New Arduino Sketch</td></tr><tr><td>start a C/C++ program for your computer</td><td>Home → New C/C++ Project (a folder with <code translate="no">src/</code>) or New Single C/C++ File</td></tr><tr><td>open an existing sketch or project</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd>. Pick a sketch folder, a project folder, or a single <code translate="no">.ino</code>/<code translate="no">.c</code>/<code translate="no">.cpp</code> file</td></tr><tr><td>open from the command line</td><td><code translate="no">lowlvl-cli path/to/Blink</code> opens it as window 2</td></tr><tr><td>bring in a PlatformIO project</td><td>Home → Import platformio.ini… (see <a href="../../hardware/platformio/">PlatformIO Migration</a>)</td></tr><tr><td>run any command by name</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the Command Palette; type part of a name</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>You want to…</th><th>Do this</th></tr></thead><tbody><tr><td>start a new Arduino sketch</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, or Home → New Arduino Sketch</td></tr><tr><td>start a C/C++ program for your computer</td><td>Home → New / Edit C/C++ File</td></tr><tr><td>open an existing sketch or project</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd>. Pick a sketch folder, a project folder, or a single <code translate="no">.ino</code>/<code translate="no">.c</code>/<code translate="no">.cpp</code> file</td></tr><tr><td>open from the command line</td><td><code translate="no">lowlvl-cli path/to/Blink</code> opens it as window 2</td></tr><tr><td>bring in a PlatformIO project</td><td>Home → Import platformio.ini… (see <a href="../../hardware/platformio/">PlatformIO Migration</a>)</td></tr><tr><td>run any command by name</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the Command Palette; type part of a name</td></tr></tbody></table></div>
 <h2 id="quitting">Quitting<a class="anchor" href="#quitting" aria-label="Link to this section" translate="no">#</a></h2>
 <p><kbd>Ctrl</kbd>+<kbd>Q</kbd> quits. If any file has unsaved changes, you're asked first. Quitting also stops everything lowlvl-cli started: builds, uploads, the language server and programs you ran, including their child processes. The same happens if you close the terminal window, or the system shuts it down.</p>
 <h2 id="preferences">Preferences<a class="anchor" href="#preferences" aria-label="Link to this section" translate="no">#</a></h2>
 <p><kbd>Ctrl</kbd>+<kbd>,</kbd> (or <kbd>F10</kbd>) opens <strong>Preferences</strong>: theme, error styles, tab width, Serial Monitor defaults and the update checks. Changes apply immediately and are saved in <code translate="no">config/config.toml</code> in your <a href="../../installation/developer-folder/">Developer folder</a>.</p>
+<p>Use Tab to change panes and / to search. Enter edits a value or opens a tool.</p>
+<figure class="screen"><img src="../../../assets/screenshots/preferences.svg" alt="Workspace preferences"><figcaption>Workspace preferences</figcaption></figure>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../features/updater-benchmarks/"><span>← Previous</span><b>Self-Updater &amp; Benchmarks</b></a><a class="next" href="../../using/keybindings/"><span>Next →</span><b>Keybindings</b></a></nav>
 </article>
 </main>
@@ -139,7 +146,7 @@
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/home-screen.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+  <span>Last updated <time datetime="2026-12-19">2026-12-19</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

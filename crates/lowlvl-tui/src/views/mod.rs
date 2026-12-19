@@ -8,3 +8,6 @@ pub mod memory;
 pub mod output;
 pub mod progress;
 pub mod serial;
+
+pub mod preferences;
+pub mod scope;

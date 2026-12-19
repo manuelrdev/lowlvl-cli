@@ -7,6 +7,15 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.4.0]
+
+- Simplified Home and grouped editor, appearance, plotting, probe, package and application settings.
+- Added split editing, clickable tabs, docked compiler output and firmware syntax highlighting.
+- Added a Braille oscilloscope with grid, measurements, cursors, trigger and logic views.
+- Added six optional Python tools with pinned downloads and local package discovery.
+- Published five new wiki guides, translated navigation and fresh terminal captures.
+- Made installer examples follow the deployment origin and project path.
+
 ## [0.3.5]
 
 - Published maintainer benchmarks for macOS arm64, Windows x64 and Linux x64 with hardware details and measurement dates.

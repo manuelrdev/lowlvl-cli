@@ -82,7 +82,7 @@
       <p class="dl-detected" id="dl-detected">Detecting your system…</p>
       <p class="dl-label" id="dl-label">Install with one command:</p>
       <div class="cmd">
-        <code id="dl-cmd" translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code>
+        <code id="dl-cmd" translate="no">./install.sh</code>
         <button class="copy" type="button" data-copy="dl-cmd" aria-label="Copy install command">Copy</button>
       </div>
       <p class="dl-where" id="dl-where"></p>
@@ -206,15 +206,17 @@
   </div>
 </section>
 
+<!-- Deploy website/ unchanged under a project path or domain root.
+     GitHub Pages: configure DNS and website/CNAME. Cloudflare Pages: output website/. -->
 <section class="wrap showcase" aria-label="TUI screenshots">
-  <h2>Inside lowlvl-cli v0.3.5</h2>
+  <h2>Inside lowlvl-cli v0.4.0</h2>
   <p class="sub">Captured from the real lowlvl-cli terminal UI, including its workspace tabs and status bar.</p>
   <div class="showcase-grid">
     <figure><img src="assets/screenshots/home.svg" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
     <figure><img src="assets/screenshots/theme-picker.svg" alt="Theme picker with live code, errors and plot"><figcaption>Theme picker with live code, errors and plot</figcaption></figure>
-    <figure><img src="assets/screenshots/editor-error.svg" alt="C++ editor with line numbers and a bottom diagnostics banner"><figcaption>Editor · syntax highlighting and diagnostics</figcaption></figure>
+    <figure><img src="assets/screenshots/studio.svg" alt="Split editor and build output"><figcaption>Split editor and build output</figcaption></figure>
     <figure><img src="assets/screenshots/doctor.svg" alt="Interactive Environment Doctor with dependency status and actions"><figcaption>Environment Doctor · selectable dependency actions</figcaption></figure>
-    <figure><img src="assets/screenshots/progress.svg" alt="Board update progress"><figcaption>Board update progress</figcaption></figure>
+    <figure><img src="assets/screenshots/packages.svg" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
     <figure><img src="assets/screenshots/plotter.svg" alt="Live Braille plotter"><figcaption>Live Braille plotter</figcaption></figure>
   </div>
 </section>

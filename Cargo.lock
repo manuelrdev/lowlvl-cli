@@ -1092,7 +1092,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lowlvl-cli"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "clap",
  "lowlvl-core",
@@ -1104,7 +1104,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-core"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "directories",
  "proptest",
@@ -1117,7 +1117,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-engine"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "flate2",
  "lowlvl-core",
@@ -1137,16 +1137,20 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-tui"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "lowlvl-core",
  "lowlvl-engine",
  "ratatui",
+ "reqwest",
  "ropey",
+ "serde",
  "serde_json",
  "serialport",
+ "sha2",
  "tempfile",
  "tokio",
+ "toml",
  "unicode-width",
 ]
 

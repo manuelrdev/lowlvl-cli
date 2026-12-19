@@ -103,8 +103,8 @@ pub struct App {
     pub diags: DiagStore,
     pub banner_armed: bool,
     pub(crate) reading: crate::telemetry::Reading,
-    meter_start: u16,
-    picker_tile: Rect,
+    pub(crate) meter_start: u16,
+    pub desk: crate::studio::Desk,
     pub home_sel: usize,
     tool_column: usize,
     pub(crate) host_plot: Option<Box<crate::views::serial::PlotView>>,
@@ -204,7 +204,7 @@ impl App {
             banner_armed: false,
             reading: Default::default(),
             meter_start: u16::MAX,
-            picker_tile: Rect::default(),
+            desk: crate::studio::Desk::default(),
             home_sel: 0,
             tool_column: 0,
             host_plot: None,
@@ -246,6 +246,7 @@ impl App {
             restart_requested: false,
             restart_trigger: RestartTrigger::default(),
         };
+        app.init_modules();
         if first_run {
             let names = app.theme_names();
             let sel = names
@@ -286,7 +287,7 @@ impl App {
     }
 
     pub fn tick_interval(&self) -> Duration {
-        if self.live_plot() {
+        if self.live_plot() || self.package_busy() {
             return Duration::from_millis(50);
         }
         if matches!(
@@ -309,6 +310,7 @@ impl App {
     }
 
     pub fn on_tick(&mut self) {
+        self.poll_package();
         self.frame = self.frame.wrapping_add(1);
         if self.tick_interval() <= Duration::from_millis(80) {
             self.dirty = true;
@@ -381,25 +383,7 @@ impl App {
     pub fn handle_event(&mut self, ev: AppEvent) {
         self.dirty = true;
         match ev {
-            AppEvent::Term(Event::Mouse(m))
-                if self.config.mouse_enabled
-                    && self.overlays.is_empty()
-                    && matches!(
-                        m.kind,
-                        ratatui::crossterm::event::MouseEventKind::Down(
-                            ratatui::crossterm::event::MouseButton::Left
-                        )
-                    ) =>
-            {
-                if m.row == 0 && m.column >= self.meter_start {
-                    self.dispatch(Action::CycleTelemetry);
-                } else if matches!(self.ws.active().content, Content::Home)
-                    && self.picker_tile.contains((m.column, m.row).into())
-                {
-                    self.home_sel = 2;
-                    self.dispatch(Action::ThemePicker);
-                }
-            }
+            AppEvent::Term(Event::Mouse(m)) if self.config.mouse_enabled => self.mouse(m),
             AppEvent::Term(Event::Key(k)) => self.handle_key(k),
             AppEvent::Term(Event::Paste(text)) => self.handle_paste(&text),
             AppEvent::Term(_) => {}
@@ -440,7 +424,7 @@ impl App {
         }
     }
 
-    fn handle_key(&mut self, k: KeyEvent) {
+    pub(crate) fn handle_key(&mut self, k: KeyEvent) {
         if !is_press(&k) {
             return;
         }
@@ -492,6 +476,11 @@ impl App {
                 Content::Editor(_) | Content::Output(_)
             )
             && (k.code == KeyCode::Char('4')
+                && !self
+                    .ws
+                    .windows()
+                    .get(3)
+                    .is_some_and(|w| matches!(w.content, Content::Editor(_)))
                 || has_shift(&k) && matches!(k.code, KeyCode::Char('l' | 'L')))
             && (self.host_plot.is_some()
                 || self
@@ -534,6 +523,9 @@ impl App {
         }
         // 3. focused problems drawer
         if self.diags.drawer_open && self.diags.drawer_focused && self.drawer_key(&k) {
+            return;
+        }
+        if self.studio_key(&k) {
             return;
         }
         // 4. global keymap
@@ -614,9 +606,10 @@ impl App {
             }
             KeyCode::Home => self.home_sel = 0,
             KeyCode::End => self.home_sel = n.saturating_sub(1),
-            KeyCode::Enter => {
+            KeyCode::Enter | KeyCode::Char(' ') => {
                 if let Some(it) = items.get(self.home_sel) {
                     match it.action.clone() {
+                        HomeAction::Packages => self.show_packages(),
                         HomeAction::Act(a) => self.dispatch(a),
                         HomeAction::Recent(p) => self.open_path(PathBuf::from(p)),
                     }
@@ -650,6 +643,12 @@ impl App {
                 (p.clone(), badge.to_string())
             })
             .collect();
+        let mut recent = recent;
+        recent.retain(|(_, label)| match self.desk.filter {
+            1 => label == "Arduino",
+            2 => label == "C/C++",
+            _ => true,
+        });
         home::items(&recent)
     }
 
@@ -872,6 +871,7 @@ impl App {
             ..area
         };
 
+        self.desk.begin(main);
         self.render_tabs(f, Rect { height: 1, ..area });
         self.render_main(f, main);
         if drawer {
@@ -923,7 +923,9 @@ impl App {
 
     fn render_tabs(&mut self, f: &mut Frame, area: Rect) {
         let mut spans = Vec::new();
-        let narrow = area.width < 60;
+        let width =
+            (area.width as usize).saturating_sub((0..2).filter(|&i| self.unlocked(i)).count() * 22);
+        let narrow = width < 60 || width / self.ws.len() < 12;
         // Full titles when they all fit on the row; otherwise 22 columns each.
         let natural: usize = self
             .ws
@@ -931,13 +933,14 @@ impl App {
             .iter()
             .map(|w| display_width(&w.content.title()) + 10)
             .sum();
-        let limit = if natural <= area.width as usize {
+        let limit = if natural <= width {
             60
         } else {
-            22
+            (width / self.ws.len()).saturating_sub(9)
         };
         for (i, w) in self.ws.windows().iter().enumerate() {
             let mut title = w.content.title();
+
             if let (Content::Editor(e), Some(p)) = (&w.content, w.content_path()) {
                 let n = self.diags.error_count_for(&p);
                 if n > 0 {
@@ -962,19 +965,52 @@ impl App {
                     .bg(Slot::UiStatusBg)
                     .patch(self.pal.fg(Slot::UiTabInactiveFg))
             };
+            self.desk.tabs.push((
+                Rect::new(
+                    spans.iter().map(Span::width).sum::<usize>() as u16,
+                    0,
+                    display_width(&text) as u16,
+                    1,
+                ),
+                i,
+            ));
             spans.push(Span::styled(text, st));
             spans.push(Span::styled(" ", self.pal.bg(Slot::UiStatusBg)));
         }
-        if self.ws.len() == 1 && area.width >= 90 {
-            spans.push(Span::styled(
-                " [2: Open file]   [3: Serial]   [4: Plotter]   [5: Tools] ",
-                self.pal.fg(Slot::UiTabInactiveFg),
-            ));
+        for (i, label) in [" [Alt+R RTOS/GDB] ", " [Alt+H Hex/Mem/SVD] "]
+            .iter()
+            .enumerate()
+        {
+            if self.unlocked(i) {
+                self.desk.modules.push((
+                    Rect::new(
+                        spans.iter().map(Span::width).sum::<usize>() as u16,
+                        0,
+                        label.len() as u16,
+                        1,
+                    ),
+                    i,
+                ));
+                spans.push(Span::styled(*label, self.pal.fg(Slot::UiAccent)));
+            }
+        }
+        if matches!(self.ws.active().content, Content::Home) {
+            let label = format!(
+                " [F Recent · {}] ",
+                ["All", "Sketches", "C/C++"][self.desk.filter]
+            );
+            self.desk.filter_hit = Rect::new(
+                spans.iter().map(Span::width).sum::<usize>() as u16,
+                0,
+                display_width(&label) as u16,
+                1,
+            );
+            spans.push(Span::styled(label, self.pal.fg(Slot::UiTabInactiveFg)));
         }
         let hint = if cfg!(target_os = "macos") {
-            "Cmd+1..5  "
+            "Cmd+1..9  "
         } else {
-            "Ctrl+1..5 / Alt+1..5  "
+            "Ctrl+1..9 / Alt+1..9  "
         };
         let room =
             (area.width as usize).saturating_sub(spans.iter().map(Span::width).sum::<usize>());
@@ -1017,16 +1053,22 @@ impl App {
             Content::Plot(p) => self.serial.contains_key(&p.port),
             _ => false,
         };
+        let area = if matches!(self.ws.active().content, Content::Editor(_)) {
+            self.render_studio(f, area)
+        } else {
+            area
+        };
         match &mut self.ws.windows_mut()[idx].content {
             Content::Home => {
                 if let (Some(items), Some(st)) = (home_items, status) {
                     self.home_sel = self.home_sel.min(items.len().saturating_sub(1));
-                    self.picker_tile =
+                    self.desk.home =
                         home::render(f, area, &pal, &items, self.home_sel, &self.keymap, &st);
                 }
             }
             Content::Editor(e) => {
                 let opts = ViewOpts {
+                    syntax: self.config.studio.syntax,
                     diags: &diags,
                     gutter_icons: inline,
                     inline_text: inline,
@@ -1047,7 +1089,23 @@ impl App {
             Content::Doctor(view) => view.render(f, area, &pal),
             Content::Manager(m) => m.render(f, area, &pal, focused, spinner),
             Content::Serial(v) => v.render(f, area, &pal, focused),
-            Content::Plot(p) => p.render(f, area, &pal, plot_connected),
+            Content::Plot(p) => {
+                if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
+                    if p.data.capacity != self.config.studio.samples.clamp(16, 8192) {
+                        p.data
+                            .set_capacity(self.config.studio.samples.clamp(16, 8192));
+                    }
+                    if p.scope.preset != self.config.studio.trigger {
+                        p.scope.preset.clone_from(&self.config.studio.trigger);
+                        p.scope.trigger.clone_from(&p.scope.preset);
+                    }
+                    p.advanced(f, area, &pal, &self.config.studio);
+                } else {
+                    p.scope.preset.clear();
+                    p.scope.trigger = "Auto".into();
+                    p.render(f, area, &pal, plot_connected);
+                }
+            }
             Content::Memory(m) => m.render(f, area, &pal, focused),
         }
     }
@@ -1448,7 +1506,8 @@ impl App {
                     "Enter select · Esc cancel",
                 );
             }
-            Overlay::Prefs { sel } => overlays::render_prefs(f, area, pal, &self.pref_rows(), *sel),
+            Overlay::Prefs { sel } => self.render_preferences(f, area, *sel),
+            Overlay::Packages => self.render_packages(f, area),
             Overlay::Completion { items, sel, .. } => {
                 let at = self.cursor_screen.unwrap_or((area.x + 2, area.y + 2));
                 overlays::render_completion(f, area, at, pal, items, *sel);
@@ -1570,6 +1629,152 @@ mod window_tests {
         )
     }
 
+    fn studio_files(a: &mut App, root: &std::path::Path) {
+        for (n,(name,src)) in [("sensor.hpp","#pragma once\n#include <cstdint>\n\nnamespace adc {\n  constexpr float vref = 3.3f;\n  constexpr uint32_t mask = 0xFFF;\n\n  struct Sample {\n    uint32_t raw;\n    float volts() const;\n  };\n}\n"),("sensor.cpp","#include \"sensor.hpp\"\n#include <cassert>\n\n// Convert a right-aligned 12-bit ADC sample.\nfloat adc::Sample::volts() const {\n  return vref * (raw & mask) / mask;\n}\n\nint main() {\n  const adc::Sample full{0xFFF};\n  assert(full.volts() == adc::vref);\n  assert(adc::Sample{0}.volts() == 0);\n  return 0;\n}\n")].into_iter().enumerate(){
+            a.open_window(WindowKey::Untitled(n as u64+1),Content::Editor(Box::new(Editor::from_text(Some(root.join(name)),src))));
+        }
+    }
+    #[test]
+    fn studio_save_navigation_and_modes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        a.overlays.clear();
+        a.config.editor.format_on_save = false;
+        studio_files(&mut a, dir.path());
+        press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+        assert_eq!(a.ws.active_index(), 1);
+        press(&mut a, KeyCode::Char('x'), KeyModifiers::NONE);
+        press(&mut a, KeyCode::Char('s'), KeyModifiers::CONTROL);
+        assert!(
+            std::fs::read_to_string(dir.path().join("sensor.hpp"))
+                .unwrap()
+                .contains("x#pragma")
+        );
+        assert!(matches!(&a.ws.active().content,Content::Editor(e) if !e.is_dirty()));
+        a.settings(0);
+        for key in [
+            KeyCode::Tab,
+            KeyCode::Down,
+            KeyCode::Down,
+            KeyCode::Tab,
+            KeyCode::Enter,
+        ] {
+            press(&mut a, key, KeyModifiers::NONE);
+        }
+        assert_eq!(a.desk.prefs.group, 2);
+        assert_eq!(
+            a.config.plotter_mode,
+            lowlvl_core::config::PlotMode::Advanced
+        );
+        let round = Config::parse(&a.config.to_toml().unwrap()).unwrap();
+        assert_eq!(round.plotter_mode, a.config.plotter_mode);
+        let (tokens, _) =
+            lowlvl_core::lex::tokenize_line("TaskHandle_t worker = 0xFF;", &Default::default());
+        assert_eq!(tokens[0].kind, lowlvl_core::lex::TokenKind::Type);
+    }
+    #[test]
+    fn home_labels_match_foreground() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        a.overlays.clear();
+        let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(152, 42)).unwrap();
+        term.draw(|f| a.render(f)).unwrap();
+        for label in ["Preferences", "Packages"] {
+            let b = term.backend().buffer();
+            assert!(
+                b.content.windows(label.len()).any(|cells| cells
+                    .iter()
+                    .zip(label.chars())
+                    .all(|(cell, ch)| cell.symbol() == ch.to_string()
+                        && Some(cell.fg) == a.pal.fg(Slot::UiFg).fg)),
+                "{label}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "Regenerate documentation with scripts/capture-studio.py"]
+    async fn capture_studio() {
+        use crate::views::{output::LineKind, serial::PlotView};
+        use lowlvl_core::config::PlotMode;
+        use std::io::Write;
+        let root = std::path::PathBuf::from(std::env::var_os("LOWLVL_CAPTURE_DIR").unwrap());
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        a.paths.as_mut().unwrap().portable_root = Some(dir.path().to_owned());
+        a.overlays.clear();
+        a.offline = false;
+        let snap = |a: &mut App, name: &str| {
+            let mut term =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(152, 42)).unwrap();
+            term.draw(|f| a.render(f)).unwrap();
+            let mut out = std::io::BufWriter::new(std::fs::File::create(root.join(name)).unwrap());
+            for cell in &term.backend().buffer().content {
+                writeln!(
+                    out,
+                    "{:?}\t{:?}\t{}\t{}",
+                    cell.fg,
+                    cell.bg,
+                    u8::from(cell.modifier.contains(ratatui::style::Modifier::BOLD)),
+                    cell.symbol()
+                )
+                .unwrap();
+            }
+        };
+        snap(&mut a, "home");
+        a.settings(2);
+        a.config.plotter_mode = PlotMode::Advanced;
+        snap(&mut a, "preferences");
+        a.overlays.clear();
+        a.settings(5);
+        snap(&mut a, "application");
+        a.dispatch(Action::About);
+        snap(&mut a, "about");
+        a.overlays.clear();
+        a.dispatch(Action::ThemePicker);
+        snap(&mut a, "theme-picker");
+        a.overlays.clear();
+        a.show_packages();
+        snap(&mut a, "packages");
+        a.overlays.clear();
+        let log = dir.path().join("tasks.csv");
+        std::fs::write(&log,"TASK,adc,Running,128\nTASK,uart,Blocked,12\nQUEUE,samples,Ready,8\nMUTEX,bus,Locked,adc\n").unwrap();
+        a.demo_package(0, log.to_str().unwrap()).await;
+        snap(&mut a, "rtos");
+        a.overlays.clear();
+        a.demo_package(1, "0x40021000 3").await;
+        snap(&mut a, "memhex");
+        a.overlays.clear();
+        let mut p = PlotView::new("Demo");
+        for i in 0..540 {
+            let x = (i as f64 * 0.052).sin();
+            p.feed(format!("V:{:.3} mA:{:.3}\n", 1.6 + x, 1.4 + x * x).as_bytes());
+        }
+        a.open_window(WindowKey::Plot("Demo".into()), Content::Plot(Box::new(p)));
+        snap(&mut a, "plotter");
+        a.config.plotter_mode = PlotMode::Minimal;
+        snap(&mut a, "minimal");
+        open_output(&mut a, "C++20");
+        a.desk.output = Some(a.ws.active().id);
+        if let Content::Output(o) = &mut a.ws.active_mut().content {
+            o.push("clang++ -std=c++20 sensor.cpp -o sensor", LineKind::Info);
+            o.push("./sensor", LineKind::Normal);
+            o.push("Process exited with code 0", LineKind::Success);
+        }
+        studio_files(&mut a, std::path::Path::new(""));
+        a.config.studio.split = true;
+        snap(&mut a, "studio");
+        a.open_window(
+            WindowKey::Doctor,
+            Content::Doctor(Box::new({
+                let mut view = crate::views::doctor::tests::view();
+                view.selected = 1;
+                view.report.as_mut().unwrap().checks[1].fix = Some("brew install cppcheck".into());
+                view
+            })),
+        );
+        snap(&mut a, "doctor");
+    }
     fn open_output(a: &mut App, name: &str) {
         let key = WindowKey::Output(name.into());
         let view = crate::views::output::OutputView::new(name);

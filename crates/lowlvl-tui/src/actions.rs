@@ -230,7 +230,7 @@ impl App {
                     false,
                 );
             }
-            Preferences => self.overlays.push(Overlay::Prefs { sel: 0 }),
+            Preferences => self.settings(0),
             Quit => self.request_quit(),
             Undo | Redo => {
                 let id = self.ws.active().id;
@@ -335,7 +335,12 @@ impl App {
             }
             About => self.overlays.push(Overlay::Info {
                 title: format!("About lowlvl-cli {}", env!("CARGO_PKG_VERSION")),
-                text: ABOUT.into(),
+                text: format!(
+                    "{ABOUT}\n{} · {}\nHome: {}\nZero telemetry · manual updates",
+                    std::env::consts::OS,
+                    std::env::consts::ARCH,
+                    self.package_root().display()
+                ),
                 scroll: 0,
             }),
             NextDiagnostic | PrevDiagnostic => {
@@ -1383,7 +1388,7 @@ impl App {
         ]
     }
 
-    fn pref_change(&mut self, row: usize, dir: i32) {
+    pub(crate) fn pref_change(&mut self, row: usize, dir: i32) {
         let toggle = |styles: &mut Vec<DiagnosticStyle>, s: DiagnosticStyle| {
             if let Some(i) = styles.iter().position(|x| *x == s) {
                 styles.remove(i);
@@ -1703,19 +1708,8 @@ impl App {
                     kind,
                 })
             }
-            Overlay::Prefs { mut sel } => {
-                match k.code {
-                    KeyCode::Esc => return None,
-                    _ if up => sel = sel.saturating_sub(1),
-                    _ if down => sel = (sel + 1).min(self.pref_rows().len() - 1),
-                    KeyCode::Enter | KeyCode::Char(' ') | KeyCode::Right => {
-                        self.pref_change(sel, 1)
-                    }
-                    KeyCode::Left => self.pref_change(sel, -1),
-                    _ => {}
-                }
-                Some(Overlay::Prefs { sel })
-            }
+            Overlay::Prefs { sel } => self.settings_key(k, sel),
+            Overlay::Packages => self.package_key(k),
             Overlay::Creator(mut st) => {
                 let ctrl = has_control(k);
                 if let Some(mut ed) = st.editing.take() {
@@ -2142,6 +2136,9 @@ impl App {
                 }
             }
             AppEvent::Ports(p) => {
+                if !self.config.studio.detect {
+                    return;
+                }
                 self.ports = p;
                 self.ports_changed();
                 self.board_ports_changed();

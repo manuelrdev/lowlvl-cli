@@ -20,7 +20,7 @@ A folder with `Name/Name.ino` opens as a sketch. A folder or file with `.c`/`.cp
 
 ## Writing C/C++ programs
 
-Home → **New C/C++ Project** makes a folder with `src/main.cpp`. **New Single C/C++ File** makes just one file. Press [[Ctrl+U]] to build and run.
+Home → New / Edit C/C++ File
 
 lowlvl-cli picks a compiler for you: clang if it's installed, then gcc, then zig. To choose one, or a language standard, add a `lowlvl.toml`:
 

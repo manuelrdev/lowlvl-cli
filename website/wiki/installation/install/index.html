@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.3.5</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.4.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -94,6 +94,11 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
+<li><a href="../../using/preferences/">Workspace preferences</a></li>
+<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/creating-packages/">Create a local package</a></li>
+<li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
+<li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
 <li><a href="../../support/report/">Report a Bug</a></li>
@@ -121,7 +126,7 @@
 <p>The one-line installer is the easiest route. It puts everything in one <a href="../../installation/developer-folder/">Developer folder</a>, installs the <a href="../../installation/components/">required components</a>, verifies each download's SHA-256, and finishes by running the Environment Doctor.</p>
 <h2 id="one-line-install">One-line install<a class="anchor" href="#one-line-install" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos" data-tab="macos" aria-selected="true" aria-controls="t1-macos-p">macOS</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button><button type="button" role="tab" id="t1-linux" data-tab="linux" aria-selected="false" aria-controls="t1-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-p" aria-labelledby="t1-macos" data-tab="macos"><p>Works on <strong>Apple Silicon</strong> (M1 and later) and <strong>Intel</strong> Macs. The installer picks the right build, even if your terminal runs under Rosetta.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL $SITE/install.sh | sh</code></pre></div>
 <p>What happens:</p>
 <ol>
 <li><strong>Folder.</strong> macOS keeps the root of the startup disk read-only, so <code translate="no">/Developer</code> can't be created there. The installer explains this and offers <code translate="no">~/Developer/lowlvl-cli</code> instead. Press <kbd>Enter</kbd> to accept, or <kbd>n</kbd> to type another folder.</li>
@@ -132,7 +137,7 @@
 <li><strong>Shell setup.</strong> <code translate="no">LOWLVL_HOME</code> and the <code translate="no">bin/</code> folder are added to <code translate="no">~/.zshrc</code> (and bash and fish, if you use them).</li>
 </ol>
 <p>Open a new terminal window, then run <code translate="no">lowlvl-cli</code>.</p></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><p>Works on Windows 10 and 11 (x64; ARM64 runs it through emulation). Use <strong>Windows Terminal</strong>; on Windows 11 it's the default.</p>
-<div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex</code></pre></div>
+<div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm $SITE/install.ps1 | iex</code></pre></div>
 <p>What happens:</p>
 <ol>
 <li><strong>Folder.</strong> If <code translate="no">C:\Developer</code> doesn't exist, you're asked whether to create it. Press <kbd>Enter</kbd> for yes, or <kbd>n</kbd> to choose another folder (the default suggestion is <code translate="no">%USERPROFILE%\Developer\lowlvl-cli</code>).</li>
@@ -143,7 +148,7 @@
 </ol>
 <p>Close the terminal and open a new one, then run <code translate="no">lowlvl-cli</code>.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>Nothing here needs administrator rights. Only the optional <strong>cppcheck</strong> add-on uses its own installer (through winget), which may show a Windows permission prompt. Decline it to skip.</p></aside></div><div class="tab-panel" role="tabpanel" id="t1-linux-p" aria-labelledby="t1-linux" data-tab="linux" hidden><p>Works on any x86_64 or ARM64 distro: the default build is fully static. The installer knows CachyOS/Arch, Fedora, Ubuntu/Debian and openSUSE package managers.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL $SITE/install.sh | sh</code></pre></div>
 <p>What happens:</p>
 <ol>
 <li><strong>Folder.</strong> You choose: <code translate="no">1</code> create <code translate="no">/Developer</code> (needs sudo once; the folder is then yours), <code translate="no">2</code> <code translate="no">~/Developer</code> (the default), or <code translate="no">3</code> a custom path.</li>
@@ -179,25 +184,25 @@
 <p><strong>0 failures</strong> means you're ready. Anything else comes with the fix on the next line; see <a href="../../reference/doctor/">Environment Doctor &amp; Troubleshooting</a>.</p>
 <h2 id="installer-options">Installer options<a class="anchor" href="#installer-options" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t2-macos" data-tab="macos" aria-selected="true" aria-controls="t2-macos-p">macOS</button><button type="button" role="tab" id="t2-windows" data-tab="windows" aria-selected="false" aria-controls="t2-windows-p">Windows</button><button type="button" role="tab" id="t2-linux" data-tab="linux" aria-selected="false" aria-controls="t2-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t2-macos-p" aria-labelledby="t2-macos" data-tab="macos"><p>Options go after <code translate="no">sh -s --</code>:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes --all-optional</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL $SITE/install.sh | sh -s -- --yes --all-optional</code></pre></div>
 <div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code translate="no">--yes</code></td><td>ask nothing; required components only</td></tr><tr><td><code translate="no">--all-optional</code></td><td>also install every add-on from the menu</td></tr><tr><td><code translate="no">--install-dir DIR</code></td><td>use this folder as the lowlvl-cli root</td></tr><tr><td><code translate="no">--no-extras</code></td><td>skip the add-ons menu</td></tr><tr><td><code translate="no">--no-deps</code></td><td>only lowlvl-cli and the folder layout (offline machines)</td></tr><tr><td><code translate="no">--no-profile</code></td><td>don't edit your shell startup files</td></tr></tbody></table></div></div><div class="tab-panel" role="tabpanel" id="t2-windows-p" aria-labelledby="t2-windows" data-tab="windows" hidden><p>With the one-liner, set options as environment variables first:</p>
 <div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">$env:LOWLVL_YES=1; $env:LOWLVL_HOME='D:\Dev\lowlvl-cli'
-irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex</code></pre></div>
+irm $SITE/install.ps1 | iex</code></pre></div>
 <p>Or save the script and pass parameters:</p>
-<div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 -OutFile install.ps1
+<div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm $SITE/install.ps1 -OutFile install.ps1
 .\install.ps1 -Yes -AllOptional -InstallDir D:\Dev\lowlvl-cli</code></pre></div>
 <div class="table"><table><thead><tr><th>Parameter</th><th>What it does</th></tr></thead><tbody><tr><td><code translate="no">-Yes</code></td><td>ask nothing; required components only</td></tr><tr><td><code translate="no">-AllOptional</code></td><td>also install every add-on</td></tr><tr><td><code translate="no">-InstallDir DIR</code></td><td>use this folder as the lowlvl-cli root</td></tr><tr><td><code translate="no">-NoExtras</code></td><td>skip the add-ons menu</td></tr><tr><td><code translate="no">-NoDeps</code></td><td>only lowlvl-cli and the folder layout</td></tr><tr><td><code translate="no">-WithToolchain</code></td><td>install WinLibs even if compilers are already found</td></tr><tr><td><code translate="no">-NoPathUpdate</code></td><td>don't change your user PATH or <code translate="no">LOWLVL_HOME</code></td></tr></tbody></table></div>
 <p>If PowerShell refuses to run the saved script, run <code translate="no">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once. The one-liner doesn't need this.</p></div><div class="tab-panel" role="tabpanel" id="t2-linux-p" aria-labelledby="t2-linux" data-tab="linux" hidden><p>Options go after <code translate="no">sh -s --</code>:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes --all-optional</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL $SITE/install.sh | sh -s -- --yes --all-optional</code></pre></div>
 <div class="table"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code translate="no">--yes</code></td><td>ask nothing; required components only, sudo only if it needs no password</td></tr><tr><td><code translate="no">--all-optional</code></td><td>also install every add-on from the menu</td></tr><tr><td><code translate="no">--install-dir DIR</code></td><td>use this folder as the lowlvl-cli root</td></tr><tr><td><code translate="no">--no-extras</code></td><td>skip the add-ons menu</td></tr><tr><td><code translate="no">--no-deps</code></td><td>only lowlvl-cli and the folder layout (offline machines)</td></tr><tr><td><code translate="no">--no-profile</code></td><td>don't edit your shell startup files</td></tr></tbody></table></div></div></div>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.</p></aside>
 <h2 id="read-the-script-first">Read the script first<a class="anchor" href="#read-the-script-first" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Piping a script into a shell means trusting it. To read it before running it:</p>
-<div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t3-macos" data-tab="macos" aria-selected="true" aria-controls="t3-macos-p">macOS</button><button type="button" role="tab" id="t3-windows" data-tab="windows" aria-selected="false" aria-controls="t3-windows-p">Windows</button><button type="button" role="tab" id="t3-linux" data-tab="linux" aria-selected="false" aria-controls="t3-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t3-macos-p" aria-labelledby="t3-macos" data-tab="macos"><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSLO https://manuelrdev.github.io/lowlvl-cli/install.sh
+<div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t3-macos" data-tab="macos" aria-selected="true" aria-controls="t3-macos-p">macOS</button><button type="button" role="tab" id="t3-windows" data-tab="windows" aria-selected="false" aria-controls="t3-windows-p">Windows</button><button type="button" role="tab" id="t3-linux" data-tab="linux" aria-selected="false" aria-controls="t3-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t3-macos-p" aria-labelledby="t3-macos" data-tab="macos"><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSLO $SITE/install.sh
 less install.sh
-sh install.sh</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t3-windows-p" aria-labelledby="t3-windows" data-tab="windows" hidden><div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 -OutFile install.ps1
+sh install.sh</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t3-windows-p" aria-labelledby="t3-windows" data-tab="windows" hidden><div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">irm $SITE/install.ps1 -OutFile install.ps1
 notepad install.ps1
-.\install.ps1</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t3-linux-p" aria-labelledby="t3-linux" data-tab="linux" hidden><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSLO https://manuelrdev.github.io/lowlvl-cli/install.sh
+.\install.ps1</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t3-linux-p" aria-labelledby="t3-linux" data-tab="linux" hidden><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSLO $SITE/install.sh
 less install.sh
 sh install.sh</code></pre></div></div></div>
 <h2 id="manual-install">Manual install<a class="anchor" href="#manual-install" aria-label="Link to this section" translate="no">#</a></h2>
@@ -229,7 +234,7 @@ cd lowlvl-cli/packaging/aur-bin &amp;&amp; makepkg -si</code></pre></div>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/installation/install.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+  <span>Last updated <time datetime="2026-12-19">2026-12-19</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

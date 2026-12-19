@@ -20,7 +20,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.3.5</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.4.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -94,6 +94,11 @@
 <li><a href="../../using/keybindings/" aria-current="page" class="active">Keybindings</a></li>
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
+<li><a href="../../using/preferences/">Workspace preferences</a></li>
+<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/creating-packages/">Create a local package</a></li>
+<li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
+<li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
 <li><a href="../../support/report/">Report a Bug</a></li>
@@ -112,7 +117,7 @@
 <p class="crumb">lowlvl-cli Features</p>
 <h1>Keybindings (macOS / Windows / Linux)</h1>
 <p class="lead">Every important shortcut, why some keys have two versions, how to use Cmd on macOS, and how to change keys.</p>
-<figure class="screen"><img src="../../../assets/screenshots/home.svg" alt="Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically."><figcaption>Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/home.svg" alt="Open Preferences for themes, diagnostics and updates. Press F to filter recent projects."><figcaption>Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.</figcaption></figure>
 <p>Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.</p>
 <h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>Action</th><th>Keys</th></tr></thead><tbody><tr><td>Command Palette (every action, searchable)</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></td></tr><tr><td>Go to window 1–9</td><td><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>Ctrl</kbd>+<kbd>9</kbd> or <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>Alt</kbd>+<kbd>9</kbd></td></tr><tr><td>Next / previous window</td><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd>, or <kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd></td></tr><tr><td>Close window, back to Home</td><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td></tr><tr><td>New sketch / open / save</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd></td></tr><tr><td>Verify (compile)</td><td><kbd>Ctrl</kbd>+<kbd>R</kbd> or <kbd>F5</kbd></td></tr><tr><td>Upload / Run</td><td><kbd>Ctrl</kbd>+<kbd>U</kbd> or <kbd>F9</kbd></td></tr><tr><td>Stop a running job</td><td><kbd>Ctrl</kbd>+<kbd>.</kbd> or <kbd>Alt</kbd>+<kbd>.</kbd></td></tr><tr><td>Next / previous problem</td><td><kbd>F8</kbd> / <kbd>Shift</kbd>+<kbd>F8</kbd></td></tr><tr><td>Serial Monitor / Plotter</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, or <kbd>Alt</kbd>+<kbd>M</kbd> / <kbd>Alt</kbd>+<kbd>L</kbd></td></tr><tr><td>Boards / Library Manager</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>, or <kbd>Alt</kbd>+<kbd>B</kbd> / <kbd>Alt</kbd>+<kbd>I</kbd></td></tr><tr><td>Select board &amp; port</td><td><kbd>Alt</kbd>+<kbd>P</kbd></td></tr><tr><td>Find / replace</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></td></tr><tr><td>Auto format</td><td><kbd>Ctrl</kbd>+<kbd>T</kbd></td></tr><tr><td>Preferences</td><td><kbd>Ctrl</kbd>+<kbd>,</kbd> or <kbd>F10</kbd></td></tr><tr><td>All shortcuts, inside the app</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> or <kbd>Alt</kbd>+<kbd>K</kbd></td></tr><tr><td>Quit</td><td><kbd>Ctrl</kbd>+<kbd>Q</kbd></td></tr></tbody></table></div>
@@ -180,14 +185,22 @@ return config</code></pre></div></div></div>
 "window.focus.2" = ["alt+2"]</code></pre></div>
 <p>Modifiers are <code translate="no">ctrl</code>, <code translate="no">alt</code>, <code translate="no">shift</code> and (macOS) <code translate="no">cmd</code>, joined with <code translate="no">+</code>, then a key: a letter, digit or punctuation, <code translate="no">f1</code>…<code translate="no">f12</code>, <code translate="no">tab</code>, <code translate="no">enter</code>, <code translate="no">esc</code>, <code translate="no">space</code>, <code translate="no">backspace</code>, <code translate="no">delete</code>, <code translate="no">home</code>, <code translate="no">end</code>, <code translate="no">pageup</code>, <code translate="no">pagedown</code> or an arrow (<code translate="no">up</code>, <code translate="no">down</code>, <code translate="no">left</code>, <code translate="no">right</code>). The action ids are listed on the Keyboard Shortcuts screen and in <code translate="no">docs/KEYBINDINGS.md</code>.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>If an entry has a typo, an unknown action or two actions on the same key, lowlvl-cli tells you on start and uses the default keys until it's fixed. It never half-applies a broken keymap.</p></aside>
+<h2 id="split-editor-and-build-output">Split editor and build output<a class="anchor" href="#split-editor-and-build-output" aria-label="Link to this section" translate="no">#</a></h2>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Tab / Shift+Tab    next / previous editor (2+ files)
+F4                 split
+Ctrl+S / Cmd+S     save
+Ctrl+W / Cmd+W     close
+Alt+R / Alt+H      RTOS/GDB / Hex/Mem/SVD
+Home → F           All → Sketches → C/C++</code></pre></div>
+<figure class="screen"><img src="../../../assets/screenshots/studio.svg" alt="Split editor and build output"><figcaption>Split editor and build output</figcaption></figure>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/home-screen/"><span>← Previous</span><b>Home Screen &amp; Workspaces</b></a><a class="next" href="../../hardware/updates/"><span>Next →</span><b>Auto Updates &amp; Board Firmware</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#the-short-version">The short version</a></li><li class="l2"><a href="#why-many-keys-have-two-versions">Why many keys have two versions</a></li><li class="l2"><a href="#your-system">Your system</a></li><li class="l3"><a href="#option-is-alt">Option is Alt</a></li><li class="l3"><a href="#ctrl-works-with-zero-setup">Ctrl works with zero setup</a></li><li class="l3"><a href="#cmd-keys">Cmd keys</a></li><li class="l3"><a href="#use-windows-terminal">Use Windows Terminal</a></li><li class="l3"><a href="#chords-windows-terminal-keeps">Chords Windows Terminal keeps</a></li><li class="l3"><a href="#which-terminals-send-everything">Which terminals send everything</a></li><li class="l3"><a href="#inside-tmux-or-screen">Inside tmux or screen</a></li><li class="l2"><a href="#macos-and-the-cmd-key">macOS and the Cmd key</a></li><li class="l2"><a href="#keys-inside-windows">Keys inside windows</a></li><li class="l2"><a href="#changing-keys">Changing keys</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#the-short-version">The short version</a></li><li class="l2"><a href="#why-many-keys-have-two-versions">Why many keys have two versions</a></li><li class="l2"><a href="#your-system">Your system</a></li><li class="l3"><a href="#option-is-alt">Option is Alt</a></li><li class="l3"><a href="#ctrl-works-with-zero-setup">Ctrl works with zero setup</a></li><li class="l3"><a href="#cmd-keys">Cmd keys</a></li><li class="l3"><a href="#use-windows-terminal">Use Windows Terminal</a></li><li class="l3"><a href="#chords-windows-terminal-keeps">Chords Windows Terminal keeps</a></li><li class="l3"><a href="#which-terminals-send-everything">Which terminals send everything</a></li><li class="l3"><a href="#inside-tmux-or-screen">Inside tmux or screen</a></li><li class="l2"><a href="#macos-and-the-cmd-key">macOS and the Cmd key</a></li><li class="l2"><a href="#keys-inside-windows">Keys inside windows</a></li><li class="l2"><a href="#changing-keys">Changing keys</a></li><li class="l2"><a href="#split-editor-and-build-output">Split editor and build output</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/keybindings.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-18">2026-12-18</time></span>
+  <span>Last updated <time datetime="2026-12-19">2026-12-19</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

@@ -6,6 +6,10 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const root = (document.querySelector('meta[name="wiki-root"]') || {}).content || "./";
+  const site = new URL("../", new URL(root, location.href)).href;
+  for (const el of document.querySelectorAll("code")) {
+    if (el.textContent.includes("$SITE/")) el.textContent = el.textContent.replaceAll("$SITE/", () => site);
+  }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   for (const k of document.querySelectorAll("#search-key, .home-search .k")) k.textContent = isMac ? "⌘ K" : "Ctrl K";
 

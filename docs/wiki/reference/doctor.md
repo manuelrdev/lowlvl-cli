@@ -11,7 +11,7 @@ description: Check your whole setup with one command, read its report, and fix t
 lowlvl-cli --doctor
 ```
 
-Or from inside the app: Home → Quick Actions → **Environment Doctor**. The report checks your compilers, board tools, drivers, permissions and settings, and for anything that's wrong it prints the fix **for your system** on the next line.
+Or from inside the app: Preferences → Environment & Packages → **Environment Doctor**. The report checks your compilers, board tools, drivers, permissions and settings, and for anything that's wrong it prints the fix **for your system** on the next line.
 
 In the interactive view, use **↑ / ↓** or **j / k** to select a dependency. **Enter** runs a supported install or repair plan after showing the exact command; **D / Delete** offers removal only for files recorded in `config/installed-manifest.toml`. Shared files trigger an additional confirmation, and `config/`, `themes/` and `sketches/` are protected. Tools not owned by lowlvl-cli are shown as **System Managed** rather than removed. Linux package plans never prompt for a password or run an interactive `sudo`.
 

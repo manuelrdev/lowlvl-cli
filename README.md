@@ -23,19 +23,51 @@
 
 ### Home
 
-Use the arrows or Tab to browse actions, recent projects and tools. Choose Check / Install Update to verify the download and restart automatically.
+Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
-Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. Set `mouse_enabled = true` in `config.toml` to click the meter or the Home theme card. Screenshot readings are examples.
+Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. Set `mouse_enabled = true` in `config.toml` to click the meter or a Home card. Screenshot readings are examples.
 
 ![Home with CPU and RAM bars](docs/assets/home.svg)
 
 ### Live Theme Picker
 
-Open Live Theme Picker from Home or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
+Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Customize. Edit bg, accent and accent2 with #RRGGBB values. Enter saves themes/custom.toml and applies it. Esc restores the previous theme.
 
 ![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.svg)
+
+### Modular firmware workspace · v0.4.0
+
+Open two files, press F4 for a split view and use Tab to switch between editors.
+Ctrl+S saves the active file. In the plotter, press P to switch modes in Preferences.
+
+![Split editor and output](docs/assets/studio.svg)
+
+<details>
+<summary>Preferences, packages and module examples</summary>
+
+The captures use demonstration input and sample build and diagnostic results.
+The six optional packages run on demand with Python 3. Inspect local packages
+before execution. They run with your permissions.
+
+![Workspace preferences](docs/assets/preferences.svg)
+
+![Application and updates](docs/assets/application.svg)
+
+![About this installation](docs/assets/about.svg)
+
+![Packages and optional modules](docs/assets/packages.svg)
+
+![Task and queue snapshot](docs/assets/rtos.svg)
+
+![Register bit calculator](docs/assets/memhex.svg)
+
+![Minimal plotter](docs/assets/minimal.svg)
+
+</details>
+
+[Package guide](docs/wiki/packages/modules.md) · [Firmware labs](docs/wiki/guides/embedded-examples.md)
 
 ### Editor and diagnostics
 

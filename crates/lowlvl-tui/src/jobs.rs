@@ -128,6 +128,9 @@ impl App {
             );
             return None;
         }
+        let editor = self.ws.active_index();
+        let dock = matches!(window, "Build" | "Run" | "Tests")
+            && matches!(self.ws.active().content, Content::Editor(_));
         let key = WindowKey::Output(window.into());
         let id = self.next_job;
         self.next_job += 1;
@@ -145,6 +148,10 @@ impl App {
             o.busy = true;
             o.job = Some(id);
             o.accepts_input = false;
+        }
+        if dock {
+            self.desk.output = Some(self.ws.active().id);
+            self.ws.focus(editor + 1);
         }
         // placeholder abort handle; replaced when the task is spawned
         let abort = tokio::spawn(async {}).abort_handle();
@@ -423,7 +430,15 @@ impl App {
         };
         let mut flags = env.build_flags.clone();
         if intent == Intent::Debug {
-            flags.extend(["-g".to_string(), "-O0".to_string()]);
+            flags.push("-g".to_string());
+        }
+        if (intent == Intent::Debug || !flags.iter().any(|s| s.starts_with("-O")))
+            && matches!(
+                self.config.studio.optimization.as_str(),
+                "-Og" | "-O2" | "-O0" | "-Os"
+            )
+        {
+            flags.push(self.config.studio.optimization.clone());
         }
         let hb = HostBuild {
             compiler,

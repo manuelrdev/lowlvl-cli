@@ -24,6 +24,7 @@ pub struct LineDiag {
 
 pub struct ViewOpts<'a> {
     pub diags: &'a [LineDiag],
+    pub syntax: bool,
     pub gutter_icons: bool,
     pub inline_text: bool,
     pub focused: bool,
@@ -152,6 +153,7 @@ pub fn render(ed: &mut Editor, f: &mut Frame, area: Rect, pal: &Palette, opts: &
             let kind = tok_iter.peek().filter(|t| t.start <= bi).map(|t| t.kind);
             let mut st = row_base;
             if let Some(k) = kind
+                && opts.syntax
                 && k != TokenKind::Whitespace
             {
                 st = st.patch(pal.token(k));

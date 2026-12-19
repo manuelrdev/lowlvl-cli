@@ -2,3 +2,5 @@
 crates/lowlvl-engine/src/testdata/* -text
 # Shell scripts run on Unix even when checked out on Windows.
 *.sh text eol=lf
+# Package downloads must match their pinned SHA-256 on every host.
+packages/*/tool.py text eol=lf
