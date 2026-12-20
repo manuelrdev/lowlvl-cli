@@ -721,7 +721,7 @@ pub const BOARD_PRESETS: &[BoardPreset] = &[
         example_fqbn: "arduino:renesas_uno:minima",
     },
     BoardPreset {
-        label: "Espressif ESP32 (incl. Seeed XIAO ESP32-C3/S3)",
+        label: "Espressif ESP32 (incl. Seeed XIAO ESP32-C3/S3/C6)",
         platform: "esp32:esp32",
         index_url: Some("https://espressif.github.io/arduino-esp32/package_esp32_index.json"),
         example_fqbn: "esp32:esp32:XIAO_ESP32S3",
@@ -731,6 +731,12 @@ pub const BOARD_PRESETS: &[BoardPreset] = &[
         platform: "esp8266:esp8266",
         index_url: Some("https://arduino.esp8266.com/stable/package_esp8266com_index.json"),
         example_fqbn: "esp8266:esp8266:nodemcuv2",
+    },
+    BoardPreset {
+        label: "Seeed Studio XIAO nRF52840 / Sense",
+        platform: "Seeeduino:nrf52",
+        index_url: Some(crate::portable::INDEXES[0]),
+        example_fqbn: "Seeeduino:nrf52:xiaonRF52840",
     },
     BoardPreset {
         label: "Seeed Studio XIAO SAMD21",

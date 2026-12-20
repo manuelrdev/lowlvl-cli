@@ -176,11 +176,69 @@ fn restart(exe: Option<PathBuf>) -> ExitCode {
     restart_with_args(exe, args)
 }
 
+#[cfg(any(target_os = "linux", windows, test))]
+fn host(
+    windows: bool,
+    has: impl Fn(&str) -> bool,
+) -> Option<(&'static str, &'static [&'static str])> {
+    if has("SSH_CONNECTION") || has("SSH_TTY") {
+        return None;
+    }
+    if windows {
+        return has("WT_SESSION").then_some(("wt.exe", &["-d"][..]));
+    }
+    if !has("DISPLAY") && !has("WAYLAND_DISPLAY") {
+        return None;
+    }
+    for (key, exe, args) in [
+        ("GHOSTTY_RESOURCES_DIR", "ghostty", &["-e"][..]),
+        ("KITTY_WINDOW_ID", "kitty", &[]),
+        ("WEZTERM_EXECUTABLE", "wezterm", &["start", "--"]),
+        ("ALACRITTY_SOCKET", "alacritty", &["-e"]),
+        ("GNOME_TERMINAL_SCREEN", "gnome-terminal", &["--"]),
+        ("KONSOLE_VERSION", "konsole", &["-e"]),
+    ] {
+        if has(key) {
+            return Some((exe, args));
+        }
+    }
+    Some(("x-terminal-emulator", &["-e"]))
+}
+#[test]
+fn terminals() {
+    assert!(host(false, |_| true).is_none());
+    assert_eq!(host(true, |k| k == "WT_SESSION").unwrap().0, "wt.exe");
+    assert_eq!(
+        host(false, |k| matches!(k, "DISPLAY" | "KITTY_WINDOW_ID"))
+            .unwrap()
+            .0,
+        "kitty"
+    );
+    assert!(host(false, |_| false).is_none());
+}
 fn restart_with_args(exe: Option<PathBuf>, args: Vec<std::ffi::OsString>) -> ExitCode {
     let Some(exe) = exe else {
         eprintln!("lowlvl-cli: updated; start lowlvl-cli again to use the new version");
         return ExitCode::SUCCESS;
     };
+    #[cfg(any(target_os = "linux", windows))]
+    if let Some((program, flags)) = host(cfg!(windows), |k| std::env::var_os(k).is_some())
+        && let Ok(cwd) = std::env::current_dir()
+    {
+        let host = if program == "x-terminal-emulator" {
+            std::env::var_os("TERMINAL").unwrap_or_else(|| program.into())
+        } else {
+            std::ffi::OsString::from(program)
+        };
+        let mut cmd = std::process::Command::new(host);
+        cmd.args(flags).current_dir(&cwd);
+        if cfg!(windows) {
+            cmd.arg(&cwd);
+        }
+        if cmd.arg(&exe).args(&args).spawn().is_ok() {
+            return ExitCode::SUCCESS;
+        }
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt as _;
@@ -190,7 +248,13 @@ fn restart_with_args(exe: Option<PathBuf>, args: Vec<std::ffi::OsString>) -> Exi
     }
     #[cfg(not(unix))]
     {
-        match std::process::Command::new(&exe).args(&args).spawn() {
+        let mut cmd = std::process::Command::new(&exe);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x10);
+        }
+        match cmd.args(&args).spawn() {
             Ok(_) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!(

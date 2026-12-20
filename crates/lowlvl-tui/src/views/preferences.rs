@@ -19,7 +19,7 @@ const IDS: [&[usize]; 6] = [
     &[15, 6, 7, 8, 5, 1, 2, 3, 4, 16],
     &[0],
     &[17, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
-    &[12, 28, 29, 30, 31, 32, 33, 34, 35],
+    &[42, 12, 28, 29, 30, 31, 32, 33, 34, 35],
     &[36, 37, 10, 11, 41],
     &[9, 13, 14, 38],
 ];
@@ -93,6 +93,7 @@ impl App {
                 ("Current units", c.current_units.clone()),
                 ("Current scale × 0.001", c.current_scale.to_string()),
                 ("Check for update", "Enter >".into()),
+                ("Additional Boards Manager URLs", "Enter >".into()),
             ]
             .map(|(k, v)| (k.into(), v)),
         );
@@ -270,6 +271,10 @@ impl App {
                     }
                     37 => {
                         self.show_packages();
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    42 => {
+                        self.saving(true);
                         return Some(Overlay::Prefs { sel });
                     }
                     38 => {

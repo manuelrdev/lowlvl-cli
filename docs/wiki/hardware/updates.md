@@ -98,3 +98,9 @@ Or start with `lowlvl-cli --offline` to skip all checks for that session.
 ## What the checks send
 
 Nothing about you or your code. The lowlvl-cli check asks GitHub for the latest release's version number. The board check is done by arduino-cli and arduino-fwuploader, which download their public package lists. There's no telemetry, account or tracking. Failures are written to the log in `logs/`.
+
+## After a successful update
+
+The CLI closes serial readers, stops child jobs and restores the terminal before relaunching. On macOS, Linux over SSH and headless Linux it replaces the running process. Local Linux desktops try a new terminal first. Windows tries Windows Terminal inside a WT session and falls back to a new console. The parent shell remains available.
+
+ESP32 checks share a short per-core cooldown in `cache/update-checks.toml`. Esc cancels a core download. Keep the cable connected during a firmware flash. Check for update in Preferences runs a manual check.

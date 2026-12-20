@@ -1288,8 +1288,8 @@ mod tests {
             ..status(false)
         };
         let text = screen_with_keymap(160, 45, &status, 0, &mac);
-        assert!(text.contains("Cmd+Shift+B"), "{text}");
-        assert!(!text.contains("Ctrl+Shift+B"), "{text}");
+        assert!(text.contains("Ctrl+Shift+B"), "{text}");
+        assert!(!text.contains("Cmd+Shift+B"), "{text}");
     }
 
     #[test]

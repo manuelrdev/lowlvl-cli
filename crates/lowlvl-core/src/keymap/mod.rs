@@ -52,6 +52,7 @@ actions! {
     PrevWindow => "window.prev", "Previous Window";
     CloseWindow => "window.close", "Close Window";
     CommandPalette => "palette.open", "Command Palette";
+    OpenExample => "example.open", "Open Example";
     NewSketch => "file.new", "New Sketch / File";
     NewProject => "file.new_project", "New C/C++ Project";
     NewFile => "file.new_file", "New Single C/C++ File";
@@ -353,6 +354,7 @@ fn base_bindings() -> Vec<(Action, Vec<KeyChord>)> {
         (CloseWindow, &["ctrl+w"]),
         (CommandPalette, &["ctrl+shift+p", "f1"]),
         (NewSketch, &["ctrl+n"]),
+        (OpenExample, &["alt+e"]),
         (NewCloudSketch, &["ctrl+alt+n"]),
         (Open, &["ctrl+o"]),
         (Save, &["ctrl+s"]),

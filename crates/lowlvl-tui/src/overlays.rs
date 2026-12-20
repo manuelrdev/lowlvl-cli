@@ -19,11 +19,9 @@ use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PromptKind {
-    NewSketch,
     NewProject,
     NewFile,
     Open,
-    SaveAs,
     GotoLine,
     ImportPio,
     ThemeDownload,

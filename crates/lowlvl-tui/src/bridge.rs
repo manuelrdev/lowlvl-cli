@@ -219,6 +219,9 @@ impl App {
             }
             'x' => b.hex = !b.hex,
             'c' => {
+                if self.boards.probing {
+                    return;
+                }
                 if b.sessions.iter().any(Option::is_some) {
                     b.disconnect();
                     return;

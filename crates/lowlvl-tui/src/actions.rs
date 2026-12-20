@@ -119,12 +119,8 @@ impl App {
                 input: LineInput::default(),
                 sel: 0,
             }),
-            NewSketch => self.prompt(
-                "New Arduino Sketch",
-                "",
-                PromptKind::NewSketch,
-                format!("created in {}", project::sketchbook_dir().display()),
-            ),
+            NewSketch => self.untitled(crate::builtins::EXAMPLES[0].3),
+            OpenExample => self.examples(),
             NewProject => self.prompt(
                 "New C/C++ Project",
                 "",
@@ -178,15 +174,7 @@ impl App {
                 );
             }
             Save => self.save_active(false),
-            SaveAs => {
-                let cur = self
-                    .ws
-                    .active()
-                    .content_path()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
-                self.prompt("Save As", &cur, PromptKind::SaveAs, String::new());
-            }
+            SaveAs => self.saving(false),
             ArchiveSketch => match &self.project {
                 Some(p) => match project::archive(p) {
                     Ok(z) => self.set_status(format!("archived to {}", z.display()), false),
@@ -322,7 +310,8 @@ impl App {
             About => self.overlays.push(Overlay::Info {
                 title: format!("About lowlvl-cli {}", env!("CARGO_PKG_VERSION")),
                 text: format!(
-                    "{ABOUT}\n{} · {}\nHome: {}\nZero telemetry · manual updates",
+                    "{ABOUT}\nTerminal: {}\n{} · {}\nHome: {}\nZero telemetry · manual updates",
+                    crate::terminal_env::name(),
                     std::env::consts::OS,
                     std::env::consts::ARCH,
                     self.package_root().display()
@@ -474,6 +463,10 @@ impl App {
     }
 
     pub fn save_active(&mut self, skip_format: bool) {
+        if self.active_editor().is_some_and(|e| e.path.is_none()) {
+            self.saving(false);
+            return;
+        }
         let id = self.ws.active().id;
         if !skip_format
             && self.config.editor.format_on_save
@@ -729,14 +722,8 @@ impl App {
         tokio::spawn(async move {
             let msg = match kind {
                 ManagerKind::Boards => {
-                    let inventory = tokio::task::spawn_blocking(move || {
-                        crate::views::manager::catalog(&home.join("arduino-data"))
-                    });
                     let boards = cli.board_listall().await.unwrap_or_default();
-                    let _ = tx.send(AppEvent::Manager(ManagerMsg::Inventory(
-                        boards,
-                        inventory.await.unwrap_or_default(),
-                    )));
+                    let _ = tx.send(AppEvent::Manager(ManagerMsg::Inventory(boards, Vec::new())));
                     ManagerMsg::Platforms(cli.core_list().await.map_err(|e| e.to_string()))
                 }
                 ManagerKind::Libraries => {
@@ -813,7 +800,18 @@ impl App {
         match k.code {
             KeyCode::Right | KeyCode::Tab => m.details = true,
             KeyCode::Left => m.details = false,
-            KeyCode::Char('/') => m.typing = true,
+            KeyCode::Char('/') => {
+                m.typing = true;
+                if !lib && !m.searching {
+                    m.searching = true;
+                    m.refresh();
+                    let dir = m.home.join("arduino-data");
+                    let tx = self.tx.clone();
+                    tokio::task::spawn_blocking(move || {
+                        let _ = tx.send(AppEvent::Catalog(crate::views::manager::catalog(&dir)));
+                    });
+                }
+            }
             KeyCode::Char('g' | 'G' | '+') => m.begin_import(),
             KeyCode::Char('f' | 'F') if lib => {
                 m.source = (m.source + 1) % 4;
@@ -830,7 +828,9 @@ impl App {
                     .map(|p| p.name.clone())
                     .collect();
             }
-            KeyCode::Char('s' | 'S') if !lib => {
+            KeyCode::Char('s' | 'S') | KeyCode::Enter
+                if !lib && (m.details || k.code != KeyCode::Enter) =>
+            {
                 let fqbn = m.included().get(m.offset).map(|b| b.fqbn.clone());
                 let Some(id) = fqbn else {
                     m.message = "Install a core before choosing a board".into();
@@ -846,6 +846,10 @@ impl App {
                         self.env_name = Some(env);
                         self.selected_port = m.ports.get(m.port).cloned();
                         m.message = format!("Selected {id}");
+                        let label = m.included()[m.offset].name.clone();
+                        if let Some(port) = self.selected_port.clone() {
+                            self.choose_board(&port, &id, &label)
+                        }
                     }
                     Err(e) => m.message = e,
                 }
@@ -955,6 +959,10 @@ impl App {
     }
 
     fn manager_install(&mut self, action: ItemAction) {
+        if self.boards.inflight.is_some() {
+            self.set_status("Wait for board detection to finish", false);
+            return;
+        }
         if self.offline && !matches!(action, ItemAction::Remove(_)) {
             self.set_status("Offline mode. Installation disabled.", true);
             return;
@@ -1085,14 +1093,8 @@ impl App {
                     .map_err(|e| e.to_string()),
             )));
             if !library {
-                let inventory = tokio::task::spawn_blocking(move || {
-                    crate::views::manager::catalog(&home.join("arduino-data"))
-                });
                 let boards = cli.board_listall().await.unwrap_or_default();
-                let _ = tx.send(AppEvent::Manager(ManagerMsg::Inventory(
-                    boards,
-                    inventory.await.unwrap_or_default(),
-                )));
+                let _ = tx.send(AppEvent::Manager(ManagerMsg::Inventory(boards, Vec::new())));
             }
             let _ = tx.send(AppEvent::Manager(ManagerMsg::Platforms(
                 cli.core_list().await.map_err(|e| e.to_string()),
@@ -1848,6 +1850,15 @@ impl App {
                 use crate::boardglue::Phase;
                 if self.boards.phase == Phase::Running {
                     match k.code {
+                        KeyCode::Esc
+                            if check.updates.iter().all(|u| {
+                                matches!(u.kind, lowlvl_engine::boards::UpdateKind::Core { .. })
+                            }) =>
+                        {
+                            self.boards.phase = Phase::Ask;
+                            self.cancel_job();
+                            return None;
+                        }
                         KeyCode::PageUp | KeyCode::Up => {
                             self.boards.scroll = (self.boards.scroll + 1).min(95)
                         }
@@ -2101,12 +2112,6 @@ impl App {
             return;
         }
         match kind {
-            PromptKind::NewSketch => {
-                match project::create_sketch(&project::sketchbook_dir(), &text) {
-                    Ok(ino) => self.open_path(ino),
-                    Err(e) => self.set_status(e, true),
-                }
-            }
             PromptKind::NewProject => {
                 match project::create_cpp_project(&project::sketchbook_dir(), &text) {
                     Ok(main) => self.open_path(main),
@@ -2121,24 +2126,6 @@ impl App {
                 }
             }
             PromptKind::Open => self.open_path(expand_home(&text)),
-            PromptKind::SaveAs => {
-                let target = expand_home(&text);
-                let id = self.ws.active().id;
-                let Some(e) = self.active_editor() else {
-                    return;
-                };
-                match e.save(Some(&target)) {
-                    Ok(p) => {
-                        let key = WindowKey::File(canon(&p));
-                        if let Some(w) = self.ws.get_mut_by_id(id) {
-                            w.key = key;
-                        }
-                        self.set_status(format!("saved {}", p.display()), false);
-                        self.lsp_open(id);
-                    }
-                    Err(err) => self.set_status(err, true),
-                }
-            }
             PromptKind::GotoLine => match text.parse::<usize>() {
                 Ok(n) => {
                     if let Some(e) = self.active_editor() {
@@ -2335,6 +2322,9 @@ impl App {
                 match p.set_board(&env_name, &value) {
                     Ok(path) => {
                         self.env_name = Some(env_name);
+                        if let Some(port) = self.connected_board().map(|p| p.name.clone()) {
+                            self.choose_board(&port, &value, &value)
+                        }
                         self.set_status(
                             format!("board {value} saved to {}", path.display()),
                             false,
@@ -2392,7 +2382,15 @@ impl App {
                     self.boards.failure = Some(failure);
                 }
             }
-            AppEvent::BoardIdentified { id, name } => self.board_identified(id, name),
+            AppEvent::Catalog(c) => {
+                if let Some(m) = self.manager_mut("boards")
+                    && m.searching
+                {
+                    m.catalog = c;
+                    m.refresh();
+                }
+            }
+            AppEvent::BoardIdentified { id, name, fqbn } => self.board_identified(id, name, fqbn),
             AppEvent::BoardChecked {
                 id,
                 manual,
@@ -2530,8 +2528,21 @@ impl App {
         match msg {
             ManagerMsg::Inventory(boards, catalog) => {
                 if let Some(m) = self.manager_mut("boards") {
-                    m.catalog = catalog;
-                    m.boards = boards;
+                    if m.searching && !catalog.is_empty() {
+                        m.catalog = catalog;
+                    }
+                    m.boards = boards
+                        .into_iter()
+                        .map(|mut b| {
+                            if let Some((name, _)) = crate::identity::XIAO
+                                .iter()
+                                .find(|(_, f)| b.fqbn.eq_ignore_ascii_case(f))
+                            {
+                                b.name = (*name).into()
+                            }
+                            b
+                        })
+                        .collect();
                     m.load_custom();
                     m.refresh();
                 }

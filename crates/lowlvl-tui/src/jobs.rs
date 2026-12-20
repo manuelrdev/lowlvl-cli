@@ -67,7 +67,12 @@ pub(crate) async fn forward(mut rx: mpsc::Receiver<ProcEvent>, jt: JobTx) -> (St
     let mut code = None;
     while let Some(ev) = rx.recv().await {
         match ev {
-            ProcEvent::Stdout(l) => jt.line(l, false),
+            ProcEvent::Stdout(l) => {
+                if l.contains("This chip is ") && err.len() + l.len() < 1024 * 1024 {
+                    err.push_str(&l);
+                }
+                jt.line(l, false)
+            }
             ProcEvent::Stderr(l) => {
                 if err.len() + l.len() < 1024 * 1024 {
                     err.push_str(&l);
@@ -182,13 +187,15 @@ impl App {
 
     pub fn cancel_job(&mut self) {
         if let Some(j) = self.job.take() {
-            if matches!(&j.window,WindowKey::Output(name) if name=="Update"||name=="Doctor Removal"||name=="Board update")
+            if matches!(&j.window,WindowKey::Output(name) if name=="Update"||name=="Doctor Removal")
             {
                 self.job = Some(j);
                 self.set_status("Finishing the file operation…", false);
                 return;
             }
-            if matches!(&j.window,WindowKey::Output(name) if name=="Manager") {
+            if matches!(&j.window, WindowKey::Manager(_))
+                || matches!(&j.window,WindowKey::Output(name) if name=="Manager")
+            {
                 for window in self.ws.windows_mut() {
                     if let Content::Manager(m) = &mut window.content {
                         m.busy = false;
@@ -211,6 +218,11 @@ impl App {
     }
 
     fn resolve_port(&self, env: &Env) -> Option<String> {
+        if let Some(port) = &self.selected_port
+            && self.ports.iter().any(|p| p.name == *port)
+        {
+            return Some(port.clone());
+        }
         if let Some(p) = env.upload_port.as_ref().filter(|p| p.as_str() != "auto") {
             return Some(p.clone());
         }
@@ -225,6 +237,24 @@ impl App {
 
     /// Verify / upload / export / debug for the current project.
     pub fn build(&mut self, intent: Intent) {
+        if self.job.is_some() {
+            self.set_status("Wait for the current job", false);
+            return;
+        }
+        if self.active_editor().is_some_and(|e| e.path.is_none()) {
+            self.saving(false);
+            return;
+        }
+        self.desk.source = self.ws.active().content_path();
+        self.desk.staged = None;
+        self.boards.retry = false;
+        self.build_inner(intent)
+    }
+    fn build_inner(&mut self, intent: Intent) {
+        if self.boards.probing {
+            self.set_status("Identifying USB chip… retry in a moment", false);
+            return;
+        }
         let Some(project) = self.current_project() else {
             self.set_status("open a sketch or project first", true);
             return;
@@ -233,12 +263,23 @@ impl App {
             self.set_status(e, true);
             return;
         }
-        let Some((env_name, env)) = project.env(self.env_name.as_deref()) else {
+        let Some((env_name, mut env)) = project.env(self.env_name.as_deref()) else {
             self.set_status("this project has no environment — import platformio.ini or add [env.*] to lowlvl.toml", true);
             return;
         };
+        if project.kind == ProjectKind::Plain
+            && let Some(path) = self.desk.source.as_ref().or(project.main_file.as_ref())
+            && sketch_source(path)
+        {
+            env.kind = EnvKind::Arduino;
+        }
         match env.kind {
-            EnvKind::Arduino => self.build_arduino(&project, &env_name, &env, intent),
+            EnvKind::Arduino => {
+                if let Some(f) = self.resolve_port(&env).and_then(|p| self.board_target(&p)) {
+                    env.fqbn = Some(f);
+                }
+                self.build_arduino(&project, &env_name, &env, intent)
+            }
             EnvKind::Host => self.build_host(&project, &env_name, &env, intent),
             EnvKind::Pio => self.build_pio(&project, &env_name, intent),
         }
@@ -281,24 +322,42 @@ impl App {
         } else {
             None
         };
+        let mut sketch = project.root.clone();
         if !project.root.join(format!("{}.ino", project.name)).is_file() {
-            self.set_status(
-                format!(
-                    "arduino-cli needs {0}/{0}.ino (sketch folder and main file must share a name)",
-                    project.name
-                ),
-                true,
-            );
-            return;
+            let Some(src) = self
+                .desk
+                .source
+                .as_ref()
+                .or(project.main_file.as_ref())
+                .filter(|p| sketch_source(p))
+            else {
+                self.set_status("Open a sketch with setup() and loop()", true);
+                return;
+            };
+            let mut stage = || -> std::io::Result<tempfile::TempDir> {
+                let temp = tempfile::tempdir()?;
+                sketch = temp.path().join("Sketch");
+                std::fs::create_dir(&sketch)?;
+                std::fs::copy(src, sketch.join("Sketch.ino"))?;
+                Ok(temp)
+            };
+            match stage() {
+                Ok(dir) => self.desk.staged = Some(dir),
+                Err(e) => {
+                    self.set_status(e.to_string(), true);
+                    return;
+                }
+            }
         }
         let build_dir = project.build_dir(env_name);
-        let mut req = match CompileRequest::from_env(&project.root, env) {
+        let mut req = match CompileRequest::from_env(&sketch, env) {
             Ok(r) => r,
             Err(e) => {
                 self.set_status(e.to_string(), true);
                 return;
             }
         };
+        self.desk.built = Some((project.root.clone(), env_name.to_string(), req.fqbn.clone()));
         req.build_path = Some(build_dir.clone());
         req.export_binaries = intent == Intent::Export;
         req.optimize_for_debug = intent == Intent::Debug;
@@ -686,6 +745,27 @@ impl App {
 
     fn follow_up(&mut self, f: FollowUp) {
         match f {
+            FollowUp::RetryChip(port, chip, root) => {
+                if !self.boards.retry
+                    && self.project.as_ref().is_some_and(|p| p.root == root)
+                    && self.ports.iter().any(|p| p.name == port)
+                    && let Some(b) = crate::identity::resolve(
+                        &chip,
+                        self.desk
+                            .built
+                            .as_ref()
+                            .is_some_and(|(_, _, f)| f.contains("XIAO")),
+                    )
+                {
+                    self.choose_board(&port, &b.fqbn, &b.name);
+                    self.boards.retry = true;
+                    self.set_status(
+                        format!("Detected {chip} on {port} — switching target & retrying upload…"),
+                        false,
+                    );
+                    self.build_inner(Intent::Upload)
+                }
+            }
             FollowUp::None => {}
             FollowUp::Upload { port, programmer } => self.upload(port, programmer),
             FollowUp::Run(exe) => self.run_program(exe),
@@ -704,9 +784,13 @@ impl App {
         let Some(project) = self.project.clone() else {
             return;
         };
-        let Some((env_name, env)) = project.env(self.env_name.as_deref()) else {
+        let Some((root, env_name, fqbn)) = self.desk.built.clone() else {
             return;
         };
+        if root != project.root || self.board_target(&port).is_some_and(|f| f != fqbn) {
+            self.set_status("Target changed. Verify again before uploading.", true);
+            return;
+        }
         let Some(cli_path) = self
             .toolchains
             .as_ref()
@@ -715,12 +799,13 @@ impl App {
         else {
             return;
         };
-        let Ok(req) = CompileRequest::from_env(&project.root, &env) else {
-            return;
-        };
         let up = UploadRequest {
-            sketch_dir: project.root.clone(),
-            fqbn: req.fqbn.clone(),
+            sketch_dir: self
+                .desk
+                .staged
+                .as_ref()
+                .map_or_else(|| project.root.clone(), |d| d.path().join("Sketch")),
+            fqbn: fqbn.clone(),
             port: port.clone(),
             programmer,
             input_dir: Some(project.build_dir(&env_name)),
@@ -749,7 +834,7 @@ impl App {
             }
             v
         };
-        let Some(jt) = self.start_job("Build", format!("Upload · {} → {port}", req.fqbn)) else {
+        let Some(jt) = self.start_job("Build", format!("Upload · {fqbn} → {port}")) else {
             return;
         };
         self.release_port(&port);
@@ -780,7 +865,11 @@ impl App {
                 success: ok,
                 summary,
                 diagnostics: None,
-                follow: FollowUp::None,
+                follow: if !ok && let Some(chip) = crate::identity::mismatch(&err) {
+                    FollowUp::RetryChip(port, chip, project.root)
+                } else {
+                    FollowUp::None
+                },
             });
         });
         self.set_job_task(task.abort_handle());
@@ -1204,4 +1293,14 @@ impl App {
             });
         });
     }
+}
+fn sketch_source(path: &Path) -> bool {
+    if path.extension().is_some_and(|s| s == "ino") {
+        return true;
+    }
+    path.extension().is_some_and(|s| s == "c" || s == "cpp")
+        && path.metadata().is_ok_and(|m| m.len() < 1024 * 1024)
+        && std::fs::read_to_string(path).is_ok_and(|s| {
+            s.contains("void setup(") && s.contains("void loop(") && !s.contains("int main(")
+        })
 }

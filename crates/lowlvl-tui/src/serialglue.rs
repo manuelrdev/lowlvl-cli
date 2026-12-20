@@ -212,6 +212,10 @@ impl App {
     }
 
     pub fn connect(&mut self, port: &str, baud: u32) -> bool {
+        if self.boards.probing {
+            self.set_status("Identifying USB device. Try again shortly.", false);
+            return false;
+        }
         if self.handoff.as_ref().is_some_and(|h| h.port == port) {
             return false; // an upload owns the port right now
         }

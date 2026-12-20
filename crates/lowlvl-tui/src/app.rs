@@ -159,6 +159,7 @@ impl App {
         serial_tx: tokio::sync::mpsc::Sender<lowlvl_engine::serial::SerialEvent>,
         enhanced_keys: bool,
     ) -> Self {
+        let _ = crate::terminal_env::name();
         let mut warnings = Vec::new();
         let mut config = match &opts.paths {
             Some(p) => {
@@ -417,6 +418,10 @@ impl App {
     }
 
     fn handle_paste(&mut self, text: &str) {
+        if let Some(d) = &mut self.desk.dialog {
+            d.paste(text);
+            return;
+        }
         if let Some(ov) = self.overlays.last_mut() {
             match ov {
                 Overlay::Palette { input, .. }
@@ -459,6 +464,30 @@ impl App {
         if !crate::keybindings::is_press(&k) {
             return;
         }
+        if self.desk.dialog.is_some() {
+            if has_control(&k) && matches!(k.code, KeyCode::Char('1'..='9')) {
+                self.desk.dialog = None;
+            } else {
+                if k.code == KeyCode::Esc {
+                    self.desk.last_escape = Some(Instant::now())
+                }
+                self.dialog_key(&k);
+                return;
+            }
+        }
+        let mut k = k;
+        if cfg!(target_os = "macos") && has_alt(&k) {
+            use ratatui::crossterm::event::KeyModifiers as M;
+            match k.code {
+                KeyCode::Char('n' | 'w' | 'o' | ',') => k.modifiers = M::CONTROL,
+                KeyCode::F(1 | 4 | 8) => k.modifiers = M::NONE,
+                _ => {}
+            }
+        }
+        if self.overlays.is_empty() && has_control(&k) && k.code == KeyCode::Char('p') {
+            self.dispatch(Action::CommandPalette);
+            return;
+        }
         if k.code == KeyCode::Esc && k.kind == ratatui::crossterm::event::KeyEventKind::Press {
             let now = std::time::Instant::now();
             if self.desk.last_escape.replace(now).is_some_and(|last| {
@@ -498,6 +527,19 @@ impl App {
         if self.overlays.is_empty()
             && let Content::Manager(m) = &mut self.ws.active_mut().content
         {
+            if k.code == KeyCode::Esc
+                && self
+                    .job
+                    .as_ref()
+                    .is_some_and(|j| matches!(j.window, WindowKey::Manager(_)))
+            {
+                self.cancel_job();
+                return;
+            }
+            if k.code == KeyCode::Esc && m.searching && m.form.is_none() {
+                m.exit_search();
+                return;
+            }
             if k.code == KeyCode::Esc && (m.form.take().is_some() || std::mem::take(&mut m.typing))
             {
                 return;
@@ -933,6 +975,7 @@ impl App {
 
     pub fn render(&mut self, f: &mut Frame) {
         self.render_content(f);
+        self.draw_dialog(f);
         // Clear widgets reset terminal colors. Restore the active surface behind them.
         let bg = crate::style::rgb(self.pal.bg_color(Slot::UiBg), (12, 14, 20));
         for cell in &mut f.buffer_mut().content {
@@ -1356,7 +1399,11 @@ impl App {
             && let Some((name, env)) = p.env(self.env_name.as_deref())
         {
             left.push_str(&format!(" │ {name}"));
-            if let Some(fqbn) = &env.fqbn {
+            if let Some(fqbn) = self
+                .connected_board()
+                .and_then(|p| self.board_target(&p.name))
+                .or(env.fqbn)
+            {
                 left.push_str(&format!(" │ {fqbn}"));
             }
         }
@@ -1431,6 +1478,7 @@ impl App {
                 "{m}+S Save • {m}+R Compile • {m}+U Upload • {m}+, Prefs • F1 • Esc: Back · 2×Esc: Close → Home"
             );
         }
+        right = crate::keybindings::labels(right);
         let w = area.width as usize;
         let (mid, mid_style) = match &self.status {
             Some((t, err, _)) => (
@@ -1645,6 +1693,31 @@ mod window_tests {
     use crate::workspace::{Content, WindowKey};
     use ratatui::crossterm::event::KeyModifiers;
 
+    #[test]
+    fn draft_save_and_cancel() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.handle_key(ratatui::crossterm::event::KeyEvent::new(
+            KeyCode::Char('n'),
+            if cfg!(target_os = "macos") {
+                ratatui::crossterm::event::KeyModifiers::ALT
+            } else {
+                ratatui::crossterm::event::KeyModifiers::CONTROL
+            },
+        ));
+        assert!(a.active_editor().unwrap().is_dirty());
+        a.dispatch(Action::Save);
+        assert!(a.desk.dialog.is_some());
+        a.key_click(KeyCode::Esc);
+        assert!(a.desk.dialog.is_none());
+        a.handle_key(ratatui::crossterm::event::KeyEvent::new(
+            KeyCode::Char('e'),
+            ratatui::crossterm::event::KeyModifiers::ALT,
+        ));
+        assert!(a.desk.dialog.is_some());
+        a.key_click(KeyCode::Enter);
+        assert!(a.active_editor().unwrap().path.is_none());
+    }
     fn app(dir: &std::path::Path) -> App {
         let paths = AppPaths::resolve(
             |k: &str| (k == "LOWLVL_CONFIG_DIR").then(|| dir.to_path_buf()),
@@ -1718,6 +1791,76 @@ mod window_tests {
 
     #[cfg(unix)]
     #[tokio::test]
+    async fn chip_mismatch_recompiles_once() {
+        use lowlvl_engine::toolchain::DetectedTool;
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.offline = false;
+        a.overlays.clear();
+        let (tx, mut rx) = App::channel();
+        a.tx = tx;
+        let path = d.path().join("arduino-cli");
+        std::fs::write(&path,r#"#!/bin/sh
+echo "$*" >> "$0.calls"
+case "$1" in
+compile) echo '{"success":true}' ;;
+upload) echo 'A fatal error occurred: This chip is ESP32-S3, not ESP32-C6. Wrong --chip argument?' >&2; exit 1 ;;
+*) exit 2 ;;
+esac
+"#).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut tc = Toolchains::default();
+        tc.tools.insert(
+            "arduino-cli".into(),
+            DetectedTool {
+                id: "arduino-cli".into(),
+                path: path.clone(),
+                version: None,
+            },
+        );
+        a.toolchains = Some(tc);
+        let src = d.path().join("test.c");
+        std::fs::write(&src, "void setup() {}\nvoid loop() {}\n").unwrap();
+        a.open_path(src);
+        let mut port = uno_port();
+        let u = port.usb.as_mut().unwrap();
+        u.vid = 0x303a;
+        u.pid = 0x1001;
+        u.serial_number = None;
+        let key = port.name.clone();
+        a.ports = vec![port];
+        a.board_ports_changed();
+        a.choose_board(&key, "esp32:esp32:XIAO_ESP32C6", "XIAO-ESP32-C6");
+        a.build(crate::jobs::Intent::Upload);
+        while a.job.is_some() {
+            a.handle_event(
+                tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv())
+                    .await
+                    .unwrap()
+                    .unwrap(),
+            );
+        }
+        let log = std::fs::read_to_string(path.with_extension("calls")).unwrap();
+        let lines = log.lines().collect::<Vec<_>>();
+        assert_eq!(lines.len(), 4, "{log}");
+        for (i, l) in lines.iter().enumerate() {
+            assert!(
+                l.starts_with(if i % 2 == 0 { "compile" } else { "upload" }),
+                "{log}"
+            );
+            assert!(
+                l.contains(if i < 2 {
+                    "XIAO_ESP32C6"
+                } else {
+                    "XIAO_ESP32S3"
+                }),
+                "{log}"
+            );
+        }
+    }
+    #[cfg(unix)]
+    #[tokio::test]
     async fn board_check_manual_defer_and_update_in_place() {
         use crate::boardglue::Phase;
         use lowlvl_engine::toolchain::DetectedTool;
@@ -1754,6 +1897,10 @@ esac
         a.ports = vec![uno_port()];
         a.board_ports_changed();
         a.after_first_frame();
+        let id = a.boards.inflight;
+        assert!(id.is_some());
+        a.maybe_check_boards();
+        assert_eq!(a.boards.inflight, id);
         assert_eq!(a.board_status().0, "checking...");
         macro_rules! next {
             () => {
@@ -1785,7 +1932,7 @@ esac
             }
         }
         assert_eq!(a.boards.phase, Phase::Running);
-        a.key_click(KeyCode::Esc);
+        a.key_click(KeyCode::PageUp);
         assert!(matches!(
             a.overlays.last(),
             Some(Overlay::BoardUpdate { .. })
@@ -2080,6 +2227,9 @@ esac
         a.board_ports_changed();
         a.board_checked(a.boards.capture_id(), true, true, Ok(None));
         snap(&mut a, "home");
+        a.examples();
+        snap(&mut a, "examples");
+        a.desk.dialog = None;
         a.settings(4);
         snap(&mut a, "board-settings");
         a.overlays.clear();
@@ -2126,6 +2276,16 @@ esac
                 view.message = "↑ ↓ Browse · → Details · / Search".into();
                 if kind == ManagerKind::Boards {
                     view.ports.push("/dev/cu.usbmodem1".into());
+                    view.installed_platforms =
+                        ["arduino:avr", "arduino:renesas_uno", "esp32:esp32"]
+                            .map(|s| lowlvl_engine::arduino_cli::InstalledPlatform {
+                                id: s.into(),
+                                name: s.into(),
+                                latest: String::new(),
+                                installed: "1.0".into(),
+                            })
+                            .to_vec();
+                    view.refresh();
                     view.boards = [
                         ("Arduino Uno", "uno"),
                         ("Arduino Nano", "nano"),

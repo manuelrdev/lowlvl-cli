@@ -124,6 +124,13 @@ pub struct Editor {
 }
 
 impl Editor {
+    pub fn untitled(id: u64, text: &str) -> Self {
+        let mut ed = Self::from_text(Some("Untitled.ino".into()), text);
+        ed.path = None;
+        ed.untitled_id = id;
+        ed.saved_state = u64::MAX;
+        ed
+    }
     pub fn from_text(path: Option<PathBuf>, text: &str) -> Self {
         let crlf = text.contains("\r\n");
         let normalized: Cow<str> = if crlf {
@@ -181,7 +188,7 @@ impl Editor {
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_else(|| format!("untitled-{}", self.untitled_id));
+            .unwrap_or_else(|| format!("Untitled-{}.ino", self.untitled_id));
         if self.is_dirty() {
             format!("{name}●")
         } else {

@@ -55,7 +55,8 @@ impl DoctorView {
             ])
             .split(area);
         let summary = format!(
-            "Environment Doctor · {} · {} checks",
+            "Environment Doctor · {} · {} · {} checks",
+            crate::terminal_env::name(),
             report.os.label(),
             report.checks.len()
         );

@@ -50,7 +50,7 @@ A *core* is the compiler and settings for a family of boards. You install it onc
 
 ## 4. Write the sketch
 
-1. Go back to Home with [[Alt+1]] and choose **New Arduino Sketch** (or press [[Ctrl+N]]). Give it a name, like `Blink`.
+1. Go back to Home with [[Alt+1]] and choose **New Arduino Sketch** (or press [[Ctrl+N]]). An untitled sketch opens. Press [[Ctrl+S]] to name it `Blink`, choose a destination and select Save Here.
 2. The editor opens as window 2. Type or paste:
 
 ```cpp title="Blink.ino"

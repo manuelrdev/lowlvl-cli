@@ -45,11 +45,15 @@ enum Status {
     Current,
     Available,
     Failed,
+    Recent,
     Unsupported,
 }
 
 #[derive(Debug, Default)]
 struct Connected {
+    since: Option<Instant>,
+    attempted: bool,
+    fqbn: Option<String>,
     id: u64,
     name: Option<String>,
     status: Status,
@@ -60,7 +64,9 @@ struct Connected {
 #[derive(Debug, Default)]
 pub struct BoardWatch {
     devices: std::collections::BTreeMap<String, Connected>,
-    inflight: Option<u64>,
+    pub(crate) inflight: Option<u64>,
+    pub retry: bool,
+    pub probing: bool,
     pub phase: Phase,
     pub failure: Option<Failure>,
     progress: Option<(u8, String)>,
@@ -100,9 +106,13 @@ impl BoardWatch {
 
 impl App {
     fn board_state_path(&self) -> Option<PathBuf> {
-        self.paths
-            .as_ref()
-            .map(|p| p.update_state_dir().join(BOARD_STATE_FILE))
+        self.paths.as_ref().map(|p| {
+            p.portable_root
+                .as_ref()
+                .map(|r| r.join("cache"))
+                .unwrap_or_else(|| p.update_state_dir())
+                .join(BOARD_STATE_FILE)
+        })
     }
 
     /// Append a line to the log file: background failures go here, not to
@@ -163,6 +173,7 @@ impl App {
             Status::Checking => ("checking...", Health::Info),
             Status::Current => ("up to date", Health::Ok),
             Status::Available => ("update available", Health::Warn),
+            Status::Recent => ("recent core check · retry manually", Health::Info),
             Status::Failed => ("check failed", Health::Warn),
             Status::Unsupported => ("unsupported board", Health::Info),
             Status::Idle if self.offline => ("offline", Health::Info),
@@ -195,6 +206,11 @@ impl App {
                     p.name.clone(),
                     Connected {
                         id: self.ws.fresh_id(),
+                        since: p
+                            .usb
+                            .as_ref()
+                            .filter(|u| u.vid == 0x303a)
+                            .map(|_| Instant::now()),
                         ..Default::default()
                     },
                 );
@@ -248,6 +264,7 @@ impl App {
 
     pub fn maybe_check_boards(&mut self) {
         if !self.started
+            || self.desk.dialog.is_some()
             || self.boards.inflight.is_some()
             || self.job.is_some()
             || self.handoff.is_some()
@@ -265,13 +282,14 @@ impl App {
         let auto = self.config.updates.auto_check_board_updates && !self.offline;
         let hours = self.config.updates.board_update_check_cooldown_hours;
         let interval = u64::from(hours.max(1)) * 3600;
+        let root = self.package_root();
         let Some((port, d)) = self
             .boards
             .devices
             .iter_mut()
             .filter(|(_, d)| {
                 d.manual
-                    || d.checked.is_none()
+                    || (d.checked.is_none() && stable(d.since))
                     || (auto && d.checked.is_some_and(|t| t.elapsed().as_secs() >= interval))
             })
             .min_by_key(|(_, d)| !d.manual)
@@ -311,6 +329,14 @@ impl App {
                 .filter(|_| uses_port),
         };
         let manufacturer = usb.manufacturer.clone();
+        let product = usb.product.clone().unwrap_or_default();
+        let shared = (usb.vid, usb.pid) == (0x303a, 0x1001);
+        let probe = shared
+            && (manual || !d.attempted)
+            && !self.serial.contains_key(port)
+            && !self.desk.bridge.open;
+        d.attempted |= probe;
+        self.boards.probing = probe;
         let state = self.board_state_path();
         let tx = self.tx.clone();
         tokio::spawn(async move {
@@ -324,7 +350,83 @@ impl App {
             let name = matched
                 .and_then(|b| useful_name(&b.name, manufacturer.as_deref()))
                 .map(str::to_owned);
-            let _ = tx.send(AppEvent::BoardIdentified { id, name });
+            use crate::identity::{flat, known, remember, resolve};
+            let cache = root.join("config/known-boards.toml");
+            let serial = hint.serial.as_deref().unwrap_or_default();
+            let known =
+                known(&cache, serial).filter(|b| !shared || b.fqbn.starts_with("esp32:esp32:"));
+            let usb = identify_usb(hint.vid, hint.pid);
+            let mut board = known
+                .or_else(|| resolve(&product, false).filter(|b| b.name.starts_with("XIAO")))
+                .or_else(|| {
+                    matched.and_then(|b| {
+                        resolve(&b.fqbn, false)
+                            .filter(|b| b.name.starts_with("XIAO"))
+                            .or_else(|| {
+                                resolve(&b.name, false).filter(|b| b.name.starts_with("XIAO"))
+                            })
+                    })
+                });
+            if board.is_none()
+                && !shared
+                && let Some(f) = usb.and_then(|b| b.fqbn)
+            {
+                board = resolve(f, false)
+                    .filter(|b| b.name.starts_with("XIAO") || b.name.starts_with("Arduino UNO R4"));
+            }
+            if board.is_none() && probe {
+                board = crate::identity::probe(
+                    &root,
+                    &hint.port,
+                    flat(&format!("{manufacturer:?}{product}")).contains("seeed")
+                        || flat(&product).contains("xiao"),
+                )
+                .await;
+            }
+            let board = board.or_else(|| {
+                if shared {
+                    resolve(&product, false).or_else(|| {
+                        matched
+                            .filter(|_| {
+                                detected.as_ref().is_ok_and(|ds| {
+                                    ds.iter()
+                                        .any(|d| d.address == hint.port && d.boards.len() == 1)
+                                })
+                            })
+                            .and_then(|b| resolve(&b.name, false))
+                    })
+                } else {
+                    matched.filter(|b| !b.fqbn.is_empty()).cloned().or_else(|| {
+                        usb.and_then(|b| {
+                            Some(lowlvl_engine::arduino_cli::BoardMatch {
+                                name: b.name.into(),
+                                fqbn: b.fqbn?.into(),
+                            })
+                        })
+                    })
+                }
+            });
+            let board = board.map(|b| {
+                resolve(&b.fqbn, false)
+                    .filter(|r| r.fqbn.eq_ignore_ascii_case(&b.fqbn))
+                    .unwrap_or(b)
+            });
+            if let Some(b) = &board
+                && !serial.is_empty()
+                && !serial.chars().all(|c| c == '0')
+            {
+                remember(&cache, serial, b)
+            }
+            let name = board
+                .as_ref()
+                .filter(|b| useful_name(&b.name, manufacturer.as_deref()).is_some())
+                .map(|b| b.name.clone())
+                .or(name);
+            let _ = tx.send(AppEvent::BoardIdentified {
+                id,
+                name,
+                fqbn: board.map(|b| b.fqbn),
+            });
             let result = if !check {
                 Ok(None)
             } else if matched.is_none()
@@ -354,9 +456,41 @@ impl App {
         });
     }
 
-    pub fn board_identified(&mut self, id: u64, name: Option<String>) {
+    pub fn board_target(&self, port: &str) -> Option<String> {
+        self.boards.devices.get(port)?.fqbn.clone()
+    }
+    pub fn choose_board(&mut self, port: &str, fqbn: &str, label: &str) {
+        let b = crate::identity::resolve(fqbn, false)
+            .filter(|b| b.fqbn.eq_ignore_ascii_case(fqbn))
+            .unwrap_or_else(|| lowlvl_engine::arduino_cli::BoardMatch {
+                name: label.into(),
+                fqbn: fqbn.into(),
+            });
+        if let Some(d) = self.boards.devices.get_mut(port) {
+            d.fqbn = Some(b.fqbn.clone());
+            d.name = Some(b.name.clone());
+        }
+        if let Some(id) = self
+            .ports
+            .iter()
+            .find(|p| p.name == port)
+            .and_then(|p| p.usb.as_ref()?.serial_number.as_deref())
+            .filter(|s| !s.chars().all(|c| c == '0'))
+        {
+            crate::identity::remember(
+                &self.package_root().join("config/known-boards.toml"),
+                id,
+                &b,
+            )
+        }
+    }
+    pub fn board_identified(&mut self, id: u64, name: Option<String>, fqbn: Option<String>) {
+        self.boards.probing = false;
         if let Some(d) = self.boards.devices.values_mut().find(|d| d.id == id) {
-            d.name = name;
+            if d.fqbn.is_none() || fqbn.is_some() {
+                d.name = name;
+                d.fqbn = fqbn;
+            }
             self.dirty = true;
         }
     }
@@ -394,7 +528,9 @@ impl App {
                         }
                     }
                     Err(e) => {
-                        d.status = if e == "unsupported board" {
+                        d.status = if e.starts_with("recent core check") {
+                            Status::Recent
+                        } else if e == "unsupported board" {
                             Status::Unsupported
                         } else {
                             Status::Failed
@@ -649,6 +785,16 @@ impl App {
     }
 }
 
+fn stable(since: Option<Instant>) -> bool {
+    since.is_none_or(|i| i.elapsed() >= std::time::Duration::from_millis(1500))
+}
+#[test]
+fn reset_delay() {
+    assert!(!stable(Some(Instant::now())));
+    assert!(stable(Some(
+        Instant::now() - std::time::Duration::from_secs(2)
+    )));
+}
 fn activity(width: usize) -> usize {
     (std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -659,13 +805,25 @@ fn activity(width: usize) -> usize {
 }
 fn progress(line: &str) -> Option<(u8, String)> {
     let (before, after) = line.rsplit_once('%')?;
-    let n = before
+    let (name, number) = before
         .trim_end()
-        .rsplit(|c: char| !c.is_ascii_digit())
-        .next()?
-        .parse::<u8>()
-        .ok()?;
-    (n <= 100).then(|| (n, after.trim().chars().take(30).collect()))
+        .rsplit_once(|c: char| !c.is_ascii_digit() && c != '.')
+        .unwrap_or(("", before.trim()));
+    let percent = number.parse::<f32>().ok()?;
+    if !(0.0..=100.0).contains(&percent) {
+        return None;
+    }
+    let n = percent.round() as u8;
+    (n <= 100).then(|| {
+        (
+            n,
+            if before.contains("MB") || before.contains("MiB") {
+                name.trim().chars().take(58).collect()
+            } else {
+                after.trim().chars().take(30).collect()
+            },
+        )
+    })
 }
 #[test]
 fn overwrite_progress() {
@@ -860,7 +1018,14 @@ pub fn render_board_prompt(
             ])
         }
         Phase::Running => Line::styled(
-            " Updating… Do not disconnect the board.",
+            if c.updates
+                .iter()
+                .all(|u| matches!(u.kind, UpdateKind::Core { .. }))
+            {
+                " Updating… [Esc] Cancel download"
+            } else {
+                " Updating… Do not disconnect the board."
+            },
             pal.fg(Slot::UiAccent),
         ),
         Phase::Restarting => Line::styled(

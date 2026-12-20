@@ -8,8 +8,11 @@ mod board_diag;
 mod boardglue;
 mod brand;
 mod bridge;
+mod builtins;
 pub mod diag;
+mod dialog;
 pub mod editor;
+mod identity;
 pub mod input;
 mod jobs;
 mod lspglue;
@@ -22,6 +25,7 @@ pub mod style;
 pub mod support;
 mod telemetry;
 pub mod term;
+mod terminal_env;
 pub mod views;
 pub mod widgets;
 pub mod workspace;
@@ -214,6 +218,7 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
                 v.flush_log();
             }
         }
+        app.desk.bridge.disconnect();
         app.serial.clear();
         if let Some(j) = app.job.take() {
             j.abort.abort();

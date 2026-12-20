@@ -6,27 +6,42 @@ pub const ALT_LABEL: &str = if cfg!(target_os = "macos") {
     "Alt"
 };
 pub fn labels(s: String) -> String {
-    if cfg!(target_os = "macos") {
-        s.replace("Alt+", "Opt+")
+    native(&s, cfg!(target_os = "macos"))
+}
+fn native(s: &str, mac: bool) -> String {
+    let mut out = s.replace("Cmd+", "Ctrl+").replace("Primary+", "Ctrl+");
+    if mac {
+        out = out.replace("Alt+", "Opt+");
+        for key in ["N", "O", "W", ","] {
+            out = out.replace(&format!("Ctrl+{key}"), &format!("Opt+{key}"))
+        }
+        for k in ["F1", "F4", "F8"] {
+            out = out
+                .replace(k, &format!("Opt+{k}"))
+                .replace("Opt+Opt+", "Opt+");
+        }
+        for n in 0..=9 {
+            out = out.replace(&format!("Opt+F1{n}"), &format!("F1{n}"))
+        }
     } else {
-        s.replace("Cmd+", "Ctrl+")
+        out = out.replace("Opt+", "Alt+")
     }
+    out
 }
 pub const fn mod_key() -> &'static str {
-    lowlvl_core::keymap::PRIMARY_MODIFIER
+    "Ctrl"
 }
-#[cfg(target_os = "macos")]
-pub const TABS: &str = "Cmd+1..9  ";
-#[cfg(not(target_os = "macos"))]
 pub const TABS: &str = "Ctrl+1..9  ";
 pub fn platform_hint(text: &'static str) -> Cow<'static, str> {
-    if cfg!(target_os = "macos") {
-        text.replace("Primary+", "Cmd+")
-            .replace("Alt+", "Opt+")
-            .into()
-    } else {
-        text.replace("Primary+", "Ctrl+").into()
-    }
+    native(text, cfg!(target_os = "macos")).into()
+}
+#[test]
+fn bindings() {
+    assert_eq!(
+        native("Cmd+N Ctrl+O F1 F4 F8 F12", true),
+        "Opt+N Opt+O Opt+F1 Opt+F4 Opt+F8 F12"
+    );
+    assert_eq!(native("Cmd+N F1", false), "Ctrl+N F1");
 }
 use lowlvl_core::keymap::{ALT, CMD, CTRL, Key, KeyChord, SHIFT};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};

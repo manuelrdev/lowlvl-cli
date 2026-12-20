@@ -46,6 +46,7 @@ pub struct ManagerView {
     pub source: usize,
     pub details: bool,
     pub offset: usize,
+    pub searching: bool,
     pub typing: bool,
     pub form: Option<usize>,
     pub fields: [LineInput; 8],
@@ -72,6 +73,7 @@ impl ManagerView {
             source: 0,
             details: false,
             offset: 0,
+            searching: false,
             typing: false,
             form: None,
             fields: Default::default(),
@@ -85,7 +87,7 @@ impl ManagerView {
             installed_platforms: Vec::new(),
             installed_libs: Vec::new(),
         };
-        m.show_installed();
+        m.refresh();
         m
     }
 
@@ -208,10 +210,16 @@ impl ManagerView {
                 });
             }
         }
+        if self.kind == ManagerKind::Boards && !self.searching && self.query.text.is_empty() {
+            self.items.retain(|i| i.installed.is_some());
+        }
         self.sel = self.sel.min(self.items.len().saturating_sub(1));
     }
 
     pub fn set_platform_results(&mut self, list: Vec<InstalledPlatform>) {
+        if !self.searching {
+            return;
+        }
         self.items = list
             .into_iter()
             .map(|p| {
@@ -277,6 +285,7 @@ impl ManagerView {
     }
     pub fn filter(&mut self) {
         let q = self.query.text.to_lowercase();
+        let compact = crate::identity::flat(&q);
         self.items.retain(|i| {
             let github = matches!(i.action, ItemAction::Github(_));
             let source = match self.source {
@@ -287,6 +296,11 @@ impl ManagerView {
             };
             source
                 && (q.is_empty()
+                    || crate::identity::XIAO.iter().any(|(n, f)| {
+                        f.starts_with(&format!("{}:", i.detail))
+                            && !compact.is_empty()
+                            && crate::identity::flat(n).contains(&compact)
+                    })
                     || i.label.to_lowercase().contains(&q)
                     || i.detail.to_lowercase().contains(&q)
                     || self.catalog.iter().any(|p| {
@@ -300,6 +314,16 @@ impl ManagerView {
         });
         self.sel = 0;
         self.offset = 0;
+    }
+    pub fn exit_search(&mut self) {
+        self.typing = false;
+        self.searching = false;
+        self.query = LineInput::default();
+        self.last_query.clear();
+        self.catalog = Vec::new();
+        self.details = false;
+        self.items = Vec::new();
+        self.refresh();
     }
     pub fn refresh(&mut self) {
         self.show_installed();
@@ -371,11 +395,16 @@ impl ManagerView {
             Paragraph::new(format!(
                 " {}    [/] Search  {}\n {add}    {filter}",
                 self.title(),
-                self.query.text
+                if !lib && !self.searching {
+                    "& install more boards"
+                } else {
+                    self.query.text.as_str()
+                }
             ))
             .style(pal.fg(Slot::UiAccent)),
             top,
         );
+        let installed = format!(" Installed Platforms ({}) ", self.installed_platforms.len());
         let block = |title, active| {
             Block::bordered()
                 .title(title)
@@ -419,7 +448,11 @@ impl ManagerView {
                 if lib {
                     " Libraries "
                 } else {
-                    " Board Packages & Platforms "
+                    if self.searching {
+                        " Board Packages & Platforms "
+                    } else {
+                        installed.as_str()
+                    }
                 },
                 !self.details,
             )),
@@ -837,4 +870,26 @@ pub fn catalog(dir: &std::path::Path) -> Vec<Platform> {
         }
     }
     out
+}
+#[test]
+fn installed_first() {
+    let mut m = ManagerView::new(ManagerKind::Boards);
+    m.installed_platforms.push(InstalledPlatform {
+        id: "arduino:avr".into(),
+        name: "AVR".into(),
+        installed: "1".into(),
+        latest: "1".into(),
+    });
+    m.refresh();
+    assert_eq!(m.items.len(), 1);
+    assert!(m.items[0].installed.is_some());
+    m.searching = true;
+    m.refresh();
+    assert!(!m.items.is_empty());
+    m.query.set("XIAO-ESP32-C6");
+    m.refresh();
+    assert_eq!(m.items[0].detail, "esp32:esp32");
+    m.exit_search();
+    assert_eq!(m.items.len(), 1);
+    assert_eq!(m.catalog.capacity(), 0);
 }

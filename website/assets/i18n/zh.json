@@ -1355,7 +1355,8 @@
     "✓ Verify": "✓ 验证",
     "✖ 1 error: fix and Verify again": "✖ 1 个错误：修复后重新验证",
     "✗ Inject Bug": "✗ 注入错误",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "Built-in Examples": "内置示例"
   },
   "attributes": {
     "alt": {
@@ -1386,7 +1387,8 @@
       "Task and queue snapshot": "任务和队列快照",
       "The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.": "编辑器会突出显示出错的行。按 Enter 跳转到错误处，按 Esc 关闭提示栏。",
       "Theme picker with live code, errors and plot": "主题选择器实时预览代码、错误和曲线",
-      "Workspace preferences": "工作区偏好设置"
+      "Workspace preferences": "工作区偏好设置",
+      "Built-in Examples": "内置示例"
     },
     "aria-label": {
       "CPU": "CPU",
@@ -1517,6 +1519,15 @@
     "Update complete — restarting lowlvl-cli...": "更新完成，正在重启 lowlvl-cli...",
     "Import Custom Board": "导入自定义开发板",
     "Link A ↔ B": "连接 A ↔ B",
-    "Add GitHub Repo URL": "添加 GitHub 仓库网址"
+    "Add GitHub Repo URL": "添加 GitHub 仓库网址",
+    "Built-in Examples": "内置示例",
+    "Examples": "示例",
+    "Open as New Sketch": "作为新草图打开",
+    "Save Sketch / File": "保存草图或文件",
+    "Program Name": "程序名称",
+    "Destination Folder": "目标文件夹",
+    "New Folder": "新建文件夹",
+    "Save Here": "保存到此处",
+    "Installed Platforms": "已安装的平台"
   }
 }

@@ -183,7 +183,7 @@ impl ToolCommand {
     pub async fn run(&self) -> Result<Output, ProcError> {
         self.run_limited(MAX_CAPTURE_BYTES).await
     }
-    pub(crate) async fn run_limited(&self, limit: usize) -> Result<Output, ProcError> {
+    pub async fn run_limited(&self, limit: usize) -> Result<Output, ProcError> {
         let name = self.name();
         let (mut child, guard) = self.spawn(self.build(Stdio::null())?)?;
         let out = child.stdout.take();

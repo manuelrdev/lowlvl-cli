@@ -348,7 +348,7 @@ pub struct BoardCheck {
     pub updates: Vec<BoardUpdate>,
 }
 
-/// Small JSON state next to the update-check cache.
+/// Persistent refresh timestamps and module versions.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct BoardState {
@@ -360,26 +360,45 @@ pub struct BoardState {
     pub firmware: BTreeMap<String, String>,
 }
 
-pub const BOARD_STATE_FILE: &str = "board-updates.json";
+pub const BOARD_STATE_FILE: &str = "update-checks.toml";
+fn supports_firmware(f: &str) -> bool {
+    matches!(
+        f,
+        "arduino:renesas_uno:unor4wifi"
+            | "arduino:samd:nano_33_iot"
+            | "arduino:mbed_nano:nanorp2040connect"
+            | "arduino:samd:mkrwifi1010"
+            | "arduino:samd:mkr1000"
+    )
+}
+#[test]
+fn only_bridges() {
+    assert!(!supports_firmware("esp32:esp32:XIAO_ESP32S3"));
+    assert!(supports_firmware("arduino:renesas_uno:unor4wifi"));
+}
 
 impl BoardState {
     pub fn load(path: &Path) -> Self {
         std::fs::read(path)
             .ok()
             .filter(|b| b.len() <= 1024 * 1024)
-            .and_then(|b| serde_json::from_slice(&b).ok())
+            .and_then(|b| {
+                toml::from_str(std::str::from_utf8(&b).ok()?)
+                    .ok()
+                    .or_else(|| serde_json::from_slice(&b).ok())
+            })
             .unwrap_or_default()
     }
 
     pub fn save(&self, path: &Path) {
-        let Ok(json) = serde_json::to_vec_pretty(self) else {
+        let Ok(contents) = toml::to_string(self) else {
             return;
         };
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let tmp = path.with_extension("json.tmp");
-        if std::fs::write(&tmp, json).is_ok() {
+        let tmp = path.with_extension("toml.tmp");
+        if std::fs::write(&tmp, contents).is_ok() {
             let _ = std::fs::rename(&tmp, path);
         }
     }
@@ -511,7 +530,9 @@ pub async fn check_detected(
         .filter(|b| is_valid_fqbn(&b.fqbn))
         .map(|b| (b.name.clone(), Some(b.fqbn.clone())));
     let known = identify_usb(hint.vid, hint.pid);
-    let (board, fqbn, platform) = if let Some((name, fqbn)) = from_cli {
+    let (board, fqbn, platform) = if (hint.vid, hint.pid) == (0x303a, 0x1001) {
+        ("ESP32".into(), None, Some("esp32:esp32".into()))
+    } else if let Some((name, fqbn)) = from_cli {
         let platform = fqbn.as_deref().and_then(platform_of);
         (name, fqbn, platform)
     } else if let Some(k) = known {
@@ -536,11 +557,39 @@ pub async fn check_detected(
     let url = index_url_for(&platform);
     let url_key = url.unwrap_or_default().to_string();
     let urls: Vec<&str> = url.into_iter().collect();
+    let attempt = format!("core/{platform}");
+    let current = format!("current/{platform}");
+    if o.cooldown_hours > 0
+        && !fqbn.as_deref().is_some_and(supports_firmware)
+        && state
+            .checked
+            .get(&current)
+            .is_some_and(|t| now >= *t && now - *t < 120)
+    {
+        return Ok(None);
+    }
+    if o.cooldown_hours > 0
+        && state
+            .checked
+            .get(&attempt)
+            .is_some_and(|t| now >= *t && now - *t < 120)
+        && !fqbn.as_deref().is_some_and(supports_firmware)
+    {
+        return Err("recent core check · retry manually".into());
+    }
+    state.checked.remove(&current);
+    state.checked.insert(attempt.clone(), now);
+    if let Some(p) = o.state_path {
+        state.save(p);
+    }
     if !BoardState::fresh(&state.index_updated, &url_key, now, o.cooldown_hours) {
         update_index(o.cli, &urls)
             .await
             .map_err(|e| e.to_string())?;
         state.index_updated.insert(url_key, now);
+        if let Some(p) = o.state_path {
+            state.save(p);
+        }
     }
     let installed = o.cli.core_list().await.map_err(|e| e.to_string())?;
     let core = match installed.iter().find(|p| p.id == platform) {
@@ -558,10 +607,17 @@ pub async fn check_detected(
             core_update(p, false)
         }
     };
+    if core.is_none() {
+        state.checked.insert(current, now);
+    } else {
+        state.checked.remove(&attempt);
+    }
     updates.extend(core);
 
     // 3. Module firmware (only boards arduino-fwuploader lists).
-    if let (Some(fw), Some(fqbn)) = (o.fwuploader, &fqbn) {
+    if let (Some(fw), Some(fqbn)) = (o.fwuploader, &fqbn)
+        && supports_firmware(fqbn)
+    {
         let out = ToolCommand::new(fw)
             .args(["firmware", "list", "--format", "json", "-b", fqbn.as_str()])
             .timeout(FW_LIST_TIMEOUT)
@@ -706,7 +762,8 @@ pub fn update_command(
             let fw: PathBuf = fwuploader
                 .ok_or("arduino-fwuploader is not installed")?
                 .to_path_buf();
-            if !is_valid_fqbn(fqbn)
+            if !supports_firmware(fqbn)
+                || !is_valid_fqbn(fqbn)
                 || !valid_port(port)
                 || !valid_token(module)
                 || !valid_token(&u.latest)

@@ -53,6 +53,14 @@ This checkout is for local evaluation. Published releases and benchmark measurem
 
 Press `/` to search in either manager. In Boards Manager, press `P` to cycle ports and `T` to show all ports. Use `→` to browse a package’s boards and `S` to select an installed board for the open project. Use `+` for a custom index, a local definition, or manual metadata. Review the FQBN before saving.
 
+### Explore examples offline
+
+Press `Opt+E` on macOS or `Alt+E` on Windows and Linux. Use `/` to find Blink or SineAndCosinePlot. Press Enter for an editable copy, then Ctrl+S to name it and choose a folder. Boards Manager starts with installed platforms. Press `/` there to discover additional boards.
+
+![Built-in Examples](docs/assets/examples.png)
+
+[Six starter projects](docs/wiki/guides/programming-start.md) · [Braille Plotter walkthrough](docs/wiki/guides/braille-plotter.md) · [Arduino language reference](docs/wiki/reference/arduino-language.md)
+
 ![Import a custom board](docs/assets/custom-board.png)
 
 In Library Manager, `F` filters sources, `G` accepts an HTTPS GitHub repository and `A` inserts a header. Check the owner and source before building third-party code. A GitHub install needs Git and creates a shallow clone in `<LOWLVL_HOME>/libraries/`.

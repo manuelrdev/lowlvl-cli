@@ -7,6 +7,12 @@ description: Every important shortcut, why some keys have two versions, how to u
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
+## Ghostty and macOS
+
+See the terminal name in **Application → About** or Environment Doctor. Use Opt+N, Opt+O, Opt+W and Opt+, for New, Open, Close and Preferences. Opt+F1 opens the palette, Opt+F4 toggles split view and Opt+F8 steps into problems. Bare function keys still work when forwarded. Ctrl+P also opens the palette. Ctrl+S, Ctrl+R and Ctrl+U save, verify and upload. Terminals can reserve Cmd keys or send special characters for Option. Use the Ctrl alternatives in that case.
+
+Open Examples with Opt+E on macOS or Alt+E elsewhere. Enter opens a copy. On first save choose a name, browse with arrows and Enter, or create a folder. A name without an extension becomes an Arduino sketch in a matching folder. Esc keeps the draft.
+
 ## The short version
 
 | Action | Keys |

@@ -15,6 +15,7 @@ use ratatui::crossterm::event::Event;
 use std::path::PathBuf;
 
 pub enum AppEvent {
+    Catalog(Vec<crate::views::manager::Platform>),
     Term(Event),
     Toolchains(Box<Toolchains>),
     Ports(Vec<PortInfo>),
@@ -56,6 +57,7 @@ pub enum AppEvent {
         failure: crate::board_diag::Failure,
     },
     BoardIdentified {
+        fqbn: Option<String>,
         id: u64,
         name: Option<String>,
     },
@@ -81,6 +83,7 @@ pub enum JobMsg {
 /// What to do after a successful build.
 #[derive(Debug, Clone)]
 pub enum FollowUp {
+    RetryChip(String, String, std::path::PathBuf),
     None,
     /// Upload the Arduino build in this directory to this port.
     Upload {

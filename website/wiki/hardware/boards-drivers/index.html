@@ -99,6 +99,9 @@
 <li><a href="../../packages/modules/">Packages and optional modules</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
+<li><a href="../../guides/programming-start/">Start programming</a></li>
+<li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
+<li><a href="../../reference/arduino-language/">Arduino language</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
@@ -135,7 +138,10 @@
 <figure class="screen"><img src="../../../assets/screenshots/boards.png" alt="Boards Manager"><figcaption>Boards Manager</figcaption></figure>
 <div class="table"><table><thead><tr><th>Preset</th><th>Covers</th></tr></thead><tbody><tr><td>Arduino AVR</td><td>Uno R3, Nano, Mega 2560, Leonardo, Micro</td></tr><tr><td>Arduino UNO R4</td><td>UNO R4 Minima, UNO R4 WiFi</td></tr><tr><td>Espressif ESP32</td><td>ESP32, S2, S3, C3, C6 dev kits; <strong>Seeed XIAO ESP32-C3 / S3 / C6</strong>; Arduino Nano ESP32</td></tr><tr><td>Espressif ESP8266</td><td>NodeMCU, Wemos D1 mini</td></tr><tr><td>Seeed XIAO SAMD21</td><td>Seeed XIAO SAMD21</td></tr><tr><td>Raspberry Pi Pico / RP2040</td><td>Pico, Pico W, and other RP2040/RP2350 boards (Earle Philhower's core)</td></tr><tr><td>STM32</td><td>Nucleo, Blue Pill, Black Pill (STM32duino)</td></tr><tr><td>Teensy</td><td>Teensy 3.x and 4.x (PJRC)</td></tr></tbody></table></div>
 <figure class="screen"><img src="../../../assets/screenshots/libraries.png" alt="Library Manager"><figcaption>Library Manager</figcaption></figure>
-<p>Type in the Boards Manager to search for anything else. A core is installed once per board family and kept in <code translate="no">arduino-data/</code> in your <a href="../../installation/developer-folder/">Developer folder</a>.</p>
+<p>Boards Manager starts with installed platforms only. Press <kbd>/</kbd> to search the full local catalog, then Enter for online discovery. Press Esc to clear search. Use <strong>+ Import Custom Board</strong> for an unlisted definition.</p>
+<p>Espressif devices sharing USB 303A:1001 can use different chips. Let detection settle for at least 1.5 seconds. With the port free, a local esptool probe can identify ESP32-S3 or ESP32-C6. Silicon alone cannot identify a carrier. Confirm XIAO-ESP32-S3, XIAO-ESP32-C6 or the appropriate generic module once with the correct port selected. The portable app remembers a serial-number match in <code translate="no">config/known-boards.toml</code>.</p>
+<p>Verify and Upload use the detected target for that port ahead of stale project settings. A chip mismatch can trigger one corrected build and upload. Check the active port and board name before retrying manually. An Arduino UNO R4 WiFi uses the Renesas UNO core. ESP32 cores use the Espressif package manager and skip Arduino connectivity firmware checks.</p>
+<p>See <a href="../../guides/programming-start/">the XIAO setup guide</a> for available indexes and example projects. A core is installed once per board family and kept in <code translate="no">arduino-data/</code> in your <a href="../../installation/developer-folder/">Developer folder</a>.</p>
 <aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Tip</p><p>After installing a core, pick your board with <strong>Select Board &amp; Port</strong> (<kbd>Alt</kbd>+<kbd>P</kbd>). Boards with a native USB chip (UNO R4, ESP32-S3, RP2040…) are usually recognized automatically when plugged in.</p></aside>
 <h2 id="getting-the-port-to-show-up">Getting the port to show up<a class="anchor" href="#getting-the-port-to-show-up" aria-label="Link to this section" translate="no">#</a></h2>
 <p>When you plug in a board, a <strong>serial port</strong> should appear: <code translate="no">COM3</code> on Windows, <code translate="no">/dev/cu.usbmodem…</code> on macOS, <code translate="no">/dev/ttyACM0</code> or <code translate="no">/dev/ttyUSB0</code> on Linux. If it doesn't, it's almost always one of three things: the cable, a driver, or (on Linux) permissions.</p>
@@ -164,7 +170,7 @@
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/hardware/boards-drivers.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-19">2026-12-19</time></span>
+  <span>Last updated <time datetime="2026-12-20">2026-12-20</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

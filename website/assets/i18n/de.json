@@ -1355,7 +1355,8 @@
     "✓ Verify": "✓ Prüfen",
     "✖ 1 error: fix and Verify again": "✖ 1 Fehler: beheben und erneut prüfen",
     "✗ Inject Bug": "✗ Fehler einfügen",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "Built-in Examples": "Integrierte Beispiele"
   },
   "attributes": {
     "alt": {
@@ -1386,7 +1387,8 @@
       "Task and queue snapshot": "Aufgaben und Warteschlangen",
       "The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.": "Der Editor hebt die fehlerhafte Zeile hervor. Mit Enter springst du zum Fehler, mit Esc blendest du den Hinweis aus.",
       "Theme picker with live code, errors and plot": "Themenauswahl mit Live-Vorschau für Code, Fehler und Diagramm",
-      "Workspace preferences": "Arbeitsbereich einrichten"
+      "Workspace preferences": "Arbeitsbereich einrichten",
+      "Built-in Examples": "Integrierte Beispiele"
     },
     "aria-label": {
       "CPU": "CPU",
@@ -1517,6 +1519,15 @@
     "Update complete — restarting lowlvl-cli...": "Update abgeschlossen. lowlvl-cli startet neu...",
     "Import Custom Board": "Eigenes Board importieren",
     "Link A ↔ B": "A ↔ B verbinden",
-    "Add GitHub Repo URL": "GitHub-URL hinzufügen"
+    "Add GitHub Repo URL": "GitHub-URL hinzufügen",
+    "Built-in Examples": "Integrierte Beispiele",
+    "Examples": "Beispiele",
+    "Open as New Sketch": "Als neuen Sketch öffnen",
+    "Save Sketch / File": "Sketch / Datei speichern",
+    "Program Name": "Programmname",
+    "Destination Folder": "Zielordner",
+    "New Folder": "Neuer Ordner",
+    "Save Here": "Hier speichern",
+    "Installed Platforms": "Installierte Plattformen"
   }
 }

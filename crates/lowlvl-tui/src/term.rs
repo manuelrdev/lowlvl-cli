@@ -69,6 +69,7 @@ pub fn restore() {
         return;
     }
     let mut out = io::stdout();
+    let _ = std::io::Write::flush(&mut out);
     if MOUSE.load(Ordering::SeqCst) {
         let _ = execute!(out, ratatui::crossterm::event::DisableMouseCapture);
     }

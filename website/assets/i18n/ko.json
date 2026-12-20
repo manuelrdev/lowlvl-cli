@@ -1355,7 +1355,8 @@
     "✓ Verify": "✓ 검증",
     "✖ 1 error: fix and Verify again": "✖ 오류 1개: 고친 뒤 다시 검증하세요",
     "✗ Inject Bug": "✗ 오류 삽입",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "Built-in Examples": "내장 예제"
   },
   "attributes": {
     "alt": {
@@ -1386,7 +1387,8 @@
       "Task and queue snapshot": "작업 및 큐 상태",
       "The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.": "편집기에서 오류가 난 줄을 강조합니다. Enter로 오류 위치로 이동하거나 Esc로 배너를 닫으세요.",
       "Theme picker with live code, errors and plot": "코드, 오류 및 그래프를 실시간으로 보여 주는 테마 선택기",
-      "Workspace preferences": "작업 공간 설정"
+      "Workspace preferences": "작업 공간 설정",
+      "Built-in Examples": "내장 예제"
     },
     "aria-label": {
       "CPU": "CPU",
@@ -1517,6 +1519,15 @@
     "Update complete — restarting lowlvl-cli...": "업데이트 완료. lowlvl-cli 재시작 중...",
     "Import Custom Board": "사용자 보드 가져오기",
     "Link A ↔ B": "A ↔ B 연결",
-    "Add GitHub Repo URL": "GitHub 저장소 URL 추가"
+    "Add GitHub Repo URL": "GitHub 저장소 URL 추가",
+    "Built-in Examples": "내장 예제",
+    "Examples": "예제",
+    "Open as New Sketch": "새 스케치로 열기",
+    "Save Sketch / File": "스케치 또는 파일 저장",
+    "Program Name": "프로그램 이름",
+    "Destination Folder": "대상 폴더",
+    "New Folder": "새 폴더",
+    "Save Here": "여기에 저장",
+    "Installed Platforms": "설치된 플랫폼"
   }
 }

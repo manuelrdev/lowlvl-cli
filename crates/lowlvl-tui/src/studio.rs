@@ -22,6 +22,10 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    pub staged: Option<tempfile::TempDir>,
+    pub source: Option<std::path::PathBuf>,
+    pub built: Option<(std::path::PathBuf, String, String)>,
+    pub dialog: Option<Box<crate::dialog::Dialog>>,
     pub bridge: crate::bridge::Bridge,
     pub home: Vec<(Rect, usize)>,
     pub modules: Vec<(Rect, usize)>,
@@ -283,7 +287,9 @@ impl App {
             ("[F8] Problems".into(), Some(Action::NextDiagnostic)),
             (format!("[{m}+W] Close"), Some(Action::CloseWindow)),
             (format!("[{m}+N] New"), Some(Action::NewSketch)),
+            ("[Alt+E] Examples".into(), Some(Action::OpenExample)),
         ] {
+            let label = crate::keybindings::labels(label);
             if x + label.len() as u16 > r.right() && r.height > 5 {
                 r.y += 1;
                 r.height -= 1;
@@ -437,6 +443,14 @@ impl App {
             M::ScrollUp => -1,
             _ => 0,
         };
+        if self.desk.dialog.is_some() {
+            if click {
+                self.dialog_click(x, y)
+            } else if wheel != 0 {
+                self.key_click(if wheel > 0 { K::Down } else { K::Up })
+            }
+            return;
+        }
         if !click
             && wheel == 0
             && !matches!(
@@ -800,6 +814,10 @@ impl App {
                 let right = x >= main.width * 43 / 100;
                 let h = main.height as usize;
                 if row == 0 {
+                    if !lib && !v.searching {
+                        self.key_click(K::Char('/'));
+                        return;
+                    }
                     v.typing = true;
                     v.query.click_col(x.saturating_sub(30) as usize);
                     return;
@@ -849,6 +867,9 @@ impl App {
                     } else {
                         v.offset = (v.offset + row.saturating_sub(6))
                             .min(v.names().len().saturating_sub(1));
+                        if row >= 6 && click && v.included().get(v.offset).is_some() {
+                            self.key_click(K::Char('s'))
+                        }
                         return;
                     }
                 } else {

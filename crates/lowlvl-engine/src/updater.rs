@@ -429,7 +429,11 @@ fn sibling(exe: &Path, suffix: &str) -> PathBuf {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(binary_name);
-    exe.with_file_name(format!(".{name}.{suffix}"))
+    if cfg!(windows) {
+        exe.with_file_name(format!("{name}.{suffix}"))
+    } else {
+        exe.with_file_name(format!(".{name}.{suffix}"))
+    }
 }
 
 /// Replace `exe` with `new_bytes`: write `.name.new`, rename `exe` → `.name.old`,
@@ -457,6 +461,12 @@ pub fn swap_in(exe: &Path, new_bytes: &[u8]) -> Result<(), String> {
         }
     }
     let _ = std::fs::remove_file(&old);
+    #[cfg(unix)]
+    if let Err(e) = std::fs::hard_link(exe, &old) {
+        let _ = std::fs::remove_file(&new);
+        return Err(explain(e));
+    }
+    #[cfg(not(unix))]
     if let Err(e) = std::fs::rename(exe, &old) {
         let _ = std::fs::remove_file(&new);
         return Err(explain(e));

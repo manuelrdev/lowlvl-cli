@@ -465,3 +465,8 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .packet-demo { padding:.5em; border:1px solid var(--t-accent); }
 #st-modal .t-dialog { padding:1.4em 2em; max-height:95%; overflow:auto; }
 #st-modal .t-dialog pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.local-preview{display:grid;gap:.65rem;width:min(95%,54rem);overflow:auto;max-height:95%}
+.local-preview .workspace{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:.5rem}
+.local-preview :is(select,input,pre){font:inherit;color:inherit;background:inherit;min-width:0;overflow:auto;max-height:16rem}
+.local-preview option,.local-preview optgroup{background:#181926;color:#eef}

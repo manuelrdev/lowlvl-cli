@@ -26,7 +26,13 @@ The **Boards Manager** ([[Ctrl+Shift+B]] / [[Alt+B]]) has ★ presets that add t
 
 ![Library Manager](screenshots/libraries.png)
 
-Type in the Boards Manager to search for anything else. A core is installed once per board family and kept in `arduino-data/` in your [Developer folder](wiki:installation/developer-folder).
+Boards Manager starts with installed platforms only. Press [[/]] to search the full local catalog, then Enter for online discovery. Press Esc to clear search. Use **+ Import Custom Board** for an unlisted definition.
+
+Espressif devices sharing USB 303A:1001 can use different chips. Let detection settle for at least 1.5 seconds. With the port free, a local esptool probe can identify ESP32-S3 or ESP32-C6. Silicon alone cannot identify a carrier. Confirm XIAO-ESP32-S3, XIAO-ESP32-C6 or the appropriate generic module once with the correct port selected. The portable app remembers a serial-number match in `config/known-boards.toml`.
+
+Verify and Upload use the detected target for that port ahead of stale project settings. A chip mismatch can trigger one corrected build and upload. Check the active port and board name before retrying manually. An Arduino UNO R4 WiFi uses the Renesas UNO core. ESP32 cores use the Espressif package manager and skip Arduino connectivity firmware checks.
+
+See [the XIAO setup guide](wiki:guides/programming-start) for available indexes and example projects. A core is installed once per board family and kept in `arduino-data/` in your [Developer folder](wiki:installation/developer-folder).
 
 > [!TIP]
 > After installing a core, pick your board with **Select Board & Port** ([[Alt+P]]). Boards with a native USB chip (UNO R4, ESP32-S3, RP2040…) are usually recognized automatically when plugged in.

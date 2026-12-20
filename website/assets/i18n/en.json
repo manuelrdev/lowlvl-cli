@@ -1355,7 +1355,8 @@
     "✓ Verify": "✓ Verify",
     "✖ 1 error: fix and Verify again": "✖ 1 error: fix and Verify again",
     "✗ Inject Bug": "✗ Inject Bug",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "Built-in Examples": "Built-in Examples"
   },
   "attributes": {
     "alt": {
@@ -1386,7 +1387,8 @@
       "Task and queue snapshot": "Task and queue snapshot",
       "The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.": "The editor highlights the failing line. Press Enter to jump to the error or Esc to dismiss the banner.",
       "Theme picker with live code, errors and plot": "Theme picker with live code, errors and plot",
-      "Workspace preferences": "Workspace preferences"
+      "Workspace preferences": "Workspace preferences",
+      "Built-in Examples": "Built-in Examples"
     },
     "aria-label": {
       "CPU": "CPU",
@@ -1517,6 +1519,15 @@
     "Update complete — restarting lowlvl-cli...": "Update complete — restarting lowlvl-cli...",
     "Import Custom Board": "Import Custom Board",
     "Link A ↔ B": "Link A ↔ B",
-    "Add GitHub Repo URL": "Add GitHub Repo URL"
+    "Add GitHub Repo URL": "Add GitHub Repo URL",
+    "Built-in Examples": "Built-in Examples",
+    "Examples": "Examples",
+    "Open as New Sketch": "Open as New Sketch",
+    "Save Sketch / File": "Save Sketch / File",
+    "Program Name": "Program Name",
+    "Destination Folder": "Destination Folder",
+    "New Folder": "New Folder",
+    "Save Here": "Save Here",
+    "Installed Platforms": "Installed Platforms"
   }
 }

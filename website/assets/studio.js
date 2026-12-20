@@ -111,7 +111,7 @@ int main() {
 }
 `;
   const R4 = { board: "Arduino UNO R4 WiFi", fqbn: "arduino:renesas_uno:unor4wifi", port: "COM4", flash: 262144, ram: 32768, base: [38552, 4120] };
-  const XIAO_B = { board: "Seeed XIAO ESP32S3", fqbn: "esp32:esp32:XIAO_ESP32S3", port: "/dev/cu.usbmodem1101", flash: 3342336, ram: 327680, base: [289341, 20872] };
+  const XIAO_B = { board: "XIAO-ESP32-S3", fqbn: "esp32:esp32:XIAO_ESP32S3", port: "/dev/cu.usbmodem1101", flash: 3342336, ram: 327680, base: [289341, 20872] };
   const HOST = { board: "C++20 · this computer", fqbn: "host (clang++ -std=c++20)", port: "native", flash: 0, ram: 0, base: [0, 0] };
   const RGB = `// UNO R4 WiFi · RGB on pins 9, 10 and 11
 void setup() {
@@ -556,9 +556,9 @@ int main() {
       e.preventDefault(); return;
     }
     if (S.modal) return;
-    if($("back-home")){
+    if($("back-home")){if(key==="/"&&!e.target.matches("input")){e.preventDefault();root.querySelector(".manager-demo input")?.focus();return;}
       if(key==="Escape"){
-        if(e.target.matches("input")){$("back-home").focus();return;}
+        if(e.target.matches("input")){e.target.value="";e.target.dispatchEvent(new Event("input"));$("back-home").focus();return;}
         $("back-home").click();
       }
       if(key==="ArrowRight"&&!e.target.matches("input")){root.querySelector(".manager-demo section button")?.focus();return;}
@@ -576,13 +576,18 @@ int main() {
       return;
     }
     if(e.target.matches("input"))return;
-    const command=e.metaKey||e.ctrlKey;
-    if(command && key===","){e.preventDefault();setWin(6);return;}
+    if(e.altKey&&e.code==="KeyE"){e.preventDefault();examplesDialog();return;}
+    const command=e.metaKey||e.ctrlKey||(mod==="Cmd"&&e.altKey&&["KeyN","KeyW","KeyO","Comma"].includes(e.code));
+    if(command&&e.code==="KeyN"){e.preventDefault();draft();return;}
+    if((e.ctrlKey||e.metaKey)&&e.code==="KeyP"){e.preventDefault();openPicker(true);return;}
+    if(key==="F8"&&S.win===2){e.preventDefault();perform("problems");return;}
+    if(command && (key===","||e.code==="Comma")){e.preventDefault();setWin(6);return;}
     if(S.win===2){
+      if(command && ["KeyR","KeyU"].includes(e.code)){e.preventDefault();perform(e.code==="KeyR"?"verify":"run");return;}
       if (e.altKey && (e.code === "KeyP" || key.toLowerCase() === "p") && S.ex.kind !== "cpp") {
         e.preventDefault(); selectBoard(); return;
       }
-      const op=command?({o:"open-file",n:"new-file",w:"close-file"})[key.toLowerCase()]:key==="F4"?"split":null;
+      const op=command?({o:"open-file",n:"new-file",w:"close-file"})[e.code.slice(3).toLowerCase()]:key==="F4"?"split":null;
       if(op){e.preventDefault();perform(op);return;}
     }
     if(!command && !e.altKey && [5,6].includes(S.win)){
@@ -644,7 +649,7 @@ int main() {
     const errs = (S.diags.length ? S.diags : S.live).length;
     const li = lineInfo();
     const parts = ["lowlvl-cli v"+model.version,S.ex.board, S.ex.kind==="cpp" ? S.ex.port : S.ex.port + " @ " + (S.baud || 115200),
-      (errs ? "✖ " : "✔ ") + errs + " err", `${mod}+S ${t("Save")} · ${mod}+R ${t("Verify")} · ${mod}+U ${t("Upload / Run")} · ${mod}+, ${t("Preferences")} · F1 · Esc`, S.theme];
+      (errs ? "✖ " : "✔ ") + errs + " err", `Ctrl+S ${t("Save")} · Ctrl+R ${t("Verify")} · Ctrl+U ${t("Upload / Run")} · ${shortcut(",")} ${t("Preferences")} · ${shortcut("F1")} · Esc`, S.theme];
     if (S.win === 2) parts.splice(2,0,`Ln ${li.line}, Col ${li.col}`);
     $("st-status").textContent = parts.join(" │ ");
     $("st-title").textContent = `lowlvl-cli v${model.version} — ${S.ex.file}`;
@@ -661,6 +666,7 @@ int main() {
   }
   const t = key => window.lowlvlI18n.label(key);
   const tr = key => esc(t(key));
+  function shortcut(k){return (mod==="Cmd"&&["N","W","O",",","F1","F4","F8"].includes(k)?"Opt+":k.startsWith("F")?"":"Ctrl+")+k;}
   let mod = /mac/i.test(navigator.platform) ? "Cmd" : "Ctrl";
   const syncKeys=os=>{mod=os==="macos"?"Cmd":"Ctrl";fileTabs();renderStatus();};
   document.querySelectorAll("[data-platform]").forEach(el=>el.addEventListener("click",()=>syncKeys(el.dataset.platform)));
@@ -672,7 +678,7 @@ int main() {
     historyStack.push({win:S.win,category,collapsed,doctor,pkg,selected});
     if (historyStack.length > 32) historyStack.shift();
   }
-  const marked=new Set(), cores=new Set(["UNO R4 WiFi"]),closed=new Set();
+  const marked=new Set(), cores=new Set(["Arduino UNO R4 WiFi","ESP32"]),closed=new Set();
   const presets=[[1,4],[0,1,2,3,5],[2,5]];
   let optimization="-O0", tabSize=2;
 
@@ -690,11 +696,11 @@ int main() {
   const tasks = [["adc","Running",128],["uart","Blocked",12],["idle","Ready",256]];
   const sample = id => EXAMPLES.find(x=>x.id===id);
   const textFor = id => buffers.get(id) ?? sample(id).code;
-  const isDirty = id => textFor(id) !== (saved.get(id) ?? sample(id).code);
+  const isDirty = id => sample(id).draft || textFor(id) !== (saved.get(id) ?? sample(id).code);
   const action = (id,label,on) => `<button type="button" data-do="${id}" ${on===undefined?"":`aria-pressed="${on}"`}>${tr(label)}</button>`;
   function selectBoard() {
     const modal = $("st-modal");
-    const boards = [R4, XIAO_B, {...XIAO_B, board:"ESP32S3 Dev Module", fqbn:"esp32:esp32:esp32s3"}];
+    const boards = [R4, XIAO_B, {...XIAO_B,board:"XIAO-ESP32-C6",fqbn:"esp32:esp32:XIAO_ESP32C6"}, {...XIAO_B, board:"ESP32S3 Dev Module", fqbn:"esp32:esp32:esp32s3"}];
     modal.innerHTML = `<div class="theme-card" translate="no" role="dialog" aria-labelledby="board-title">
       <b id="board-title">${tr("Select Board")}</b>
       <input aria-label="${tr("Search")}" placeholder="${tr("Search")}">
@@ -735,9 +741,9 @@ int main() {
     closed.delete(S.ex.id);
     const ids = [...new Set(["blink","rgb","header","sensor",S.ex.id])].filter(id=>!closed.has(id));
     $("files").innerHTML = ids.map(id=>action("file-"+id,sample(id).file+(isDirty(id)?" ●":""),id===S.ex.id)).join("")+
-      action("new-file","[+] "+mod+"+N")+action("opt",optimization+" ▾")+
+      action("new-file","[+] "+shortcut("N"))+action("examples","["+(mod==="Cmd"?"Opt":"Alt")+"+E] "+t("Examples"))+action("opt",optimization+" ▾")+
       [["open-file","O","Open"],["save","S","Save"],["verify","R","Verify"],["run","U","Run"],["split","F4","Split View"],["problems","F8","Problems"],["close-file","W","Close"]]
-        .map(([id,key,name])=>action(id,"["+(key.length===1?mod+"+":"")+key+"] "+t(name),id==="split"?split:undefined)).join("")+
+        .map(([id,key,name])=>action(id,"["+shortcut(key)+"] "+t(name),id==="split"?split:undefined)).join("")+
       (S.ex.kind==="cpp" ? "" : action("select-board","["+(mod==="Cmd"?"Opt":"Alt")+"+P] "+t("Select Board")))+
       (split?action("link",t("Link A ↔ B"),linked):"");
     const other=$("other-file");
@@ -752,7 +758,44 @@ int main() {
     setWin(2);
     code.focus();
   }
+  const folders = new Set(["sketches","sketches/workshop"]);
+  function draft(source=window.LOWLVL_EXAMPLES[0][3]){
+    const id="draft"+EXAMPLES.length,file="Untitled-"+(EXAMPLES.filter(x=>x.id.startsWith("draft")).length+1)+".ino";
+    EXAMPLES.push({...sample("blink"),...(S.ex.kind==="ino"?S.ex:{}),id,file,label:file,draft:true,code:source});
+    $("st-example").add(new Option(file,id));openFile(id);
+  }
+  function localDialog(title,body){
+    const m=$("st-modal");m.hidden=false;
+    m.innerHTML=`<form class="theme-card local-preview" translate="no"><b>${tr(title)}</b>${body}<button type="button" id="local-close">[Esc] ${tr("Cancel")}</button></form>`;
+    const form=m.querySelector("form");
+    $("local-close").onclick=()=>{m.hidden=true;m.replaceChildren();$("st-term").focus();};
+    form.onkeydown=e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();$("local-close").click();}};
+    return form;
+  }
+  function examplesDialog(){
+    const form=localDialog("Built-in Examples",`<input placeholder="[/] ${tr("Search")}"><div class="workspace"><select size="10"></select><pre></pre></div><button>${tr("Open as New Sketch")}</button>`);
+    const q=form.querySelector("input"),select=form.querySelector("select"),preview=form.querySelector("pre");
+    const list=[...window.LOWLVL_EXAMPLES,["Examples for Seeed Studio XIAO","XIAO AnalogRead","A0",window.LOWLVL_EXAMPLES[3][3]]];
+    select.onchange=()=>{preview.textContent=list[select.value]?.[3]||"";};
+    q.oninput=()=>{select.replaceChildren();let g;list.forEach(([group,name],i)=>{
+      if(!(group+" "+name).toLowerCase().includes(q.value.toLowerCase()))return;
+      if(!g||g.label!==group){g=document.createElement("optgroup");g.label=group;select.append(g);}
+      g.append(new Option(name,i));
+    });select.selectedIndex=0;select.onchange();};
+    form.onsubmit=e=>{e.preventDefault();if(select.selectedIndex<0)return;const src=preview.textContent;$("local-close").click();draft(src);};
+    select.ondblclick=()=>form.requestSubmit();q.oninput();q.focus();
+  }
   function saveBuffer() {
+    if(S.ex.draft){
+      const form=localDialog("Save Sketch / File",`<label>${tr("Program Name")} <input required maxlength="80"></label><label>${tr("Destination Folder")} <select></select></label><button type="button" id="folder-add">+ ${tr("New Folder")}</button><button>${tr("Save Here")}</button>`);
+      const input=form.querySelector("input"),dir=form.querySelector("select");
+      folders.forEach(f=>dir.add(new Option(f,f)));
+      $("folder-add").onclick=()=>{const s=prompt(t("New Folder"));if(!s||!/^[\w-]+$/.test(s))return;const f=dir.value+"/"+s;folders.add(f);dir.add(new Option(f,f));dir.value=f;};
+      form.onsubmit=e=>{e.preventDefault();let name=input.value.trim();if(!/^[\w-]+(?:\.[\w-]+)*$/.test(name))return;
+        if(!name.includes("."))name+=".ino";S.ex.file=name;S.ex.draft=false;S.ex.folder=dir.value;
+        $("st-example").selectedOptions[0].textContent=name;$("local-close").click();saveBuffer();};
+      input.focus();return;
+    }
     buffers.set(S.ex.id, code.value);
     saved.set(S.ex.id,code.value);
     try { localStorage.setItem("lowlvl:file:"+S.ex.id,code.value); } catch {}
@@ -848,11 +891,8 @@ int main() {
       case "run":return run();
       case "problems":if(S.diags[0])jumpTo(S.diags[0]);else verify(false);return;
       case "open-file": $("st-example").focus();return;
-      case "new-file":{
-        const id="draft"+EXAMPLES.length;
-        EXAMPLES.push({...sample("blink"),id,file:id+".ino",code:"void setup() {}\nvoid loop() {}\n"});
-        $("st-example").add(new Option(id+".ino",id));return openFile(id);
-      }
+      case "new-file":return draft();
+      case "examples":return examplesDialog();
       case "close-file":{
         const next=["blink","rgb","header","sensor"].find(i=>i!==S.ex.id&&!closed.has(i));
         if(next){closed.add(S.ex.id);return openFile(next);}
@@ -980,19 +1020,20 @@ int main() {
       const row = rows.find(r=>r.includes(i));
       if (row?.length > 1) preferred = row.indexOf(i)/(row.length-1);
     }
+    if(i===0)return draft();
     if(i===2){category=0;collapsed=false;setWin(6);}
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
     else if([9,10,14].includes(i))setWin(i===9?3:i===10?4:5);
     else {
-      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`${mod}+1…9    ${mod}+, ${t("Preferences")}\n${mod}+N [+]    ${mod}+O ${t("Open")}    ${mod}+W ${t("Close")}\n${mod}+S ${t("Save")}    ${mod}+R ${t("Verify")}    ${mod}+U ${t("Upload / Run")}\nF4 ${t("Split View")}    F8 ${t("Problems")}    F1 · Esc`};
+      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`Ctrl+1…9    ${shortcut(",")} ${t("Preferences")}\n${shortcut("N")} [+]    ${shortcut("O")} ${t("Open")}    ${shortcut("W")} ${t("Close")}\n${shortcut("S")} ${t("Save")}    ${shortcut("R")} ${t("Verify")}    ${shortcut("U")} ${t("Upload / Run")}\n${shortcut("F4")} ${t("Split View")}    ${shortcut("F8")} ${t("Problems")}    ${shortcut("F1")} · Esc`};
       $("st-modal").hidden=false;
       $("st-modal").innerHTML=`<div class="theme-card" translate="no"><b>${tr(labels[i])}</b><pre>${esc(details[i])}</pre><button id="back-home">Esc ↩</button></div>`;
       $("back-home").onclick=()=>{$("st-modal").hidden=true;$("st-modal").replaceChildren();focusTile();};
       if(i===7||i===8){
         const boards=i===7;
-        const list=boards?["UNO R4 WiFi","UNO R4 Minima","ESP32","XIAO ESP32S3","RP2040","STM32","Teensy"]:["Wire","SPI","Servo","ArduinoJson","FastLED","PubSubClient","Adafruit_NeoPixel","LVGL","TFT_eSPI","RadioLib","AsyncTCP"];
+        const list=boards?["Arduino UNO R4 WiFi","Arduino UNO R4 Minima","ESP32","XIAO-ESP32-S3","XIAO-ESP32-C6","XIAO-ESP32-C3","XIAO-RP2040","XIAO-SAMD21","XIAO-nRF52840","XIAO-nRF52840-Sense","STM32","Teensy"]:["Wire","SPI","Servo","ArduinoJson","FastLED","PubSubClient","Adafruit_NeoPixel","LVGL","TFT_eSPI","RadioLib","AsyncTCP"];
         const panel=$("back-home").parentElement;
-        panel.querySelector("pre").outerHTML=`<div class="manager-demo"><input placeholder="[/] ${tr("Search")}"><button class="add">+ ${tr(boards?"Import Custom Board":"Add GitHub Repo URL")}</button><div class="workspace"><aside class="catalog"></aside><section></section></div></div>`;
+        panel.querySelector("pre").outerHTML=`<div class="manager-demo">${boards?tr("Installed Platforms"):""}<input placeholder="[/] ${tr("Search")}"><button class="add">+ ${tr(boards?"Import Custom Board":"Add GitHub Repo URL")}</button><div class="workspace"><aside class="catalog"></aside><section></section></div></div>`;
         const field=panel.querySelector("input"),catalog=panel.querySelector(".catalog"),detail=panel.querySelector("section");
         const add=()=>{
           detail.innerHTML=`<p>${tr("Browser simulation")}</p><input placeholder="${boards?"FQBN":"https://github.com/owner/repo"}"><button>${tr("Save")}</button>`;
@@ -1009,12 +1050,12 @@ int main() {
           const [install,use]=detail.querySelectorAll("button");
           install.onclick=()=>{cores.add(name);show(name);};
           use.onclick=()=>{$("back-home").click();openFile("blink");
-            if(boards){$("st-board-name").textContent=name+" · "+t("Browser simulation");}
+            if(boards){const chosen={"Arduino UNO R4 WiFi":R4.fqbn,"Arduino UNO R4 Minima":"arduino:renesas_uno:minima","XIAO-ESP32-S3":XIAO_B.fqbn,"XIAO-ESP32-C6":"esp32:esp32:XIAO_ESP32C6","XIAO-ESP32-C3":"esp32:esp32:XIAO_ESP32C3","XIAO-RP2040":"rp2040:rp2040:seeed_xiao_rp2040","XIAO-SAMD21":"Seeeduino:samd:seeed_XIAO_m0","XIAO-nRF52840":"Seeeduino:nrf52:xiaonRF52840","XIAO-nRF52840-Sense":"Seeeduino:nrf52:xiaonRF52840Sense","ESP32":"esp32:esp32:esp32"}[name];S.ex.board=name;S.ex.fqbn=chosen||name;$("st-board-name").textContent=name+" · "+t("Browser simulation");renderStatus();}
             else{const include="#include <"+name.split("/").pop()+".h>\n";if(!code.value.includes(include)){code.value=include+code.value;code.dispatchEvent(new Event("input"));}}
           };
         }
         function refresh(){
-          const rows=list.filter(v=>v.toLowerCase().includes(field.value.toLowerCase()));
+          const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");const rows=list.filter(v=>boards&&!field.value?cores.has(v):normalize(v).includes(normalize(field.value)));
           catalog.replaceChildren();
           for(const name of rows){const b=document.createElement("button");b.dataset.choice=name;b.textContent=name;b.onfocus=b.onclick=()=>show(name);catalog.append(b);}
           if(rows.length)show(rows[0]);else add();
