@@ -150,7 +150,7 @@ Once it works, the Home screen and menus show the `Cmd+…` labels. Terminals wi
 | Find / Replace | [[Enter]] next · [[Shift+Enter]] previous · [[Alt+C]] match case · [[Alt+A]] replace all · [[Esc]] close |
 | Problems drawer | type to filter · [[Enter]] jump · [[Esc]] close · [[Ctrl+J]] toggle |
 | Serial Monitor | [[Enter]] send · [[↑]] / [[↓]] earlier commands · [[F3]] baud · [[F4]] line ending · [[Ctrl+E]] timestamps · [[Ctrl+X]] hex · [[Ctrl+D]] log to file · [[Ctrl+K]] disconnect/reconnect · [[Ctrl+L]] clear |
-| Serial Plotter | [[Space]] pause · [[+]] / [[-]] zoom time · [[F3]] baud · [[Ctrl+L]] clear |
+| Serial Plotter | [[Space]] pause · [[+]] / [[-]] zoom time · [[F3]] baud · [[Alt+B]] baud or suggested rate · [[Alt+M]] Minimal / Advanced · [[Ctrl+L]] clear |
 | Preferences | Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search. |
 | Board update prompt | [[Y]] update · [[N]] / [[Esc]] later |
 | Dialogs | [[Y]] / [[N]] answer · [[Enter]] OK · [[Esc]] cancel |

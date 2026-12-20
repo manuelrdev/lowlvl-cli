@@ -404,7 +404,8 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 #st-home .dash-grid section:first-child button{text-align:center}
 .board-state{color:var(--acc2)}
 .board-state[data-current="true"]{color:var(--ok)}
-.studio-actions,.scope-menu,.choices{display:flex;flex-wrap:wrap;gap:.35em;padding:.45em}
+.studio-actions,.scope-menu,.scope-link,.choices{display:flex;flex-wrap:wrap;gap:.35em;padding:.45em}
+.scope-link{padding-bottom:0;align-items:center}
 .workspace,.studio-actions,#console {background:var(--alt);color:var(--t-fg);font:inherit}
 .workspace,.inspect {display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr);flex:1;min-height:0;overflow:auto}
 .workspace :is(aside,section),.inspect>div {min-width:0;overflow:auto;padding:.75em}
@@ -426,7 +427,7 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 #st-plot .dot{display:inline-block;width:1ch;text-align:center;vertical-align:top}
 #st-plot.advanced{touch-action:none;user-select:none;cursor:grab}
 #st-plot .scope-cursor{color:var(--t-accent);background:var(--t-sel);cursor:ew-resize}
-#st-plot .scope-menu{white-space:normal}
+#st-plot .scope-menu,#st-plot .scope-link{white-space:normal}
 @media(max-width:640px){
  .workspace,.inspect{display:block}
  .workspace aside button{display:inline-block;width:auto;margin:.15em}

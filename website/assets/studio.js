@@ -663,6 +663,16 @@ int main() {
   const buffers = new Map(), saved = new Map();
   let split = false, secondary = "header", hex = false;
   const scope = {advanced:false, axes:true, grid:true, cursors:true, zoom:1, offset:0, a:.25, b:.75, active:null, drag:null};
+  // Preferences → Braille Plotter: Baud rate match (Auto follows Serial.begin) and Plotter baud rate
+  const PLOT_BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
+  const plotterBaud = {match:"Auto", rate:115200};
+  const OPT = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "Opt" : "Alt";
+  const linkBaud = () => plotterBaud.match === "Auto" ? (S.baud || 115200) : plotterBaud.rate;
+  function cyclePlotBaud() {
+    const i = PLOT_BAUDS.indexOf(plotterBaud.rate);
+    plotterBaud.rate = PLOT_BAUDS[(i + 1) % PLOT_BAUDS.length];
+    plotterBaud.match = "Manual";
+  }
   const installed = new Set();
   let pkg = 0, category = 0, collapsed = false, doctor = 0, check = "", probe = 0;
   let task = 0, halted = false, word = 0x40021000, syntax = true;
@@ -765,6 +775,8 @@ int main() {
         case 0: right=item("tab-size",t("Tab width")+" · "+tabSize)+item("syntax","Syntax highlighting",syntax)+item("split","Split View",split)+item("edit","Code Studio");break;
         case 1: right=item("theme","Live Theme Picker")+`<div class="choices">${THEMES.slice(0,9).map((v,i)=>action("theme-"+i,v.name,v.name===S.theme)).join("")}</div><pre class="t-hl">${highlight(textFor("header"))}</pre>`;break;
         case 2: right=`<b>${tr("Braille Plotter")}</b><p>${item("minimal","Minimal",!scope.advanced)}${item("advanced","Advanced",scope.advanced)}</p>`+
+            item("baud-match",t("Baud rate match")+" · "+t(plotterBaud.match),plotterBaud.match==="Auto")+
+            item("plot-baud",t("Plotter baud rate")+" · "+plotterBaud.rate)+
             item("axes","Axes",scope.axes)+item("grid","Grid",scope.grid)+item("cursors","Cursors A/B",scope.cursors)+item("plot","Braille Plotter");break;
         case 3: right=item("probe",["probe-rs","OpenOCD","J-Link"][probe])+item("baud",S.baud+" baud")+item("serial","Serial Monitor");break;
         case 4: {
@@ -843,6 +855,8 @@ int main() {
       case "syntax":syntax=!syntax;renderEditor();fileTabs();break;
       case "edit":return setWin(2);
       case "minimal":case "advanced":scope.advanced=id==="advanced";break;
+      case "baud-match":plotterBaud.match=plotterBaud.match==="Auto"?"Manual":"Auto";break;
+      case "plot-baud":cyclePlotBaud();break;
       case "grid":case "axes":case "cursors":scope[id]=!scope[id];break;
       case "plot":setWin(4);$("st-term").focus({preventScroll:true});return;
       case "serial":setWin(3);$("st-term").focus({preventScroll:true});return;
@@ -1168,20 +1182,35 @@ int main() {
     $("st-term").focus({preventScroll:true});
   };
   const sampleTimes = new Map();
+  // Mirrors parse_line in crates/lowlvl-core/src/serial/plot.rs: "sin:0.48 cos:0.87",
+  // "temp:21.5,hum:40.2", "V_bus=3.28 I_load=142", "0.48, 0.87", "1 2 3", "3.28".
+  const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
+  function parsePlotLine(line) {
+    const fields = line.split(/[,\t ;\r\n]+/).map(f => f.trim()).filter(Boolean), out = [];
+    for (let i = 0; i < fields.length && out.length < 16; i++) {
+      const f = fields[i], cut = Math.max(f.lastIndexOf(":"), f.lastIndexOf("="));
+      let label = null, value = f;
+      if (cut >= 0) {
+        label = f.slice(0, cut).trim() || null; value = f.slice(cut + 1).trim();
+        if (!value) { if (NUMBER.test(fields[i + 1] || "")) value = fields[++i]; else continue; }
+      }
+      if (NUMBER.test(value) && Number.isFinite(Number(value))) out.push([label, Number(value)]);
+    }
+    return out;
+  }
   function plotLine(line) {
     if (paused) return;
-    const pairs = line.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/g);
-    if (!pairs) return;
-    for (const p of pairs) {
-      const m = p.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/);
-      const name = m[1].trim();
-      if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) continue; S.plot.set(name, []); sampleTimes.set(name, []); S.plotOrder.push(name); }
+    const fields = parsePlotLine(line);
+    if (!fields.length) return;
+    fields.forEach(([label, value], i) => {
+      const name = label || S.plotOrder[i] || `value ${i + 1}`;
+      if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) return; S.plot.set(name, []); sampleTimes.set(name, []); S.plotOrder.push(name); }
       const arr = S.plot.get(name);
-      arr.push(Number(m[2]));
+      arr.push(value);
       const times = sampleTimes.get(name);
       times.push(S.vt);
       if (arr.length > 400) { arr.shift(); times.shift(); }
-    }
+    });
     plotDirty = true;
   }
   let plotDirty = false;
@@ -1191,6 +1220,8 @@ int main() {
     if(key==="g")scope.grid=!scope.grid;
     const old=scope.zoom;
     if(key==="p"){category=2;collapsed=false;setWin(6);return;}
+    if(key==="baud"){cyclePlotBaud();renderPlot();return;}
+    if(key==="mode"){scope.advanced=!scope.advanced;renderPlot();return;}
     if(key==="+"||key==="-") {
       scope.zoom=Math.max(1,Math.min(32,old*(key==="+"?1.35:1/1.35)));
       scope.offset+=at*(1/old-1/scope.zoom);
@@ -1238,7 +1269,8 @@ int main() {
     const keys=advanced?["+","-","r","a","b","x","g","p"]:["p"];
     const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()} ${tr(({p:"Preferences",g:"Grid",r:"Reset"})[key]||"")}</button>`).join(" ");
     const legend=names.map((name,i)=>`<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">${i+1} ${esc(name)} ${S.plot.get(name).at(-1)}</button>`).join(" ");
-    const header=`<span class="scope-menu">${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
+    const link=`<span class="scope-link">● ${esc(S.ex.port||"")} @ ${linkBaud()} baud (${tr(plotterBaud.match)}) <button data-scope="baud">[${OPT}+B] ${tr("Baud")}</button> <button data-scope="mode">[${OPT}+M] ${tr("Mode")}: ${tr(advanced?"Advanced":"Minimal")}</button></span>`;
+    const header=`${link}<span class="scope-menu">${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
     if(!names.length){el.innerHTML=header+"\n"+tr("Run a sketch to plot values");return;}
     const axes=advanced&&scope.axes;
     const w=Math.max(20,Math.min(cols(el),132)-(axes?11:2)), h=Math.max(6,Math.floor(el.clientHeight/(parseFloat(getComputedStyle(el).lineHeight)||19))-7);

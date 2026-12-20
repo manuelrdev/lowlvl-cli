@@ -7,7 +7,7 @@ description: Preferences opens on the left. Use ↑ and ↓ to browse, → to en
 Ctrl+, / Cmd+,    ↑ ↓    →    Enter / Space
 Text Editor → syntax, indentation, format, clangd, errors, split
 Appearance → Live Theme Picker → ↑ ↓ preview → Enter apply / Esc revert
-Braille Plotter → Minimal / Advanced
+Braille Plotter → Minimal / Advanced, Baud rate match (Auto / Manual), Plotter baud rate
 Embedded & Probes → serial baud, USB, SWD / JTAG, SVD, optimization
 Environment & Packages → Environment Doctor / Packages
 Application → Check Update / CPU + RAM / Shortcuts / About

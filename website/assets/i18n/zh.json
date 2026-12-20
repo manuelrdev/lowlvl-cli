@@ -34,7 +34,6 @@
     "<0/> (still built by PlatformIO)": "<0/>（仍由 PlatformIO 构建）",
     "<0/> (the ESP decoders become <1/>)": "<0/>（ESP 解码器变为 <1/>）",
     "<0/> / <1/> answer · <2/> OK · <3/> cancel": "<0/> / <1/> 回答 · <2/> 确定 · <3/> 取消",
-    "<0/> / <1/> scroll back. The newest 10,000 lines are kept.": "<0/> / <1/> 向回滚动。保留最新的 10,000 行。",
     "<0/> and <1/> choose a result, <2/> opens it, <3/> closes search.": "<0/> 和 <1/> 选择结果，<2/> 打开，<3/> 关闭搜索。",
     "<0/> changes the <1>baud rate</1>; <2/> the <3>line ending</3> added to what you send (none, NL, CR, CR+NL).": "<0/> 切换<1>波特率</1>；<2/> 切换附加在发送内容后的<3>行尾符</3>（无、NL、CR、CR+NL）。",
     "<0/> jumps to the next problem, <1/>+<2/> to the previous one.": "<0/> 跳到下一个问题，<1/>+<2/> 跳到上一个。",
@@ -43,7 +42,6 @@
     "<0/> or <1/>": "<0/> 或 <1/>",
     "<0/> or <1/>+<2/>+<3/>": "<0/> 或 <1/>+<2/>+<3/>",
     "<0/> or <1/>+<2/>+<3/> opens the Command Palette; type part of a name": "<0/> 或 <1/>+<2/>+<3/> 打开命令面板；输入名称的一部分",
-    "<0/> pause · <1/> / <2/> zoom time · <3/> baud · <4/>+<5/> clear": "<0/> 暂停 · <1/> / <2/> 缩放时间 · <3/> 波特率 · <4/>+<5/> 清空",
     "<0/> prints the same report as JSON. The exit code is <1/> if anything <2>failed</2>, and <3/> otherwise (warnings alone don't fail), so you can use it in setup scripts.": "<0/> 以 JSON 输出同样的报告。如果有任何项目<2>失败</2>，退出码为 <1/>，否则为 <3/>（仅有警告不算失败），因此可以在安装脚本中使用。",
     "<0/> right after installing": "安装后立即运行 <0/>",
     "<0/> send · <1/> / <2/> earlier commands · <3/> baud · <4/> line ending · <5/>+<6/> timestamps · <7/>+<8/> hex · <9/>+<10/> log to file · <11/>+<12/> disconnect/reconnect · <13/>+<14/> clear": "<0/> 发送 · <1/> / <2/> 之前的命令 · <3/> 波特率 · <4/> 行尾符 · <5/>+<6/> 时间戳 · <7/>+<8/> 十六进制 · <9/>+<10/> 记录到文件 · <11/>+<12/> 断开/重连 · <13/>+<14/> 清空",
@@ -894,7 +892,6 @@
     "The Home screen": "主页",
     "The Home screen<0/>": "主页<0/>",
     "The Monitor and Plotter can be open for the same port at the same time: one connection feeds both.": "监视器和绘图器可以同时为同一端口打开：一个连接同时为两者提供数据。",
-    "The baud rate doesn't match <0/> in your sketch. Press <1/> and pick the same number. To make it stick, set <2/> in the project's <3/>, or the default in Preferences.": "波特率与草图中的 <0/> 不一致。按 <1/> 选择相同的数值。要固定下来，请在项目的 <3/> 中设置 <2/>，或在偏好设置中设置默认值。",
     "The bit calculator changes a local copy. Check the device manual before reading registers with side effects.": "计算器修改本地副本。读取有副作用的寄存器前请查阅手册。",
     "The board name and port take priority. On narrow screens the brand icon disappears to leave room for long port names.": "优先显示开发板名称和端口。屏幕较窄时会隐藏品牌图标，为较长的端口名称留出空间。",
     "The compiler on each system": "各系统上的编译器",
@@ -951,7 +948,6 @@
     "These are also available as <0/> in <1/>: <2/>, <3/>, <4/>, <5/>, <6/> and <7/>.": "这些也可以作为 <1/> 中的 <0/> 使用：<2/>、<3/>、<4/>、<5/>、<6/> 和 <7/>。",
     "These are installed every time, because the core features need them. Anything you already have is detected and kept.": "这些始终会安装，因为核心功能需要它们。你已有的会被检测到并保留。",
     "Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.": "把这些窗口看作一个工作区：草图、它的监视器和绘图器以标签页并排，只差一个按键。",
-    "This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.": "这与 Arduino IDE 绘图器的格式相同，所以现有草图无需修改即可使用。没有标签的值按位置匹配。不含任何数字的行（启动消息）会被忽略。",
     "This means the download wasn't signed by the release key, and nothing was changed. Don't try to work around it. Download the release manually from GitHub, check it as described in <0>Security, Checksums & Minisign</0>, and please report it.": "这表示下载内容未经发布密钥签名，且没有任何更改。不要试图绕过。请从 GitHub 手动下载该版本，按照<0>安全、校验和与 minisign</0>中的说明检查，并请报告。",
     "Three choices": "三种选择",
     "Three choices<0/>": "三种选择<0/>",
@@ -1350,7 +1346,19 @@
     "✓ Verify": "✓ 验证",
     "✖ 1 error: fix and Verify again": "✖ 1 个错误：修复后重新验证",
     "✗ Inject Bug": "✗ 注入错误",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "<0/> / <1/> scroll back. The newest 2,000 lines are kept. Lines without an end break after 512 bytes.": "<0/> / <1/> 向回滚动。保留最新的 2,000 行。没有结束符的行在 512 字节处断开。",
+    "<0/> pause · <1/> / <2/> zoom time · <3/> baud · <4/>+<5/> baud or suggested rate · <6/>+<7/> Minimal / Advanced · <8/>+<9/> clear": "<0/> 暂停 · <1/> / <2/> 缩放时间 · <3/> 波特率 · <4/>+<5/> 波特率或建议速率 · <6/>+<7/> Minimal / Advanced · <8/>+<9/> 清空",
+    "Baud rate: Auto or Manual": "波特率：Auto 或 Manual",
+    "Baud rate: Auto or Manual<0/>": "波特率：Auto 或 Manual<0/>",
+    "If you pick another rate (<0/>, <1/>+<2/> or <3>Plotter baud rate</3> in Preferences), <4>Baud rate match</4> switches to <5>Manual</5> and keeps that rate. Set it back to <6>Auto</6> to follow the sketch again. Each change closes the port, opens it again at the new rate and drops half-received bytes.": "如果选择其他速率（<0/>、<1/>+<2/> 或首选项中的 <3>Plotter baud rate</3>），<4>Baud rate match</4> 会切换为 <5>Manual</5> 并保持该速率。改回 <6>Auto</6> 即可重新跟随草图。每次更改都会关闭端口，以新速率重新打开，并丢弃接收了一半的字节。",
+    "Minimal / Advanced mode": "Minimal / Advanced 模式",
+    "The header shows the port, the baud rate and whether it is <0>Auto</0> or <1>Manual</1>. Click <2>Baud</2> or <3>Mode</3> there, or use the keys below.": "标题栏显示端口、波特率以及当前是 <0>Auto</0> 还是 <1>Manual</1>。点击其中的 <2>Baud</2> 或 <3>Mode</3>，或使用下面的按键。",
+    "This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged: <0/>, <1/>, <2/>, <3/>, <4/> or a single number. The labels name the traces. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.": "这与 Arduino IDE 绘图器的格式相同，现有草图无需修改即可使用：<0/>、<1/>、<2/>、<3/>、<4/> 或单个数字。标签就是曲线的名称。没有标签的值按位置匹配。不含数字的行（启动信息）会被忽略。",
+    "When more than a third of the recent data is unreadable, the Monitor and Plotter show a warning with a suggested rate. Press <0/>+<1/> (Option+B on macOS) to switch to it.": "当最近数据中超过三分之一无法识别时，监视器和绘图器会显示带有建议速率的警告。按 <0/>+<1/>（macOS 上为 Option+B）即可切换。",
+    "With <0>Baud rate match</0> set to <1>Auto</1> (the default), the Monitor and Plotter read <2/> from your sketch and use the same speed. Commented-out calls are ignored. Without one, they use <3/> from <4/>, then the default in Preferences. After each upload the rate is checked again, so an ESP32 at 921600 does not stay at 921600 when you flash an UNO R4 at 115200.": "当 <0>Baud rate match</0> 设为 <1>Auto</1>（默认）时，监视器和绘图器会读取草图中的 <2/> 并使用相同速率。被注释掉的调用会被忽略。若没有该调用，则使用 <4/> 中的 <3/>，再退回到首选项中的默认值。每次上传后都会重新检查速率，因此先用 921600 的 ESP32、再烧录 115200 的 UNO R4 时不会停留在 921600。",
+    "baud rate, or the suggested rate when the data is garbled": "波特率，数据乱码时为建议速率",
+    "config.toml": "config.toml"
   },
   "attributes": {
     "alt": {
@@ -1507,6 +1515,12 @@
     "Yes": "是",
     "No": "否",
     "No board connected": "未连接开发板",
-    "Update complete — restarting lowlvl-cli...": "更新完成，正在重启 lowlvl-cli..."
+    "Update complete — restarting lowlvl-cli...": "更新完成，正在重启 lowlvl-cli...",
+    "Baud rate match": "波特率匹配",
+    "Plotter baud rate": "绘图器波特率",
+    "Auto": "自动",
+    "Manual": "手动",
+    "Baud": "波特率",
+    "Mode": "模式"
   }
 }

@@ -286,6 +286,11 @@ impl App {
             && !self.diags.drawer_open
     }
 
+    /// Serial data or a live plot may arrive at any rate: redraws are paced.
+    pub fn streaming(&self) -> bool {
+        self.live_plot() || !self.serial.is_empty()
+    }
+
     pub fn tick_interval(&self) -> Duration {
         if self.live_plot() || self.package_busy() {
             return Duration::from_millis(50);
@@ -541,6 +546,15 @@ impl App {
             return;
         }
         if self.studio_key(&k) {
+            return;
+        }
+        // Opt/Alt+B (baud) and Opt/Alt+M (plot mode) win over the global
+        // Boards Manager / Serial Monitor chords inside the Monitor and Plotter.
+        if matches!(
+            self.ws.active().content,
+            Content::Serial(_) | Content::Plot(_)
+        ) && self.serial_option_key(&k)
+        {
             return;
         }
         // 4. global keymap
@@ -1067,7 +1081,9 @@ impl App {
             Content::Manager(m) => m.render(f, area, &pal, focused, spinner),
             Content::Serial(v) => v.render(f, area, &pal, focused),
             Content::Plot(p) => {
-                if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
+                let advanced = self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced;
+                let area = p.link_header(f, area, &pal, plot_connected, advanced);
+                if advanced {
                     if p.data.capacity != self.config.studio.samples.clamp(16, 2048) {
                         p.data
                             .set_capacity(self.config.studio.samples.clamp(16, 2048));
@@ -1561,6 +1577,7 @@ mod window_tests {
     use super::*;
     use crate::overlays::ConfirmKind;
     use crate::workspace::{Content, WindowKey};
+    use lowlvl_core::config::PlotMode as PlotModeT;
     use ratatui::crossterm::event::KeyModifiers;
 
     fn app(dir: &std::path::Path) -> App {
@@ -2166,6 +2183,163 @@ esac
 
     fn press(a: &mut App, code: KeyCode, m: KeyModifiers) {
         a.handle_key(KeyEvent::new(code, m));
+    }
+
+    fn screen_text(a: &mut App, w: u16, h: u16) -> String {
+        let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+        term.draw(|f| a.render(f)).unwrap();
+        let buf = term.backend().buffer();
+        (0..h)
+            .map(|y| (0..w).map(|x| buf[(x, y)].symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn plotter_baud_cards_sit_below_plot_mode_and_only_enter_mutates() {
+        use lowlvl_core::config::BaudMatch;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.settings(2);
+        let rows: Vec<String> = a.settings_rows().into_iter().map(|(_, k, _)| k).collect();
+        assert_eq!(
+            rows[..3],
+            ["Plotter mode", "Baud rate match", "Plotter baud rate"]
+        );
+        assert!(
+            a.desk.prefs.tree,
+            "Preferences opens on the Settings sidebar"
+        );
+        let sel = |a: &App| match a.overlays.last() {
+            Some(Overlay::Prefs { sel }) => *sel,
+            _ => usize::MAX,
+        };
+        let before = a.config.clone();
+        // ←/→ only move focus between the sidebar and the cards
+        press(&mut a, KeyCode::Right, KeyModifiers::NONE);
+        assert!(!a.desk.prefs.tree);
+        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+        assert_eq!(sel(&a), 1);
+        for _ in 0..3 {
+            press(&mut a, KeyCode::Right, KeyModifiers::NONE);
+        }
+        press(&mut a, KeyCode::Left, KeyModifiers::NONE);
+        assert!(a.desk.prefs.tree);
+        assert_eq!(a.config, before, "arrow keys never change a value");
+        press(&mut a, KeyCode::Right, KeyModifiers::NONE);
+        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+        // Enter / Space toggle Baud rate match
+        press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+        assert_eq!(a.config.plotter.baud_match, BaudMatch::Manual);
+        press(&mut a, KeyCode::Char(' '), KeyModifiers::NONE);
+        assert_eq!(a.config.plotter.baud_match, BaudMatch::Auto);
+        // cycling the rate while in Auto flips to Manual
+        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+        press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+        assert_eq!(a.config.plotter.baud_rate, 230_400);
+        assert_eq!(a.config.plotter.baud_match, BaudMatch::Manual);
+        let text = screen_text(&mut a, 120, 40);
+        assert!(text.contains("Baud rate match"), "{text}");
+        assert!(text.contains("[ Manual ]"), "{text}");
+        assert!(text.contains("[ 230400 ]"), "{text}");
+        // auto-saved
+        let b = app(d.path());
+        assert_eq!(b.config.plotter.baud_match, BaudMatch::Manual);
+        assert_eq!(b.config.plotter.baud_rate, 230_400);
+    }
+
+    #[test]
+    fn auto_baud_follows_serial_begin_and_manual_choice_locks_it() {
+        use lowlvl_core::config::BaudMatch;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.config.serial.default_baud = 921_600;
+        assert_eq!(a.effective_baud(), 921_600, "no sketch: the default");
+        a.open_window(
+            WindowKey::Untitled(77),
+            Content::Editor(Box::new(Editor::from_text(
+                Some(d.path().join("SineAndCosinePlot.ino")),
+                "// Serial.begin(921600);\nvoid setup() {\n  Serial.begin(115200);\n}\n",
+            ))),
+        );
+        assert_eq!(a.sketch_baud(), Some(115_200));
+        assert_eq!(a.effective_baud(), 115_200, "Serial.begin wins in Auto");
+        a.config.plotter.baud_match = BaudMatch::Manual;
+        a.config.plotter.baud_rate = 57_600;
+        assert_eq!(a.effective_baud(), 57_600);
+        a.config.plotter.baud_match = BaudMatch::Auto;
+        // picking the detected rate keeps Auto; any other locks Manual
+        a.set_baud("/dev/null-test-port", "115200");
+        assert_eq!(a.config.plotter.baud_match, BaudMatch::Auto);
+        a.set_baud("/dev/null-test-port", "9600");
+        assert_eq!(a.config.plotter.baud_match, BaudMatch::Manual);
+        assert_eq!(a.config.plotter.baud_rate, 9600);
+    }
+
+    #[test]
+    fn garbled_stream_shows_banner_and_plot_header_shows_link() {
+        use crate::views::serial::{PlotView, SerialView};
+        use lowlvl_core::config::LineEnding;
+        use lowlvl_core::keymap::OPTION_MODIFIER;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        let noise: Vec<u8> = (0..4000u32)
+            .map(|i| [0x80, 0xfe, 0x00, b'x', 0xf8, 0x06, 0xc0][i as usize % 7])
+            .collect();
+        let mut v = SerialView::new(
+            "/dev/cu.test",
+            921_600,
+            lowlvl_core::serial::Filters::default(),
+            LineEnding::Nl,
+            2_000,
+        );
+        v.suggest = 115_200;
+        v.feed(&noise);
+        assert!(v.garbled());
+        assert!(v.len() <= 2_000, "ring stays bounded");
+        a.open_window(
+            WindowKey::Serial("/dev/cu.test".into()),
+            Content::Serial(Box::new(v)),
+        );
+        let text = screen_text(&mut a, 140, 30);
+        assert!(
+            text.contains(&format!(
+                "Garbled serial data at 921600 baud — likely baud mismatch. [{OPTION_MODIFIER}+B] Switch to 115200"
+            )),
+            "{text}"
+        );
+        let mut p = PlotView::new("/dev/cu.test");
+        p.baud = 115_200;
+        for i in 0..50 {
+            let x = f64::from(i) / 8.0;
+            p.feed(format!("sin:{:.3} cos:{:.3}\r\n", x.sin(), x.cos()).as_bytes());
+        }
+        assert!(!p.garbled());
+        a.open_window(
+            WindowKey::Plot("/dev/cu.test".into()),
+            Content::Plot(Box::new(p)),
+        );
+        for mode in [PlotModeT::Minimal, PlotModeT::Advanced] {
+            a.config.plotter_mode = mode.clone();
+            let text = screen_text(&mut a, 140, 30);
+            assert!(text.contains("/dev/cu.test @ 115200 baud (Auto)"), "{text}");
+            assert!(
+                text.contains(&format!("[{OPTION_MODIFIER}+B] Baud")),
+                "{text}"
+            );
+            assert!(
+                text.contains(&format!("[{OPTION_MODIFIER}+M] Mode: {mode:?}")),
+                "{text}"
+            );
+        }
+        a.config.plotter_mode = PlotModeT::Minimal;
+        let text = screen_text(&mut a, 140, 30);
+        assert!(text.contains("sin") && text.contains("cos"), "{text}");
+        // Alt/Opt+M toggles the mode from the plotter
+        press(&mut a, KeyCode::Char('m'), KeyModifiers::ALT);
+        assert_eq!(a.config.plotter_mode, PlotModeT::Advanced);
     }
 
     #[test]

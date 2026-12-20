@@ -129,6 +129,8 @@ pub const CMD: u8 = 8;
 /// The default table for this build: Cmd chords first on macOS.
 pub const MACOS: bool = cfg!(target_os = "macos");
 pub const PRIMARY_MODIFIER: &str = if MACOS { "Cmd" } else { "Ctrl" };
+/// The Option key on macOS, Alt on Windows and Linux (used in on-screen hints).
+pub const OPTION_MODIFIER: &str = if MACOS { "Opt" } else { "Alt" };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Key {

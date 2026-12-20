@@ -34,7 +34,6 @@
     "<0/> (still built by PlatformIO)": "<0/> (sigue compilándolo PlatformIO)",
     "<0/> (the ESP decoders become <1/>)": "<0/> (los decodificadores ESP pasan a ser <1/>)",
     "<0/> / <1/> answer · <2/> OK · <3/> cancel": "<0/> / <1/> responder · <2/> aceptar · <3/> cancelar",
-    "<0/> / <1/> scroll back. The newest 10,000 lines are kept.": "<0/> / <1/> desplazan hacia atrás. Se conservan las 10.000 líneas más recientes.",
     "<0/> and <1/> choose a result, <2/> opens it, <3/> closes search.": "<0/> y <1/> eligen un resultado, <2/> lo abre y <3/> cierra la búsqueda.",
     "<0/> changes the <1>baud rate</1>; <2/> the <3>line ending</3> added to what you send (none, NL, CR, CR+NL).": "<0/> cambia la <1>velocidad en baudios</1>; <2/> el <3>final de línea</3> que se añade a lo que envías (ninguno, NL, CR, CR+NL).",
     "<0/> jumps to the next problem, <1/>+<2/> to the previous one.": "<0/> salta al siguiente problema y <1/>+<2/> al anterior.",
@@ -43,7 +42,6 @@
     "<0/> or <1/>": "<0/> o <1/>",
     "<0/> or <1/>+<2/>+<3/>": "<0/> o <1/>+<2/>+<3/>",
     "<0/> or <1/>+<2/>+<3/> opens the Command Palette; type part of a name": "<0/> o <1/>+<2/>+<3/> abre la paleta de comandos; escribe parte de un nombre",
-    "<0/> pause · <1/> / <2/> zoom time · <3/> baud · <4/>+<5/> clear": "<0/> pausa · <1/> / <2/> zoom de tiempo · <3/> baudios · <4/>+<5/> limpiar",
     "<0/> prints the same report as JSON. The exit code is <1/> if anything <2>failed</2>, and <3/> otherwise (warnings alone don't fail), so you can use it in setup scripts.": "<0/> imprime el mismo informe en JSON. El código de salida es <1/> si algo <2>falló</2> y <3/> en caso contrario (las advertencias solas no fallan), así que puedes usarlo en scripts de configuración.",
     "<0/> right after installing": "<0/> justo después de instalar",
     "<0/> send · <1/> / <2/> earlier commands · <3/> baud · <4/> line ending · <5/>+<6/> timestamps · <7/>+<8/> hex · <9/>+<10/> log to file · <11/>+<12/> disconnect/reconnect · <13/>+<14/> clear": "<0/> enviar · <1/> / <2/> comandos anteriores · <3/> baudios · <4/> final de línea · <5/>+<6/> marcas de tiempo · <7/>+<8/> hex · <9/>+<10/> guardar en archivo · <11/>+<12/> desconectar/reconectar · <13/>+<14/> limpiar",
@@ -894,7 +892,6 @@
     "The Home screen": "La pantalla de Inicio",
     "The Home screen<0/>": "La pantalla de Inicio<0/>",
     "The Monitor and Plotter can be open for the same port at the same time: one connection feeds both.": "El Monitor y el graficador pueden estar abiertos para el mismo puerto a la vez: una sola conexión alimenta a ambos.",
-    "The baud rate doesn't match <0/> in your sketch. Press <1/> and pick the same number. To make it stick, set <2/> in the project's <3/>, or the default in Preferences.": "La velocidad en baudios no coincide con <0/> de tu sketch. Pulsa <1/> y elige el mismo número. Para que se mantenga, define <2/> en el <3/> del proyecto, o el valor predeterminado en Preferencias.",
     "The bit calculator changes a local copy. Check the device manual before reading registers with side effects.": "La calculadora cambia una copia local. Consulta el manual antes de leer registros con efectos secundarios.",
     "The board name and port take priority. On narrow screens the brand icon disappears to leave room for long port names.": "El nombre de la placa y el puerto tienen prioridad. En pantallas estrechas se oculta el icono de la marca para dejar espacio a los nombres de puerto largos.",
     "The compiler on each system": "El compilador en cada sistema",
@@ -951,7 +948,6 @@
     "These are also available as <0/> in <1/>: <2/>, <3/>, <4/>, <5/>, <6/> and <7/>.": "También están disponibles como <0/> en <1/>: <2/>, <3/>, <4/>, <5/>, <6/> y <7/>.",
     "These are installed every time, because the core features need them. Anything you already have is detected and kept.": "Se instalan siempre, porque las funciones principales los necesitan. Lo que ya tengas se detecta y se conserva.",
     "Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.": "Piensa en las ventanas como un solo espacio de trabajo: un sketch, su monitor y su graficador uno junto a otro en pestañas, a una tecla de distancia.",
-    "This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.": "Es el mismo formato que el graficador del Arduino IDE, así que los sketches existentes funcionan sin cambios. Los valores sin etiqueta se emparejan por posición. Las líneas sin ningún número (mensajes de arranque) se ignoran.",
     "This means the download wasn't signed by the release key, and nothing was changed. Don't try to work around it. Download the release manually from GitHub, check it as described in <0>Security, Checksums & Minisign</0>, and please report it.": "Esto significa que la descarga no estaba firmada con la clave de publicación, y no se cambió nada. No intentes saltártelo. Descarga la versión manualmente desde GitHub, compruébala como se describe en <0>Seguridad, sumas de comprobación y minisign</0> y avísanos.",
     "Three choices": "Tres opciones",
     "Three choices<0/>": "Tres opciones<0/>",
@@ -1350,7 +1346,19 @@
     "✓ Verify": "✓ Verificar",
     "✖ 1 error: fix and Verify again": "✖ 1 error: corrígelo y verifica de nuevo",
     "✗ Inject Bug": "✗ Inyectar error",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "<0/> / <1/> scroll back. The newest 2,000 lines are kept. Lines without an end break after 512 bytes.": "<0/> / <1/> desplazan hacia atrás. Se conservan las 2.000 líneas más recientes. Las líneas sin final se cortan a los 512 bytes.",
+    "<0/> pause · <1/> / <2/> zoom time · <3/> baud · <4/>+<5/> baud or suggested rate · <6/>+<7/> Minimal / Advanced · <8/>+<9/> clear": "<0/> pausa · <1/> / <2/> zoom de tiempo · <3/> baudios · <4/>+<5/> baudios o velocidad sugerida · <6/>+<7/> Minimal / Advanced · <8/>+<9/> limpiar",
+    "Baud rate: Auto or Manual": "Velocidad en baudios: Auto o Manual",
+    "Baud rate: Auto or Manual<0/>": "Velocidad en baudios: Auto o Manual<0/>",
+    "If you pick another rate (<0/>, <1/>+<2/> or <3>Plotter baud rate</3> in Preferences), <4>Baud rate match</4> switches to <5>Manual</5> and keeps that rate. Set it back to <6>Auto</6> to follow the sketch again. Each change closes the port, opens it again at the new rate and drops half-received bytes.": "Si eliges otra velocidad (<0/>, <1/>+<2/> o <3>Plotter baud rate</3> en Preferencias), <4>Baud rate match</4> pasa a <5>Manual</5> y conserva esa velocidad. Vuelve a ponerlo en <6>Auto</6> para seguir de nuevo al sketch. Cada cambio cierra el puerto, lo vuelve a abrir a la nueva velocidad y descarta los bytes a medio recibir.",
+    "Minimal / Advanced mode": "Modo Minimal / Advanced",
+    "The header shows the port, the baud rate and whether it is <0>Auto</0> or <1>Manual</1>. Click <2>Baud</2> or <3>Mode</3> there, or use the keys below.": "La cabecera muestra el puerto, la velocidad en baudios y si está en <0>Auto</0> o <1>Manual</1>. Haz clic allí en <2>Baud</2> o <3>Mode</3>, o usa las teclas de abajo.",
+    "This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged: <0/>, <1/>, <2/>, <3/>, <4/> or a single number. The labels name the traces. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.": "Es el mismo formato que el graficador del Arduino IDE, así que los sketches existentes funcionan sin cambios: <0/>, <1/>, <2/>, <3/>, <4/> o un solo número. Las etiquetas dan nombre a las trazas. Los valores sin etiqueta se asignan por posición. Las líneas sin ningún número (mensajes de arranque) se ignoran.",
+    "When more than a third of the recent data is unreadable, the Monitor and Plotter show a warning with a suggested rate. Press <0/>+<1/> (Option+B on macOS) to switch to it.": "Cuando más de un tercio de los datos recientes es ilegible, el Monitor y el Graficador muestran un aviso con una velocidad sugerida. Pulsa <0/>+<1/> (Option+B en macOS) para cambiar a ella.",
+    "With <0>Baud rate match</0> set to <1>Auto</1> (the default), the Monitor and Plotter read <2/> from your sketch and use the same speed. Commented-out calls are ignored. Without one, they use <3/> from <4/>, then the default in Preferences. After each upload the rate is checked again, so an ESP32 at 921600 does not stay at 921600 when you flash an UNO R4 at 115200.": "Con <0>Baud rate match</0> en <1>Auto</1> (el valor predeterminado), el Monitor y el Graficador leen <2/> de tu sketch y usan la misma velocidad. Las llamadas comentadas se ignoran. Si no hay ninguna, usan <3/> de <4/> y después el valor predeterminado de Preferencias. Tras cada subida se vuelve a comprobar la velocidad, así que un ESP32 a 921600 no se queda en 921600 cuando cargas un UNO R4 a 115200.",
+    "baud rate, or the suggested rate when the data is garbled": "velocidad en baudios, o la sugerida cuando los datos llegan corruptos",
+    "config.toml": "config.toml"
   },
   "attributes": {
     "alt": {
@@ -1507,6 +1515,12 @@
     "Yes": "Sí",
     "No": "No",
     "No board connected": "Sin placa conectada",
-    "Update complete — restarting lowlvl-cli...": "Actualización completada. Reiniciando lowlvl-cli..."
+    "Update complete — restarting lowlvl-cli...": "Actualización completada. Reiniciando lowlvl-cli...",
+    "Baud rate match": "Ajuste de baudios",
+    "Plotter baud rate": "Baudios del trazador",
+    "Auto": "Auto",
+    "Manual": "Manual",
+    "Baud": "Baudios",
+    "Mode": "Modo"
   }
 }

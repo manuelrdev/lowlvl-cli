@@ -23,10 +23,22 @@ Open it with [[Ctrl+Shift+M]] or [[Alt+M]]. It connects to the port chosen for t
 - Type at the bottom and press [[Enter]] to send. [[↑]] / [[↓]] bring back earlier lines.
 - [[F3]] changes the **baud rate**; [[F4]] the **line ending** added to what you send (none, NL, CR, CR+NL).
 - [[Ctrl+L]] clears, [[Ctrl+K]] disconnects and reconnects.
-- [[PgUp]] / [[PgDn]] scroll back. The newest 10,000 lines are kept.
+- [[PgUp]] / [[PgDn]] scroll back. The newest 2,000 lines are kept. Lines without an end break after 512 bytes.
+
+### Baud rate: Auto or Manual
+
+With **Baud rate match** set to **Auto** (the default), the Monitor and Plotter read `Serial.begin(…)` from your sketch and use the same speed. Commented-out calls are ignored. Without one, they use `monitor_baud` from `lowlvl.toml`, then the default in Preferences. After each upload the rate is checked again, so an ESP32 at 921600 does not stay at 921600 when you flash an UNO R4 at 115200.
+
+If you pick another rate ([[F3]], [[Alt+B]] or **Plotter baud rate** in Preferences), **Baud rate match** switches to **Manual** and keeps that rate. Set it back to **Auto** to follow the sketch again. Each change closes the port, opens it again at the new rate and drops half-received bytes.
+
+```toml title="config.toml"
+[plotter]
+baud_match = "auto"   # or "manual"
+baud_rate = 115200    # used when manual
+```
 
 > [!TIP] Garbage characters?
-> The baud rate doesn't match `Serial.begin(…)` in your sketch. Press [[F3]] and pick the same number. To make it stick, set `monitor_baud` in the project's `lowlvl.toml`, or the default in Preferences.
+> When more than a third of the recent data is unreadable, the Monitor and Plotter show a warning with a suggested rate. Press [[Alt+B]] (Option+B on macOS) to switch to it.
 
 ### Uploading while the monitor is open
 
@@ -91,13 +103,17 @@ void loop() {
 }
 ```
 
-This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.
+This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged: `sin:0.48 cos:0.87`, `temp:21.5,hum:40.2`, `V_bus=3.28 I_load=142`, `0.48, 0.87`, `1 2 3` or a single number. The labels name the traces. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.
+
+The header shows the port, the baud rate and whether it is **Auto** or **Manual**. Click **Baud** or **Mode** there, or use the keys below.
 
 | Key | Does |
 |---|---|
 | [[Space]] | pause / resume |
 | [[+]] / [[-]] | show a shorter / longer stretch of time |
 | [[F3]] | baud rate |
+| [[Alt+B]] | baud rate, or the suggested rate when the data is garbled |
+| [[Alt+M]] | Minimal / Advanced mode |
 | [[Ctrl+L]] | clear |
 
 The scale adjusts itself to the values on screen. Line colors come from the theme.

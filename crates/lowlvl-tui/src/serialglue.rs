@@ -11,8 +11,10 @@ use crate::views::memory::{Limits, MemoryView};
 use crate::views::serial::{Link, PlotView, SerialView, next_line_ending};
 use crate::widgets::{InputResult, LineInput};
 use crate::workspace::{Content, WindowKey};
+use lowlvl_core::config::{BaudMatch, PlotMode};
 use lowlvl_core::manifest::EnvKind;
 use lowlvl_core::serial::Filters;
+use lowlvl_core::serial::baud::{sketch_baud, suggest_baud};
 use lowlvl_core::serial::esp_trace::Trace;
 use lowlvl_engine::serial::{
     BAUD_RATES, PortInfo, SerialEvent, SerialSession, UsbInfo, wait_for_port,
@@ -53,16 +55,121 @@ impl App {
             .map(|p| p.name.clone())
     }
 
+    /// Source of the sketch being worked on: the focused editor, else an open
+    /// sketch editor, else the project's main sketch on disk.
+    fn sketch_source(&self) -> Option<String> {
+        fn is_sketch(p: &std::path::Path) -> bool {
+            p.extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| matches!(e, "ino" | "pde" | "cpp" | "cc" | "c"))
+        }
+        let editors = std::iter::once(self.ws.active())
+            .chain(self.ws.windows().iter())
+            .filter_map(|w| match &w.content {
+                Content::Editor(e) if e.path.as_deref().is_some_and(is_sketch) => Some(e),
+                _ => None,
+            });
+        for e in editors {
+            let text = e.text();
+            if sketch_baud(&text).is_some() {
+                return Some(text);
+            }
+        }
+        let root = &self.project.as_ref()?.root;
+        let name = root.file_name()?.to_string_lossy().into_owned();
+        [
+            root.join(format!("{name}.ino")),
+            root.join("src").join("main.cpp"),
+            root.join("src").join(format!("{name}.ino")),
+        ]
+        .iter()
+        .filter(|p| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() <= 1 << 20))
+        .find_map(|p| std::fs::read_to_string(p).ok())
+    }
+
+    /// `Serial.begin(<baud>)` of the sketch being worked on.
+    pub fn sketch_baud(&self) -> Option<u32> {
+        sketch_baud(&self.sketch_source()?)
+    }
+
+    /// The baud rate a Monitor/Plotter should use now: `plotter.baud_rate`
+    /// when `Baud rate match` is Manual; otherwise the sketch's
+    /// `Serial.begin`, else the environment's monitor speed, else the default.
+    pub fn effective_baud(&self) -> u32 {
+        if self.config.plotter.baud_match == BaudMatch::Manual {
+            return self.config.plotter.baud_rate;
+        }
+        self.sketch_baud()
+            .or_else(|| {
+                self.project
+                    .as_ref()
+                    .and_then(|p| p.env(self.env_name.as_deref()))
+                    .and_then(|(_, e)| e.monitor_baud)
+            })
+            .unwrap_or(self.config.serial.default_baud)
+    }
+
+    /// Copy the link state (baud, Auto/Manual, suggested rate) into every
+    /// Monitor and Plotter window on `port`.
+    fn refresh_link_info(&mut self, port: &str, baud: u32) {
+        let auto = self.config.plotter.baud_match == BaudMatch::Auto;
+        let suggest = suggest_baud(baud, self.sketch_baud());
+        for v in self.serial_views(port) {
+            v.baud = baud;
+            v.auto_baud = auto;
+            v.suggest = suggest;
+        }
+        for p in self.plot_views(port) {
+            p.baud = baud;
+            p.auto_baud = auto;
+            p.suggest = suggest;
+        }
+    }
+
+    /// Close the port and reopen it at `baud`: releases the OS handle first
+    /// (Windows COM ports are exclusive) and drops half-received bytes.
+    pub fn rebaud(&mut self, port: &str, baud: u32) {
+        if let Some(c) = self.serial.remove(port) {
+            c.session.close();
+        }
+        for v in self.serial_views(port) {
+            v.note(format!("── switching to {baud} baud ──"), false);
+        }
+        self.connect(port, baud);
+        self.refresh_link_info(port, baud);
+    }
+
+    /// Re-apply `effective_baud` to `port` (reconnecting only if it changed).
+    pub fn sync_baud(&mut self, port: &str) {
+        let want = self.effective_baud();
+        match self.serial.get(port).map(|c| c.session.baud) {
+            Some(b) if b != want => self.rebaud(port, want),
+            _ => self.refresh_link_info(port, want),
+        }
+    }
+
+    /// Re-apply the baud settings to every open port (after a Preferences change).
+    pub fn sync_all_bauds(&mut self) {
+        let mut ports: Vec<String> = self.serial.keys().cloned().collect();
+        for w in self.ws.windows() {
+            if let Content::Serial(v) = &w.content
+                && !ports.contains(&v.port)
+            {
+                ports.push(v.port.clone());
+            }
+        }
+        for p in ports {
+            self.sync_baud(&p);
+        }
+    }
+
     fn monitor_settings(&self) -> (u32, Filters) {
         let env = self
             .project
             .as_ref()
             .and_then(|p| p.env(self.env_name.as_deref()))
             .map(|(_, e)| e);
-        let baud = env
-            .as_ref()
-            .and_then(|e| e.monitor_baud)
-            .unwrap_or(self.config.serial.default_baud);
+        let baud = self.effective_baud();
         let names = env
             .as_ref()
             .map(|e| e.monitor_filters.clone())
@@ -158,8 +265,9 @@ impl App {
                 return;
             }
         }
-        if !self.serial.contains_key(port) {
-            let baud = self.serial_views(port).next().map_or(baud, |v| v.baud);
+        if self.serial.contains_key(port) {
+            self.sync_baud(port);
+        } else {
             self.connect(port, baud);
         }
     }
@@ -222,6 +330,10 @@ impl App {
                 self.serial.insert(port.to_string(), SerialConn { session });
                 let log = self.log_path(port);
                 let mut log_err = None;
+                for p in self.plot_views(port) {
+                    p.reset_stream();
+                }
+                self.refresh_link_info(port, baud);
                 for v in self.serial_views(port) {
                     v.link = Link::Connected;
                     v.baud = baud;
@@ -338,18 +450,19 @@ impl App {
 
     /// Reconnect monitors that lost their port once it reappears.
     pub fn ports_changed(&mut self) {
-        let waiting: Vec<(String, u32)> = self
+        let baud = self.effective_baud();
+        let waiting: Vec<String> = self
             .ws
             .windows()
             .iter()
             .filter_map(|w| match &w.content {
                 Content::Serial(v) if v.link == (Link::Disconnected { auto: true }) => {
-                    Some((v.port.clone(), v.baud))
+                    Some(v.port.clone())
                 }
                 _ => None,
             })
             .collect();
-        for (port, baud) in waiting {
+        for port in waiting {
             if self.ports.iter().any(|p| p.name == port) && !self.serial.contains_key(&port) {
                 self.connect(&port, baud);
             }
@@ -470,11 +583,13 @@ impl App {
                 self.selected_port = Some(new.name.clone());
             }
         }
-        let baud = self.serial_views(&new.name).next().map(|v| v.baud);
-        let has_plot = self.plot_views(&new.name).next().is_some();
-        let default = self.config.serial.default_baud;
-        if let Some(b) = baud.or(has_plot.then_some(default)) {
-            self.connect(&new.name, b);
+        // Re-read Serial.begin(): the sketch just uploaded decides the rate in Auto,
+        // so an ESP32's 921600 never sticks after flashing an UNO R4 at 115200.
+        let has_view = self.serial_views(&new.name).next().is_some()
+            || self.plot_views(&new.name).next().is_some();
+        if has_view {
+            let baud = self.effective_baud();
+            self.connect(&new.name, baud);
         }
     }
 
@@ -584,8 +699,7 @@ impl App {
         if self.serial.contains_key(port) {
             self.disconnect(port, false, "disconnected");
         } else {
-            let default = self.config.serial.default_baud;
-            let baud = self.serial_views(port).next().map_or(default, |v| v.baud);
+            let baud = self.effective_baud();
             self.connect(port, baud);
         }
     }
@@ -624,18 +738,78 @@ impl App {
         });
     }
 
+    /// The user picked `value` (baud picker, banner or header): a rate other
+    /// than the auto-detected one locks `Baud rate match` to Manual.
     pub fn set_baud(&mut self, port: &str, value: &str) {
         let Ok(baud) = value.parse::<u32>() else {
             return;
         };
-        if let Some(c) = self.serial.get_mut(port) {
-            c.session.set_baud(baud);
+        let auto_choice =
+            self.config.plotter.baud_match == BaudMatch::Auto && baud == self.effective_baud();
+        if !auto_choice {
+            let changed = self.config.plotter.baud_match != BaudMatch::Manual
+                || self.config.plotter.baud_rate != baud;
+            self.config.plotter.baud_match = BaudMatch::Manual;
+            self.config.plotter.baud_rate = baud;
+            if changed {
+                self.save_config();
+            }
         }
-        for v in self.serial_views(port) {
-            v.baud = baud;
-            v.note(format!("── baud rate {baud} ──"), false);
+        self.rebaud(port, baud);
+        let mode = self.config.plotter.baud_match.label();
+        self.set_status(format!("{port}: {baud} baud ({mode})"), false);
+    }
+
+    /// `Opt+B` (macOS) / `Alt+B` and `Opt/Alt+M` inside the Monitor and
+    /// Plotter. Returns `true` when the key was used.
+    pub fn serial_option_key(&mut self, k: &KeyEvent) -> bool {
+        let alt = crate::input::has_alt(k) || crate::input::has_meta(k);
+        let (b, m) = match k.code {
+            KeyCode::Char('b' | 'B') if alt => (true, false),
+            KeyCode::Char('m' | 'M') if alt => (false, true),
+            // Option+B / Option+M as typed by macOS terminals without "Option as Meta"
+            KeyCode::Char('∫') if cfg!(target_os = "macos") => (true, false),
+            KeyCode::Char('µ') if cfg!(target_os = "macos") => (false, true),
+            _ => return false,
+        };
+        let (port, garbled, suggest, plot) = match &self.ws.active().content {
+            Content::Serial(v) => (v.port.clone(), v.garbled(), v.suggest, false),
+            Content::Plot(p) => (p.port.clone(), p.garbled(), p.suggest, true),
+            _ => return false,
+        };
+        if m {
+            if !plot {
+                return false;
+            }
+            self.toggle_plot_mode();
+            return true;
         }
-        self.set_status(format!("{port}: {baud} baud"), false);
+        if b && port != crate::views::serial::HOST {
+            self.baud_action(&port, garbled, suggest);
+        }
+        true
+    }
+
+    /// `[Opt/Alt+B]`: apply the banner's suggestion while the data is garbled,
+    /// otherwise open the baud picker.
+    pub fn baud_action(&mut self, port: &str, garbled: bool, suggest: u32) {
+        if garbled {
+            self.set_baud(port, &suggest.to_string());
+        } else {
+            self.open_baud_picker(port);
+        }
+    }
+
+    pub fn toggle_plot_mode(&mut self) {
+        self.config.plotter_mode = match self.config.plotter_mode {
+            PlotMode::Minimal => PlotMode::Advanced,
+            PlotMode::Advanced => PlotMode::Minimal,
+        };
+        self.save_config();
+        self.set_status(
+            format!("Plotter mode: {:?}", self.config.plotter_mode),
+            false,
+        );
     }
 
     // ---- memory inspector ---------------------------------------------------
@@ -937,6 +1111,52 @@ mod release_tests {
             KeyModifiers::CONTROL,
         ))));
         assert!(a.ws.index_of(key).is_none(), "window closed");
+    }
+
+    #[test]
+    fn baud_switch_reopens_the_port_cleanly_and_syncs_the_plotter() {
+        use lowlvl_core::config::BaudMatch;
+        let dir = tempfile::tempdir().unwrap();
+        let (_master, path) = board();
+        runtime().block_on(async {
+            let (mut a, _rx) = app(dir.path());
+            a.config.serial.default_baud = 921_600;
+            a.open_serial_on(&path, false);
+            a.open_serial_on(&path, true);
+            let first = a.serial[&path].session.id;
+            assert_eq!(a.serial[&path].session.baud, 921_600);
+            // half a line received at the wrong rate…
+            for p in a.plot_views(&path) {
+                p.feed(b"\xfe\x80garbage-without-newline");
+            }
+            a.set_baud(&path, "115200");
+            let c = &a.serial[&path];
+            assert_ne!(c.session.id, first, "old handle dropped, port reopened");
+            assert_eq!(c.session.baud, 115_200);
+            assert_eq!(a.config.plotter.baud_match, BaudMatch::Manual);
+            for p in a.plot_views(&path) {
+                assert_eq!(p.baud, 115_200);
+                assert!(!p.auto_baud);
+                // …is discarded, so the next sample parses cleanly
+                p.feed(b"sin:0.5 cos:0.25\n");
+                assert_eq!(p.data.series.len(), 2);
+                assert_eq!(p.data.series[0].name, "sin");
+            }
+            for v in a.serial_views(&path) {
+                assert_eq!(v.baud, 115_200);
+            }
+            // back to Auto: follows the sketch's Serial.begin()
+            a.config.plotter.baud_match = BaudMatch::Auto;
+            a.open_window(
+                WindowKey::Untitled(9),
+                Content::Editor(Box::new(crate::editor::Editor::from_text(
+                    Some(dir.path().join("a.ino")),
+                    "void setup(){ Serial.begin(57600); }",
+                ))),
+            );
+            a.sync_all_bauds();
+            assert_eq!(a.serial[&path].session.baud, 57_600);
+        });
     }
 
     #[test]

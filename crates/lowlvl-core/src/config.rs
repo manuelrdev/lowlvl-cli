@@ -177,6 +177,49 @@ pub enum PlotMode {
     Advanced,
 }
 
+/// How the Serial Monitor and Plotter pick their baud rate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum BaudMatch {
+    /// Follow the sketch's `Serial.begin(<baud>)`, else the project / default rate.
+    #[default]
+    Auto,
+    /// Always use `plotter.baud_rate`.
+    Manual,
+}
+
+impl BaudMatch {
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Auto => Self::Manual,
+            Self::Manual => Self::Auto,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "Auto",
+            Self::Manual => "Manual",
+        }
+    }
+}
+
+/// `[plotter]` in config.toml.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PlotterConfig {
+    pub baud_match: BaudMatch,
+    pub baud_rate: u32,
+}
+
+impl Default for PlotterConfig {
+    fn default() -> Self {
+        Self {
+            baud_match: BaudMatch::Auto,
+            baud_rate: crate::serial::baud::FALLBACK_BAUD,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StudioConfig {
@@ -241,6 +284,7 @@ pub struct Config {
     pub telemetry_style: TelemetryStyle,
     pub mouse_enabled: bool,
     pub plotter_mode: PlotMode,
+    pub plotter: PlotterConfig,
     pub studio: StudioConfig,
     pub recent_projects: Vec<String>,
     pub editor: EditorConfig,
@@ -260,6 +304,7 @@ impl Default for Config {
             telemetry_style: Default::default(),
             mouse_enabled: true,
             plotter_mode: PlotMode::Minimal,
+            plotter: PlotterConfig::default(),
             studio: StudioConfig::default(),
             theme: crate::theme::NATIVE_THEME.to_string(),
             recent_projects: Vec::new(),
@@ -367,6 +412,13 @@ impl Config {
             ));
             self.serial.default_baud = 115_200;
         }
+        if !(300..=5_000_000).contains(&self.plotter.baud_rate) {
+            warnings.push(format!(
+                "plotter.baud_rate {} out of range; using 115200",
+                self.plotter.baud_rate
+            ));
+            self.plotter.baud_rate = crate::serial::baud::FALLBACK_BAUD;
+        }
         self.serial.ring_lines = self.serial.ring_lines.clamp(100, 1_000_000);
         self.diagnostics.styles.dedup();
         self.recent_projects.truncate(20);
@@ -465,6 +517,42 @@ mod tests {
         assert!(l.warnings.is_empty());
         assert_eq!(l.config.recent_projects, vec!["/a", "/b"]);
         assert!(!dir.path().join("nested").join(".config.toml.tmp").exists());
+    }
+
+    #[test]
+    fn plotter_baud_settings_round_trip() {
+        let c = Config::default();
+        assert_eq!(c.plotter.baud_match, BaudMatch::Auto);
+        assert_eq!(c.plotter.baud_rate, 115_200);
+        // older files without [plotter] still load with the defaults
+        let old = Config::parse("plotter_mode = \"advanced\"\n").unwrap();
+        assert_eq!(old.plotter, PlotterConfig::default());
+        assert_eq!(old.plotter_mode, PlotMode::Advanced);
+
+        let mut c = Config::default();
+        c.plotter.baud_match = BaudMatch::Manual;
+        c.plotter.baud_rate = 921_600;
+        let text = c.to_toml().unwrap();
+        assert!(text.contains("[plotter]"));
+        assert!(text.contains("baud_match = \"manual\""));
+        assert!(text.contains("baud_rate = 921600"));
+        assert_eq!(Config::parse(&text).unwrap(), c);
+        assert_eq!(
+            Config::parse("[plotter]\nbaud_match = \"auto\"\n")
+                .unwrap()
+                .plotter
+                .baud_match,
+            BaudMatch::Auto
+        );
+        assert!(Config::parse("[plotter]\nbaud_match = \"sometimes\"\n").is_err());
+        assert_eq!(BaudMatch::Auto.toggled(), BaudMatch::Manual);
+
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("config.toml");
+        std::fs::write(&p, "[plotter]\nbaud_rate = 3\n").unwrap();
+        let l = Config::load(&p);
+        assert_eq!(l.warnings.len(), 1);
+        assert_eq!(l.config.plotter.baud_rate, 115_200);
     }
 
     #[test]

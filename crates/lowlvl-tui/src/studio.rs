@@ -558,6 +558,17 @@ impl App {
             return;
         }
         if let Content::Plot(v) = &mut self.ws.active_mut().content {
+            if click && let Some(&(_, key)) = v.header_hits.iter().find(|(r, _)| r.contains(pt)) {
+                let (port, garbled, suggest) = (v.port.clone(), v.garbled(), v.suggest);
+                if key == 'm' {
+                    self.toggle_plot_mode();
+                } else {
+                    self.baud_action(&port, garbled, suggest);
+                }
+                return;
+            }
+            // the link header sits above the plot; plot clicks are relative to it
+            let main = if v.body.height > 0 { v.body } else { main };
             if self.config.plotter_mode == PlotMode::Advanced {
                 if click && y == main.y && x >= main.x {
                     let mut col = main.x;
