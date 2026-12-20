@@ -377,7 +377,7 @@ async function checkStudio(page) {
   await click(tile(2));
   await click('[data-do="group-1"]');
   await click('[data-do="theme"]');
-  assert.equal(await page.locator("#picker [data-theme-index]").count(),14);
+  assert.equal(await page.locator("#picker [data-theme-index]").count(),JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","themes.json"),"utf8")).length);
   await key("ArrowDown");
   assert.notEqual(await bg(),initial);
   await key("Escape");

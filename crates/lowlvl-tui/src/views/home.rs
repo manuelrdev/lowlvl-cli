@@ -1139,7 +1139,7 @@ mod tests {
                 ("arduino-cli 1.6.1".into(), Health::Ok),
                 ("host C/C++: clang".into(), Health::Ok),
                 ("clangd: available".into(), Health::Ok),
-                ("Seeed XIAO ESP32S3 on /dev/cu.usbmodem1101".into(), Health::Ok),
+                ("XIAO-ESP32-S3 on /dev/cu.usbmodem1101".into(), Health::Ok),
                 ("update checks: lowlvl-cli + boards".into(), Health::Info),
             ],
             enhanced_keys: true,

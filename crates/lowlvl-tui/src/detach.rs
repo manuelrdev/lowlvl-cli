@@ -137,7 +137,7 @@ impl App {
         let baud = self
             .serial
             .get(&port)
-            .map_or(self.config.serial.default_baud, |c| c.session.baud);
+            .map_or_else(|| self.effective_baud(), |c| c.session.baud);
         let args = [
             std::env::current_exe().and_then(|p| {
                 p.into_os_string()

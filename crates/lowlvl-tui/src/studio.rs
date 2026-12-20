@@ -383,10 +383,13 @@ impl App {
             let right = Rect::new(r.x + r.width / 2, r.y, r.width - r.width / 2, r.height);
             r.width /= 2;
             self.desk.plot_area = right;
-            if self.config.plotter_mode == PlotMode::Advanced {
-                v.advanced(f, right, p, &self.config.studio);
+            let connected = self.serial.contains_key(port);
+            let advanced = self.config.plotter_mode == PlotMode::Advanced;
+            let area = v.link_header(f, right, p, connected, advanced);
+            if advanced {
+                v.advanced(f, area, p, &self.config.studio);
             } else {
-                v.render(f, right, p, self.serial.contains_key(port));
+                v.render(f, area, p, connected);
             }
         }
         if self.code_split()
@@ -473,7 +476,18 @@ impl App {
         }
         if self.desk.standalone.is_some() {
             if let Content::Plot(v) = &mut self.ws.active_mut().content {
-                v.pointer(self.screen, m, &self.config.studio);
+                if click && let Some(&(_, key)) = v.header_hits.iter().find(|(r, _)| r.contains(pt))
+                {
+                    let (port, garbled, suggest) = (v.port.clone(), v.garbled(), v.suggest);
+                    self.plot_header_click(key, &port, garbled, suggest);
+                    return;
+                }
+                let area = if v.body.height > 0 {
+                    v.body
+                } else {
+                    self.screen
+                };
+                v.pointer(area, m, &self.config.studio);
             }
             return;
         }
@@ -485,7 +499,17 @@ impl App {
                 .index_of(&crate::workspace::WindowKey::Plot(port.clone()))
             && let Content::Plot(v) = &mut self.ws.windows_mut()[i].content
         {
-            v.pointer(self.desk.plot_area, m, &self.config.studio);
+            if click && let Some(&(_, key)) = v.header_hits.iter().find(|(r, _)| r.contains(pt)) {
+                let (port, garbled, suggest) = (v.port.clone(), v.garbled(), v.suggest);
+                self.plot_header_click(key, &port, garbled, suggest);
+                return;
+            }
+            let area = if v.body.height > 0 {
+                v.body
+            } else {
+                self.desk.plot_area
+            };
+            v.pointer(area, m, &self.config.studio);
             return;
         }
         if self.desk.dialog.is_some() {
@@ -1025,5 +1049,16 @@ fn recovery_buttons_match_visible_actions() {
         assert_eq!(hit(Failed, true, 3), Some(K::Enter));
         assert_eq!(hit(Failed, true, 21), Some(K::Esc));
         assert_eq!(hit(Failed, false, 3), Some(K::Esc));
+    }
+}
+
+impl App {
+    /// A click on the Plotter header's `[Baud]` (`b`) or `[Mode]` (`m`) chip.
+    pub(crate) fn plot_header_click(&mut self, key: char, port: &str, garbled: bool, suggest: u32) {
+        if key == 'm' {
+            self.toggle_plot_mode();
+        } else if port != crate::views::serial::HOST {
+            self.baud_action(port, garbled, suggest);
+        }
     }
 }

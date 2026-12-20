@@ -1001,10 +1001,12 @@ impl App {
         {
             self.screen = f.area();
             let connected = self.serial.contains_key(&v.port);
-            if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
-                v.advanced(f, f.area(), &self.pal, &self.config.studio);
+            let advanced = self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced;
+            let area = v.link_header(f, f.area(), &self.pal, connected, advanced);
+            if advanced {
+                v.advanced(f, area, &self.pal, &self.config.studio);
             } else {
-                v.render(f, f.area(), &self.pal, connected);
+                v.render(f, area, &self.pal, connected);
             }
             if !connected {
                 f.render_widget(
@@ -2810,6 +2812,40 @@ esac
         // Alt/Opt+M toggles the mode from the plotter
         press(&mut a, KeyCode::Char('m'), KeyModifiers::ALT);
         assert_eq!(a.config.plotter_mode, PlotModeT::Advanced);
+    }
+
+    #[test]
+    fn plotter_option_b_is_baud_and_option_m_is_saved() {
+        use crate::views::serial::PlotView;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.config.plotter_mode = PlotModeT::Advanced;
+        let mut p = PlotView::new("/dev/cu.test");
+        p.feed(b"sin:0.5 cos:0.25\n");
+        a.open_window(
+            WindowKey::Plot("/dev/cu.test".into()),
+            Content::Plot(Box::new(p)),
+        );
+        press(&mut a, KeyCode::Char('b'), KeyModifiers::ALT);
+        assert!(
+            matches!(
+                a.overlays.last(),
+                Some(Overlay::Picker {
+                    kind: crate::overlays::PickerKind::Baud(_),
+                    ..
+                })
+            ),
+            "Opt/Alt+B opens the baud picker in the Plotter"
+        );
+        a.overlays.clear();
+        press(&mut a, KeyCode::Char('m'), KeyModifiers::ALT);
+        assert_eq!(a.config.plotter_mode, PlotModeT::Minimal);
+        assert_eq!(
+            app(d.path()).config.plotter_mode,
+            PlotModeT::Minimal,
+            "saved"
+        );
     }
 
     #[test]

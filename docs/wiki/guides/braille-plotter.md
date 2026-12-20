@@ -15,7 +15,7 @@ Open **Preferences → Braille Plotter** or press [[P]] on the graph. Choose **M
 
 ## 1. Start the serial connection
 
-Call `Serial.begin(115200);` once in `setup()`. Use the same port and baud in the monitor. Close other programs using that port. Open the plotter after upload and check that the board resumed sending data.
+Call `Serial.begin(115200);` once in `setup()`. With **Baud rate match** on **Auto**, the monitor and plotter read that rate from the sketch. Close other programs using that port. Open the plotter after upload and check that the board resumed sending data.
 
 ## 2. Send a complete sample on every line
 
@@ -138,7 +138,7 @@ At 100 Hz, samples are 10 ms apart. A microsecond glitch can fall entirely betwe
 | Dips during radio or motor activity | Compare against current demand and reset messages. Check the supply and return path. |
 | Steps or a changing apparent frequency | Reduce record length, increase sampling within budget and compare with an independent timebase. |
 | Several edges on one button press | Measure the bounce window, then try the Debounce example. |
-| Busy port or garbage text | Close other readers, reconnect and verify baud and port. |
+| Busy port or garbage text | Close other readers and reconnect. For garbage, press [[Alt+B]] to switch to the suggested rate. |
 | No trace or extra channels | Check pause and hidden traces. Replace the final print with println. Reject NaN, infinity and unrelated text before printing. |
 
 Read [Serial Monitor and Plotter](wiki:using/serial) for logging and [the language reference](wiki:reference/arduino-language) for timing functions.

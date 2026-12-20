@@ -19,7 +19,7 @@ Code Studio   Alt+1..9 tabs · Alt+W close · Alt+N new · Alt+O open · Alt+E e
               Alt+S / Alt+F4 split · Alt+P plot · Alt+L link · Alt+F8 problems
               Ctrl+S save · Ctrl+R verify · Ctrl+U run
 Serial        Alt+P pause · Alt+C clear · Alt+H hex · Alt+T time · Alt+B baud · Alt+D decode
-Plotter       Alt+P pause · Alt+M mode · Alt+G grid · Alt+R reset · Alt+A/B cursors · Alt+D detach
+Plotter       Alt+P pause · Alt+M mode · Alt+B baud · Alt+G grid · Alt+R reset · Alt+A cursor · Alt+D detach
 Packages      Alt+I install · Alt+D remove · Alt+1/2/3 presets · Alt+F filter
 Preferences   Alt+T themes · Alt+D doctor · Alt+U update · Alt+P plot · Alt+F search
 
@@ -190,24 +190,27 @@ impl App {
                 'd' => v.filters.esp_decoder = !v.filters.esp_decoder,
                 'b' => {
                     let port = v.port.clone();
-                    let baud = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600]
-                        .into_iter()
-                        .find(|b| *b > v.baud)
-                        .unwrap_or(9600);
+                    // garbled data: jump straight to the suggested rate
+                    let baud = if v.garbled() {
+                        v.suggest
+                    } else {
+                        lowlvl_core::serial::baud::cycle_plotter_baud(v.baud, false)
+                    };
                     self.set_baud(&port, &baud.to_string());
                 }
                 _ => return false,
             },
             Content::Plot(v) => match key {
                 'p' => v.paused = !v.paused,
-                'm' => {
-                    self.config.plotter_mode = if self.config.plotter_mode == PlotMode::Advanced {
-                        PlotMode::Minimal
-                    } else {
-                        PlotMode::Advanced
+                'm' => self.toggle_plot_mode(),
+                // Opt/Alt+B is Baud in the Plotter header (cursor B stays on plain B)
+                'b' => {
+                    let (port, garbled, suggest) = (v.port.clone(), v.garbled(), v.suggest);
+                    if port != crate::views::serial::HOST {
+                        self.baud_action(&port, garbled, suggest);
                     }
                 }
-                'g' | 'a' | 'b' | 'r' => {
+                'g' | 'a' | 'r' => {
                     if key == 'r' && self.config.plotter_mode == PlotMode::Minimal {
                         v.data.set_capacity(512);
                     } else {
