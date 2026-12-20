@@ -18,7 +18,7 @@ const GROUPS: [&str; 6] = [
 const IDS: [&[usize]; 6] = [
     &[15, 6, 7, 8, 5, 1, 2, 3, 4, 16],
     &[0],
-    &[17, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
+    &[17, 43, 44, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
     &[42, 12, 28, 29, 30, 31, 32, 33, 34, 35],
     &[36, 37, 10, 11, 41],
     &[9, 13, 14, 38],
@@ -94,6 +94,14 @@ impl App {
                 ("Current scale × 0.001", c.current_scale.to_string()),
                 ("Check for update", "Enter >".into()),
                 ("Additional Boards Manager URLs", "Enter >".into()),
+                (
+                    "Baud rate match",
+                    self.config.plotter.baud_match.label().into(),
+                ),
+                (
+                    "Plotter baud rate",
+                    self.config.plotter.baud_rate.to_string(),
+                ),
             ]
             .map(|(k, v)| (k.into(), v)),
         );
@@ -207,6 +215,22 @@ impl App {
                     }
                     0..=14 => {
                         self.pref_change(id, dir);
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    43 => {
+                        self.config.plotter.baud_match = self.config.plotter.baud_match.toggled();
+                        self.save_config();
+                        self.sync_all_bauds();
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    44 => {
+                        let p = &mut self.config.plotter;
+                        p.baud_rate =
+                            lowlvl_core::serial::baud::cycle_plotter_baud(p.baud_rate, false);
+                        // choosing a rate by hand locks it
+                        p.baud_match = lowlvl_core::config::BaudMatch::Manual;
+                        self.save_config();
+                        self.sync_all_bauds();
                         return Some(Overlay::Prefs { sel });
                     }
                     15 => c.syntax = !c.syntax,
@@ -496,6 +520,8 @@ impl App {
                     15 => "Color source tokens in Code Studio.",
                     16 => "Show two open files side by side.",
                     17 => "Choose a minimal trace or the full oscilloscope.",
+                    43 => "Auto follows Serial.begin(); Manual locks the rate below.",
+                    44 => "Rate used in Manual; picking one switches to Manual.",
                     18 => "Label sample numbers and signal values.",
                     19 => "Draw reference squares behind the waveforms.",
                     20 => "Compare two points on a trace.",
@@ -534,6 +560,6 @@ impl App {
             .style(accent),
             rect(0, h - 3, a.width, 1),
         );
-        f.render_widget(Paragraph::new(format!(" config.toml: theme=\"{}\" | syntax={} | plotter.mode=\"{}\" | probe=\"{}\"   ·   Auto-save",p.theme.name,self.config.studio.syntax,format!("{:?}",self.config.plotter_mode).to_lowercase(),self.config.studio.backend)).style(muted),rect(0,h-2,a.width,1));
+        f.render_widget(Paragraph::new(format!(" config.toml: theme=\"{}\" | syntax={} | plotter.mode=\"{}\" | plotter.baud=\"{}\" | probe=\"{}\"   ·   Auto-save",p.theme.name,self.config.studio.syntax,format!("{:?}",self.config.plotter_mode).to_lowercase(),match self.config.plotter.baud_match{lowlvl_core::config::BaudMatch::Auto=>"auto".to_string(),lowlvl_core::config::BaudMatch::Manual=>self.config.plotter.baud_rate.to_string()},self.config.studio.backend)).style(muted),rect(0,h-2,a.width,1));
     }
 }

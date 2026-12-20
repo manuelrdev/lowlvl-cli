@@ -44,6 +44,10 @@ use std::time::Duration;
 
 mod keybindings;
 use keybindings::platform_hint;
+
+/// Shortest gap between two frames while serial data streams in (~30 FPS).
+const FRAME: Duration = Duration::from_millis(33);
+
 /// Run the external program with the real terminal (TUI suspended).
 fn run_external(cmd: &ExternalCmd) -> Result<Option<i32>, String> {
     if !cmd.program.is_absolute() {
@@ -143,11 +147,14 @@ pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std
         let mut stop_signal = std::pin::pin!(stop_signal());
         let mut next_plot = std::time::Instant::now();
         loop {
-            // Drain bursty input immediately but draw at most one plot frame per 50 ms.
+            // Drain bursty input immediately but, while serial data or a live plot
+            // streams in, draw at most one frame per FRAME (~30 FPS) so a flood
+            // (e.g. framing noise at the wrong baud) cannot pin a CPU core.
             let now = std::time::Instant::now();
-            if app.dirty && (!app.live_plot() || now >= next_plot) {
-                if app.live_plot() {
-                    next_plot = now + Duration::from_millis(50);
+            let throttle = app.streaming();
+            if app.dirty && (!throttle || now >= next_plot) {
+                if throttle {
+                    next_plot = now + FRAME;
                 }
                 tui.terminal.draw(|f| app.render(f))?;
                 app.dirty = false;
@@ -164,8 +171,10 @@ pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std
             if !enabled && let Some(task) = meter.take() {
                 task.abort();
             }
-            let timeout = if app.live_plot() && app.dirty {
-                next_plot.saturating_duration_since(std::time::Instant::now())
+            let timeout = if throttle && app.dirty {
+                next_plot
+                    .saturating_duration_since(std::time::Instant::now())
+                    .max(Duration::from_millis(1))
             } else {
                 app.tick_interval()
             };

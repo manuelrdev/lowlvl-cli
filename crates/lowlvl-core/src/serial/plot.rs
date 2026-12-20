@@ -8,14 +8,27 @@ use std::collections::VecDeque;
 pub const MAX_SERIES: usize = 16;
 
 /// Parse one line into `(label, value)` fields. Unlabelled values get `None`.
+///
+/// Accepts every Arduino Serial Plotter flavour: `sin:0.48 cos:0.87`,
+/// `temp:21.5,hum:40.2`, `V_bus=3.28 I_load=142`, `0.48, 0.87`, `1\t2\t3`
+/// and a lone `3.28`, with CR/LF and stray spaces (`temp: 21.5`) tolerated.
 pub fn parse_line(line: &str) -> Option<Vec<(Option<String>, f64)>> {
     let mut out = Vec::new();
-    for field in line
-        .split([',', '\t', ' '])
+    let mut fields = line
+        .split([',', '\t', ' ', ';', '\r', '\n'])
         .map(str::trim)
         .filter(|f| !f.is_empty())
-    {
+        .peekable();
+    while let Some(field) = fields.next() {
         let (label, value) = match field.rsplit_once([':', '=']) {
+            // `temp: 21.5` / `V = 3.3`: the value is the next field
+            Some((l, "")) => match fields.peek() {
+                Some(next) if next.parse::<f64>().is_ok() => (
+                    Some(l.trim().to_string()),
+                    fields.next().unwrap_or_default(),
+                ),
+                _ => continue,
+            },
             Some((l, v)) => (Some(l.trim().to_string()), v.trim()),
             None => (None, field),
         };
@@ -170,8 +183,8 @@ mod tests {
         );
         assert_eq!(
             parse_line("temp: 21.5"),
-            Some(vec![(None, 21.5)]),
-            "space splits the label off"
+            Some(vec![(Some("temp".into()), 21.5)]),
+            "a space after the colon keeps the label"
         );
         assert_eq!(parse_line("Booting..."), None);
         assert_eq!(parse_line("a b c"), None);
@@ -179,6 +192,61 @@ mod tests {
             parse_line("x:nan y:inf z:1e3"),
             Some(vec![(Some("z".into()), 1000.0)])
         );
+    }
+
+    #[test]
+    fn arduino_plotter_formats() {
+        let l = |n: &str| Some(n.to_string());
+        // SineAndCosinePlot.ino
+        assert_eq!(
+            parse_line("sin:0.482 cos:0.876\r\n"),
+            Some(vec![(l("sin"), 0.482), (l("cos"), 0.876)])
+        );
+        assert_eq!(
+            parse_line("  sin:-0.482   cos:-0.876  "),
+            Some(vec![(l("sin"), -0.482), (l("cos"), -0.876)])
+        );
+        assert_eq!(
+            parse_line("temp:21.5,hum:40.2"),
+            Some(vec![(l("temp"), 21.5), (l("hum"), 40.2)])
+        );
+        assert_eq!(
+            parse_line("V_bus=3.28 I_load=142.0"),
+            Some(vec![(l("V_bus"), 3.28), (l("I_load"), 142.0)])
+        );
+        assert_eq!(
+            parse_line("V_bus=3.28, I_load=142"),
+            Some(vec![(l("V_bus"), 3.28), (l("I_load"), 142.0)])
+        );
+        assert_eq!(
+            parse_line("0.482, 0.876"),
+            Some(vec![(None, 0.482), (None, 0.876)])
+        );
+        assert_eq!(
+            parse_line("1 2 3\r"),
+            Some(vec![(None, 1.0), (None, 2.0), (None, 3.0)])
+        );
+        assert_eq!(
+            parse_line("1\t-2.5\t3e-2"),
+            Some(vec![(None, 1.0), (None, -2.5), (None, 0.03)])
+        );
+        assert_eq!(parse_line("3.28\r\n"), Some(vec![(None, 3.28)]));
+        assert_eq!(parse_line("-12"), Some(vec![(None, -12.0)]));
+        assert_eq!(parse_line("label:"), None);
+        assert_eq!(parse_line("\u{fffd}\u{fffd}\u{1b}"), None);
+    }
+
+    #[test]
+    fn keys_become_trace_names() {
+        let mut p = PlotData::new(100);
+        for i in 0..10 {
+            let x = f64::from(i) / 10.0;
+            assert!(p.push_line(&format!("sin:{:.3} cos:{:.3}\r", x.sin(), x.cos())));
+        }
+        let names: Vec<&str> = p.series.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["sin", "cos"]);
+        assert_eq!(p.samples, 10);
+        assert_eq!(p.series[0].values.len(), 10);
     }
 
     #[test]

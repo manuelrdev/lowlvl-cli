@@ -2,11 +2,13 @@
 //! Pure serial-monitor logic: byte→line assembly, display filters, the
 //! ESP exception-trace detector and the plotter line protocol.
 
+pub mod baud;
 pub mod esp_trace;
 pub mod plot;
 
-/// Longest line kept before a forced break (protects memory and layout).
-pub const MAX_LINE_BYTES: usize = 4096;
+/// Longest line kept before a forced break. Bounds memory, layout and the
+/// cost of an unterminated flood (e.g. framing noise from a baud mismatch).
+pub const MAX_LINE_BYTES: usize = 512;
 
 /// Turns a raw byte stream into lines. Handles `\n`, `\r\n` and lone `\r`
 /// (including a `\r` / `\n` pair split across two reads) and decodes UTF-8
@@ -36,12 +38,24 @@ impl LineAssembler {
                 _ => {
                     self.buf.push(b);
                     if self.buf.len() >= MAX_LINE_BYTES {
-                        out.push(self.take());
+                        out.push(self.take_capped());
                     }
                 }
             }
         }
         out
+    }
+
+    /// Break an over-long line without splitting a UTF-8 character.
+    fn take_capped(&mut self) -> String {
+        let keep = match std::str::from_utf8(&self.buf) {
+            Err(e) if e.error_len().is_none() => self.buf.len() - e.valid_up_to(),
+            _ => 0,
+        };
+        let tail = self.buf.split_off(self.buf.len() - keep);
+        let s = self.take();
+        self.buf = tail;
+        s
     }
 
     fn take(&mut self) -> String {
@@ -308,7 +322,17 @@ mod tests {
         let mut a = LineAssembler::default();
         let lines = a.feed(&vec![b'x'; MAX_LINE_BYTES * 2 + 5]);
         assert_eq!(lines.len(), 2);
+        assert!(lines.iter().all(|l| l.len() == MAX_LINE_BYTES));
         assert_eq!(a.partial().len(), 5);
+        assert_eq!(MAX_LINE_BYTES, 512);
+        // a multi-byte character straddling the cap is kept whole
+        let mut a = LineAssembler::default();
+        let mut bytes = vec![b'x'; MAX_LINE_BYTES - 1];
+        bytes.extend_from_slice("µ\n".as_bytes());
+        let lines = a.feed(&bytes);
+        assert_eq!(lines[0].len(), MAX_LINE_BYTES - 1);
+        assert_eq!(lines[1], "µ");
+        assert!(!lines.concat().contains('\u{fffd}'));
     }
 
     #[test]
