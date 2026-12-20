@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Sunset Vapor"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg_alt = "#301936"
+bg_elev = "#42204c"
+accent2 = "#ffb463"
+ok = "#4ade80"
+bg = "#1d1028"
+fg = "#e2e8f0"
+border = "#703363"
+border_focused = "#ff86cb"
+accent = "#ff86cb"
+muted = "#7b88a1"
+tab_active_bg = "#42204c"
+tab_active_fg = { color = "#ff86cb", bold = true }
+tab_inactive_fg = "#7b88a1"
+status_bg = "#42204c"
+status_fg = "#e2e8f0"
+selection_bg = "#703363"
+cursor_line_bg = "#301936"
+line_number = "#703363"
+line_number_active = "#e2e8f0"
+
+[diagnostics]
+error = { color = "#f87171", bold = true }
+warning = "#ffd189"
+info = "#7fdafa"
+banner_error_bg = "#b3263a"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c9962a"
+banner_warning_fg = { color = "#1d1028", bold = true }
+inline_text = { color = "#7b88a1", italic = true }
+
+[syntax]
+keyword = { color = "#bb9eff", bold = true }
+type = "#ffd189"
+function = "#7fdafa"
+string = "#8ff1df"
+number = "#ff9e64"
+comment = { color = "#5c6676", italic = true }
+preprocessor = "#ff86cb"
+arduino_builtin = "#4fd6be"
+operator = "#89ddff"
+punctuation = "#a0a8b7"
+identifier = "#e2e8f0"
+
+[plotter]
+axis = "#703363"
+label = "#7b88a1"
+series = ["#f87171", "#8ff1df", "#7fdafa", "#ffd189", "#bb9eff", "#ff86cb"]

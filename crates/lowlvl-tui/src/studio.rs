@@ -22,6 +22,7 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    pub bridge: crate::bridge::Bridge,
     pub home: Vec<(Rect, usize)>,
     pub modules: Vec<(Rect, usize)>,
     pub filter_hit: Rect,
@@ -36,6 +37,8 @@ pub struct Desk {
     pub output: Option<u64>,
     console: Rect,
     problem: Rect,
+    pub escape_from: Option<u64>,
+    pub last_escape: Option<std::time::Instant>,
     pub filter: usize,
     pub prefs: crate::views::preferences::Settings,
     pub packages: crate::packages::Manager,
@@ -56,6 +59,8 @@ impl Desk {
     }
     pub fn begin(&mut self, r: Rect) {
         self.main = r;
+        self.bridge.button = Rect::default();
+        self.bridge.panel = Rect::default();
         self.toolbar_end = 0;
         self.home.clear();
         self.tabs.clear();
@@ -70,13 +75,7 @@ impl Desk {
         self.problem = Rect::default();
     }
 }
-pub(crate) fn mod_key() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "Cmd"
-    } else {
-        "Ctrl"
-    }
-}
+pub(crate) use crate::keybindings::mod_key;
 impl App {
     pub(crate) fn tab_number(&self) -> u8 {
         match self.overlays.last() {
@@ -93,6 +92,17 @@ impl App {
         }
     }
     pub(crate) fn workspace_tab(&mut self, n: u8) {
+        if matches!(self.ws.active().content, Content::Manager(_))
+            && ((1..=6).contains(&n) || ((7..=8).contains(&n) && self.unlocked((n - 7) as usize)))
+        {
+            self.ws.close(self.ws.active_index());
+        }
+
+        if n == 9 && self.ws.len() >= 9 {
+            self.overlays.clear();
+            self.ws.focus(9);
+            return;
+        }
         if n == 6 && matches!(self.overlays.last(), Some(Overlay::Prefs { .. })) {
             self.desk.prefs.tree = true;
             return;
@@ -163,6 +173,14 @@ impl App {
             && e.find.is_none()
         {
             if self.config.studio.split
+                && k.modifiers == KeyModifiers::ALT
+                && let K::Char(c) = k.code
+                && (c == 'l' || self.desk.bridge.open && "cxabh".contains(c))
+            {
+                self.link_action(c);
+                return true;
+            }
+            if self.config.studio.split
                 && k.modifiers == KeyModifiers::NONE
                 && let Some((r, _)) = self
                     .desk
@@ -191,6 +209,9 @@ impl App {
             }
             if k.code == K::F(4) {
                 self.config.studio.split = !self.config.studio.split;
+                if !self.config.studio.split && self.desk.bridge.open {
+                    self.link_action('l');
+                }
                 return true;
             }
             if matches!(k.code, K::Tab | K::BackTab) && !has_control(k) {
@@ -286,6 +307,26 @@ impl App {
         r.y += 1;
         r.height -= 1;
         self.desk.toolbar_end = r.y;
+        if self.config.studio.split && r.height >= 8 {
+            self.desk.bridge.button = Rect::new(r.x, r.y, r.width.min(22), 1);
+            let label = crate::platform_hint("[Alt+L] Link A ↔ B");
+            let title = self
+                .project
+                .as_ref()
+                .map(|p| p.name.as_str())
+                .unwrap_or("untitled");
+            f.render_widget(
+                Paragraph::new(format!(
+                    " {label}    {title}   {}",
+                    self.selected_port.as_deref().unwrap_or("auto")
+                ))
+                .style(p.fg(Slot::UiAccent)),
+                Rect::new(r.x, r.y, r.width, 1),
+            );
+            r.y += 1;
+            r.height -= 1;
+            self.desk.toolbar_end = r.y;
+        }
         if r.height >= 10 {
             f.render_widget(
                 Paragraph::new(
@@ -323,10 +364,33 @@ impl App {
         }
         if self.config.studio.split
             && r.width >= 56
-            && let Some(j) = self.ws.windows().iter().enumerate().find_map(|(j, w)| {
-                (idx != j && matches!(w.content, Content::Editor(_))).then_some(j)
-            })
+            && let Some(j) = self
+                .ws
+                .windows()
+                .iter()
+                .enumerate()
+                .filter(|(j, w)| *j != idx && matches!(w.content, Content::Editor(_)))
+                .max_by_key(|(_, w)| {
+                    self.project.as_ref().is_some_and(|project| {
+                        w.content_path()
+                            .is_some_and(|path| !path.starts_with(&project.root))
+                    })
+                })
+                .map(|(j, _)| j)
         {
+            if self.desk.bridge.open && r.height > 12 {
+                let paths = [idx.min(j), idx.max(j)]
+                    .map(|i| self.ws.windows()[i].content_path().unwrap_or_default());
+                let roots = paths.each_ref().map(|path| self.desk.bridge.root_for(path));
+                let active = roots[usize::from(idx > j)].clone();
+                self.desk
+                    .bridge
+                    .pair(roots, &active, self.selected_port.clone());
+                r.height -= 7;
+                self.desk
+                    .bridge
+                    .draw(f, p, Rect::new(r.x, r.bottom(), r.width, 7));
+            }
             let mut left = r;
             left.width = (r.width - 1) / 2;
             let right = Rect::new(left.right() + 1, r.y, r.width - left.width - 1, r.height);
@@ -391,6 +455,14 @@ impl App {
             && let Some((_, n)) = self.desk.tabs.iter().find(|(b, _)| b.contains(pt))
         {
             self.workspace_tab(*n as u8);
+            return;
+        }
+        if self.overlays.is_empty()
+            && wheel != 0
+            && let Content::Manager(m) = &mut self.ws.active_mut().content
+        {
+            m.details = x >= self.screen.width * 43 / 100;
+            self.key_click(if wheel > 0 { K::Down } else { K::Up });
             return;
         }
         if let Some(ov) = self.overlays.last() {
@@ -644,6 +716,23 @@ impl App {
             }
             return;
         }
+        if self.desk.bridge.button.contains(pt) {
+            self.link_action('l');
+            return;
+        }
+        if self.desk.bridge.panel.contains(pt) {
+            if y == self.desk.bridge.panel.y + 1 {
+                self.link_action(match x - self.desk.bridge.panel.x {
+                    0..=11 => 'c',
+                    12..=25 => 'x',
+                    26..=37 => 'a',
+                    38..=49 => 'b',
+                    50..=72 => 'h',
+                    _ => 'l',
+                });
+            }
+            return;
+        }
         if self.desk.split_button.contains(pt) {
             self.key_click(K::F(4));
             return;
@@ -704,29 +793,75 @@ impl App {
                 }
             }
             Content::Manager(v) => {
-                if row == 2 {
-                    v.query.click_col(x.saturating_sub(main.x + 11) as usize);
+                let lib = v.kind == crate::views::manager::ManagerKind::Libraries;
+                if row != 0 {
+                    v.typing = false;
+                }
+                let right = x >= main.width * 43 / 100;
+                let h = main.height as usize;
+                if row == 0 {
+                    v.typing = true;
+                    v.query.click_col(x.saturating_sub(30) as usize);
                     return;
                 }
-                if row < 4 {
-                    return;
-                }
-                let i = v.sel.saturating_sub(main.height.saturating_sub(6) as usize) + row - 4;
-                if i < v.items.len()
-                    && v.kind == crate::views::manager::ManagerKind::Libraries
-                    && x >= main.width.saturating_sub(24)
-                {
-                    v.sel = i;
-                    self.manager_key(&KeyEvent::new(K::Char('h'), KeyModifiers::ALT));
-                    return;
-                }
-                if i < v.items.len() {
-                    if i == v.sel {
-                        self.key_click(K::Enter)
+                let code = if row == 1 {
+                    if x < 26 {
+                        K::Char('+')
+                    } else if lib {
+                        K::Char('f')
+                    } else if x < 48 {
+                        K::Char('p')
                     } else {
-                        v.sel = i
+                        K::Char('t')
                     }
-                }
+                } else if row == h.saturating_sub(2) {
+                    if x < 31 {
+                        K::Char('i')
+                    } else if x < 44 {
+                        K::Char('d')
+                    } else if x < 70 {
+                        K::Char(if lib { 'a' } else { 's' })
+                    } else {
+                        K::Esc
+                    }
+                } else if right {
+                    v.details = true;
+                    if v.form.is_some() {
+                        let i = row.saturating_sub(3);
+                        if i < if lib { 1 } else { 8 } {
+                            v.form = Some(i);
+                            return;
+                        }
+                        if i != if lib { 1 } else { 8 } {
+                            return;
+                        }
+                        if x >= main.right().saturating_sub(15) {
+                            K::Esc
+                        } else {
+                            K::Enter
+                        }
+                    } else if v.items.is_empty() {
+                        K::Char('+')
+                    } else if lib {
+                        return;
+                    } else if row == 5 {
+                        K::Char('s')
+                    } else {
+                        v.offset = (v.offset + row.saturating_sub(6))
+                            .min(v.names().len().saturating_sub(1));
+                        return;
+                    }
+                } else {
+                    v.details = false;
+                    v.typing = false;
+                    v.form = None;
+                    let first = (v.sel + 1).saturating_sub(h.saturating_sub(6) / 2);
+                    v.sel =
+                        (first + row.saturating_sub(3) / 2).min(v.items.len().saturating_sub(1));
+                    v.offset = 0;
+                    return;
+                };
+                self.key_click(code);
             }
             Content::Memory(v) if row >= 7 => {
                 if v.show_sections {
@@ -790,9 +925,9 @@ fn recovery_hit(
     match (phase, logged, x - r.x) {
         (Phase::Rosetta, _, 2..=29) => Some(K::Char('r')),
         (Phase::Rosetta, _, 32..=43)
-        | (Phase::Failed, true, 14..=24)
+        | (Phase::Failed, true, 19..=29)
         | (Phase::Failed, false, 2..=12) => Some(K::Esc),
-        (Phase::Failed, true, 2..=11) => Some(K::Enter),
+        (Phase::Failed, true, 2..=17) => Some(K::Enter),
         _ => None,
     }
 }
@@ -807,7 +942,7 @@ fn recovery_buttons_match_visible_actions() {
         assert_eq!(hit(Rosetta, true, 34), Some(K::Esc));
         assert_eq!(hit(Rosetta, true, 30), None);
         assert_eq!(hit(Failed, true, 3), Some(K::Enter));
-        assert_eq!(hit(Failed, true, 15), Some(K::Esc));
+        assert_eq!(hit(Failed, true, 21), Some(K::Esc));
         assert_eq!(hit(Failed, false, 3), Some(K::Esc));
     }
 }

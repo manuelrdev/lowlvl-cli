@@ -30,6 +30,11 @@ For one session only, start with `lowlvl-cli --theme gruvbox-dark`. `lowlvl-cli 
 | Solarized Light | light, low contrast |
 | High Contrast Mono | black and white, for accessibility and projectors |
 
+```text
+Cyberpunk Neon    Ocean Waves    Crimson Ember
+Emerald Matrix    Sunset Vapor
+```
+
 More are a download away (see below): Amber CRT, Everforest Dark, One Dark, Paper Light, Tokyo Night and anything others share.
 
 ### Why Terminal Native is the default

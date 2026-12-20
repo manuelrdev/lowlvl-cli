@@ -105,6 +105,7 @@ pub struct JobOutcome {
 }
 
 pub enum ManagerMsg {
+    Inventory(Vec<BoardMatch>, Vec<crate::views::manager::Platform>),
     Platforms(Result<Vec<InstalledPlatform>, String>),
     PlatformSearch(Result<Vec<InstalledPlatform>, String>),
     Libraries(Result<Vec<LibraryInfo>, String>),

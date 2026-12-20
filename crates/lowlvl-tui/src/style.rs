@@ -122,3 +122,56 @@ impl Palette {
             .map_or(Color::Reset, color)
     }
 }
+
+pub fn rgb(c: Color, default: (u8, u8, u8)) -> Color {
+    use Color::*;
+    let index = match c {
+        Rgb(..) => return c,
+        Reset => return Rgb(default.0, default.1, default.2),
+        Indexed(i) => i,
+        Black => 0,
+        Red => 1,
+        Green => 2,
+        Yellow => 3,
+        Blue => 4,
+        Magenta => 5,
+        Cyan => 6,
+        Gray => 7,
+        DarkGray => 8,
+        LightRed => 9,
+        LightGreen => 10,
+        LightYellow => 11,
+        LightBlue => 12,
+        LightMagenta => 13,
+        LightCyan => 14,
+        White => 15,
+    };
+    if index < 16 {
+        let (r, g, b) = [
+            (12, 14, 20),
+            (190, 50, 60),
+            (44, 170, 96),
+            (207, 165, 70),
+            (74, 118, 210),
+            (168, 89, 187),
+            (44, 174, 178),
+            (196, 204, 218),
+            (107, 116, 132),
+            (255, 110, 120),
+            (90, 230, 142),
+            (255, 210, 95),
+            (112, 166, 255),
+            (214, 151, 253),
+            (101, 232, 241),
+            (242, 245, 250),
+        ][index as usize];
+        Rgb(r, g, b)
+    } else if index < 232 {
+        let n = index - 16;
+        let unit = |x: u8| if x == 0 { 0 } else { 55 + x * 40 };
+        Rgb(unit(n / 36), unit(n / 6 % 6), unit(n % 6))
+    } else {
+        let v = 8 + (index - 232) * 10;
+        Rgb(v, v, v)
+    }
+}

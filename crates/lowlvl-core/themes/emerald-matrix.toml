@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Emerald Matrix"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg_alt = "#09231b"
+bg_elev = "#0d3527"
+accent2 = "#b3f958"
+ok = "#4ade80"
+bg = "#06140f"
+fg = "#e2e8f0"
+border = "#21553d"
+border_focused = "#4dffa4"
+accent = "#4dffa4"
+muted = "#7b88a1"
+tab_active_bg = "#0d3527"
+tab_active_fg = { color = "#4dffa4", bold = true }
+tab_inactive_fg = "#7b88a1"
+status_bg = "#0d3527"
+status_fg = "#e2e8f0"
+selection_bg = "#21553d"
+cursor_line_bg = "#09231b"
+line_number = "#21553d"
+line_number_active = "#e2e8f0"
+
+[diagnostics]
+error = { color = "#f87171", bold = true }
+warning = "#f9e978"
+info = "#67cfff"
+banner_error_bg = "#b3263a"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c9962a"
+banner_warning_fg = { color = "#06140f", bold = true }
+inline_text = { color = "#7b88a1", italic = true }
+
+[syntax]
+keyword = { color = "#81e7aa", bold = true }
+type = "#f9e978"
+function = "#67cfff"
+string = "#87ffcd"
+number = "#ff9e64"
+comment = { color = "#5c6676", italic = true }
+preprocessor = "#4dffa4"
+arduino_builtin = "#4fd6be"
+operator = "#89ddff"
+punctuation = "#a0a8b7"
+identifier = "#e2e8f0"
+
+[plotter]
+axis = "#21553d"
+label = "#7b88a1"
+series = ["#f87171", "#87ffcd", "#67cfff", "#f9e978", "#81e7aa", "#4dffa4"]

@@ -457,3 +457,11 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .dash-top .board-brand { float:right; font-size:1em; margin:0 0 0 1em; }
 @container (max-width: 42ch) { .dash-top .board-brand { display:none; } }
 #panel-6 button:focus-visible { outline:2px solid var(--t-accent); outline-offset:-2px; }
+
+.manager-demo .workspace { display:grid; grid-template-columns:43% minmax(0,1fr); height:19em; gap:.5em; margin:.6em 0; }
+.manager-demo .workspace > * { overflow:auto; min-width:0; padding:.6em; border:1px solid var(--line2); overflow-wrap:anywhere; }
+.manager-demo input { max-width:100%; }
+.manager-demo [aria-invalid="true"] { outline:2px solid #ff6464; }
+.packet-demo { padding:.5em; border:1px solid var(--t-accent); }
+#st-modal .t-dialog { padding:1.4em 2em; max-height:95%; overflow:auto; }
+#st-modal .t-dialog pre { white-space:pre-wrap; overflow-wrap:anywhere; }

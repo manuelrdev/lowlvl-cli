@@ -7,6 +7,8 @@ description: How windows work in lowlvl-cli, what the Home screen shows, and how
 
 Use the numbered tabs to switch workspaces.
 
+Esc goes back. Press Esc twice within 400 ms to return Home. Switching tabs closes transient managers.
+
 ```output title="Tabs"
  1: Home   2: Code Studio   3: Serial   4: Plotter   5: Packages   6: Preferences
  7: RTOS/GDB   8: Hex/Mem/SVD
@@ -20,6 +22,14 @@ Use the numbered tabs to switch workspaces.
 Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.
 
 The board name and port take priority. On narrow screens the brand icon disappears to leave room for long port names.
+
+Use + to import a board. Use G in Library Manager to add a GitHub repository.
+
+![Import Custom Board](screenshots/custom-board.png)
+
+Open two projects, press F4 and choose Link A ↔ B. Set different ports before opening the serial link.
+
+![Link A ↔ B](screenshots/bridge.png)
 
 ![Preferences](screenshots/preferences.png)
 

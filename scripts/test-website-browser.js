@@ -260,6 +260,7 @@ async function verifyModules(page) {
   await act("group-2");
   await act("plot");
   for(const n of [6,6,2,1]){
+    await page.waitForTimeout(420);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(`#st-tabs [data-win="${n}"]`).getAttribute("aria-selected"),"true");
   }
@@ -345,6 +346,7 @@ async function checkStudio(page) {
   await click(tile(9));
   await tab(4);
   for (const n of [3,1]) {
+    await page.waitForTimeout(420);
     await key("Escape");
     assert.equal(await page.locator(`#st-tabs [data-win="${n}"]`).getAttribute("aria-selected"),"true");
   }
@@ -353,7 +355,7 @@ async function checkStudio(page) {
   await click(tile(2));
   await click('[data-do="group-1"]');
   await click('[data-do="theme"]');
-  assert.equal(await page.locator("#picker [data-theme-index]").count(),9);
+  assert.equal(await page.locator("#picker [data-theme-index]").count(),14);
   await key("ArrowDown");
   assert.notEqual(await bg(),initial);
   await key("Escape");
@@ -403,7 +405,7 @@ async function verifyPlayground(browser, origin, viewport) {
   await page.goto(`${origin}/`);
   await page.waitForFunction(v => document.querySelector("#version-text").textContent === "v"+v, release);
   await page.waitForFunction(() => window.lowlvlPlayground && window.lowlvlI18n);
-  await page.waitForFunction(() => document.querySelectorAll("#st-theme option").length >= 9);
+  await page.waitForFunction(() => document.querySelectorAll("#st-theme option").length >= 14);
 
   await verifyModules(page);
   await checkStudio(page);
@@ -430,7 +432,7 @@ async function verifyPlayground(browser, origin, viewport) {
     assert.equal(await page.locator("#st-errstyle").inputValue(), style);
   }
   const themeOptions = await page.locator("#st-theme option").evaluateAll((options) => options.map((o) => o.value));
-  assert.ok(themeOptions.length >= 9, `expected nine themes; found ${themeOptions.length}`);
+  assert.ok(themeOptions.length >= 14, `expected fourteen themes; found ${themeOptions.length}`);
   for (const theme of themeOptions) {
     await page.locator("#st-theme").selectOption(theme);
     assert.equal(await page.locator("#st-theme").inputValue(), theme);

@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.4.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.5.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -120,6 +120,7 @@
 <p class="lead">How windows work in lowlvl-cli, what the Home screen shows, and how to move between sketches, monitors and tools.</p>
 <h2 id="windows-not-menus">Windows, not menus<a class="anchor" href="#windows-not-menus" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Use the numbered tabs to switch workspaces.</p>
+<p>Esc goes back. Press Esc twice within 400 ms to return Home. Switching tabs closes transient managers.</p>
 <div class="code out"><div class="code-head"><span>Tabs</span></div><pre translate="no"><code translate="no"> 1: Home   2: Code Studio   3: Serial   4: Plotter   5: Packages   6: Preferences
  7: RTOS/GDB   8: Hex/Mem/SVD</code></pre></div>
 <ul>
@@ -130,6 +131,10 @@
 </ul>
 <p>Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.</p>
 <p>The board name and port take priority. On narrow screens the brand icon disappears to leave room for long port names.</p>
+<p>Use + to import a board. Use G in Library Manager to add a GitHub repository.</p>
+<figure class="screen"><img src="../../../assets/screenshots/custom-board.png" alt="Import Custom Board"><figcaption>Import Custom Board</figcaption></figure>
+<p>Open two projects, press F4 and choose Link A ↔ B. Set different ports before opening the serial link.</p>
+<figure class="screen"><img src="../../../assets/screenshots/bridge.png" alt="Link A ↔ B"><figcaption>Link A ↔ B</figcaption></figure>
 <figure class="screen"><img src="../../../assets/screenshots/preferences.png" alt="Preferences"><figcaption>Preferences</figcaption></figure>
 <h2 id="the-home-screen">The Home screen<a class="anchor" href="#the-home-screen" aria-label="Link to this section" translate="no">#</a></h2>
 <figure class="screen"><img src="../../../assets/screenshots/home.png" alt="Open Preferences for themes, diagnostics and updates. Press F to filter recent projects."><figcaption>Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.</figcaption></figure>

@@ -273,7 +273,7 @@ fn rule(pal: &Palette, name: &str, w: usize) -> Line<'static> {
 fn chord(km: &Keymap, a: Action) -> String {
     km.chords_for(a)
         .first()
-        .map(ToString::to_string)
+        .map(|ch| crate::keybindings::labels(ch.to_string()))
         .unwrap_or_default()
 }
 
@@ -601,7 +601,12 @@ fn dashboard(
     if show {
         let rows = crate::brand::icon(board).1.map(Line::from);
         f.render_widget(
-            Paragraph::new(rows.to_vec()).style(p.fg(Slot::UiAccent2)),
+            Paragraph::new(rows.to_vec()).style(if crate::brand::icon(board).0 == "arduino" {
+                p.fg(Slot::UiAccent)
+                    .fg(ratatui::style::Color::Rgb(0, 190, 194))
+            } else {
+                p.fg(Slot::UiAccent2)
+            }),
             Rect::new(logo.x, logo.y + 1, 16, 5),
         );
     }

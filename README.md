@@ -47,7 +47,25 @@ Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Cu
 
 ![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.png)
 
-### Modular firmware workspace · v0.4.0
+### Local test build · v0.5.0
+
+This checkout is for local evaluation. Published releases and benchmark measurements refer to earlier builds.
+
+Press `/` to search in either manager. In Boards Manager, press `P` to cycle ports and `T` to show all ports. Use `→` to browse a package’s boards and `S` to select an installed board for the open project. Use `+` for a custom index, a local definition, or manual metadata. Review the FQBN before saving.
+
+![Import a custom board](docs/assets/custom-board.png)
+
+In Library Manager, `F` filters sources, `G` accepts an HTTPS GitHub repository and `A` inserts a header. Check the owner and source before building third-party code. A GitHub install needs Git and creates a shallow clone in `<LOWLVL_HOME>/libraries/`.
+
+Open a source file from each of two projects and press `F4`. Click a pane to work in it. Set a distinct serial port for each project. Choose **Link A ↔ B** with `Opt+L` on Mac or `Alt+L` elsewhere. With the same modifier, `C` opens or stops both ports at 115200 baud, `X` toggles hex, and `A` or `B` sends a test packet on that port. The devices need a physical link or firmware that responds. Opening a port may reset the board.
+
+![Split workspace with serial and shared header controls](docs/assets/bridge.png)
+
+Use `Opt+H` or `Alt+H` to enable one-way sync. Save `shared_proto.h` at project A’s root. A different existing file or unsaved edits in project B pause the copy. The bridge keeps the last 128 log entries.
+
+Press `Esc` once for Back. Press it twice within 400 ms to return Home. Dirty editors are kept open. The browser playground simulates device and repository actions locally.
+
+### Modular firmware workspace
 
 Use Ctrl+1 through Ctrl+6 for Home, Code Studio, Serial, Plotter, Packages and Preferences. Installed modules unlock Ctrl+7 and Ctrl+8. Esc retraces your steps. On macOS, Cmd works when the terminal forwards it.
 

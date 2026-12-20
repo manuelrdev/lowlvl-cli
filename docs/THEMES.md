@@ -1,6 +1,6 @@
 # Themes
 
-lowlvl-cli ships nine themes, can download more from the
+lowlvl-cli ships fourteen themes, can download more from the
 [community registry](../themes/), and loads your own from TOML files. Themes
 are **data only**: colors and text attributes, nothing executable.
 

@@ -5,7 +5,7 @@
 use crate::diag::{self, DiagStore};
 use crate::editor::Editor;
 use crate::editor::view::{self as edview, ViewOpts, clip, display_width};
-use crate::input::{has_alt, has_control, has_shift, is_press, to_chord, typed_char};
+use crate::input::{has_alt, has_control, has_shift, to_chord, typed_char};
 use crate::lspglue::LspState;
 use crate::msg::AppEvent;
 use crate::overlays::{self, Overlay};
@@ -383,12 +383,36 @@ impl App {
 
     pub fn handle_event(&mut self, ev: AppEvent) {
         self.dirty = true;
+        if matches!(ev, AppEvent::Term(Event::Mouse(_) | Event::Paste(_))) {
+            self.desk.last_escape = None;
+        }
+        let from = self.ws.active().id;
+        if let Some(project) = &self.project {
+            self.desk.bridge.remember(
+                &project.root,
+                self.env_name.clone(),
+                self.selected_port.clone(),
+            );
+        }
+        let transient = matches!(self.ws.active().content, Content::Manager(_));
         match ev {
             AppEvent::Term(Event::Mouse(m)) if self.config.mouse_enabled => self.mouse(m),
             AppEvent::Term(Event::Key(k)) => self.handle_key(k),
             AppEvent::Term(Event::Paste(text)) => self.handle_paste(&text),
             AppEvent::Term(_) => {}
             other => self.handle_background(other),
+        }
+        if self.ws.active().id != from {
+            self.switch_context();
+            if !matches!(self.ws.active().content, Content::Editor(_)) {
+                self.desk.bridge.disconnect();
+            }
+        }
+        if transient
+            && self.ws.active().id != from
+            && let Some(i) = self.ws.windows().iter().position(|w| w.id == from)
+        {
+            self.ws.close(i);
         }
     }
 
@@ -418,7 +442,13 @@ impl App {
                 }
             }
             Content::Output(o) if o.accepts_input => o.input.insert_str(text),
-            Content::Manager(m) => m.query.insert_str(text),
+            Content::Manager(m) => {
+                m.input().insert_str(text);
+                if m.form.is_none() {
+                    m.typing = true;
+                    m.refresh();
+                }
+            }
             Content::Serial(v) => v.input.insert_str(&text.replace(['\n', '\r'], " ")),
             Content::Memory(m) => m.filter.insert_str(text),
             _ => {}
@@ -426,17 +456,60 @@ impl App {
     }
 
     pub(crate) fn handle_key(&mut self, k: KeyEvent) {
-        if !is_press(&k) {
+        if !crate::keybindings::is_press(&k) {
             return;
+        }
+        if k.code == KeyCode::Esc && k.kind == ratatui::crossterm::event::KeyEventKind::Press {
+            let now = std::time::Instant::now();
+            if self.desk.last_escape.replace(now).is_some_and(|last| {
+                now.duration_since(last) <= std::time::Duration::from_millis(400)
+            }) && self.job.is_none()
+            {
+                self.desk.last_escape = None;
+                self.overlays.clear();
+                self.pending_board_picker = None;
+                if let Some(id) = self.desk.escape_from.take()
+                    && let Some(i) = self
+                        .ws
+                        .windows()
+                        .iter()
+                        .position(|w| w.id == id && !w.content.is_dirty())
+                    && i > 0
+                {
+                    self.close_index(i);
+                }
+                self.desk.bridge.disconnect();
+                self.workspace_tab(1);
+                return;
+            }
+            self.desk.escape_from = self.overlays.is_empty().then(|| self.ws.active().id);
+        } else {
+            self.desk.last_escape = None;
         }
         if matches!(
             self.overlays.last(),
             Some(Overlay::Prefs { .. } | Overlay::Packages)
         ) && (has_control(&k) || crate::input::has_command(&k) || crate::input::has_alt(&k))
-            && let KeyCode::Char(n @ '1'..='8') = k.code
+            && let KeyCode::Char(n @ '1'..='9') = k.code
         {
             self.workspace_tab(n as u8 - b'0');
             return;
+        }
+        if self.overlays.is_empty()
+            && let Content::Manager(m) = &mut self.ws.active_mut().content
+        {
+            if k.code == KeyCode::Esc && (m.form.take().is_some() || std::mem::take(&mut m.typing))
+            {
+                return;
+            }
+            if k.code != KeyCode::Esc
+                && !has_control(&k)
+                && !has_alt(&k)
+                && !matches!(k.code, KeyCode::F(_))
+            {
+                self.manager_key(&k);
+                return;
+            }
         }
         // 1. overlays are modal
         if let Some(ov) = self.overlays.pop() {
@@ -859,6 +932,20 @@ impl App {
     // ---- rendering -------------------------------------------------------
 
     pub fn render(&mut self, f: &mut Frame) {
+        self.render_content(f);
+        // Clear widgets reset terminal colors. Restore the active surface behind them.
+        let bg = crate::style::rgb(self.pal.bg_color(Slot::UiBg), (12, 14, 20));
+        for cell in &mut f.buffer_mut().content {
+            cell.bg = if cell.bg == ratatui::style::Color::Reset {
+                bg
+            } else {
+                crate::style::rgb(cell.bg, (12, 14, 20))
+            };
+            cell.fg = crate::style::rgb(cell.fg, (226, 232, 240));
+        }
+    }
+
+    fn render_content(&mut self, f: &mut Frame) {
         let area = f.area();
         self.screen = area;
         let base = self.pal.base();
@@ -868,7 +955,15 @@ impl App {
             return;
         }
         if let Some(Overlay::Creator(st)) = self.overlays.last() {
-            overlays::render_creator(f, area, &self.pal, st);
+            overlays::render_creator(
+                f,
+                Rect::new(0, 1, area.width, area.height - 2),
+                &self.pal,
+                st,
+            );
+            self.desk.tabs.clear();
+            self.render_tabs(f, Rect::new(0, 0, area.width, 1));
+            self.render_status(f, Rect::new(0, area.height - 1, area.width, 1));
             return;
         }
 
@@ -933,15 +1028,6 @@ impl App {
             self.render_tabs(f, Rect::new(0, 0, area.width, 1));
             self.render_status(f, Rect::new(0, area.height - 1, area.width, 1));
         }
-        // Clear widgets reset terminal colors. Restore the active surface behind them.
-        if self.pal.theme.name != lowlvl_core::theme::NATIVE_THEME {
-            let bg = self.pal.bg_color(Slot::UiBg);
-            for cell in f.buffer_mut().content.iter_mut() {
-                if cell.bg == ratatui::style::Color::Reset {
-                    cell.set_bg(bg);
-                }
-            }
-        }
     }
 
     fn render_tabs(&mut self, f: &mut Frame, area: Rect) {
@@ -984,11 +1070,7 @@ impl App {
             };
             spans.push(Span::styled(text, style));
         }
-        let hint = if cfg!(target_os = "macos") {
-            "Cmd+1..8  "
-        } else {
-            "Ctrl+1..8  "
-        };
+        let hint = crate::keybindings::TABS;
         let room =
             (area.width as usize).saturating_sub(spans.iter().map(Span::width).sum::<usize>());
         let meter = self
@@ -1346,7 +1428,7 @@ impl App {
         let m = crate::studio::mod_key();
         if area.width >= 120 {
             right = format!(
-                "{m}+S Save • {m}+R Compile • {m}+U Upload • {m}+, Prefs • F1 Palette • Esc Back"
+                "{m}+S Save • {m}+R Compile • {m}+U Upload • {m}+, Prefs • F1 • Esc: Back · 2×Esc: Close → Home"
             );
         }
         let w = area.width as usize;
@@ -1419,7 +1501,7 @@ impl App {
                 let items: Vec<(String, String)> = self
                     .palette_items(&input.text)
                     .into_iter()
-                    .map(|(a, _)| (a.title(), self.keymap.hint(a)))
+                    .map(|(a, _)| (a.title(), crate::keybindings::labels(self.keymap.hint(a))))
                     .collect();
                 overlays::render_list(
                     f,
@@ -1752,6 +1834,51 @@ esac
     }
 
     #[test]
+    fn double_escape_and_transient_tabs() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.open_window(
+            WindowKey::Manager("boards"),
+            Content::Manager(Box::new(ManagerView::new(
+                crate::views::manager::ManagerKind::Boards,
+            ))),
+        );
+        a.workspace_tab(6);
+        assert!(a.manager_mut("boards").is_none());
+        a.overlays.clear();
+        a.open_window(
+            WindowKey::Untitled(22),
+            Content::Editor(Box::new(Editor::from_text(None, "int a;"))),
+        );
+        a.settings(0);
+        a.key_click(KeyCode::Esc);
+        assert_eq!(a.tab_number(), 2);
+        a.key_click(KeyCode::Esc);
+        assert_eq!(a.tab_number(), 1);
+    }
+    #[test]
+    fn shared_header_protects_independent_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        let left = dir.path().join("alpha");
+        let right = dir.path().join("beta");
+        for d in [&left, &right] {
+            std::fs::create_dir(d).unwrap();
+        }
+        a.desk.bridge.roots = [left.clone(), right.clone()];
+        a.desk.bridge.linked = true;
+        let path = left.join("shared_proto.h");
+        let copy = right.join("shared_proto.h");
+        std::fs::write(&path, "#define V 1").unwrap();
+        a.sync_header(&path).unwrap();
+        assert_eq!(std::fs::read_to_string(&copy).unwrap(), "#define V 1");
+        std::fs::write(&copy, "private").unwrap();
+        assert!(a.sync_header(&path).is_err());
+        assert_eq!(std::fs::read_to_string(copy).unwrap(), "private");
+    }
+
+    #[test]
     fn board_retry_requires_explicit_r_and_failure_does_not_restart() {
         use crate::boardglue::Phase;
         let d = tempfile::tempdir().unwrap();
@@ -1996,6 +2123,23 @@ esac
             ] {
                 let mut view = ManagerView::new(kind);
                 view.busy = false;
+                view.message = "↑ ↓ Browse · → Details · / Search".into();
+                if kind == ManagerKind::Boards {
+                    view.ports.push("/dev/cu.usbmodem1".into());
+                    view.boards = [
+                        ("Arduino Uno", "uno"),
+                        ("Arduino Nano", "nano"),
+                        ("Arduino Mega 2560", "mega"),
+                        ("Arduino Leonardo", "leonardo"),
+                        ("Arduino Micro", "micro"),
+                        ("Arduino Pro Mini", "pro"),
+                    ]
+                    .map(|(name, id)| lowlvl_engine::arduino_cli::BoardMatch {
+                        name: name.into(),
+                        fqbn: format!("arduino:avr:{id}"),
+                    })
+                    .to_vec();
+                }
                 if kind == ManagerKind::Libraries {
                     view.installed_libs = [
                         ("ArduinoJson", "7.0.4", "Parse structured serial messages"),
@@ -2013,6 +2157,15 @@ esac
                 }
                 a.open_window(WindowKey::Manager(name), Content::Manager(Box::new(view)));
                 snap(&mut a, name);
+                if kind == ManagerKind::Boards {
+                    if let Some(m) = a.manager_mut("boards") {
+                        m.begin_import();
+                        m.fields[1].set("Lab Controller");
+                        m.fields[3].set("esp32:esp32:esp32s3");
+                        m.form = Some(4);
+                    }
+                    snap(&mut a, "custom-board");
+                }
                 a.ws.close(a.ws.active_index());
             }
             let report = lowlvl_engine::memory::MemoryReport {
@@ -2085,6 +2238,9 @@ esac
         studio_files(&mut a, std::path::Path::new(""));
         a.config.studio.split = true;
         snap(&mut a, "studio");
+        a.desk.bridge.open = true;
+        snap(&mut a, "bridge");
+        a.desk.bridge.open = false;
         a.config.studio.split = false;
         if let Content::Editor(e) = &mut a.ws.active_mut().content {
             e.replace_all_text(&e.text().replace("return 0;", "return 0"));
@@ -2165,6 +2321,8 @@ esac
     }
 
     fn press(a: &mut App, code: KeyCode, m: KeyModifiers) {
+        // Each test step here is a separate gesture. Rapid pairs use handle_key directly.
+        a.desk.last_escape = None;
         a.handle_key(KeyEvent::new(code, m));
     }
 
@@ -2416,7 +2574,24 @@ esac
                 a.ws.focus(n);
                 let backend = ratatui::backend::TestBackend::new(w, h);
                 let mut t = ratatui::Terminal::new(backend).unwrap();
-                t.draw(|f| a.render(f)).unwrap();
+                // Inspect the rendered frame. Backends skip continuation cells of wide glyphs.
+                let frame = t.draw(|f| a.render(f)).unwrap();
+                let cells = &frame.buffer.content;
+                if !cfg!(target_os = "macos") {
+                    assert!(
+                        !cells
+                            .iter()
+                            .map(|c| c.symbol())
+                            .collect::<String>()
+                            .contains("Cmd+")
+                    );
+                }
+                assert!(
+                    cells
+                        .iter()
+                        .all(|c| matches!(c.bg, ratatui::style::Color::Rgb(..))
+                            && matches!(c.fg, ratatui::style::Color::Rgb(..)))
+                );
             }
         }
     }

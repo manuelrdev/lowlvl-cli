@@ -44,6 +44,7 @@ if __name__ == "__main__":
                        env=dict(os.environ, LOWLVL_CAPTURE_DIR=work, LOWLVL_COLORS="truecolor"), cwd=ROOT, check=True)
         for path in Path(work).iterdir():
             frame(path, Path(tmp))
-        subprocess.run(["node", "scripts/render-studio.js", tmp], cwd=ROOT, check=True)
+        renderer = ["swift", "scripts/render-studio-macos.swift"] if os.getenv("LOWLVL_RENDERER") == "coretext" else ["node", "scripts/render-studio.js"]
+        subprocess.run([*renderer, tmp], cwd=ROOT, check=True)
         subprocess.run([sys.executable, "scripts/check-playground-parity.py", "--record-capture"],
                        cwd=ROOT, check=True)

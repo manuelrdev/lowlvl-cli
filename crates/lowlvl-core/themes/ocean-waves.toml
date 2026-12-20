@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Ocean Waves"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg_alt = "#092736"
+bg_elev = "#113a49"
+accent2 = "#84f4bc"
+ok = "#4ade80"
+bg = "#061824"
+fg = "#e2e8f0"
+border = "#276174"
+border_focused = "#50e7fc"
+accent = "#50e7fc"
+muted = "#7b88a1"
+tab_active_bg = "#113a49"
+tab_active_fg = { color = "#50e7fc", bold = true }
+tab_inactive_fg = "#7b88a1"
+status_bg = "#113a49"
+status_fg = "#e2e8f0"
+selection_bg = "#276174"
+cursor_line_bg = "#092736"
+line_number = "#276174"
+line_number_active = "#e2e8f0"
+
+[diagnostics]
+error = { color = "#f87171", bold = true }
+warning = "#ffda92"
+info = "#96dcff"
+banner_error_bg = "#b3263a"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c9962a"
+banner_warning_fg = { color = "#061824", bold = true }
+inline_text = { color = "#7b88a1", italic = true }
+
+[syntax]
+keyword = { color = "#8badff", bold = true }
+type = "#ffda92"
+function = "#96dcff"
+string = "#60efc1"
+number = "#ff9e64"
+comment = { color = "#5c6676", italic = true }
+preprocessor = "#50e7fc"
+arduino_builtin = "#4fd6be"
+operator = "#89ddff"
+punctuation = "#a0a8b7"
+identifier = "#e2e8f0"
+
+[plotter]
+axis = "#276174"
+label = "#7b88a1"
+series = ["#f87171", "#60efc1", "#96dcff", "#ffda92", "#8badff", "#50e7fc"]

@@ -45,7 +45,7 @@ assert len(quick) == 3 and quick[-1] == 'Preferences' and tools[-1] == 'Packages
 assert all(key in home.read_text() for key in quick + ['Packages'])
 assert all(key in home.with_name('preferences.rs').read_text() for key in groups)
 shots = assets / 'screenshots'
-expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress board-settings board-update rosetta'.split())
+expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress board-settings board-update rosetta custom-board bridge'.split())
 assert {p.stem for p in shots.glob('*.png')} == expected
 capture = {'source': digest.hexdigest(), 'images': {}}
 for name in sorted(expected):

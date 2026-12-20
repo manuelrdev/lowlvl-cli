@@ -498,6 +498,7 @@ int main() {
   }
   function setWin(n, remember = true) {
     $("cancel-board")?.click();
+    $("back-home")?.click();
     if (n>6&&!installed.has(n-7))return;
     if (remember && n !== S.win) {
       rememberView();
@@ -518,6 +519,18 @@ int main() {
   $("st-term").addEventListener("keydown", (e) => {
     if (e.defaultPrevented) return;
     const key = e.key, n = Number(key);
+    if(e.repeat && ["Escape","Enter"," "].includes(key)){e.preventDefault();return;}
+    if(key==="Escape" && !S.modal?.busy){
+      if(performance.now()-lastEscape<400){
+        lastEscape=-Infinity;e.preventDefault();
+        if(S.modal?.picker)closePicker(false);
+        $("back-home")?.click();$("cancel-board")?.click();
+        historyStack.length=0;setWin(1,false);focusTile();return;
+      }
+      lastEscape=performance.now();
+    }else lastEscape=-Infinity;
+    if(!S.modal && S.win===2 && split && e.altKey && key.toLowerCase()==="l"){e.preventDefault();perform("link");return;}
+
     const inText = e.target === code || e.target === $("tx-command");
     if ($("cancel-board")) {
       if (key === "Escape") { e.preventDefault(); $("cancel-board").click(); }
@@ -548,6 +561,8 @@ int main() {
         if(e.target.matches("input")){$("back-home").focus();return;}
         $("back-home").click();
       }
+      if(key==="ArrowRight"&&!e.target.matches("input")){root.querySelector(".manager-demo section button")?.focus();return;}
+      if(key==="ArrowLeft"&&!e.target.matches("input")){root.querySelector(".manager-demo .catalog button")?.focus();return;}
       if(key==="ArrowDown"||key==="ArrowUp"){e.preventDefault();const bs=[...root.querySelectorAll(".catalog button")];bs[Math.max(0,Math.min(bs.length-1,bs.indexOf(e.target)+(key==="ArrowDown"?1:-1)))]?.focus();}
       return;
     }
@@ -646,7 +661,12 @@ int main() {
   }
   const t = key => window.lowlvlI18n.label(key);
   const tr = key => esc(t(key));
-  const mod = /mac/i.test(navigator.platform) ? "Cmd" : "Ctrl";
+  let mod = /mac/i.test(navigator.platform) ? "Cmd" : "Ctrl";
+  const syncKeys=os=>{mod=os==="macos"?"Cmd":"Ctrl";fileTabs();renderStatus();};
+  document.querySelectorAll("[data-platform]").forEach(el=>el.addEventListener("click",()=>syncKeys(el.dataset.platform)));
+  let linked=false, packets=[], lastEscape=-Infinity;
+  root.addEventListener("pointerdown",()=>{lastEscape=-Infinity;});
+
   const historyStack = [];
   function rememberView() {
     historyStack.push({win:S.win,category,collapsed,doctor,pkg,selected});
@@ -718,10 +738,11 @@ int main() {
       action("new-file","[+] "+mod+"+N")+action("opt",optimization+" ▾")+
       [["open-file","O","Open"],["save","S","Save"],["verify","R","Verify"],["run","U","Run"],["split","F4","Split View"],["problems","F8","Problems"],["close-file","W","Close"]]
         .map(([id,key,name])=>action(id,"["+(key.length===1?mod+"+":"")+key+"] "+t(name),id==="split"?split:undefined)).join("")+
-      (S.ex.kind==="cpp" ? "" : action("select-board","[Alt+P] "+t("Select Board")));
+      (S.ex.kind==="cpp" ? "" : action("select-board","["+(mod==="Cmd"?"Opt":"Alt")+"+P] "+t("Select Board")))+
+      (split?action("link",t("Link A ↔ B"),linked):"");
     const other=$("other-file");
     other.hidden=!split;
-    if (split) other.innerHTML=`<b>${esc(sample(secondary).file)}</b><pre class="t-hl">${syntax?highlight(textFor(secondary)):esc(textFor(secondary))}</pre>`;
+    if (split) other.innerHTML=(linked?`<div class="packet-demo">${action("send-a","A → B")} ${action("send-b","B → A")} ${action("sync-proto","shared_proto.h")}<pre>${esc(packets.join("\n"))}</pre></div>`:"")+`<b>${esc(sample(secondary).file)}</b><pre class="t-hl">${syntax?highlight(textFor(secondary)):esc(textFor(secondary))}</pre>`;
   }
   function openFile(id) {
     if (S.ex.id !== id) {
@@ -763,7 +784,7 @@ int main() {
       const item=(id,label,v)=>action(id,label,v);
       if(!collapsed) switch(category){
         case 0: right=item("tab-size",t("Tab width")+" · "+tabSize)+item("syntax","Syntax highlighting",syntax)+item("split","Split View",split)+item("edit","Code Studio");break;
-        case 1: right=item("theme","Live Theme Picker")+`<div class="choices">${THEMES.slice(0,9).map((v,i)=>action("theme-"+i,v.name,v.name===S.theme)).join("")}</div><pre class="t-hl">${highlight(textFor("header"))}</pre>`;break;
+        case 1: right=item("theme","Live Theme Picker")+`<div class="choices">${THEMES.map((v,i)=>action("theme-"+i,v.name,v.name===S.theme)).join("")}</div><pre class="t-hl">${highlight(textFor("header"))}</pre>`;break;
         case 2: right=`<b>${tr("Braille Plotter")}</b><p>${item("minimal","Minimal",!scope.advanced)}${item("advanced","Advanced",scope.advanced)}</p>`+
             item("axes","Axes",scope.axes)+item("grid","Grid",scope.grid)+item("cursors","Cursors A/B",scope.cursors)+item("plot","Braille Plotter");break;
         case 3: right=item("probe",["probe-rs","OpenOCD","J-Link"][probe])+item("baud",S.baud+" baud")+item("serial","Serial Monitor");break;
@@ -839,6 +860,11 @@ int main() {
       }
       case "open":setWin(7+pkg);$("st-term").focus({preventScroll:true});return;
       case "save":return saveBuffer();
+      case "link":linked=!linked;fileTabs();return;
+      case "send-a":case "send-b":case "sync-proto":{
+        const message=id==="sync-proto"?"shared_proto.h ✓":id==="send-a"?"A → B · PING A":"B → A · PING B";
+        packets=[...packets.slice(-4),new Date().toLocaleTimeString()+" "+message];fileTabs();return;
+      }
       case "split":split=!split;if(S.ex.id==="header")secondary="sensor";if(S.ex.id==="sensor")secondary="header";fileTabs();break;
       case "syntax":syntax=!syntax;renderEditor();fileTabs();break;
       case "edit":return setWin(2);
@@ -862,7 +888,7 @@ int main() {
     const b=e.target.closest("[data-do]");
     if(b)perform(b.dataset.do);
   });
-  $("other-file").onclick=()=>openFile(secondary);
+  $("other-file").onclick=e=>{if(!e.target.closest("button"))openFile(secondary);};
   $("hexlify").onclick=()=>{hex=!hex;$("hexlify").setAttribute("aria-pressed",String(hex));renderSerial(true);};
   const serialText = s=>hex?Array.from(new TextEncoder().encode(s),b=>b.toString(16).padStart(2,"0")).join(" "):esc(s);
 
@@ -885,13 +911,13 @@ int main() {
   setInterval(() => { if (!document.hidden && meter !== 2) renderMeter(); }, 1000);
 
   const brandArt = {
-    "seeed": "   .--.  .--.\n  (    \\/    )\n   '--.  .--'\n       \\/\n     SEEED",
-    "arduino": "  .---.  .---.\n /     \\/     \\\n|   -  /\\  +   |\n '--.-'  '-.--'\n    ARDUINO",
-    "pjrc": "    | | | |\n  --+-----+--\n  --| MCU |--\n  --+-----+--\n     TEENSY",
-    "stmicroelectronics": "   ___ _____\n  / __|_   _|\n  \\__ \\ | |\n  |___/ |_|\n     STM32",
-    "raspberry-pi": "   _________\n  /  |   |\n     |   |\n    /    \\_\n     PICO",
-    "espressif": "   .------.\n  / .----. \\\n    / -- \\\n       o\n   ESPRESSIF",
-    "other": "    | | | |\n  +-+-+-+-+--+\n -|   MCU    |-\n  +----------+\n    | | | |"
+    "seeed": "  ╭──╮  ╭──╮\n  │▐█╰──╯█▌│\n  ╰──╮██╭──╯\n     ╰──╯\n  SEEED XIAO",
+    "arduino": " ╭────╮ ╭────╮\n │    ╰─╯    │\n │ ─  ╭─╮ +  │\n ╰────╯ ╰────╯\n    ARDUINO",
+    "pjrc": "  ▐ ▐ ▐ ▐ ▐\n ╭─────────╮\n │ ▐█████▌ │\n ╰─────────╯\n  TEENSY 4.x",
+    "stmicroelectronics": " █▀▀▀ █████\n ▀▀▀█   █\n ▄▄▄█   █\n\n   STM32",
+    "raspberry-pi": "  ▄▄▄▄▄▄▄▄▄\n  ▀█▀▀▀▀█▀▀\n   █    █\n  ▄█    █▄\n  PICO RP2040",
+    "espressif": " ╭──────────╮\n   ╭──────╮\n     ╭──╮\n      ██\n  ESPRESSIF",
+    "other": "  ▐ ▐ ▐ ▐ ▐\n ╭─────────╮\n─│   MCU   │─\n ╰─────────╯\n  ▐ ▐ ▐ ▐ ▐"
   };
   function boardIcon(board) {
     if (board===HOST.board) return "";
@@ -958,24 +984,42 @@ int main() {
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
     else if([9,10,14].includes(i))setWin(i===9?3:i===10?4:5);
     else {
-      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`${mod}+1…8    ${mod}+, ${t("Preferences")}\n${mod}+N [+]    ${mod}+O ${t("Open")}    ${mod}+W ${t("Close")}\n${mod}+S ${t("Save")}    ${mod}+R ${t("Verify")}    ${mod}+U ${t("Upload / Run")}\nF4 ${t("Split View")}    F8 ${t("Problems")}    F1 · Esc`};
+      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`${mod}+1…9    ${mod}+, ${t("Preferences")}\n${mod}+N [+]    ${mod}+O ${t("Open")}    ${mod}+W ${t("Close")}\n${mod}+S ${t("Save")}    ${mod}+R ${t("Verify")}    ${mod}+U ${t("Upload / Run")}\nF4 ${t("Split View")}    F8 ${t("Problems")}    F1 · Esc`};
       $("st-modal").hidden=false;
       $("st-modal").innerHTML=`<div class="theme-card" translate="no"><b>${tr(labels[i])}</b><pre>${esc(details[i])}</pre><button id="back-home">Esc ↩</button></div>`;
       $("back-home").onclick=()=>{$("st-modal").hidden=true;$("st-modal").replaceChildren();focusTile();};
       if(i===7||i===8){
-        const list=i===7?["UNO R4 WiFi","UNO R4 Minima","ESP32","XIAO ESP32S3","RP2040","STM32","Teensy"]:["Wire","SPI","Servo","ArduinoJson"];
+        const boards=i===7;
+        const list=boards?["UNO R4 WiFi","UNO R4 Minima","ESP32","XIAO ESP32S3","RP2040","STM32","Teensy"]:["Wire","SPI","Servo","ArduinoJson","FastLED","PubSubClient","Adafruit_NeoPixel","LVGL","TFT_eSPI","RadioLib","AsyncTCP"];
         const panel=$("back-home").parentElement;
-        panel.querySelector("pre").innerHTML=`<input placeholder="[/] ${tr("Search")}"><div class="catalog"></div>`;
-        const field=panel.querySelector("input"),catalog=panel.querySelector(".catalog");
-        const refresh=()=>{catalog.innerHTML=list.filter(v=>v.toLowerCase().includes(field.value.toLowerCase())).map(v=>`<button data-choice="${v}">${v}  ·  ${tr(i===8?"Include in Sketch":cores.has(v)?"Select":"Install")}</button>`).join("");};
-        field.oninput=refresh;refresh();
-        catalog.onclick=e=>{
-          const name=e.target.dataset.choice;if(!name)return;
-          if(i===7&&!cores.has(name)){cores.add(name);refresh();return;}
-          $("back-home").click();openFile("blink");
-          if(i===8){const include="#include <"+name+".h>\n";if(!code.value.includes(include)){code.value=include+code.value;code.dispatchEvent(new Event("input"));}}
-          else $("st-board-name").textContent=name+" · "+t("Browser simulation");
+        panel.querySelector("pre").outerHTML=`<div class="manager-demo"><input placeholder="[/] ${tr("Search")}"><button class="add">+ ${tr(boards?"Import Custom Board":"Add GitHub Repo URL")}</button><div class="workspace"><aside class="catalog"></aside><section></section></div></div>`;
+        const field=panel.querySelector("input"),catalog=panel.querySelector(".catalog"),detail=panel.querySelector("section");
+        const add=()=>{
+          detail.innerHTML=`<p>${tr("Browser simulation")}</p><input placeholder="${boards?"FQBN":"https://github.com/owner/repo"}"><button>${tr("Save")}</button>`;
+          const input=detail.querySelector("input");
+          detail.querySelector("button").onclick=()=>{
+            const value=input.value.trim();
+            if(!(boards?/^[\w.-]+:[\w.-]+:[\w.-]+$/:/^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/).test(value)){input.setAttribute("aria-invalid","true");return;}
+            list.push(value);field.value="";refresh();show(value);
+          };
         };
+        panel.querySelector(".add").onclick=()=>{add();detail.querySelector("input").focus();};
+        function show(name){
+          detail.innerHTML=`<b>${esc(name)}</b><p>${boards?"Arduino · "+esc(S.ex.port):"GitHub · #include &lt;"+esc(name.split("/").pop())+".h&gt;"}</p><button>${tr(cores.has(name)?"Select":"Install")}</button> <button>${tr(boards?"Select":"Include in Sketch")}</button>`;
+          const [install,use]=detail.querySelectorAll("button");
+          install.onclick=()=>{cores.add(name);show(name);};
+          use.onclick=()=>{$("back-home").click();openFile("blink");
+            if(boards){$("st-board-name").textContent=name+" · "+t("Browser simulation");}
+            else{const include="#include <"+name.split("/").pop()+".h>\n";if(!code.value.includes(include)){code.value=include+code.value;code.dispatchEvent(new Event("input"));}}
+          };
+        }
+        function refresh(){
+          const rows=list.filter(v=>v.toLowerCase().includes(field.value.toLowerCase()));
+          catalog.replaceChildren();
+          for(const name of rows){const b=document.createElement("button");b.dataset.choice=name;b.textContent=name;b.onfocus=b.onclick=()=>show(name);catalog.append(b);}
+          if(rows.length)show(rows[0]);else add();
+        }
+        field.oninput=refresh;refresh();
         field.focus();return;
       }
       $("back-home").focus();return;
@@ -988,7 +1032,7 @@ int main() {
   const descriptions = ["Terminal colors","Midnight blue","Arduino teal","Warm charcoal","Soft pastels","Purple and pink","Arctic blue","Warm paper","Black and white"];
   function openPicker(palette = false) {
     if (!THEMES.length) return;
-    S.modal = {picker:true, old:+$("st-theme").value, index:Math.min(8,+$("st-theme").value), palette};
+    S.modal = {picker:true, old:+$("st-theme").value, index:Math.min(THEMES.length-1,+$("st-theme").value), palette};
     picker.hidden = false;
     picker.tabIndex = -1;
     if (palette) {
@@ -998,11 +1042,11 @@ int main() {
     } else preview(S.modal.index);
   }
   function preview(index) {
-    S.modal.index = Math.max(0, Math.min(8,index));
+    S.modal.index = Math.max(0, Math.min(THEMES.length-1,index));
     applyTheme(THEMES[S.modal.index]);
     const sample = "#include <Arduino.h>\n// XIAO_SENSOR.INO\nvoid loop() {\n  float temp = readSensor(42);\n  Serial.println(temp);\n}";
     picker.innerHTML = `<div class="theme-card" role="dialog" aria-modal="true"><b>${tr("Choose Your Theme")}</b>
-      <div class="theme-columns"><div>${THEMES.slice(0,9).map((theme,i) =>
+      <div class="theme-columns"><div>${THEMES.map((theme,i) =>
         `<button data-theme-index="${i}" aria-pressed="${i===S.modal.index}">${esc(theme.name)}<span></span><small>${tr(descriptions[i])}</small></button>`).join("")}</div>
       <div class="sample"><b>${tr("Live Preview")}</b><pre class="t-hl">${highlight(sample)}</pre>
         <div class="c-err">✖ ERROR · xiao_sensor.ino:18:5<br>expected ';' before 'digitalWrite'</div>
@@ -1130,7 +1174,7 @@ int main() {
       let progress=0;
       const timer=setInterval(()=>{
         progress+=20;
-        output.textContent+= (U.core?"arduino-cli":"arduino-fwuploader")+" · "+progress+"%\n";
+        output.textContent=(U.core?"arduino-cli":"arduino-fwuploader")+"\n["+"█".repeat(progress/5)+"░".repeat(20-progress/5)+"] "+progress+"%\n";
         if(progress<100)return;
         clearInterval(timer);
         boardStates.set(id,"up to date");

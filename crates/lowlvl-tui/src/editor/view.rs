@@ -260,7 +260,8 @@ fn render_find_bar(ed: &Editor, f: &mut Frame, area: Rect, pal: &Palette, focuse
         Span::styled(fs.query.clone(), bar),
         Span::styled(
             format!(
-                "   [{case} Alt+C] Enter next · Shift+Enter prev{} · Esc close  {}",
+                "   [{case} {}+C] Enter next · Shift+Enter prev{} · Esc close  {}",
+                crate::keybindings::ALT_LABEL,
                 if fs.replace_mode {
                     " · Tab switch"
                 } else {
@@ -276,7 +277,7 @@ fn render_find_bar(ed: &Editor, f: &mut Frame, area: Rect, pal: &Palette, focuse
             Span::styled(" Replace: ", accent),
             Span::styled(fs.replacement.clone(), bar),
             Span::styled(
-                "   Enter replace · Alt+A replace all",
+                crate::platform_hint("   Enter replace · Alt+A replace all"),
                 bar.patch(pal.fg(Slot::UiMuted)),
             ),
         ]));

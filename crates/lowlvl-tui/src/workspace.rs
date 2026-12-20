@@ -116,6 +116,13 @@ impl Workspace {
         false
     }
 
+    pub fn recent_editor(&self) -> Option<usize> {
+        self.mru.iter().rev().find_map(|id| {
+            self.windows
+                .iter()
+                .position(|w| w.id == *id && matches!(w.content, Content::Editor(_)))
+        })
+    }
     pub fn active_index(&self) -> usize {
         self.active
     }

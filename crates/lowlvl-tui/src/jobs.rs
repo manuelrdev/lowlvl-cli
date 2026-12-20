@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Build, upload, run, debug, code-check, test and format jobs. Each job runs
 //! as a tokio task that reports through `AppEvent::Job`; only one build job
-//! runs at a time and `Ctrl+.` cancels it (killing the child process).
+//! runs at a time and `Primary+.` cancels it (killing the child process).
 
 use crate::app::{App, ExternalCmd, RunningJob};
 use crate::diag::Origin;
@@ -124,7 +124,7 @@ impl App {
     pub(crate) fn start_job(&mut self, window: &str, title: String) -> Option<JobTx> {
         if self.job.is_some() {
             self.set_status(
-                crate::platform_hint("a job is already running (Ctrl+. or Alt+. cancels it)")
+                crate::platform_hint("a job is already running (Primary+. or Alt+. cancels it)")
                     .into_owned(),
                 true,
             );
@@ -331,13 +331,14 @@ impl App {
         else {
             return;
         };
+        let libraries = self.package_root().join("libraries");
         let task = tokio::spawn(async move {
             let cli = ArduinoCli::new(&cli_path);
             jt.line(
                 format!("Compiling {} for {}…", req.sketch_dir.display(), req.fqbn),
                 false,
             );
-            let res = cli.compile(&req).await;
+            let res = cli.compile_with_libraries(&req, &libraries).await;
             match res {
                 Ok(r) => {
                     for l in r.compiler_out.lines() {
@@ -599,6 +600,14 @@ impl App {
         let current = self.job.as_ref().map(|j| (j.id, j.window.clone()));
         match msg {
             JobMsg::Line { job, text, error } => {
+                if let Some((id, WindowKey::Manager(name))) = &current
+                    && *id == job
+                {
+                    if let Some(m) = self.manager_mut(name) {
+                        m.message = text.chars().take(180).collect();
+                    }
+                    return;
+                }
                 if matches!(&current,Some((id,WindowKey::Output(name))) if *id==job && name=="Board update")
                 {
                     self.board_line(text);

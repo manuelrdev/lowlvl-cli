@@ -287,6 +287,9 @@ impl App {
     }
 
     pub fn serial_event(&mut self, ev: SerialEvent) {
+        if self.desk.bridge.event(&ev) {
+            return;
+        }
         let session_port = |app: &App, id: u64| {
             app.serial
                 .iter()
@@ -412,6 +415,7 @@ impl App {
 
     /// Free `port` for an upload; it is reopened by [`Self::restore_handoff`].
     pub fn release_port(&mut self, port: &str) {
+        self.desk.bridge.release(port);
         if !self.serial.contains_key(port) {
             return;
         }
@@ -446,7 +450,7 @@ impl App {
         let Some(new) = new else {
             for v in self.serial_views(old) {
                 v.link = Link::Disconnected { auto: true };
-                v.note(crate::platform_hint("── the board did not come back within 12 s; will reconnect when it does (Ctrl+K to retry) ──").into_owned(), true);
+                v.note(crate::platform_hint("── the board did not come back within 12 s; will reconnect when it does (Primary+K to retry) ──").into_owned(), true);
             }
             return;
         };
@@ -541,7 +545,8 @@ impl App {
                     match self.serial.get(&port) {
                         Some(c) => c.session.write(bytes),
                         None => self.set_status(
-                            crate::platform_hint("not connected — Ctrl+K to connect").into_owned(),
+                            crate::platform_hint("not connected — Primary+K to connect")
+                                .into_owned(),
                             true,
                         ),
                     }

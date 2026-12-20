@@ -451,6 +451,11 @@ pub const BUILTIN_SOURCES: &[&str] = &[
     include_str!("../../themes/nord.toml"),
     include_str!("../../themes/solarized-light.toml"),
     include_str!("../../themes/high-contrast-mono.toml"),
+    include_str!("../../themes/cyberpunk-neon.toml"),
+    include_str!("../../themes/ocean-waves.toml"),
+    include_str!("../../themes/crimson-ember.toml"),
+    include_str!("../../themes/emerald-matrix.toml"),
+    include_str!("../../themes/sunset-vapor.toml"),
 ];
 
 /// All available themes: built-ins first, then user themes (which may
@@ -585,6 +590,11 @@ mod tests {
             "Nord",
             "Solarized Light",
             "High Contrast Mono",
+            "Cyberpunk Neon",
+            "Ocean Waves",
+            "Crimson Ember",
+            "Emerald Matrix",
+            "Sunset Vapor",
         ];
         assert_eq!(BUILTIN_SOURCES.len(), names.len());
         for (src, name) in BUILTIN_SOURCES.iter().zip(names) {
@@ -594,7 +604,7 @@ mod tests {
         }
         let reg = ThemeRegistry::builtin();
         assert!(reg.warnings.is_empty());
-        assert_eq!(reg.themes().len(), 9);
+        assert_eq!(reg.themes().len(), 14);
     }
 
     #[test]

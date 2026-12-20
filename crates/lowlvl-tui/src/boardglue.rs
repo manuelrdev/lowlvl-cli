@@ -63,6 +63,8 @@ pub struct BoardWatch {
     inflight: Option<u64>,
     pub phase: Phase,
     pub failure: Option<Failure>,
+    progress: Option<(u8, String)>,
+    pub scroll: usize,
     lines: std::collections::VecDeque<String>,
 }
 
@@ -380,6 +382,8 @@ impl App {
                         self.boards.phase = Phase::Ask;
                         self.boards.failure = None;
                         self.boards.lines.clear();
+                        self.boards.progress = None;
+                        self.boards.scroll = 0;
                         self.overlays
                             .push(Overlay::BoardUpdate { check: c, sel: 0 });
                     }
@@ -441,12 +445,24 @@ impl App {
     }
 
     pub fn board_line(&mut self, line: String) {
-        if self.boards.lines.len() == 6 {
-            self.boards.lines.pop_front();
+        for part in line
+            .split(['\r', '\n'])
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            if let Some(p) = progress(part) {
+                self.boards.progress = Some(p);
+                continue;
+            }
+            let s: String = part.chars().take(256).collect();
+            if self.boards.lines.iter().rev().take(12).any(|l| l == &s) {
+                continue;
+            }
+            if self.boards.lines.len() == 96 {
+                self.boards.lines.pop_front();
+            }
+            self.boards.lines.push_back(s);
         }
-        self.boards
-            .lines
-            .push_back(line.chars().take(256).collect());
     }
 
     pub fn board_finished(&mut self, ok: bool, summary: String) {
@@ -489,6 +505,8 @@ impl App {
         let retrying = self.boards.phase == Phase::Rosetta;
         let start = self.boards.failure.take().map_or(0, |f| f.step);
         self.boards.lines.clear();
+        self.boards.progress = None;
+        self.boards.scroll = 0;
         let logs = self
             .paths
             .as_ref()
@@ -631,8 +649,39 @@ impl App {
     }
 }
 
+fn activity(width: usize) -> usize {
+    (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
+        / 120) as usize
+        % width
+}
+fn progress(line: &str) -> Option<(u8, String)> {
+    let (before, after) = line.rsplit_once('%')?;
+    let n = before
+        .trim_end()
+        .rsplit(|c: char| !c.is_ascii_digit())
+        .next()?
+        .parse::<u8>()
+        .ok()?;
+    (n <= 100).then(|| (n, after.trim().chars().take(30).collect()))
+}
+#[test]
+fn overwrite_progress() {
+    let samples: Vec<_> = "[===] 30%\r[=====] 82% · Page 10/12"
+        .split('\r')
+        .filter_map(progress)
+        .collect();
+    assert_eq!(samples.last(), Some(&(82, "· Page 10/12".to_owned())));
+    assert_eq!(progress("failed"), None);
+}
 pub fn board_area(screen: Rect) -> Rect {
-    centered(screen, 82.min(screen.width), 19.min(screen.height))
+    centered(
+        screen,
+        92.min(screen.width),
+        23.min(screen.height.saturating_sub(2)),
+    )
 }
 
 pub fn board_click(screen: Rect, x: u16, y: u16) -> Option<bool> {
@@ -721,7 +770,8 @@ pub fn render_board_prompt(
     let body = Rect {
         height: inner.height - 1,
         ..inner
-    };
+    }
+    .inner(ratatui::layout::Margin::new(2, 1));
     if let Some(error) = &watch.failure {
         let mut detail = vec![
             label("Board", c.board.clone()),
@@ -756,7 +806,32 @@ pub fn render_board_prompt(
             label("Board", c.board.clone()),
             label("Port", c.port.clone()),
         ];
-        output.extend(watch.lines.iter().map(|l| Line::from(format!(" {l}"))));
+        let width = (body.width as usize).saturating_sub(44).clamp(10, 40);
+        let (fill, label) = match &watch.progress {
+            Some((n, extra)) => (width * usize::from(*n) / 100, format!("{n}% {extra}")),
+            None => (crate::boardglue::activity(width), "Working…".to_owned()),
+        };
+        output.push(Line::from(""));
+        output.push(Line::styled(
+            format!(
+                " [{}{}] {label}",
+                "█".repeat(fill),
+                "░".repeat(width - fill)
+            ),
+            pal.fg(Slot::UiAccent),
+        ));
+        output.push(Line::from(""));
+        let end = watch
+            .lines
+            .len()
+            .saturating_sub(watch.scroll.min(watch.lines.len().saturating_sub(1)));
+        let start = end.saturating_sub(usize::from(body.height.saturating_sub(5)));
+        output.extend(watch.lines.range(start..end).map(|l| {
+            Line::from(format!(
+                " {}",
+                crate::editor::view::clip(l, body.width.saturating_sub(1) as usize)
+            ))
+        }));
         f.render_widget(
             Paragraph::new(output)
                 .style(pal.base())
@@ -798,7 +873,7 @@ pub fn render_board_prompt(
         ),
         Phase::Failed => Line::styled(
             if watch.failure.as_ref().is_some_and(|f| f.path.is_some()) {
-                " [Open Log]  [Esc] Close"
+                " [Enter] Open Log  [Esc] Close"
             } else {
                 " [Esc] Close"
             },
@@ -808,7 +883,7 @@ pub fn render_board_prompt(
     f.render_widget(
         Paragraph::new(footer),
         Rect {
-            y: body.bottom(),
+            y: inner.bottom() - 1,
             height: 1,
             ..inner
         },

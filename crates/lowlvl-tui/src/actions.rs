@@ -310,10 +310,12 @@ impl App {
                 for act in Action::all() {
                     text.push_str(&format!("{:<34} {}\n", act.title(), self.keymap.hint(act)));
                 }
-                text.push_str(crate::platform_hint("\nEditor: Ctrl+A select all · Ctrl+C/X/V copy/cut/paste · Shift+arrows select · Ctrl+arrows word · Tab/Shift+Tab indent\n").as_ref());
+                text.push_str(crate::platform_hint("\nEditor: Primary+A select all · Primary+C/X/V copy/cut/paste · Shift+arrows select · Primary+arrows word · Tab/Shift+Tab indent\n").as_ref());
                 self.overlays.push(Overlay::Info {
                     title: "Keyboard Shortcuts".into(),
-                    text,
+                    text: crate::keybindings::labels(format!(
+                        "{text}\nEsc: Back · 2×Esc: Close → Home · Alt+L: Link A ↔ B"
+                    )),
                     scroll: 0,
                 });
             }
@@ -461,6 +463,7 @@ impl App {
                     // A file outside the current project switches project context.
                     if let Ok((proj, _)) = Project::detect(&path) {
                         self.env_name = proj.env(None).map(|(n, _)| n);
+                        self.selected_port = None;
                         self.project = Some(proj);
                         self.lsp_restart();
                     }
@@ -493,6 +496,9 @@ impl App {
             Ok(p) => {
                 self.set_status(format!("saved {}", p.display()), false);
                 self.lsp_saved(id);
+                if let Err(e) = self.sync_header(&p) {
+                    self.set_status(e, true);
+                }
             }
             Err(err) => self.set_status(err, true),
         }
@@ -543,7 +549,7 @@ impl App {
         self.close_index(idx);
     }
 
-    fn close_index(&mut self, idx: usize) {
+    pub(crate) fn close_index(&mut self, idx: usize) {
         let id = self.ws.windows()[idx].id;
         if let Some(job) = &self.job
             && self.ws.windows()[idx].key == job.window
@@ -692,15 +698,45 @@ impl App {
             self.open_window(WindowKey::Manager(name), Content::Home);
             return;
         }
-        let Some(cli) = self.cli() else { return };
+        let cli = self.cli();
         self.open_window(
             WindowKey::Manager(name),
             Content::Manager(Box::new(ManagerView::new(kind))),
         );
+        let home = self.package_root();
+        let ports = self
+            .ports
+            .iter()
+            .filter(|p| p.usb.is_some())
+            .map(|p| p.name.clone())
+            .collect();
+        if let Some(m) = self.manager_mut(name) {
+            m.home = home.clone();
+            m.ports = ports;
+            if kind == ManagerKind::Boards {
+                m.load_custom();
+            }
+            m.refresh();
+        }
+        let Some(cli) = cli else {
+            if let Some(m) = self.manager_mut(name) {
+                m.busy = false;
+                m.message = "Install arduino-cli for package operations".into();
+            }
+            return;
+        };
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let msg = match kind {
                 ManagerKind::Boards => {
+                    let inventory = tokio::task::spawn_blocking(move || {
+                        crate::views::manager::catalog(&home.join("arduino-data"))
+                    });
+                    let boards = cli.board_listall().await.unwrap_or_default();
+                    let _ = tx.send(AppEvent::Manager(ManagerMsg::Inventory(
+                        boards,
+                        inventory.await.unwrap_or_default(),
+                    )));
                     ManagerMsg::Platforms(cli.core_list().await.map_err(|e| e.to_string()))
                 }
                 ManagerKind::Libraries => {
@@ -717,21 +753,144 @@ impl App {
             return;
         };
         let kind = m.kind;
+        if !m.details
+            && matches!(
+                k.code,
+                KeyCode::Up | KeyCode::Down | KeyCode::PageUp | KeyCode::PageDown
+            )
+        {
+            m.offset = 0;
+        }
+        let lib = kind == ManagerKind::Libraries;
+        if let Some(n) = m.form {
+            match k.code {
+                KeyCode::Esc => m.form = None,
+                KeyCode::Tab | KeyCode::Down if !lib => m.form = Some((n + 1) % 8),
+                KeyCode::Up if !lib => m.form = Some((n + 7) % 8),
+                KeyCode::Enter => match m.submit() {
+                    Ok(Some(action)) => {
+                        m.form = None;
+                        self.manager_install(action);
+                    }
+                    Ok(None) => {}
+                    Err(e) => m.message = e,
+                },
+                _ => {
+                    m.input().handle(k);
+                }
+            }
+            return;
+        }
+        if m.typing
+            && !matches!(
+                k.code,
+                KeyCode::Enter | KeyCode::Down | KeyCode::Up | KeyCode::Tab
+            )
+        {
+            if m.query.handle(k) == InputResult::Changed {
+                m.refresh();
+                m.last_query.clear();
+            }
+            return;
+        }
+        m.typing = false;
+        if m.details && lib && matches!(k.code, KeyCode::Up | KeyCode::Down) {
+            m.offset = if k.code == KeyCode::Up {
+                m.offset.saturating_sub(1)
+            } else {
+                (m.offset + 1).min(m.selected().map_or(0, |i| i.detail.lines().count()))
+            };
+            return;
+        }
+        if m.details && !lib && matches!(k.code, KeyCode::Up | KeyCode::Down) {
+            m.offset = if k.code == KeyCode::Up {
+                m.offset.saturating_sub(1)
+            } else {
+                (m.offset + 1).min(m.names().len().saturating_sub(1))
+            };
+            return;
+        }
         match k.code {
+            KeyCode::Right | KeyCode::Tab => m.details = true,
+            KeyCode::Left => m.details = false,
+            KeyCode::Char('/') => m.typing = true,
+            KeyCode::Char('g' | 'G' | '+') => m.begin_import(),
+            KeyCode::Char('f' | 'F') if lib => {
+                m.source = (m.source + 1) % 4;
+                m.refresh();
+            }
+            KeyCode::Char('p' | 'P') if !lib => m.port = (m.port + 1) % m.ports.len().max(1),
+            KeyCode::Char('t' | 'T') if !lib => {
+                m.all_ports = !m.all_ports;
+                m.port = 0;
+                m.ports = self
+                    .ports
+                    .iter()
+                    .filter(|p| m.all_ports || p.usb.is_some())
+                    .map(|p| p.name.clone())
+                    .collect();
+            }
+            KeyCode::Char('s' | 'S') if !lib => {
+                let fqbn = m.included().get(m.offset).map(|b| b.fqbn.clone());
+                let Some(id) = fqbn else {
+                    m.message = "Install a core before choosing a board".into();
+                    return;
+                };
+                let Some(p) = self.project.as_mut() else {
+                    m.message = "Open a project first".into();
+                    return;
+                };
+                let env = self.env_name.clone().unwrap_or_else(|| "default".into());
+                match p.set_board(&env, &id) {
+                    Ok(_) => {
+                        self.env_name = Some(env);
+                        self.selected_port = m.ports.get(m.port).cloned();
+                        m.message = format!("Selected {id}");
+                    }
+                    Err(e) => m.message = e,
+                }
+            }
+            KeyCode::Char('i' | 'I') if !m.busy => {
+                if let Some(i) = m.selected() {
+                    let action = i.action.clone();
+                    self.manager_install(action);
+                }
+            }
+            KeyCode::Char('d' | 'D') if !m.busy => {
+                if let Some(i) = m.selected().filter(|i| i.installed.is_some()) {
+                    let name = if lib {
+                        i.label.split("  ").next().unwrap_or("").to_owned()
+                    } else {
+                        i.detail.clone()
+                    };
+                    if let ItemAction::Github(url) = i.action.clone() {
+                        if let Err(e) = m.archive_clone(&url) {
+                            m.message = e;
+                        }
+                        return;
+                    }
+                    self.manager_install(ItemAction::Remove(name));
+                }
+            }
+
             KeyCode::Up => m.sel = m.sel.saturating_sub(1),
             KeyCode::Down => m.sel = (m.sel + 1).min(m.items.len().saturating_sub(1)),
             KeyCode::PageUp => m.sel = m.sel.saturating_sub(10),
             KeyCode::PageDown => m.sel = (m.sel + 10).min(m.items.len().saturating_sub(1)),
-            KeyCode::Char('h') if alt && kind == ManagerKind::Libraries => {
+            KeyCode::Char(ch) if ((ch == 'h' && alt) || matches!(ch, 'a' | 'A')) && lib => {
                 let name = m
                     .selected()
                     .map(|i| i.label.split("  ").next().unwrap_or("").to_string())
                     .unwrap_or_default();
-                let header = format!("#include <{}.h>\n", name.replace(' ', "_"));
-                if let Some(idx) = (1..self.ws.len())
-                    .rev()
-                    .find(|&i| matches!(self.ws.windows()[i].content, Content::Editor(_)))
-                {
+                if name.is_empty() {
+                    return;
+                }
+                let header = m
+                    .selected()
+                    .and_then(|i| i.detail.lines().find(|l| l.starts_with("#include")))
+                    .map(|l| format!("{l}\n"))
+                    .unwrap_or_else(|| format!("#include <{}.h>\n", name.replace(' ', "_")));
+                if let Some(idx) = self.ws.recent_editor() {
                     let id = self.ws.windows()[idx].id;
                     if let Some(e) = self.editor_by_id(id) {
                         e.set_cursor_line_col(0, 0);
@@ -757,10 +916,16 @@ impl App {
                     self.manager_search(kind, q);
                 } else if let Some(item) = m.selected().cloned() {
                     self.manager_install(item.action);
+                } else {
+                    m.begin_import();
                 }
             }
             _ => {
                 let r = m.query.handle(k);
+                if r == InputResult::Changed {
+                    m.typing = true;
+                    m.refresh();
+                }
                 if r == InputResult::Changed && m.query.text.is_empty() {
                     m.last_query.clear();
                     m.show_installed();
@@ -790,8 +955,23 @@ impl App {
     }
 
     fn manager_install(&mut self, action: ItemAction) {
+        if self.offline && !matches!(action, ItemAction::Remove(_)) {
+            self.set_status("Offline mode. Installation disabled.", true);
+            return;
+        }
         let Some(cli) = self.cli() else { return };
+        if self.job.is_some() {
+            return;
+        }
+        let library = matches!(&self.ws.active().content,Content::Manager(m) if m.kind==ManagerKind::Libraries);
+        let home = self.package_root();
+        let verb = match &action {
+            ItemAction::Remove(_) => "Remove",
+            ItemAction::Index(_, id) if id.is_empty() => "Index",
+            _ => "Install",
+        };
         let what = match &action {
+            ItemAction::Github(v) | ItemAction::Remove(v) | ItemAction::Index(v, _) => v.clone(),
             ItemAction::InstallPreset(i) => BOARD_PRESETS[*i].label.to_string(),
             ItemAction::InstallPlatform(p) => p.clone(),
             ItemAction::InstallLibrary(l) => l.clone(),
@@ -800,18 +980,61 @@ impl App {
                 return;
             }
         };
-        let Some(job) = self.start_job("Manager", format!("Installing {what}")) else {
-            return;
-        };
+        let job = self.register_job(WindowKey::Manager(if library {
+            "libraries"
+        } else {
+            "boards"
+        }));
         for name in ["boards", "libraries"] {
             if let Some(m) = self.manager_mut(name) {
                 m.busy = true;
-                m.message = format!("installing {what}… (this can take a few minutes)");
+                m.message = format!("{verb} · {what}… (this can take a few minutes)");
             }
         }
         let tx = self.tx.clone();
         let task = tokio::spawn(async move {
+            let mut staged = None;
             let commands = match action {
+                ItemAction::Remove(name) => Ok(vec![cli.command().args([
+                    if library { "lib" } else { "core" },
+                    "uninstall",
+                    "--",
+                    &name,
+                ])]),
+                ItemAction::Index(url, id) if id.is_empty() => Ok(vec![cli.command().args([
+                    "core",
+                    "update-index",
+                    "--additional-urls",
+                    &url,
+                ])]),
+                ItemAction::Index(url, id) => cli.platform_commands(&id, Some(&url)),
+                ItemAction::Github(url) => {
+                    let path = home.join("libraries");
+                    match (
+                        crate::views::manager::github(&url),
+                        which_in("git", std::env::var_os("PATH").as_deref(), &[]),
+                        std::fs::create_dir_all(&path),
+                    ) {
+                        (Ok(repo), Some(git), Ok(())) if !path.join(repo).exists() => {
+                            tempfile::tempdir_in(&path)
+                                .map_err(|e| {
+                                    lowlvl_engine::arduino_cli::CliError::Invalid(e.to_string())
+                                })
+                                .map(|dir| {
+                                    let cmd = lowlvl_engine::proc::ToolCommand::new(git)
+                                        .args(["clone", "--depth", "1", "--", &url])
+                                        .arg(dir.path().join("src"))
+                                        .env("GIT_TERMINAL_PROMPT", "0");
+                                    staged = Some((dir, path.join(repo)));
+                                    vec![cmd]
+                                })
+                        }
+                        _ => Err(lowlvl_engine::arduino_cli::CliError::Invalid(
+                            "Check Git, repository URL and destination (existing files are kept)"
+                                .into(),
+                        )),
+                    }
+                }
                 ItemAction::InstallPreset(i) => {
                     cli.platform_commands(BOARD_PRESETS[i].platform, BOARD_PRESETS[i].index_url)
                 }
@@ -836,8 +1059,14 @@ impl App {
                     let result = cmd.stream(send).await;
                     let _ = forward.await;
                     if result.map_err(|e| e.to_string())? != Some(0) {
-                        return Err(format!("Failed to install {what}"));
+                        return Err(format!("Failed: {verb} · {what}"));
                     }
+                }
+                if let Some((temp, dest)) = staged {
+                    if dest.exists() {
+                        return Err("Library destination already exists".into());
+                    }
+                    std::fs::rename(temp.path().join("src"), dest).map_err(|e| e.to_string())?;
                 }
                 Ok::<(), String>(())
             }
@@ -846,15 +1075,25 @@ impl App {
                 success: res.is_ok(),
                 summary: res
                     .clone()
-                    .map(|()| format!("Installed {what}"))
+                    .map(|()| format!("{verb} · {what}"))
                     .unwrap_or_else(|e| e),
                 diagnostics: None,
                 follow: FollowUp::None,
             });
             let _ = tx.send(AppEvent::Manager(ManagerMsg::Installed(
-                res.map(|()| format!("installed {what}"))
+                res.map(|()| format!("{verb} · {what}"))
                     .map_err(|e| e.to_string()),
             )));
+            if !library {
+                let inventory = tokio::task::spawn_blocking(move || {
+                    crate::views::manager::catalog(&home.join("arduino-data"))
+                });
+                let boards = cli.board_listall().await.unwrap_or_default();
+                let _ = tx.send(AppEvent::Manager(ManagerMsg::Inventory(
+                    boards,
+                    inventory.await.unwrap_or_default(),
+                )));
+            }
             let _ = tx.send(AppEvent::Manager(ManagerMsg::Platforms(
                 cli.core_list().await.map_err(|e| e.to_string()),
             )));
@@ -1607,6 +1846,18 @@ impl App {
             },
             Overlay::BoardUpdate { check, mut sel } => {
                 use crate::boardglue::Phase;
+                if self.boards.phase == Phase::Running {
+                    match k.code {
+                        KeyCode::PageUp | KeyCode::Up => {
+                            self.boards.scroll = (self.boards.scroll + 1).min(95)
+                        }
+                        KeyCode::PageDown | KeyCode::Down => {
+                            self.boards.scroll = self.boards.scroll.saturating_sub(1)
+                        }
+                        KeyCode::End => self.boards.scroll = 0,
+                        _ => {}
+                    }
+                }
                 if self.boards.phase == Phase::Failed {
                     match k.code {
                         KeyCode::Enter => {
@@ -2277,6 +2528,14 @@ impl App {
 
     fn manager_message(&mut self, msg: ManagerMsg) {
         match msg {
+            ManagerMsg::Inventory(boards, catalog) => {
+                if let Some(m) = self.manager_mut("boards") {
+                    m.catalog = catalog;
+                    m.boards = boards;
+                    m.load_custom();
+                    m.refresh();
+                }
+            }
             ManagerMsg::Boards(id, result) => {
                 if self.pending_board_picker != Some(id) {
                     return;
@@ -2343,6 +2602,12 @@ impl App {
                                 }
                                 m.message = format!("{} results", l.len());
                                 m.set_platform_results(l);
+                                if m.items.is_empty() {
+                                    m.refresh();
+                                    if m.items.is_empty() {
+                                        m.begin_import();
+                                    }
+                                }
                             }
                             Err(e) => m.message = e,
                         }),

@@ -244,9 +244,9 @@ pub fn render_theme_picker(
         " Choose Your Theme"
     };
     let mode = if custom.is_some() {
-        " [ Presets (9) ]   [● Customize / Export .toml ] "
+        " [ Presets (14) ]   [● Customize / Export .toml ] "
     } else {
-        " [● Presets (9) ]   [ Customize / Export .toml ] "
+        " [● Presets (14) ]   [ Customize / Export .toml ] "
     };
     let split = a.width >= 107;
     f.render_widget(Paragraph::new(title).style(elev.patch(accent)), line(a.y));
@@ -326,7 +326,7 @@ pub fn render_theme_picker(
     }
     let themes = app.registry.themes();
     let descriptions = [
-        "Inherit your terminal palette",
+        "Classic terminal palette",
         "Cyan on deep midnight blue",
         "Arduino teal and warm gold",
         "Warm amber on charcoal",
@@ -335,6 +335,11 @@ pub fn render_theme_picker(
         "Cool Arctic blues",
         "Warm paper for daylight",
         "Crisp grayscale and bold type",
+        "Electric cyan and hot pink",
+        "Sea glass on deep navy",
+        "Ruby red and amber",
+        "Mint on evergreen",
+        "Orchid, coral and apricot",
     ];
     let step = if h >= 26 {
         3
@@ -627,7 +632,7 @@ pub fn render_creator(f: &mut Frame, screen: Rect, pal: &Palette, st: &CreatorSt
         Line::from(Span::styled(" Theme Creator", pal.fg(Slot::UiAccent))),
         Line::from(Span::styled(
             crate::platform_hint(
-                " Enter edit · values: reset, ANSI name, 0-255, #RRGGBB · Ctrl+S save · Esc cancel",
+                " Enter edit · values: reset, ANSI name, 0-255, #RRGGBB · Primary+S save · Esc cancel",
             )
             .into_owned(),
             pal.fg(Slot::UiMuted),

@@ -24,7 +24,7 @@ lowlvl-cli is a complete Arduino and C/C++ development environment (editor, comp
 | **Managers** | Boards Manager with one-key presets (ESP32, XIAO, RP2040, STM32, Teensy…) and a Library Manager |
 | **Board care** | ESP32 crash backtraces decoded to file and line, memory usage per section, firmware and core update prompts |
 | **Projects** | multi-board `lowlvl.toml` projects, and import of existing `platformio.ini` files |
-| **Looks** | nine built-in themes, a live theme picker, and your own themes as small text files |
+| **Looks** | fourteen built-in themes, a live theme picker, and your own themes as small text files |
 
 ## How it compares
 

@@ -330,11 +330,9 @@ pub fn render_drawer(store: &DiagStore, f: &mut Frame, area: Rect, pal: &Palette
         store.count(Severity::Error),
         store.count(Severity::Warning),
         if store.drawer_focused {
-            "· type to filter · Enter jump · Esc close "
-        } else if cfg!(target_os = "macos") {
-            "· Cmd+J focus "
+            std::borrow::Cow::Borrowed("· type to filter · Enter jump · Esc close ")
         } else {
-            "· Ctrl+J focus "
+            crate::platform_hint("· Primary+J focus ")
         }
     );
     let block = Block::default()

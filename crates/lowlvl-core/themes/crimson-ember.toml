@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Crimson Ember"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg_alt = "#2a121c"
+bg_elev = "#3e1a24"
+accent2 = "#ffac64"
+ok = "#4ade80"
+bg = "#1c0c12"
+fg = "#e2e8f0"
+border = "#63313b"
+border_focused = "#ff7286"
+accent = "#ff7286"
+muted = "#7b88a1"
+tab_active_bg = "#3e1a24"
+tab_active_fg = { color = "#ff7286", bold = true }
+tab_inactive_fg = "#7b88a1"
+status_bg = "#3e1a24"
+status_fg = "#e2e8f0"
+selection_bg = "#63313b"
+cursor_line_bg = "#2a121c"
+line_number = "#63313b"
+line_number_active = "#e2e8f0"
+
+[diagnostics]
+error = { color = "#f87171", bold = true }
+warning = "#ffd67b"
+info = "#ffa982"
+banner_error_bg = "#b3263a"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c9962a"
+banner_warning_fg = { color = "#1c0c12", bold = true }
+inline_text = { color = "#7b88a1", italic = true }
+
+[syntax]
+keyword = { color = "#ff86ae", bold = true }
+type = "#ffd67b"
+function = "#ffa982"
+string = "#b8ed97"
+number = "#ff9e64"
+comment = { color = "#5c6676", italic = true }
+preprocessor = "#ff7286"
+arduino_builtin = "#4fd6be"
+operator = "#89ddff"
+punctuation = "#a0a8b7"
+identifier = "#e2e8f0"
+
+[plotter]
+axis = "#63313b"
+label = "#7b88a1"
+series = ["#f87171", "#b8ed97", "#ffa982", "#ffd67b", "#ff86ae", "#ff7286"]

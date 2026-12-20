@@ -278,11 +278,17 @@ pub fn parse_lib_search(bytes: &[u8]) -> Result<Vec<LibraryInfo>, CliError> {
     struct Row {
         name: String,
         latest: Option<Latest>,
+        #[serde(default)]
+        releases: std::collections::BTreeMap<String, serde::de::IgnoredAny>,
     }
     #[derive(Default, serde::Deserialize)]
     struct Latest {
         version: Option<String>,
         sentence: Option<String>,
+        author: Option<String>,
+        repository: Option<String>,
+        #[serde(default)]
+        architectures: Vec<String>,
     }
     let rows: Results =
         serde_json::from_slice(bytes).map_err(|e| CliError::Parse(e.to_string()))?;
@@ -294,7 +300,33 @@ pub fn parse_lib_search(bytes: &[u8]) -> Result<Vec<LibraryInfo>, CliError> {
             LibraryInfo {
                 name: row.name,
                 version: latest.version.unwrap_or_default(),
-                sentence: latest.sentence.unwrap_or_default(),
+                sentence: {
+                    let mut text = latest.sentence.unwrap_or_default();
+                    if let Some(author) = latest.author {
+                        text.push_str(&format!("\nAuthor  {author}"));
+                    }
+                    if let Some(repo) = latest.repository {
+                        text.push_str(&format!("\n{repo}"));
+                    }
+                    if !latest.architectures.is_empty() {
+                        text.push_str(&format!(
+                            "\nArchitectures  {}",
+                            latest.architectures.join(", ")
+                        ));
+                    }
+                    if !row.releases.is_empty() {
+                        text.push_str(&format!(
+                            "\nVersions  {}",
+                            row.releases
+                                .keys()
+                                .take(12)
+                                .cloned()
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ));
+                    }
+                    text
+                },
             }
         })
         .collect())
@@ -633,7 +665,24 @@ impl ArduinoCli {
 
     /// Compile. Non-zero exit is *not* an error: diagnostics are in the result.
     pub async fn compile(&self, req: &CompileRequest) -> Result<ArduinoCompileResult, CliError> {
-        let out = self.cmd().args(req.args()?).timeout(BUILD).run().await?;
+        self.compile_with_libraries(req, Path::new("")).await
+    }
+    pub async fn compile_with_libraries(
+        &self,
+        req: &CompileRequest,
+        libraries: &Path,
+    ) -> Result<ArduinoCompileResult, CliError> {
+        let mut args = req.args()?;
+        if libraries.is_dir() {
+            args.splice(
+                1..1,
+                [
+                    "--libraries".into(),
+                    libraries.to_string_lossy().into_owned(),
+                ],
+            );
+        }
+        let out = self.cmd().args(args).timeout(BUILD).run().await?;
         let mut res = parse_arduino_compile_json(&out.stdout);
         if !out.success() {
             res.success = false;

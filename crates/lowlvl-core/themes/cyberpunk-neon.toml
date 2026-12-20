@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "Cyberpunk Neon"
+schema_version = 1
+min_colors = "truecolor"
+
+[ui]
+bg_alt = "#1b1030"
+bg_elev = "#291641"
+accent2 = "#ff2ead"
+ok = "#4ade80"
+bg = "#10091d"
+fg = "#e2e8f0"
+border = "#503063"
+border_focused = "#00f5ff"
+accent = "#00f5ff"
+muted = "#7b88a1"
+tab_active_bg = "#291641"
+tab_active_fg = { color = "#00f5ff", bold = true }
+tab_inactive_fg = "#7b88a1"
+status_bg = "#291641"
+status_fg = "#e2e8f0"
+selection_bg = "#503063"
+cursor_line_bg = "#1b1030"
+line_number = "#503063"
+line_number_active = "#e2e8f0"
+
+[diagnostics]
+error = { color = "#f87171", bold = true }
+warning = "#ffe354"
+info = "#efbbff"
+banner_error_bg = "#b3263a"
+banner_error_fg = { color = "#ffffff", bold = true }
+banner_warning_bg = "#c9962a"
+banner_warning_fg = { color = "#10091d", bold = true }
+inline_text = { color = "#7b88a1", italic = true }
+
+[syntax]
+keyword = { color = "#d98aff", bold = true }
+type = "#ffe354"
+function = "#efbbff"
+string = "#33ffbf"
+number = "#ff9e64"
+comment = { color = "#5c6676", italic = true }
+preprocessor = "#00f5ff"
+arduino_builtin = "#4fd6be"
+operator = "#89ddff"
+punctuation = "#a0a8b7"
+identifier = "#e2e8f0"
+
+[plotter]
+axis = "#503063"
+label = "#7b88a1"
+series = ["#f87171", "#33ffbf", "#efbbff", "#ffe354", "#d98aff", "#00f5ff"]
