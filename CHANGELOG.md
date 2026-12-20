@@ -7,6 +7,21 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.5.0]
+
+- Serial Monitor and Plotter follow `Serial.begin()` from the sketch (Baud rate match: Auto), or keep a rate you pick (Manual). Changing the rate reopens the port cleanly.
+- A banner warns when more than 35% of recent serial bytes are noise and offers Opt/Alt+B to switch to the likely rate.
+- Serial lines are capped at 512 bytes, history at 2,000 lines, and redraws at about 30 FPS while streaming.
+- The Plotter reads every Arduino Serial Plotter format (space, comma, tab and semicolon separated values, and `label:value` pairs) and shows the port, baud and mode in its header.
+- Preferences → Braille Plotter gains Baud rate match and Plotter baud rate.
+- Code Studio: Opt/Alt+1..9 switch tabs, Opt/Alt+W closes the active tab, and closing the last tab opens a blank sketch.
+- Verify and Upload ask which tab to build when two or more are open.
+- Opt/Alt+P splits the Plotter beside the code or opens it in a new terminal window (`--standalone-plotter`). Uploads pause and resume it.
+- Built-in examples open clean and run from staged copies. Boards Manager lists installed platforms first; `/` searches the full index.
+- XIAO-ESP32-C3, XIAO-ESP32-C6 and XIAO-ESP32-S3 auto-detection with an esptool probe, and one automatic rebuild after an esptool chip mismatch. Optional ESP32 development index.
+- Labels use Opt on macOS and Alt on Windows and Linux.
+- New guides: six starter projects, a Braille Plotter lab and an Arduino language reference, in all eight website languages.
+
 ## [0.4.0]
 
 - Simplified Home and grouped editor, appearance, plotting, probe, package and application settings.

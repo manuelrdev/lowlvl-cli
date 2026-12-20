@@ -47,9 +47,9 @@ Open Live Theme Picker from Preferences → Appearance or F1. Tab switches to Cu
 
 ![Theme picker with syntax highlighting, diagnostics and a Braille trace](docs/assets/theme-picker.png)
 
-### Local test build · v0.5.0
+### Boards and libraries
 
-This checkout is for local evaluation. Published releases and benchmark measurements refer to earlier builds.
+Benchmark measurements on the website refer to the v0.4.0 release.
 
 Press `/` to search in either manager. In Boards Manager, press `P` to cycle ports and `T` to show all ports. Use `→` to browse a package’s boards and `S` to select an installed board for the open project. Use `+` for a custom index, a local definition, or manual metadata. Review the FQBN before saving.
 
