@@ -908,6 +908,13 @@ impl App {
 }
 
 #[cfg(test)]
+impl Manager {
+    pub(crate) fn probe_preset(&self) -> bool {
+        self.marked == [2, 5].into()
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]
@@ -934,12 +941,5 @@ mod tests {
             assert!(!path.exists());
             assert!(parse(&s.replace(&p.id, "../bad")).is_err());
         }
-    }
-}
-
-#[cfg(test)]
-impl Manager {
-    pub(crate) fn probe_preset(&self) -> bool {
-        self.marked == [2, 5].into()
     }
 }
