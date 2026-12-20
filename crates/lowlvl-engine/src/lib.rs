@@ -10,6 +10,7 @@ pub mod ino_shadow;
 pub mod lsp;
 pub mod memory;
 pub mod net;
+pub mod plotwin;
 pub mod portable;
 pub mod proc;
 pub mod process_registry;

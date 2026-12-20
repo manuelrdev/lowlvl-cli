@@ -119,6 +119,7 @@ impl App {
                 input: LineInput::default(),
                 sel: 0,
             }),
+            Examples => self.open_examples(),
             NewSketch => self.prompt(
                 "New Arduino Sketch",
                 "",
@@ -550,11 +551,31 @@ impl App {
         {
             self.cancel_job();
         }
+        let was_code = matches!(self.ws.windows()[idx].content, Content::Editor(_));
         self.lsp_close(id);
         self.ws.close(idx);
         self.release_unused_ports();
-        // back to Home, whichever window was closed
-        self.ws.focus(1);
+        if was_code {
+            // Closing a code tab stays in Code Studio: the neighbouring tab,
+            // or a fresh blank sketch when it was the last one.
+            let editors: Vec<usize> = (0..self.ws.len())
+                .filter(|&i| matches!(self.ws.windows()[i].content, Content::Editor(_)))
+                .collect();
+            match editors
+                .iter()
+                .rev()
+                .find(|&&i| i < idx)
+                .or_else(|| editors.first())
+            {
+                Some(&i) => {
+                    self.ws.focus(i + 1);
+                }
+                None => self.open_blank_sketch(),
+            }
+        } else {
+            // back to Home, whichever window was closed
+            self.ws.focus(1);
+        }
     }
 
     fn request_quit(&mut self) {
@@ -741,9 +762,10 @@ impl App {
                     self.set_status(format!("inserted {}", header.trim()), false);
                 }
             }
-            KeyCode::Esc => {
-                m.query.set("");
-                m.show_installed();
+            KeyCode::Esc => m.clear_search(),
+            // `/` starts a search of the full index (it is not typed itself)
+            KeyCode::Char('/') if m.query.text.is_empty() => {
+                m.message = "search the full index · Enter search · Esc back to installed".into();
             }
             KeyCode::Enter => {
                 let q = m.query.text.trim().to_string();
@@ -2106,6 +2128,18 @@ impl App {
                 }
             }
             PickerKind::Baud(port) => self.set_baud(&port, &value),
+            PickerKind::Example => self.open_example(&value),
+            PickerKind::BuildTarget(intent) => {
+                if let Some(i) = value
+                    .parse::<u64>()
+                    .ok()
+                    .and_then(|id| self.ws.windows().iter().position(|w| w.id == id))
+                {
+                    self.ws.focus(i + 1);
+                }
+                self.build_now(intent);
+            }
+            PickerKind::PlotterPlace => self.place_plotter(&value),
             PickerKind::Env => {
                 self.env_name = Some(value.clone());
                 self.set_status(format!("environment: {value}"), false);

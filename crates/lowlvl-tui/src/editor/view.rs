@@ -5,6 +5,7 @@
 use super::Editor;
 use crate::style::Palette;
 use lowlvl_core::diag::Severity;
+use lowlvl_core::keymap::OPTION_MODIFIER;
 use lowlvl_core::lex::TokenKind;
 use lowlvl_core::theme::Slot;
 use ratatui::Frame;
@@ -260,7 +261,7 @@ fn render_find_bar(ed: &Editor, f: &mut Frame, area: Rect, pal: &Palette, focuse
         Span::styled(fs.query.clone(), bar),
         Span::styled(
             format!(
-                "   [{case} Alt+C] Enter next · Shift+Enter prev{} · Esc close  {}",
+                "   [{case} {OPTION_MODIFIER}+C] Enter next · Shift+Enter prev{} · Esc close  {}",
                 if fs.replace_mode {
                     " · Tab switch"
                 } else {
@@ -276,7 +277,7 @@ fn render_find_bar(ed: &Editor, f: &mut Frame, area: Rect, pal: &Palette, focuse
             Span::styled(" Replace: ", accent),
             Span::styled(fs.replacement.clone(), bar),
             Span::styled(
-                "   Enter replace · Alt+A replace all",
+                format!("   Enter replace · {OPTION_MODIFIER}+A replace all"),
                 bar.patch(pal.fg(Slot::UiMuted)),
             ),
         ]));

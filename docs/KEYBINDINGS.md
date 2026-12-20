@@ -119,6 +119,7 @@ drifts).
 | New Single C/C++ File | palette (`F1`) | `file.new_file` |
 | Import platformio.ini | palette (`F1`) | `file.import_pio` |
 | New Cloud Sketch | `Ctrl+Alt+N` | `file.new_cloud` |
+| Built-In Examples | palette (`F1`) | `file.examples` |
 | Open… | `Ctrl+O` | `file.open` |
 | Save | `Ctrl+S` | `file.save` |
 | Save As… | `Ctrl+Shift+S` / `Alt+Shift+S` | `file.save_as` |

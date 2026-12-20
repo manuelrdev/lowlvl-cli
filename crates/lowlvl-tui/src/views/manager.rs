@@ -4,6 +4,7 @@
 use crate::editor::view::{clip, display_width};
 use crate::style::Palette;
 use crate::widgets::LineInput;
+use lowlvl_core::keymap::OPTION_MODIFIER;
 use lowlvl_core::theme::Slot;
 use lowlvl_engine::arduino_cli::{BOARD_PRESETS, InstalledPlatform, LibraryInfo};
 use ratatui::Frame;
@@ -69,33 +70,25 @@ impl ManagerView {
         }
     }
 
-    /// Default listing: presets + installed platforms, or installed libraries.
+    /// Default listing: installed platforms only (search reaches the full
+    /// index and the ★ presets), or installed libraries.
     pub fn show_installed(&mut self) {
         self.items.clear();
         match self.kind {
             ManagerKind::Boards => {
-                for (i, p) in BOARD_PRESETS.iter().enumerate() {
-                    let inst = self
-                        .installed_platforms
-                        .iter()
-                        .find(|x| x.id == p.platform)
-                        .map(|x| x.installed.clone());
-                    self.items.push(Item {
-                        label: format!("★ {}", p.label),
-                        detail: p.platform.to_string(),
-                        installed: inst,
-                        action: ItemAction::InstallPreset(i),
-                    });
-                }
                 for p in &self.installed_platforms {
-                    if BOARD_PRESETS.iter().any(|x| x.platform == p.id) {
-                        continue;
-                    }
+                    let preset = BOARD_PRESETS.iter().position(|x| x.platform == p.id);
                     self.items.push(Item {
-                        label: p.name.clone(),
+                        label: match preset {
+                            Some(i) => format!("★ {}", BOARD_PRESETS[i].label),
+                            None => p.name.clone(),
+                        },
                         detail: p.id.clone(),
                         installed: Some(p.installed.clone()),
-                        action: ItemAction::InstallPlatform(p.id.clone()),
+                        action: match preset {
+                            Some(i) => ItemAction::InstallPreset(i),
+                            None => ItemAction::InstallPlatform(p.id.clone()),
+                        },
                     });
                 }
             }
@@ -113,9 +106,39 @@ impl ManagerView {
         self.sel = self.sel.min(self.items.len().saturating_sub(1));
     }
 
+    /// Leave search: clear the query and give the result list's memory back.
+    pub fn clear_search(&mut self) {
+        self.query.set("");
+        self.last_query.clear();
+        self.items = Vec::new();
+        self.show_installed();
+        self.items.shrink_to_fit();
+        self.message.clear();
+    }
+
     pub fn set_platform_results(&mut self, list: Vec<InstalledPlatform>) {
-        self.items = list
+        let q = self.last_query.to_lowercase();
+        // one-click presets matching the search come first
+        let presets: Vec<Item> = BOARD_PRESETS
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| {
+                !q.is_empty() && (p.label.to_lowercase().contains(&q) || p.platform.contains(&q))
+            })
+            .map(|(i, p)| Item {
+                label: format!("★ {}", p.label),
+                detail: p.platform.to_string(),
+                installed: self
+                    .installed_platforms
+                    .iter()
+                    .find(|x| x.id == p.platform)
+                    .map(|x| x.installed.clone()),
+                action: ItemAction::InstallPreset(i),
+            })
+            .collect();
+        let rest = list
             .into_iter()
+            .filter(|p| !presets.iter().any(|x| x.detail == p.id))
             .map(|p| {
                 let inst = self
                     .installed_platforms
@@ -128,8 +151,9 @@ impl ManagerView {
                     installed: inst,
                     action: ItemAction::InstallPlatform(p.id),
                 }
-            })
-            .collect();
+            });
+        let rest: Vec<Item> = rest.collect();
+        self.items = presets.into_iter().chain(rest).collect();
         self.sel = 0;
     }
 
@@ -182,9 +206,9 @@ impl ManagerView {
             ManagerKind::Boards => {
                 "type to search platforms · Enter search / install · ★ one-click presets"
             }
-            ManagerKind::Libraries => {
-                "type to search libraries · Enter search / install · Alt+H insert #include"
-            }
+            ManagerKind::Libraries => &format!(
+                "type to search libraries · Enter search / install · {OPTION_MODIFIER}+H insert #include"
+            ),
         };
         let mut lines = vec![
             Line::from(vec![
@@ -238,7 +262,10 @@ impl ManagerView {
         }
         if self.items.is_empty() && !self.busy {
             lines.push(Line::from(Span::styled(
-                "  nothing to show — type a search and press Enter",
+                match self.kind {
+                    ManagerKind::Boards => "  no platforms installed — press / or type a name, then Enter, to search the full index",
+                    ManagerKind::Libraries => "  nothing to show — type a search and press Enter",
+                },
                 pal.fg(Slot::UiMuted),
             )));
         }

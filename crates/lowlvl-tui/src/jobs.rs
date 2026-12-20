@@ -198,6 +198,9 @@ impl App {
             }
             j.abort.abort();
             self.restore_handoff();
+            if let Some(p) = &self.paths {
+                lowlvl_engine::plotwin::resume_all(&p.cache_dir);
+            }
             if let Some(o) = self.output_mut(&j.window) {
                 o.progress.finish(false);
                 o.busy = false;
@@ -223,8 +226,13 @@ impl App {
             .map(|p| p.name.clone())
     }
 
-    /// Verify / upload / export / debug for the current project.
-    pub fn build(&mut self, intent: Intent) {
+    /// Verify / upload / export / debug for the current project (no target
+    /// picker; see `build`). An unsaved or example tab runs from a staged copy.
+    pub fn build_now(&mut self, intent: Intent) {
+        if let Err(e) = self.stage_active_sketch() {
+            self.set_status(e, true);
+            return;
+        }
         let Some(project) = self.current_project() else {
             self.set_status("open a sketch or project first", true);
             return;
@@ -744,7 +752,21 @@ impl App {
             return;
         };
         self.release_port(&port);
+        // A --standalone-plotter window may hold the port: ask it to let go.
+        let cache = self.paths.as_ref().map(|p| p.cache_dir.clone());
+        let external = cache
+            .as_deref()
+            .is_some_and(|c| lowlvl_engine::plotwin::pause(c, &port));
         let task = tokio::spawn(async move {
+            if let (true, Some(c)) = (external, cache.as_deref()) {
+                jt.line("pausing the standalone plotter window…".to_string(), false);
+                if !lowlvl_engine::plotwin::wait_released(c, &port, Duration::from_secs(3)).await {
+                    jt.line(
+                        "the standalone plotter did not answer; uploading anyway".to_string(),
+                        true,
+                    );
+                }
+            }
             jt.line(format!("Uploading to {port}…"), false);
             let (tx, rx) = mpsc::channel(256);
             let cmd = ArduinoCli::new(&cli_path)
@@ -766,6 +788,9 @@ impl App {
                 );
             } else if !ok && err.contains("busy") {
                 summary.push_str(" — port busy: close other serial monitors");
+            }
+            if let (true, Some(c)) = (external, cache.as_deref()) {
+                lowlvl_engine::plotwin::resume(c, &port);
             }
             jt.done(JobOutcome {
                 success: ok,

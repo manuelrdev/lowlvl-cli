@@ -80,6 +80,7 @@ pub fn worker() -> io::Result<String> {
                     theme: Some("Lowlvl Dark".into()),
                     target: String::new(),
                     offline: true,
+                    ..Default::default()
                 },
                 tx,
                 serial,

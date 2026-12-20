@@ -70,6 +70,10 @@ pub struct LaunchOptions {
     pub target: String,
     /// `--offline`: no update checks of any kind.
     pub offline: bool,
+    /// `--standalone-plotter <PORT>`: open only the Plotter on this port.
+    pub standalone_plotter: Option<String>,
+    /// `--baud <N>` with `--standalone-plotter`.
+    pub standalone_baud: Option<u32>,
 }
 
 /// An external program that needs the real terminal (debugger, $EDITOR).
@@ -133,6 +137,8 @@ pub struct App {
     pub serial: std::collections::HashMap<String, crate::serialglue::SerialConn>,
     pub next_session: u64,
     pub handoff: Option<crate::serialglue::Handoff>,
+    /// This process is a `--standalone-plotter` window holding the port.
+    pub standalone: Option<crate::plotwin::Standalone>,
     /// (section, used, max) from the last arduino-cli build.
     pub build_sizes: Vec<(String, u64, u64)>,
     pub target: String,
@@ -234,6 +240,7 @@ impl App {
             serial: Default::default(),
             next_session: 1,
             handoff: None,
+            standalone: None,
             build_sizes: Vec::new(),
             target: opts.target,
             pending_serial: None,
@@ -315,6 +322,7 @@ impl App {
     }
 
     pub fn on_tick(&mut self) {
+        self.poll_standalone();
         self.poll_package();
         self.maybe_check_boards();
         self.frame = self.frame.wrapping_add(1);
@@ -543,6 +551,11 @@ impl App {
         }
         // 3. focused problems drawer
         if self.diags.drawer_open && self.diags.drawer_focused && self.drawer_key(&k) {
+            return;
+        }
+        if k.code == KeyCode::Esc && self.overlays.is_empty() && self.desk.prefs.take_recent_esc() {
+            // second Esc right after leaving Preferences: close to Home
+            self.ws.focus(1);
             return;
         }
         if self.studio_key(&k) {
@@ -1594,6 +1607,7 @@ mod window_tests {
                 paths,
                 target: String::new(),
                 offline: true,
+                ..Default::default()
             },
             tx,
             serial_tx,
@@ -2546,8 +2560,11 @@ esac
             })
         ));
         press(&mut a, KeyCode::Char('n'), KeyModifiers::NONE);
-        assert_eq!(a.ws.len(), 1);
-        assert_eq!(a.ws.active_index(), 0);
+        // the last code tab closed: Code Studio stays open on a blank sketch
+        assert_eq!(a.ws.len(), 2);
+        assert!(matches!(&a.ws.active().content,
+            Content::Editor(e) if e.path.is_none() && !e.is_dirty()
+                && e.text() == crate::examples::BLANK_SKETCH));
     }
 
     #[test]

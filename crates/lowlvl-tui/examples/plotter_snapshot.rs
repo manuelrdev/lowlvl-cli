@@ -67,6 +67,7 @@ fn main() {
             paths: None,
             target: String::new(),
             offline: true,
+            ..Default::default()
         },
         tx,
         serial,

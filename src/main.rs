@@ -78,6 +78,14 @@ struct Cli {
     #[arg(long)]
     offline: bool,
 
+    /// Open only the Braille Plotter on PORT (used by Opt/Alt+P → new window)
+    #[arg(long, value_name = "PORT", conflicts_with_all = ["path", "doctor", "update", "version", "list_themes", "import_pio"])]
+    standalone_plotter: Option<String>,
+
+    /// With --standalone-plotter: baud rate (default: the Baud rate match setting)
+    #[arg(long, value_name = "N", requires = "standalone_plotter", value_parser = clap::value_parser!(u32).range(300..=5_000_000))]
+    baud: Option<u32>,
+
     /// Show version, target, license summary and detected toolchains
     #[arg(short = 'V', long)]
     version: bool,
@@ -256,6 +264,8 @@ fn launch(paths: Option<AppPaths>, cli: &Cli, exe: Option<PathBuf>) -> ExitCode 
         paths,
         target: TARGET.into(),
         offline: cli.offline,
+        standalone_plotter: cli.standalone_plotter.clone(),
+        standalone_baud: cli.baud,
     }) {
         Ok(false) => ExitCode::SUCCESS,
         Ok(true) => restart(exe),

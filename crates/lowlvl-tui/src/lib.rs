@@ -9,12 +9,14 @@ mod boardglue;
 mod brand;
 pub mod diag;
 pub mod editor;
+pub mod examples;
 pub mod input;
 mod jobs;
 mod lspglue;
 pub mod msg;
 pub mod overlays;
 mod packages;
+mod plotwin;
 mod serialglue;
 mod studio;
 pub mod style;
@@ -127,8 +129,15 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
         let mut tui = term::Tui::enter()?;
         let ctl = InputControl::default();
         input::spawn_reader(tx.clone(), ctl.clone())?;
+        let standalone = opts
+            .standalone_plotter
+            .clone()
+            .map(|p| (p, opts.standalone_baud));
         let mut app = App::new(opts, tx, serial_tx, tui.enhanced_keys);
         spawn_background(&app);
+        if let Some((port, baud)) = standalone {
+            app.start_standalone(&port, baud);
+        }
         if app.config.mouse_enabled {
             term::enable_mouse()?;
         }

@@ -45,6 +45,40 @@ pub fn spawn_reader(tx: UnboundedSender<AppEvent>, ctl: InputControl) -> std::io
         .map(|_| ())
 }
 
+/// The letter or digit of an `Opt+<key>` (macOS) / `Alt+<key>` chord, lower-case.
+/// macOS terminals without "Use Option as Meta" send the character Option
+/// types instead (`∑` for Option+W …); the US-layout ones are mapped back.
+pub fn option_key(k: &KeyEvent) -> Option<char> {
+    let alt = has_alt(k) || has_meta(k);
+    match k.code {
+        KeyCode::Char(c) if alt && !has_control(k) && c.is_ascii_alphanumeric() => {
+            Some(c.to_ascii_lowercase())
+        }
+        KeyCode::Char(c)
+            if cfg!(target_os = "macos")
+                && k.modifiers.difference(KeyModifiers::SHIFT).is_empty() =>
+        {
+            const MAC: [(char, char); 13] = [
+                ('¡', '1'),
+                ('™', '2'),
+                ('£', '3'),
+                ('¢', '4'),
+                ('∞', '5'),
+                ('§', '6'),
+                ('¶', '7'),
+                ('•', '8'),
+                ('ª', '9'),
+                ('∑', 'w'),
+                ('π', 'p'),
+                ('∫', 'b'),
+                ('µ', 'm'),
+            ];
+            MAC.iter().find(|(m, _)| *m == c).map(|(_, k)| *k)
+        }
+        _ => None,
+    }
+}
+
 /// Is this a key *press* (or repeat)? Releases are ignored.
 pub fn is_press(k: &KeyEvent) -> bool {
     k.kind == KeyEventKind::Press

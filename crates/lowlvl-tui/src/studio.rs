@@ -38,6 +38,8 @@ pub struct Desk {
     problem: Rect,
     pub filter: usize,
     pub prefs: crate::views::preferences::Settings,
+    /// Code + Plotter side by side (`Opt/Alt+P` → Split Plotter Here).
+    pub plot_split: bool,
     pub packages: crate::packages::Manager,
 }
 impl Desk {
@@ -137,6 +139,9 @@ impl App {
     }
 
     pub fn studio_key(&mut self, k: &KeyEvent) -> bool {
+        if self.code_option_key(k) {
+            return true;
+        }
         if k.modifiers == KeyModifiers::ALT && matches!(k.code, K::Char('r' | 'h')) {
             let i = usize::from(k.code == K::Char('h'));
             if self.unlocked(i) {
@@ -253,24 +258,21 @@ impl App {
             "Verify / Compile"
         };
         let run = if compact { "Run" } else { "Upload / Run" };
+        // One compact row: buttons that do not fit are left out (all of them
+        // stay reachable from the keyboard and the command palette).
+        let o = lowlvl_core::keymap::OPTION_MODIFIER;
         for (label, action) in [
             (format!("[{m}+O] Open"), Some(Action::Open)),
             (format!("[{m}+S] Save"), Some(Action::Save)),
             (format!("[{m}+R] {verify}"), Some(Action::Verify)),
             (format!("[{m}+U] {run}"), Some(Action::Upload)),
             ("[F4] Split".into(), None),
-            ("[F8] Problems".into(), Some(Action::NextDiagnostic)),
-            (format!("[{m}+W] Close"), Some(Action::CloseWindow)),
-            (format!("[{m}+N] New"), Some(Action::NewSketch)),
+            ("[Examples]".into(), Some(Action::Examples)),
+            (format!("[{o}+W] Close"), Some(Action::CloseWindow)),
         ] {
-            if x + label.len() as u16 > r.right() && r.height > 5 {
-                r.y += 1;
-                r.height -= 1;
-                x = r.x;
-            }
-            let b = Rect::new(x, r.y, label.len() as u16, 1);
+            let b = Rect::new(x, r.y, label.chars().count() as u16, 1);
             if b.right() > r.right() {
-                break;
+                continue;
             }
             f.render_widget(
                 Paragraph::new(label).style(p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))),
@@ -286,17 +288,6 @@ impl App {
         r.y += 1;
         r.height -= 1;
         self.desk.toolbar_end = r.y;
-        if r.height >= 10 {
-            f.render_widget(
-                Paragraph::new(
-                    " #pre    kw    type    fn()    {struct}    CONST    0xFF    \"str\"    //cmt",
-                )
-                .style(p.fg(Slot::UiMuted)),
-                Rect::new(r.x, r.y, r.width, 1),
-            );
-            r.y += 1;
-            r.height -= 1;
-        }
         let idx = self.ws.active_index();
         if let Some(id) = self.desk.output
             && r.height >= 11
@@ -321,7 +312,40 @@ impl App {
                 );
             }
         }
-        if self.config.studio.split
+        let plot = self
+            .ws
+            .windows()
+            .iter()
+            .position(|w| matches!(w.content, Content::Plot(_)));
+        if self.desk.plot_split
+            && r.width >= 60
+            && r.height >= 9
+            && let Some(j) = plot
+        {
+            let mut left = r;
+            left.width = (r.width - 1) / 2;
+            let right = Rect::new(left.right() + 1, r.y, r.width - left.width - 1, r.height);
+            f.render_widget(
+                Paragraph::new("│\n".repeat(r.height.into())).style(p.border(false)),
+                Rect::new(left.right(), r.y, 1, r.height),
+            );
+            let advanced = self.config.plotter_mode == PlotMode::Advanced;
+            let pal = self.pal.clone();
+            let studio = self.config.studio.clone();
+            let connected = match &self.ws.windows()[j].content {
+                Content::Plot(v) => self.serial.contains_key(&v.port),
+                _ => false,
+            };
+            if let Content::Plot(v) = &mut self.ws.windows_mut()[j].content {
+                let area = v.link_header(f, right, &pal, connected, advanced);
+                if advanced {
+                    v.advanced(f, area, &pal, &studio);
+                } else {
+                    v.render(f, area, &pal, connected);
+                }
+            }
+            r = left;
+        } else if self.config.studio.split
             && r.width >= 56
             && let Some(j) = self.ws.windows().iter().enumerate().find_map(|(j, w)| {
                 (idx != j && matches!(w.content, Content::Editor(_))).then_some(j)
@@ -820,5 +844,251 @@ fn recovery_buttons_match_visible_actions() {
         assert_eq!(hit(Failed, true, 3), Some(K::Enter));
         assert_eq!(hit(Failed, true, 15), Some(K::Esc));
         assert_eq!(hit(Failed, false, 3), Some(K::Esc));
+    }
+}
+
+// ---- Code Studio tabs, examples, build targets and the plotter menu --------
+
+impl App {
+    /// Code tabs (editor windows) in tab order, as workspace indices.
+    pub(crate) fn code_tabs(&self) -> Vec<usize> {
+        (0..self.ws.len())
+            .filter(|&i| matches!(self.ws.windows()[i].content, Content::Editor(_)))
+            .collect()
+    }
+
+    /// `Opt+<key>` / `Alt+<key>` inside Code Studio: `1..9` switch code tabs,
+    /// `W` closes the active tab, `P` offers where to open the plotter.
+    pub(crate) fn code_option_key(&mut self, k: &KeyEvent) -> bool {
+        if !matches!(self.ws.active().content, Content::Editor(_)) {
+            return false;
+        }
+        match crate::input::option_key(k) {
+            Some(n @ '1'..='9') => {
+                if let Some(&i) = self.code_tabs().get(usize::from(n as u8 - b'1')) {
+                    self.ws.focus(i + 1);
+                }
+                true
+            }
+            Some('w') => {
+                self.dispatch(Action::CloseWindow);
+                true
+            }
+            Some('p') => {
+                self.open_plotter_menu();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// A new, unsaved `void setup()` / `void loop()` tab.
+    pub fn open_blank_sketch(&mut self) {
+        let n = self.next_untitled();
+        let mut e = crate::editor::Editor::from_text(
+            Some("sketch.ino".into()),
+            crate::examples::BLANK_SKETCH,
+        );
+        e.path = None;
+        e.untitled_id = n;
+        e.tab_width = usize::from(self.config.editor.tab_width);
+        e.insert_spaces = self.config.editor.insert_spaces;
+        self.open_window(
+            crate::workspace::WindowKey::Untitled(n),
+            Content::Editor(Box::new(e)),
+        );
+    }
+
+    fn next_untitled(&self) -> u64 {
+        self.ws
+            .windows()
+            .iter()
+            .filter_map(|w| match w.key {
+                crate::workspace::WindowKey::Untitled(n) => Some(n),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(0)
+            + 1
+    }
+
+    fn library_dirs(&self) -> Vec<std::path::PathBuf> {
+        let mut dirs = vec![lowlvl_engine::project::sketchbook_dir().join("libraries")];
+        if let Some(p) = self.paths.as_ref().and_then(|p| p.portable_sketches()) {
+            dirs.push(p.join("libraries"));
+        }
+        dirs.dedup();
+        dirs
+    }
+
+    pub fn open_examples(&mut self) {
+        let items = crate::examples::catalog(&self.library_dirs())
+            .into_iter()
+            .map(|e| (e.label, e.detail, e.value))
+            .collect();
+        self.overlays.push(Overlay::Picker {
+            title: "Built-In Examples".into(),
+            input: crate::widgets::LineInput::default(),
+            items,
+            sel: 0,
+            kind: crate::overlays::PickerKind::Example,
+        });
+    }
+
+    /// Open an example as a clean (not dirty) tab; it runs from a staged copy.
+    pub fn open_example(&mut self, value: &str) {
+        let (name, src) = match crate::examples::load(value) {
+            Ok(v) => v,
+            Err(e) => {
+                self.set_status(e, true);
+                return;
+            }
+        };
+        let n = self.next_untitled();
+        let mut e = crate::editor::Editor::from_text(Some(format!("{name}.ino").into()), &src);
+        e.path = None;
+        e.untitled_id = n;
+        e.example = Some(name.clone());
+        e.tab_width = usize::from(self.config.editor.tab_width);
+        e.insert_spaces = self.config.editor.insert_spaces;
+        if self
+            .open_window(
+                crate::workspace::WindowKey::Untitled(n),
+                Content::Editor(Box::new(e)),
+            )
+            .is_some()
+        {
+            self.set_status(
+                format!("example {name} · Verify / Upload run it without saving"),
+                false,
+            );
+        }
+    }
+
+    /// For an unsaved or example tab: copy it to
+    /// `<cache>/example-runs/<name>/` and make that the project to build,
+    /// keeping the board of the project used before.
+    pub(crate) fn stage_active_sketch(&mut self) -> Result<(), String> {
+        let (name, src) = match &self.ws.active().content {
+            Content::Editor(e) if e.path.is_none() => (
+                e.example
+                    .clone()
+                    .unwrap_or_else(|| format!("untitled_{}", e.untitled_id)),
+                e.text(),
+            ),
+            _ => return Ok(()),
+        };
+        let cache = self
+            .paths
+            .as_ref()
+            .map_or_else(std::env::temp_dir, |p| p.cache_dir.clone());
+        let ino = crate::examples::stage(&cache, &name, &src)?;
+        let board = self
+            .project
+            .as_ref()
+            .and_then(|p| p.env(self.env_name.as_deref()))
+            .and_then(|(_, e)| e.fqbn);
+        let (mut p, _) = lowlvl_engine::project::Project::detect(&ino)?;
+        let env = p.env(None).map_or_else(|| "default".into(), |(n, _)| n);
+        if let Some(fqbn) = board
+            && p.env(Some(&env)).and_then(|(_, e)| e.fqbn).as_deref() != Some(fqbn.as_str())
+        {
+            p.set_board(&env, &fqbn)?;
+        }
+        self.env_name = Some(env);
+        self.project = Some(p);
+        Ok(())
+    }
+
+    /// Verify / Upload entry point: with code tabs from two or more sketches
+    /// open, ask which one (the active tab is pre-selected).
+    pub fn build(&mut self, intent: crate::jobs::Intent) {
+        let tabs = self.code_tabs();
+        // one entry per sketch: tabs of the same folder build together
+        let mut targets: Vec<(String, usize)> = Vec::new();
+        for &i in &tabs {
+            let Content::Editor(e) = &self.ws.windows()[i].content else {
+                continue;
+            };
+            let key = match &e.path {
+                Some(p) => p
+                    .parent()
+                    .map_or_else(String::new, |d| d.display().to_string()),
+                None => format!("untitled:{}", e.untitled_id),
+            };
+            if !targets.iter().any(|(k, _)| *k == key) {
+                targets.push((key, i));
+            }
+        }
+        if targets.len() < 2 {
+            self.build_now(intent);
+            return;
+        }
+        let active = self.ws.active_index();
+        let active_key = tabs
+            .contains(&active)
+            .then(|| match &self.ws.active().content {
+                Content::Editor(e) => match &e.path {
+                    Some(p) => p
+                        .parent()
+                        .map_or_else(String::new, |d| d.display().to_string()),
+                    None => format!("untitled:{}", e.untitled_id),
+                },
+                _ => String::new(),
+            });
+        let sel = active_key
+            .and_then(|k| targets.iter().position(|(t, _)| *t == k))
+            .unwrap_or(0);
+        let items = targets
+            .iter()
+            .map(|(key, i)| {
+                let w = &self.ws.windows()[*i];
+                let detail = if key.starts_with("untitled:") {
+                    "staged run · no save needed".to_string()
+                } else {
+                    key.clone()
+                };
+                (
+                    w.content.title().trim_end_matches('●').to_string(),
+                    detail,
+                    w.id.to_string(),
+                )
+            })
+            .collect();
+        let verb = match intent {
+            crate::jobs::Intent::Verify => "Verify",
+            crate::jobs::Intent::Export => "Export",
+            crate::jobs::Intent::Debug => "Debug",
+            _ => "Upload",
+        };
+        self.overlays.push(Overlay::Picker {
+            title: format!("{verb} which sketch?"),
+            input: crate::widgets::LineInput::default(),
+            items,
+            sel,
+            kind: crate::overlays::PickerKind::BuildTarget(intent),
+        });
+    }
+
+    /// `Opt/Alt+P`: plot here (Code + Plotter split) or in a new terminal window.
+    pub fn open_plotter_menu(&mut self) {
+        self.overlays.push(Overlay::Picker {
+            title: "Open the Plotter".into(),
+            input: crate::widgets::LineInput::default(),
+            items: vec![
+                (
+                    "[1] Split Plotter Here".into(),
+                    "Code + Plotter side by side".into(),
+                    "split".into(),
+                ),
+                (
+                    "[2] Open Plotter in New Terminal Window".into(),
+                    "lowlvl-cli --standalone-plotter".into(),
+                    "window".into(),
+                ),
+            ],
+            sel: 0,
+            kind: crate::overlays::PickerKind::PlotterPlace,
+        });
     }
 }

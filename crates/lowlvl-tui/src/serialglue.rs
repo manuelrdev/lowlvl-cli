@@ -37,7 +37,7 @@ pub struct Handoff {
 const HANDOFF_TIMEOUT: Duration = Duration::from_secs(12);
 
 impl App {
-    fn monitor_port(&self) -> Option<String> {
+    pub(crate) fn monitor_port(&self) -> Option<String> {
         if let Some(p) = &self.selected_port {
             return Some(p.clone());
         }

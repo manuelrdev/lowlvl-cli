@@ -32,6 +32,19 @@ pub struct Settings {
     query: String,
     search: bool,
     edit: Option<(usize, String)>,
+    /// When Esc was last pressed: a second Esc soon after closes to Home.
+    last_esc: Option<std::time::Instant>,
+}
+
+/// Two Esc presses closer than this close Preferences and go Home.
+const DOUBLE_ESC: std::time::Duration = std::time::Duration::from_millis(700);
+impl Settings {
+    /// An Esc closed Preferences just now: the next Esc goes Home.
+    pub fn take_recent_esc(&mut self) -> bool {
+        self.last_esc
+            .take()
+            .is_some_and(|t| t.elapsed() < DOUBLE_ESC)
+    }
 }
 fn cycle<T: PartialEq + Clone>(v: &mut T, opts: &[T], dir: i32) {
     let i = opts.iter().position(|x| x == v).unwrap_or(0);
@@ -167,6 +180,16 @@ impl App {
                 sel = 0
             }
             K::Esc => {
+                let now = std::time::Instant::now();
+                let double = s
+                    .last_esc
+                    .is_some_and(|t| now.duration_since(t) < DOUBLE_ESC);
+                s.last_esc = Some(now);
+                if double {
+                    s.previous.clear();
+                    self.ws.focus(1);
+                    return None;
+                }
                 let (group, old) = s.previous.pop()?;
                 s.group = group;
                 s.collapsed = false;

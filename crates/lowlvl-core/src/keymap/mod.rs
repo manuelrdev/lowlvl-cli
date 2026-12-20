@@ -57,6 +57,7 @@ actions! {
     NewFile => "file.new_file", "New Single C/C++ File";
     ImportPio => "file.import_pio", "Import platformio.ini";
     NewCloudSketch => "file.new_cloud", "New Cloud Sketch";
+    Examples => "file.examples", "Built-In Examples";
     Open => "file.open", "Open…";
     Save => "file.save", "Save";
     SaveAs => "file.save_as", "Save As…";
@@ -264,23 +265,33 @@ impl KeyChord {
     }
 }
 
-impl fmt::Display for KeyChord {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl KeyChord {
+    /// The chord as printed on a macOS (`Opt+`) or Windows/Linux (`Alt+`) keyboard.
+    pub fn label(&self, macos: bool) -> String {
+        let mut s = String::new();
         for (flag, name) in [
             (CMD, "Cmd+"),
             (CTRL, "Ctrl+"),
-            (ALT, "Alt+"),
+            (ALT, if macos { "Opt+" } else { "Alt+" }),
             (SHIFT, "Shift+"),
         ] {
             if self.mods & flag != 0 {
-                f.write_str(name)?;
+                s.push_str(name);
             }
         }
         match self.key {
-            Key::Char(c) => write!(f, "{}", c.to_ascii_uppercase()),
-            Key::F(n) => write!(f, "F{n}"),
-            other => write!(f, "{other:?}"),
+            Key::Char(c) => s.push(c.to_ascii_uppercase()),
+            Key::F(n) => s.push_str(&format!("F{n}")),
+            other => s.push_str(&format!("{other:?}")),
         }
+        s
+    }
+}
+
+impl fmt::Display for KeyChord {
+    /// Labels for this build's keyboard: Option on macOS, Alt elsewhere.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.label(MACOS))
     }
 }
 
@@ -518,7 +529,11 @@ mod tests {
                 .unwrap_or_default()
         };
         assert_eq!(c(Action::Preferences), "F10");
-        assert_eq!(c(Action::LibraryManager), "Alt+I");
+        assert_eq!(
+            c(Action::LibraryManager),
+            format!("{OPTION_MODIFIER}+I"),
+            "Option on macOS, Alt elsewhere"
+        );
         assert_eq!(c(Action::Verify), "Ctrl+R");
         assert_eq!(
             km.best_chord(Action::Preferences, false)

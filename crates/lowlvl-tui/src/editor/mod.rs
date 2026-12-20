@@ -121,6 +121,8 @@ pub struct Editor {
     /// Bumped on every change; used as the LSP document version.
     pub version: i32,
     pub untitled_id: u64,
+    /// Opened from Built-In Examples: shown under this name, run from a staged copy.
+    pub example: Option<String>,
 }
 
 impl Editor {
@@ -156,6 +158,7 @@ impl Editor {
             view_height: 20,
             version: 1,
             untitled_id: 0,
+            example: None,
         }
     }
 
@@ -181,6 +184,7 @@ impl Editor {
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|f| f.to_string_lossy().into_owned())
+            .or_else(|| self.example.as_ref().map(|n| format!("{n}.ino")))
             .unwrap_or_else(|| format!("untitled-{}", self.untitled_id));
         if self.is_dirty() {
             format!("{name}●")

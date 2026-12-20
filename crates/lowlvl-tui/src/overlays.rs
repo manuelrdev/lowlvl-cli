@@ -48,6 +48,12 @@ pub enum PickerKind {
     Env,
     /// Baud rate for an open serial port.
     Baud(String),
+    /// Built-In Examples; the value is `builtin:<i>` or an `.ino` path.
+    Example,
+    /// Which code tab Verify / Upload builds; the value is the window id.
+    BuildTarget(crate::jobs::Intent),
+    /// `Opt/Alt+P`: `split` or `window`.
+    PlotterPlace,
 }
 
 pub struct CreatorState {

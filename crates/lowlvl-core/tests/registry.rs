@@ -213,7 +213,7 @@ fn keymap_table() -> String {
             .find(|(b, _)| *b == a)
             .map(|(_, c)| {
                 c.iter()
-                    .map(|k| format!("`{k}`"))
+                    .map(|k| format!("`{}`", k.label(false)))
                     .collect::<Vec<_>>()
                     .join(" / ")
             })
