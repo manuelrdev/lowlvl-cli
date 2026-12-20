@@ -68,8 +68,20 @@ impl Portable {
 }
 
 /// Environment for arduino-cli. Variables the user already set win.
-pub fn arduino_env(user_env: &dyn Fn(&str) -> bool) -> Vec<(&'static str, PathBuf)> {
+pub fn arduino_env(user_env: &dyn Fn(&str) -> bool, refresh: bool) -> Vec<(&'static str, PathBuf)> {
     let Some(p) = get() else { return Vec::new() };
+    let mut config = p.arduino_data.join("arduino-cli.yaml");
+    if !refresh
+        && config.is_file()
+        && !user_env("ARDUINO_CONFIG_FILE")
+        && !user_env("ARDUINO_DIRECTORIES_DATA")
+        && let Some(root) = p.arduino_data.parent()
+    {
+        let local = root.join("cache/arduino-local.yaml");
+        if write_indexes(&p.arduino_data, None, Some(&local)).is_ok() {
+            config = local;
+        }
+    }
     [
         ("ARDUINO_DIRECTORIES_DATA", p.arduino_data.clone()),
         (
@@ -77,11 +89,7 @@ pub fn arduino_env(user_env: &dyn Fn(&str) -> bool) -> Vec<(&'static str, PathBu
             p.arduino_data.join("staging"),
         ),
         ("ARDUINO_DIRECTORIES_USER", p.sketches.clone()),
-        // written by the installer (`arduino-cli config init`); used if present
-        (
-            "ARDUINO_CONFIG_FILE",
-            p.arduino_data.join("arduino-cli.yaml"),
-        ),
+        ("ARDUINO_CONFIG_FILE", config),
     ]
     .into_iter()
     .filter(|(k, v)| *k != "ARDUINO_CONFIG_FILE" || v.is_file())
@@ -123,7 +131,18 @@ pub fn configure_indexes(
     dir: &std::path::Path,
     toggle: Option<&str>,
 ) -> Result<Vec<String>, String> {
-    use std::fs;
+    write_indexes(dir, toggle, None)
+}
+
+/// Arduino CLI tries to download every absent index even for board list and
+/// compile. Routine invocations use a filtered copy of our portable config.
+/// Re-evaluate file presence so a newly installed core works without restart.
+fn write_indexes(
+    dir: &std::path::Path,
+    toggle: Option<&str>,
+    local: Option<&std::path::Path>,
+) -> Result<Vec<String>, String> {
+    use std::{fs, io::Write};
     let path = dir.join("arduino-cli.yaml");
     let old = match fs::read_to_string(&path) {
         Ok(s) => s,
@@ -198,18 +217,29 @@ pub fn configure_indexes(
             }
         }
     }
+    if local.is_some() {
+        urls.retain(|url| {
+            url.rsplit_once('/').is_some_and(|(_, name)| {
+                name.ends_with(".json")
+                    && !name.contains(char::from(92))
+                    && dir.join(name).is_file()
+            })
+        });
+    }
+    let empty = if urls.is_empty() { " []" } else { "" };
     lines.splice(
         start..stop,
-        std::iter::once(format!("{indent}additional_urls:"))
+        std::iter::once(format!("{indent}additional_urls:{empty}"))
             .chain(urls.iter().map(|u| format!("{indent}  - {u}"))),
     );
     let new = lines.join("\n") + "\n";
-    if new != old {
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        let tmp = path.with_extension("yaml.new");
-        fs::write(&tmp, new)
-            .and_then(|_| fs::rename(tmp, path))
-            .map_err(|e| e.to_string())?;
+    let dest = local.unwrap_or(&path);
+    if fs::read_to_string(dest).ok().as_ref() != Some(&new) {
+        let parent = dest.parent().ok_or("missing config directory")?;
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+        tmp.write_all(new.as_bytes()).map_err(|e| e.to_string())?;
+        tmp.persist(dest).map_err(|e| e.to_string())?;
     }
     Ok(urls)
 }
@@ -222,4 +252,34 @@ fn xiao_indexes() {
     }
     assert_eq!(configure_indexes(p, Some(INDEXES[3])).unwrap(), INDEXES);
     assert_eq!(configure_indexes(p, Some(INDEXES[3])).unwrap().len(), 3);
+}
+
+#[test]
+fn local_commands_do_not_fetch_missing_indexes() {
+    let d = tempfile::tempdir().unwrap();
+    let dir = d.path();
+    let full = dir.join("arduino-cli.yaml");
+    let local = dir.join("cache/arduino-local.yaml");
+    std::fs::write(&full, "logging:\n  level: warn\n").unwrap();
+    configure_indexes(dir, None).unwrap();
+    let original = std::fs::read(&full).unwrap();
+    assert!(write_indexes(dir, None, Some(&local)).unwrap().is_empty());
+    assert!(
+        std::fs::read_to_string(&local)
+            .unwrap()
+            .contains("additional_urls: []")
+    );
+    for (n, idx) in [2, 0, 1].into_iter().enumerate() {
+        let name = INDEXES[idx].rsplit('/').next().unwrap();
+        std::fs::write(dir.join(name), "{}").unwrap();
+        let active = write_indexes(dir, None, Some(&local)).unwrap();
+        assert_eq!(active.len(), n + 1);
+        assert!(active.iter().any(|s| s == INDEXES[idx]));
+    }
+    assert_eq!(std::fs::read(&full).unwrap(), original);
+    assert!(
+        std::fs::read_to_string(local)
+            .unwrap()
+            .contains("level: warn")
+    );
 }

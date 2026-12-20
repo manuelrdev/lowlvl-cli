@@ -37,6 +37,10 @@ See [the XIAO setup guide](wiki:guides/programming-start) for available indexes 
 > [!TIP]
 > After installing a core, pick your board with **Select Board & Port** ([[Alt+P]]). Boards with a native USB chip (UNO R4, ESP32-S3, RP2040…) are usually recognized automatically when plugged in.
 
+## Why local commands can run offline
+
+The portable configuration keeps your registered board URLs in `arduino-data/arduino-cli.yaml`. For detection and compilation, lowlvl-cli generates `cache/arduino-local.yaml` with only the indexes already on disk. This prevents a missing Seeed or RP2040 index from triggering downloads when working on ESP32. An explicit index refresh uses the full configuration. After an installation, the next command picks up the new index automatically.
+
 ## Getting the port to show up
 
 When you plug in a board, a **serial port** should appear: `COM3` on Windows, `/dev/cu.usbmodem…` on macOS, `/dev/ttyACM0` or `/dev/ttyUSB0` on Linux. If it doesn't, it's almost always one of three things: the cable, a driver, or (on Linux) permissions.
