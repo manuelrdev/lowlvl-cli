@@ -315,6 +315,18 @@ Package-manager installs
 should be updated with the package manager instead (`brew upgrade`, `paru`,
 `dnf`).
 
+### First board check
+
+Plug in the board with a data cable. On Home, confirm the **full board name and port**. The brand mark disappears when the port needs the space. If several boards are connected, verify the target before proceeding.
+
+![Connected board and update state on Home](assets/home.png)
+
+Open Preferences → Environment & Packages → Check for update. A board core runs on your computer. Connectivity firmware runs on a supported board’s radio module. Keep the cable connected during flashing. Back up your UNO R4 WiFi sketch and upload it again after updating the radio firmware. Save edits before confirming because a successful update restarts the CLI.
+
+![Board check controls](assets/board-settings.png)
+
+On Apple Silicon, the uploader may need Rosetta for an Intel-only helper. Review the [recovery steps](TROUBLESHOOTING.md#board-update-failures) before accepting the license.
+
 ## Uninstalling
 
 For an installer (Developer folder) install, delete `<Developer>/lowlvl-cli/`

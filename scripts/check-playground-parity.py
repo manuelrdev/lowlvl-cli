@@ -45,7 +45,7 @@ assert len(quick) == 3 and quick[-1] == 'Preferences' and tools[-1] == 'Packages
 assert all(key in home.read_text() for key in quick + ['Packages'])
 assert all(key in home.with_name('preferences.rs').read_text() for key in groups)
 shots = assets / 'screenshots'
-expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress'.split())
+expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress board-settings board-update rosetta'.split())
 assert {p.stem for p in shots.glob('*.png')} == expected
 capture = {'source': digest.hexdigest(), 'images': {}}
 for name in sorted(expected):
@@ -65,4 +65,4 @@ for file in [root/'README.md', *root.glob('website/**/index.html'), *root.glob('
 for file in [root/'website/index.html',root/'website/wiki/hardware/boards-drivers/index.html']:
     cards = file.read_text().split('class="brand-card"')[1:]
     assert len(cards) == 7 and all('<svg' in c and '<li>' in c for c in cards)
-print(f'Playground v{version} • 3 actions • 6 packages • 7 brand cards • 17 DPR 2 images')
+print(f'Playground v{version} • 3 actions • 6 packages • 7 brand cards • {len(expected)} DPR 2 images')

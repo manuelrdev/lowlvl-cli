@@ -493,6 +493,9 @@ int main() {
 
   /* ======================= windows & status ======================= */
   const tabs = [...document.querySelectorAll("#st-tabs [data-win]")];
+  function focusCategory() {
+    $("panel-6").querySelector(`[data-do="group-${category}"]`)?.focus({preventScroll:true});
+  }
   function setWin(n, remember = true) {
     $("cancel-board")?.click();
     if (n>6&&!installed.has(n-7))return;
@@ -500,11 +503,13 @@ int main() {
       rememberView();
     }
     S.win = n;
+    if(n===6) collapsed=false;
     for (const b of tabs) b.setAttribute("aria-selected", String(Number(b.dataset.win) === n));
     for (const w of root.querySelectorAll(".t-win")) w.hidden = Number(w.dataset.win) !== n;
     renderHome();
     if (n !== 2 && document.activeElement === code) $("st-term").focus({preventScroll:true});
     if (n === 2) {renderEditor();fileTabs();}
+    if (n === 6) focusCategory();
     if (n === 3) renderSerial(true);
     if (n === 4) renderPlot();
     renderStatus();
@@ -552,7 +557,7 @@ int main() {
       const prev=historyStack.pop();
       if(prev)({category,collapsed,doctor,pkg,selected}=prev);
       setWin(prev?.win||1,false);
-      if (S.win === 1) focusTile(); else $("st-term").focus({preventScroll:true});
+      if (S.win === 1) focusTile(); else if(S.win!==6) $("st-term").focus({preventScroll:true});
       return;
     }
     if(e.target.matches("input"))return;
@@ -589,16 +594,23 @@ int main() {
       e.preventDefault();
       const panel=root.querySelector(".t-win:not([hidden]) .workspace");
       const side=key==="ArrowLeft"?"aside":key==="ArrowRight"?"section":e.target.closest("section")&&panel.querySelector("section").contains(e.target)?"section":"aside";
-      const buttons=[...panel.querySelectorAll(side+" button")];
+      if(S.win===6 && key==="ArrowLeft"){focusCategory();return;}
+      if(S.win===6 && key==="ArrowRight" && collapsed){collapsed=false;panels();}
+      const buttons=[...panel.querySelectorAll(":scope > "+side+" button:not([hidden])")];
       const old=buttons.indexOf(e.target);
-      const index=old<0?0:Math.max(0,Math.min(buttons.length-1,old+(key==="ArrowUp"?-1:1)));
+      const delta=key==="ArrowUp"?-1:key==="ArrowDown"?1:0;
+      const index=old<0?0:Math.max(0,Math.min(buttons.length-1,old+delta));
+      if(S.win===6 && side==="aside" && buttons[index]){
+        category=Number(buttons[index].dataset.do.split("-")[1]);
+        collapsed=false;panels();focusCategory();return;
+      }
       buttons[index]?.focus();return;
     }
     if (n >= 1 && n <= 8 && (e.altKey || e.ctrlKey || e.metaKey || !inText)) {
       e.preventDefault();
       setWin(n);
       // Keep keyboard focus inside the terminal: the editor is hidden on other windows.
-      if (n === 2) code.focus(); else $("st-term").focus({ preventScroll: true });
+      if (n === 2) code.focus(); else if(n!==6) $("st-term").focus({ preventScroll: true });
     } else if ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R")) {
       e.preventDefault(); verify(false);
     } else if ((e.ctrlKey || e.metaKey) && (e.key === "u" || e.key === "U")) {
@@ -872,6 +884,22 @@ int main() {
   $("st-meter").onclick = cycleMeter;
   setInterval(() => { if (!document.hidden && meter !== 2) renderMeter(); }, 1000);
 
+  const brandArt = {
+    "seeed": "   .--.  .--.\n  (    \\/    )\n   '--.  .--'\n       \\/\n     SEEED",
+    "arduino": "  .---.  .---.\n /     \\/     \\\n|   -  /\\  +   |\n '--.-'  '-.--'\n    ARDUINO",
+    "pjrc": "    | | | |\n  --+-----+--\n  --| MCU |--\n  --+-----+--\n     TEENSY",
+    "stmicroelectronics": "   ___ _____\n  / __|_   _|\n  \\__ \\ | |\n  |___/ |_|\n     STM32",
+    "raspberry-pi": "   _________\n  /  |   |\n     |   |\n    /    \\_\n     PICO",
+    "espressif": "   .------.\n  / .----. \\\n    / -- \\\n       o\n   ESPRESSIF",
+    "other": "    | | | |\n  +-+-+-+-+--+\n -|   MCU    |-\n  +----------+\n    | | | |"
+  };
+  function boardIcon(board) {
+    if (board===HOST.board) return "";
+    const brand = /seeed|xiao/i.test(board) ? "seeed" : /arduino|uno |nano|mega 2560|mkr/i.test(board) ? "arduino"
+      : /teensy|pjrc/i.test(board) ? "pjrc" : /stm32|nucleo|blue pill|st-link/i.test(board) ? "stmicroelectronics"
+      : /pico|rp2040|rp2350|raspberry/i.test(board) ? "raspberry-pi" : /esp32|esp8266|espressif/i.test(board) ? "espressif" : "other";
+    return `<pre class="board-brand" aria-hidden="true" translate="no">${esc(brandArt[brand])}</pre>`;
+  }
   function renderHome() {
     panels();
     if (S.win !== 1) return;
@@ -879,7 +907,7 @@ int main() {
     const focus = host.contains(document.activeElement);
     const headings = ["Quick Actions","Recent Projects","Embedded & PlatformIO Tools"];
     host.innerHTML = `<div class="dash-top"><div><pre>${esc(logo)}</pre>Arduino · C/C++ · ${tr("Terminal IDE")} · v${model.version}</div>
-      <div><b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}<br><span class="board-state" data-current="${boardState()==="up to date"}">${tr("Update")}: ${tr(boardState())}</span></div></div>
+      <div>${boardIcon(S.ex.board)}<b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}<br><span class="board-state" data-current="${boardState()==="up to date"}">${tr("Update")}: ${tr(boardState())}</span></div></div>
       <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${g.map(k => tile(labels.indexOf(k))).join("")}</div></section>`).join("")}</div>`;
     if (focus) focusTile();
   }

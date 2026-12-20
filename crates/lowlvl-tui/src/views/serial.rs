@@ -70,6 +70,8 @@ pub struct SerialView {
     pub line_ending: LineEnding,
     pub input: LineInput,
     pub scroll_back: usize,
+    pub paused: bool,
+    pub controls: Vec<(Rect, char)>,
     pub dropped: u64,
     pub rx_bytes: u64,
     lines: VecDeque<(String, Kind)>,
@@ -104,6 +106,8 @@ impl SerialView {
             line_ending,
             input: LineInput::default(),
             scroll_back: 0,
+            paused: false,
+            controls: Vec::new(),
             dropped: 0,
             rx_bytes: 0,
             lines: VecDeque::new(),
@@ -218,7 +222,7 @@ impl SerialView {
         while self.lines.len() > self.max_lines {
             self.lines.pop_front();
         }
-        if self.scroll_back > 0 {
+        if self.paused || self.scroll_back > 0 {
             self.scroll_back = (self.scroll_back + 1).min(self.lines.len());
         }
     }
@@ -417,17 +421,27 @@ impl SerialView {
             let cx = area.x + 2 + self.input.cursor_col().min(w.saturating_sub(3)) as u16;
             f.set_cursor_position((cx, input_y));
         }
-        let hints = format!(
-            " Enter send · ↑/↓ history · F3 baud · F4 line ending · {PRIMARY_MODIFIER}+E time · {PRIMARY_MODIFIER}+X hex · {PRIMARY_MODIFIER}+D log · {PRIMARY_MODIFIER}+K (dis)connect · {PRIMARY_MODIFIER}+L clear · PgUp/PgDn Shift+↑/↓ scroll"
-        );
-        f.render_widget(
-            Paragraph::new(Span::styled(clip(&hints, w), pal.fg(Slot::UiMuted))).style(base),
-            Rect {
-                y: input_y + 1,
-                height: 1,
-                ..area
-            },
-        );
+        self.controls.clear();
+        let mut x = area.x;
+        for (key, label) in [
+            ('b', "[F3 Baud]"),
+            ('n', "[F4 Ending]"),
+            ('e', "[Time]"),
+            ('x', "[Hex]"),
+            ('p', if self.paused { "[Resume]" } else { "[Pause]" }),
+            ('l', "[Clear]"),
+            ('d', "[Log]"),
+            ('k', "[Connect]"),
+            ('s', "[Send]"),
+        ] {
+            let hit = Rect::new(x, input_y + 1, label.len() as u16, 1);
+            if hit.right() > area.right() {
+                break;
+            }
+            f.render_widget(Paragraph::new(label).style(pal.fg(Slot::UiAccent)), hit);
+            self.controls.push((hit, key));
+            x = hit.right() + 1;
+        }
     }
 }
 

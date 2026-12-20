@@ -4,6 +4,7 @@
 //! only run after the user picks **Update Now**.
 
 use crate::app::App;
+use crate::board_diag::{self, Failure, Runner};
 use crate::msg::{AppEvent, FollowUp, JobOutcome};
 use crate::overlays::Overlay;
 use crate::style::Palette;
@@ -14,14 +15,13 @@ use lowlvl_engine::boards::{
     BOARD_STATE_FILE, BoardCheck, BoardState, CheckOptions, PortHint, UpdateKind, check_detected,
     identify_usb, update_command,
 };
-use lowlvl_engine::proc::ProcEvent;
+use lowlvl_engine::proc::ToolCommand;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use tokio::sync::mpsc;
 
 use crate::views::home::Health;
 use lowlvl_engine::serial::PortInfo;
@@ -33,6 +33,7 @@ pub enum Phase {
     Ask,
     Running,
     Failed,
+    Rosetta,
     Restarting,
 }
 
@@ -61,6 +62,7 @@ pub struct BoardWatch {
     devices: std::collections::BTreeMap<String, Connected>,
     inflight: Option<u64>,
     pub phase: Phase,
+    pub failure: Option<Failure>,
     lines: std::collections::VecDeque<String>,
 }
 
@@ -84,6 +86,10 @@ fn useful_name<'a>(name: &'a str, manufacturer: Option<&str>) -> Option<&'a str>
 }
 
 impl BoardWatch {
+    #[cfg(test)]
+    pub fn capture_id(&self) -> u64 {
+        self.devices.values().next().unwrap().id
+    }
     pub fn retain_unchanged(&mut self, old: &[PortInfo], new: &[PortInfo]) {
         self.devices
             .retain(|port, _| old.iter().any(|p| &p.name == port && new.contains(p)));
@@ -372,6 +378,7 @@ impl App {
                             c.board = self.board_name(info).to_owned();
                         }
                         self.boards.phase = Phase::Ask;
+                        self.boards.failure = None;
                         self.boards.lines.clear();
                         self.overlays
                             .push(Overlay::BoardUpdate { check: c, sel: 0 });
@@ -406,7 +413,7 @@ impl App {
         match self.boards.phase {
             Phase::Running | Phase::Restarting => return true,
             Phase::Failed => return false,
-            Phase::Ask => {}
+            Phase::Ask | Phase::Rosetta => {}
         }
         if !yes {
             self.set_status(format!("{}: update available", check.board), false);
@@ -447,7 +454,11 @@ impl App {
             self.boards.phase = Phase::Restarting;
             self.request_restart();
         } else {
-            self.boards.phase = Phase::Failed;
+            self.boards.phase = if self.boards.failure.as_ref().is_some_and(|f| f.retry) {
+                Phase::Rosetta
+            } else {
+                Phase::Failed
+            };
             self.board_line(summary);
         }
         self.dirty = true;
@@ -475,13 +486,53 @@ impl App {
             return;
         }
         let jt = self.register_job(crate::workspace::WindowKey::Output("Board update".into()));
+        let retrying = self.boards.phase == Phase::Rosetta;
+        let start = self.boards.failure.take().map_or(0, |f| f.step);
+        self.boards.lines.clear();
+        let logs = self
+            .paths
+            .as_ref()
+            .map(|p| p.log_dir())
+            .unwrap_or_else(std::env::temp_dir);
         self.boards.phase = Phase::Running;
         // free the port; job completion hands it back to the monitor
         self.release_port(&check.port);
         let state = self.board_state_path();
         let task = tokio::spawn(async move {
             let mut done = Vec::new();
-            for (u, cmd) in cmds {
+            let fail = |failure: Failure| {
+                let summary = failure.reason.clone();
+                jt.event(AppEvent::BoardFailure {
+                    job: jt.id,
+                    failure,
+                });
+                jt.done(JobOutcome {
+                    success: false,
+                    summary,
+                    diagnostics: None,
+                    follow: FollowUp::None,
+                });
+            };
+            let mut runner = Runner {
+                jt: &jt,
+                check: &check,
+                logs: &logs,
+                step: start,
+                retrying,
+            };
+            if retrying {
+                jt.line("Installing Rosetta 2…", false);
+                let install = ToolCommand::new("/usr/sbin/softwareupdate")
+                    .args(["--install-rosetta", "--agree-to-license"])
+                    .timeout(std::time::Duration::from_secs(900));
+                if let Err(f) = runner.run(&install, true, false).await {
+                    fail(f);
+                    return;
+                }
+                jt.line("Rosetta verified. Retrying…", false);
+            }
+            for (step, (u, cmd)) in cmds.into_iter().enumerate().skip(start) {
+                runner.step = step;
                 let firmware = matches!(u.kind, UpdateKind::Firmware { .. });
                 jt.line(
                     format!(
@@ -496,33 +547,13 @@ impl App {
                 if firmware {
                     jt.line("⚠ Do not unplug USB until this finishes.", true);
                 }
-                let (tx, mut rx) = mpsc::channel(256);
-                let jt2 = jt.clone();
-                let fwd = tokio::spawn(async move {
-                    while let Some(ev) = rx.recv().await {
-                        match ev {
-                            ProcEvent::Stdout(l) => jt2.line(l, false),
-                            ProcEvent::Stderr(l) => jt2.line(l, true),
-                            ProcEvent::Exited(_) => {}
-                        }
-                    }
-                });
-                let res = cmd.stream(tx).await;
-                let _ = fwd.await;
-                if !matches!(res, Ok(Some(0))) {
-                    let why = match res {
-                        Err(e) => e.to_string(),
-                        Ok(c) => format!("exit code {c:?}"),
-                    };
-                    jt.done(JobOutcome {
-                        success: false,
-                        summary: format!(
-                            "✖ {} update failed ({why}). Check the output above before retrying.",
-                            u.label()
-                        ),
-                        diagnostics: None,
-                        follow: FollowUp::None,
-                    });
+                let needs_translation = firmware
+                    && board_diag::SILICON
+                    && !retrying
+                    && check.fqbn.as_deref() == Some("arduino:renesas_uno:unor4wifi")
+                    && !board_diag::translated().await;
+                if let Err(f) = runner.run(&cmd, false, needs_translation).await {
+                    fail(f);
                     return;
                 }
                 if let (UpdateKind::Firmware { .. }, Some(state)) = (&u.kind, &state) {
@@ -691,7 +722,29 @@ pub fn render_board_prompt(
         height: inner.height - 1,
         ..inner
     };
-    if watch.phase == Phase::Ask {
+    if let Some(error) = &watch.failure {
+        let mut detail = vec![
+            label("Board", c.board.clone()),
+            Line::from(""),
+            Line::styled(error.reason.clone(), pal.fg(Slot::DiagWarning)),
+            Line::from(error.fix.clone()),
+        ];
+        if error.retry {
+            detail.push(Line::from(
+                "R installs Rosetta 2 and accepts Apple's license. Esc cancels.",
+            ));
+        }
+        if let Some(path) = &error.path {
+            detail.push(Line::from(""));
+            detail.push(Line::from(format!("Log saved: {}", path.display())));
+        }
+        f.render_widget(
+            Paragraph::new(detail)
+                .style(pal.base())
+                .wrap(Wrap { trim: false }),
+            body,
+        );
+    } else if watch.phase == Phase::Ask {
         f.render_widget(
             Paragraph::new(lines)
                 .style(pal.base())
@@ -739,7 +792,18 @@ pub fn render_board_prompt(
             " Update complete — restarting lowlvl-cli...",
             pal.fg(Slot::UiOk),
         ),
-        Phase::Failed => Line::styled(" Update failed · Esc to close", pal.fg(Slot::DiagError)),
+        Phase::Rosetta => Line::styled(
+            " [R] Install Rosetta 2 & Retry  [Esc] Cancel",
+            pal.fg(Slot::UiAccent),
+        ),
+        Phase::Failed => Line::styled(
+            if watch.failure.as_ref().is_some_and(|f| f.path.is_some()) {
+                " [Open Log]  [Esc] Close"
+            } else {
+                " [Esc] Close"
+            },
+            pal.fg(Slot::DiagError),
+        ),
     };
     f.render_widget(
         Paragraph::new(footer),

@@ -47,7 +47,19 @@ pub fn spawn_reader(tx: UnboundedSender<AppEvent>, ctl: InputControl) -> std::io
 
 /// Is this a key *press* (or repeat)? Releases are ignored.
 pub fn is_press(k: &KeyEvent) -> bool {
-    matches!(k.kind, KeyEventKind::Press | KeyEventKind::Repeat)
+    k.kind == KeyEventKind::Press
+        || (k.kind == KeyEventKind::Repeat
+            && matches!(
+                k.code,
+                KeyCode::Left
+                    | KeyCode::Right
+                    | KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+                    | KeyCode::Backspace
+                    | KeyCode::Delete
+            ))
 }
 
 pub fn has_control(k: &KeyEvent) -> bool {

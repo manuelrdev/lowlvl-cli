@@ -714,6 +714,10 @@ impl App {
             return;
         };
         match k.code {
+            KeyCode::Left | KeyCode::Right if m.filter.text.is_empty() => {
+                m.show_sections = k.code == KeyCode::Right;
+                m.sel = 0;
+            }
             KeyCode::Tab | KeyCode::BackTab => {
                 m.show_sections = !m.show_sections;
                 m.sel = 0;

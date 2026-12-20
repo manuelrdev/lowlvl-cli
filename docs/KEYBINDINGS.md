@@ -201,6 +201,8 @@ drifts).
 | Where | Keys |
 |---|---|
 | Home, update banner | `U` update lowlvl-cli now (verified) · `S` skip this version · `Esc` later (the `⬆` badge stays) |
+| Preferences | `↑` / `↓` move in the active pane · `→` settings · `←` categories · `Enter` / `Space` or click to activate · `/` search |
+| Board update recovery | `R` accept the Rosetta license, install and retry on Apple Silicon · `Esc` cancel · `Enter` open a saved failure log |
 | Board update prompt | `←` / `→` / `Tab` choose · `Enter` confirm · `Y` Yes · `N` / `Esc` No |
 | Editor | `Ctrl+A` select all · `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copy, cut, paste · `Shift+arrows` select · `Ctrl+arrows` move by word · `Tab` / `Shift+Tab` indent / outdent · `Home` / `End` · `PgUp` / `PgDn` |
 | Find / Replace | `Enter` next · `Shift+Enter` previous · `Alt+C` match case · `Tab` switch field · `Enter` replace · `Alt+A` replace all · `Esc` close |

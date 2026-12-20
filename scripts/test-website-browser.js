@@ -174,6 +174,20 @@ async function checkWidth(page) {
 
 async function verifyImages(browser, origin) {
   const page = await browser.newPage();
+  await page.goto(`${origin}/`);
+  for(const width of [390,1440]) {
+    await page.setViewportSize({width,height:900});
+    for(const colorScheme of ["light","dark"]) {
+      await page.emulateMedia({colorScheme});
+      const fits=await page.locator(".brand-card .arduino-mark").first().evaluate(svg=>{
+        const box=svg.querySelector("path").getBBox(), margin=parseFloat(getComputedStyle(svg).strokeWidth)/2;
+        return svg.clientWidth>0 && svg.clientHeight>0 && svg.getAttribute("viewBox")==="0 0 48 28" &&
+          margin>=1.1 && margin<=1.25 && box.x>=margin && box.y>=margin &&
+          box.x+box.width+margin<=48 && box.y+box.height+margin<=28;
+      });
+      assert.ok(fits,`Arduino logo clipping at ${width}px (${colorScheme})`);
+    }
+  }
   const files = new Set();
   for (const name of fs.readdirSync(WEB_ROOT,{recursive:true})) {
     if(!name.endsWith(".html"))continue;
@@ -235,6 +249,14 @@ async function verifyModules(page) {
   assert.equal(await page.locator("#st-modal .catalog").count(),0);
   assert.match(await page.locator("#files").textContent(),/Ctrl\+S|Cmd\+S/);
   await tab(6);
+  assert.ok(await page.locator("#panel-6 aside button:focus").count());
+  await page.keyboard.press("ArrowDown");
+  const preview=await page.locator("#panel-6 section").innerText();
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await page.locator("#panel-6 section button:focus").count());
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator("#panel-6 section").innerText(),preview);
+  await page.keyboard.press("ArrowUp");
   await act("group-2");
   await act("plot");
   for(const n of [6,6,2,1]){

@@ -93,6 +93,10 @@ impl App {
         }
     }
     pub(crate) fn workspace_tab(&mut self, n: u8) {
+        if n == 6 && matches!(self.overlays.last(), Some(Overlay::Prefs { .. })) {
+            self.desk.prefs.tree = true;
+            return;
+        }
         if n == self.tab_number() && !(n == 1 && !matches!(self.ws.active().content, Content::Home))
         {
             return;
@@ -158,6 +162,33 @@ impl App {
         if let Content::Editor(e) = &self.ws.active().content
             && e.find.is_none()
         {
+            if self.config.studio.split
+                && k.modifiers == KeyModifiers::NONE
+                && let Some((r, _)) = self
+                    .desk
+                    .panes
+                    .iter()
+                    .find(|(_, i)| *i == self.ws.active_index())
+            {
+                let (_, col) = e.cursor_line_col();
+                let edge = match k.code {
+                    K::Left => col == 0,
+                    K::Right => col == e.line(e.cursor_line_col().0).chars().count(),
+                    _ => false,
+                };
+                if edge
+                    && let Some((_, to)) = self.desk.panes.iter().find(|(other, _)| {
+                        if k.code == K::Left {
+                            other.right() <= r.x
+                        } else {
+                            other.x >= r.right()
+                        }
+                    })
+                {
+                    self.ws.focus(*to + 1);
+                    return true;
+                }
+            }
             if k.code == K::F(4) {
                 self.config.studio.split = !self.config.studio.split;
                 return true;
@@ -336,6 +367,7 @@ impl App {
         let (x, y) = (m.column, m.row);
         let pt = (x, y).into();
         let click = matches!(m.kind, M::Down(MouseButton::Left));
+        let drag = matches!(m.kind, M::Drag(MouseButton::Left));
         let wheel = match m.kind {
             M::ScrollDown => 1,
             M::ScrollUp => -1,
@@ -363,7 +395,11 @@ impl App {
         }
         if let Some(ov) = self.overlays.last() {
             if wheel != 0 {
-                if matches!(ov, Overlay::Packages) && x >= (self.screen.width * 2 / 5).min(50) {
+                if matches!(ov, Overlay::Prefs { .. }) {
+                    self.settings_wheel(x, wheel > 0);
+                    return;
+                }
+                if matches!(ov, Overlay::Packages) && x >= self.screen.width * 5 / 12 {
                     self.key_click(if wheel > 0 { K::PageDown } else { K::PageUp });
                 } else {
                     self.key_click(if wheel > 0 { K::Down } else { K::Up });
@@ -375,7 +411,18 @@ impl App {
             }
             match ov {
                 Overlay::BoardUpdate { .. } => {
-                    if let Some(yes) = crate::boardglue::board_click(self.screen, x, y) {
+                    use crate::boardglue::Phase;
+                    let r = crate::boardglue::board_area(self.screen);
+                    if matches!(self.boards.phase, Phase::Rosetta | Phase::Failed) {
+                        let logged = self
+                            .boards
+                            .failure
+                            .as_ref()
+                            .is_some_and(|f| f.path.is_some());
+                        if let Some(key) = recovery_hit(r, self.boards.phase, logged, x, y) {
+                            self.key_click(key);
+                        }
+                    } else if let Some(yes) = crate::boardglue::board_click(self.screen, x, y) {
                         self.key_click(K::Char(if yes { 'y' } else { 'n' }));
                     }
                 }
@@ -417,11 +464,18 @@ impl App {
                         }
                     }
                 }
-                Overlay::Confirm { .. } => self.key_click(if x < self.screen.width / 2 {
-                    K::Esc
-                } else {
-                    K::Enter
-                }),
+                Overlay::Confirm { body, .. } => {
+                    let r =
+                        crate::widgets::centered(self.screen, 64, body.lines().count() as u16 + 4);
+                    if r.contains(pt) && y + 1 == r.bottom() {
+                        match x - r.x {
+                            1..=7 => self.key_click(K::Char('y')),
+                            9..=15 => self.key_click(K::Char('n')),
+                            17..=27 => self.key_click(K::Esc),
+                            _ => {}
+                        }
+                    }
+                }
                 Overlay::Info { .. } => self.key_click(K::Esc),
                 Overlay::Palette { sel, input } => {
                     self.list_click(y, *sel, self.palette_items(&input.text).len())
@@ -429,7 +483,25 @@ impl App {
                 Overlay::Picker {
                     sel, items, input, ..
                 } => self.list_click(y, *sel, Self::picker_filter(items, &input.text).len()),
-                _ => self.key_click(K::Enter),
+                Overlay::Prompt { .. } => {
+                    let r = crate::widgets::centered(
+                        self.screen,
+                        self.screen.width.saturating_sub(4).clamp(30, 70),
+                        5,
+                    );
+                    if r.contains(pt) && y + 1 == r.bottom() {
+                        match x - r.x {
+                            1..=10 => self.key_click(K::Enter),
+                            12..=23 => self.key_click(K::Esc),
+                            _ => {}
+                        }
+                    } else if y == r.y + 1
+                        && let Some(Overlay::Prompt { input, .. }) = self.overlays.last_mut()
+                    {
+                        input.click_col(x.saturating_sub(r.x + 3) as usize);
+                    }
+                }
+                _ => {}
             }
             return;
         }
@@ -446,6 +518,15 @@ impl App {
             return;
         }
         let main = self.desk.main;
+        if click && y + 2 == self.screen.bottom() && self.diags.banner_visible(self.styles()) {
+            if x + 14 >= self.screen.right() {
+                self.diags.banner_dismissed = true;
+                self.banner_armed = false;
+            } else {
+                self.jump_to_current_diag();
+            }
+            return;
+        }
         if y >= main.bottom() && click && self.diags.drawer_open {
             let items = self.diags.drawer_items();
             if let Some(i) = items.get(y.saturating_sub(main.bottom() + 1) as usize) {
@@ -519,7 +600,30 @@ impl App {
             self.key_click(key);
             return;
         }
-        if !click {
+        if let Content::Serial(v) = &mut self.ws.active_mut().content {
+            if click || drag {
+                if y + 2 == main.bottom() {
+                    v.input.click_col(x.saturating_sub(main.x + 2) as usize);
+                } else if click
+                    && let Some(&(_, key)) = v.controls.iter().find(|(rect, _)| rect.contains(pt))
+                {
+                    match key {
+                        'b' => self.key_click(K::F(3)),
+                        'n' => self.key_click(K::F(4)),
+                        's' => self.key_click(K::Enter),
+                        'p' => {
+                            v.paused = !v.paused;
+                            if !v.paused {
+                                v.scroll_back = 0;
+                            }
+                        }
+                        key => self.serial_key(&KeyEvent::new(K::Char(key), KeyModifiers::CONTROL)),
+                    }
+                }
+            }
+            return;
+        }
+        if !click && !(drag && self.desk.panes.iter().any(|(b, _)| b.contains(pt))) {
             return;
         }
         if self.desk.optimization.contains(pt) {
@@ -567,7 +671,11 @@ impl App {
                         hi = mid;
                     }
                 }
-                e.set_cursor_line_col(line, lo);
+                if drag {
+                    e.drag_to(line, lo);
+                } else {
+                    e.set_cursor_line_col(line, lo);
+                }
             }
             return;
         }
@@ -596,6 +704,10 @@ impl App {
                 }
             }
             Content::Manager(v) => {
+                if row == 2 {
+                    v.query.click_col(x.saturating_sub(main.x + 11) as usize);
+                    return;
+                }
                 if row < 4 {
                     return;
                 }
@@ -616,10 +728,21 @@ impl App {
                     }
                 }
             }
-            Content::Memory(v) => {
-                v.sel = row
-                    .saturating_sub(7)
-                    .min(v.report.symbols.len().saturating_sub(1))
+            Content::Memory(v) if row >= 7 => {
+                if v.show_sections {
+                    v.sel = v.sel.saturating_add(row - 7).min(
+                        v.report
+                            .sections
+                            .iter()
+                            .filter(|s| s.size > 0)
+                            .count()
+                            .saturating_sub(1),
+                    );
+                } else {
+                    let h = main.height.saturating_sub(9) as usize;
+                    let start = v.sel.saturating_sub(h.saturating_sub(1));
+                    v.sel = (start + row - 7).min(v.filtered().len().saturating_sub(1));
+                }
             }
             _ => {}
         }
@@ -646,5 +769,45 @@ impl App {
         if i == sel {
             self.key_click(K::Enter);
         }
+    }
+}
+
+fn recovery_hit(
+    r: Rect,
+    phase: crate::boardglue::Phase,
+    logged: bool,
+    x: u16,
+    y: u16,
+) -> Option<K> {
+    use crate::boardglue::Phase;
+    if y != r.bottom().saturating_sub(2)
+        || !r
+            .inner(ratatui::layout::Margin::new(1, 1))
+            .contains((x, y).into())
+    {
+        return None;
+    }
+    match (phase, logged, x - r.x) {
+        (Phase::Rosetta, _, 2..=29) => Some(K::Char('r')),
+        (Phase::Rosetta, _, 32..=43)
+        | (Phase::Failed, true, 14..=24)
+        | (Phase::Failed, false, 2..=12) => Some(K::Esc),
+        (Phase::Failed, true, 2..=11) => Some(K::Enter),
+        _ => None,
+    }
+}
+
+#[test]
+fn recovery_buttons_match_visible_actions() {
+    use crate::boardglue::Phase::{Failed, Rosetta};
+    for width in [80, 152] {
+        let r = crate::boardglue::board_area(Rect::new(0, 0, width, 42));
+        let hit = |phase, log, dx: u16| recovery_hit(r, phase, log, r.x + dx, r.bottom() - 2);
+        assert_eq!(hit(Rosetta, true, 3), Some(K::Char('r')));
+        assert_eq!(hit(Rosetta, true, 34), Some(K::Esc));
+        assert_eq!(hit(Rosetta, true, 30), None);
+        assert_eq!(hit(Failed, true, 3), Some(K::Enter));
+        assert_eq!(hit(Failed, true, 15), Some(K::Esc));
+        assert_eq!(hit(Failed, false, 3), Some(K::Esc));
     }
 }

@@ -1715,6 +1715,77 @@ esac
         assert!(a.restart_trigger.pending());
     }
 
+    #[test]
+    fn rendered_workspace_clicks_and_package_arrows() {
+        use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(152, 42)).unwrap();
+        let click = |a: &mut App, column, row| {
+            a.mouse(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column,
+                row,
+                modifiers: KeyModifiers::NONE,
+            })
+        };
+        term.draw(|f| a.render(f)).unwrap();
+        let card = a.desk.home.iter().find(|(_, i)| *i == 2).unwrap().0;
+        click(&mut a, card.x + 1, card.y + 1);
+        assert_eq!(a.tab_number(), 6);
+        term.draw(|f| a.render(f)).unwrap();
+        click(&mut a, 6, 12);
+        assert_eq!(a.desk.prefs.group, 2);
+        let tab = a.desk.tabs.iter().find(|(_, i)| *i == 5).unwrap().0;
+        click(&mut a, tab.x + 1, tab.y);
+        assert_eq!(a.tab_number(), 5);
+        term.draw(|f| a.render(f)).unwrap();
+        click(&mut a, 104, 8);
+        assert!(a.desk.packages.details);
+        a.key_click(KeyCode::Left);
+        assert!(!a.desk.packages.details);
+        a.key_click(KeyCode::Right);
+        assert!(a.desk.packages.details);
+        click(&mut a, 6, 7);
+        assert!(!a.desk.packages.details);
+    }
+
+    #[test]
+    fn board_retry_requires_explicit_r_and_failure_does_not_restart() {
+        use crate::boardglue::Phase;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.ports = vec![uno_port()];
+        a.board_ports_changed();
+        let failure = crate::board_diag::Failure {
+            reason: "Intel only".into(),
+            fix: crate::board_diag::INTEL.into(),
+            step: 0,
+            retry: true,
+            path: None,
+        };
+        a.boards.failure = Some(failure);
+        a.board_finished(false, "failed".into());
+        assert_eq!(a.boards.phase, Phase::Rosetta);
+        a.overlays.push(Overlay::BoardUpdate {
+            check: lowlvl_engine::boards::BoardCheck {
+                port: a.ports[0].name.clone(),
+                key: "2341:1002:uno".into(),
+                board: "Arduino".into(),
+                fqbn: None,
+                updates: vec![],
+            },
+            sel: 0,
+        });
+        a.key_click(KeyCode::Enter);
+        assert_eq!(a.boards.phase, Phase::Rosetta);
+        assert!(a.job.is_none());
+        a.key_click(KeyCode::Esc);
+        assert!(a.overlays.is_empty() && !a.restart_trigger.pending());
+    }
+
     fn studio_files(a: &mut App, root: &std::path::Path) {
         for (n,(name,src)) in [("sensor.hpp","#pragma once\n#include <cstdint>\n\nnamespace adc {\n  constexpr float vref = 3.3f;\n  constexpr uint32_t mask = 0xFFF;\n\n  struct Sample {\n    uint32_t raw;\n    float volts() const;\n  };\n}\n"),("sensor.cpp","#include \"sensor.hpp\"\n#include <cassert>\n\n// Convert a right-aligned 12-bit ADC sample.\nfloat adc::Sample::volts() const {\n  return vref * (raw & mask) / mask;\n}\n\nint main() {\n  const adc::Sample full{0xFFF};\n  assert(full.volts() == adc::vref);\n  assert(adc::Sample{0}.volts() == 0);\n  return 0;\n}\n")].into_iter().enumerate(){
             a.open_window(WindowKey::Untitled(n as u64+1),Content::Editor(Box::new(Editor::from_text(Some(root.join(name)),src))));
@@ -1794,13 +1865,18 @@ esac
         );
         assert!(matches!(&a.ws.active().content,Content::Editor(e) if !e.is_dirty()));
         a.settings(0);
-        for key in [
-            KeyCode::Tab,
-            KeyCode::Down,
-            KeyCode::Down,
-            KeyCode::Tab,
-            KeyCode::Enter,
-        ] {
+        assert!(a.desk.prefs.tree);
+        let before = a.config.to_toml().unwrap();
+        let mut release = KeyEvent::new(KeyCode::Down, KeyModifiers::NONE);
+        release.kind = ratatui::crossterm::event::KeyEventKind::Release;
+        a.handle_key(release);
+        assert_eq!(a.desk.prefs.group, 0);
+        for key in [KeyCode::Right, KeyCode::Right, KeyCode::Left] {
+            a.key_click(key);
+        }
+        assert!(a.desk.prefs.tree);
+        assert_eq!(before, a.config.to_toml().unwrap());
+        for key in [KeyCode::Down, KeyCode::Down, KeyCode::Right, KeyCode::Enter] {
             press(&mut a, key, KeyModifiers::NONE);
         }
         assert_eq!(a.desk.prefs.group, 2);
@@ -1871,7 +1947,45 @@ esac
         a.config.recent_projects = ["Blink.ino", "rgb_demo.ino", "sensor.cpp"]
             .map(String::from)
             .to_vec();
+        a.ports = vec![uno_port()];
+        a.offline = false;
+        a.config.updates.auto_check_board_updates = true;
+        a.board_ports_changed();
+        a.board_checked(a.boards.capture_id(), true, true, Ok(None));
         snap(&mut a, "home");
+        a.settings(4);
+        snap(&mut a, "board-settings");
+        a.overlays.clear();
+        let check = lowlvl_engine::boards::BoardCheck {
+            board: "Arduino UNO R4 WiFi".into(),
+            port: a.ports[0].name.clone(),
+            fqbn: Some("arduino:renesas_uno:unor4wifi".into()),
+            key: "2341:1002:uno".into(),
+            updates: vec![lowlvl_engine::boards::BoardUpdate {
+                kind: lowlvl_engine::boards::UpdateKind::Firmware {
+                    fqbn: "arduino:renesas_uno:unor4wifi".into(),
+                    module: "ESP32-S3".into(),
+                },
+                current: Some("0.4.1".into()),
+                latest: "0.5.2".into(),
+            }],
+        };
+        a.board_checked(a.boards.capture_id(), true, true, Ok(Some(check)));
+        snap(&mut a, "board-update");
+        a.boards.phase = crate::boardglue::Phase::Rosetta;
+        a.boards.failure = Some(crate::board_diag::Failure {
+            reason: "Intel-only flashing tool".into(),
+            fix: crate::board_diag::INTEL.into(),
+            path: None,
+            retry: true,
+            step: 0,
+        });
+        snap(&mut a, "rosetta");
+        a.overlays.clear();
+        a.boards = Default::default();
+        a.ports.clear();
+        a.offline = true;
+        a.config.updates.auto_check_board_updates = false;
         {
             use crate::views::manager::ManagerKind;
             use lowlvl_core::memory::{ElfMachine, Usage, parse_nm};

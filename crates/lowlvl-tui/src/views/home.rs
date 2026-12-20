@@ -584,6 +584,27 @@ fn dashboard(
         st.manifest.clone(),
         st.update.0.clone(),
     ];
+    let board = values[0].as_str();
+    let icon_width = 18;
+    let longest = values
+        .iter()
+        .map(|v| crate::editor::view::display_width(v))
+        .max()
+        .unwrap_or_default();
+    let show =
+        board != "No board connected" && longest + 12 + icon_width as usize <= env.width as usize;
+    let [meta, logo] = Layout::horizontal([
+        Constraint::Min(0),
+        Constraint::Length(if show { icon_width } else { 0 }),
+    ])
+    .areas(env);
+    if show {
+        let rows = crate::brand::icon(board).1.map(Line::from);
+        f.render_widget(
+            Paragraph::new(rows.to_vec()).style(p.fg(Slot::UiAccent2)),
+            Rect::new(logo.x, logo.y + 1, 16, 5),
+        );
+    }
     for (i, k) in ["Board", "Port", "SDK", "CLI", "Conf", "Update"]
         .iter()
         .enumerate()
@@ -598,9 +619,9 @@ fn dashboard(
         f.render_widget(
             Paragraph::new(Line::from(vec![
                 Span::styled(format!("{k:<6}: "), p.fg(Slot::UiMuted)),
-                Span::styled(clip(&values[i], (env.width - 12) as usize), style),
+                Span::styled(clip(&values[i], (meta.width - 12) as usize), style),
             ])),
-            Rect::new(env.x + 2, env.y + 1 + i as u16, env.width - 4, 1),
+            Rect::new(env.x + 2, env.y + 1 + i as u16, meta.width - 4, 1),
         );
     }
     let cols = Layout::horizontal([

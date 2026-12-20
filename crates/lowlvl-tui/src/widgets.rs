@@ -59,6 +59,17 @@ pub struct LineInput {
 }
 
 impl LineInput {
+    pub fn click_col(&mut self, col: usize) {
+        self.cursor = self
+            .text
+            .chars()
+            .scan(0, |width, c| {
+                *width += unicode_width::UnicodeWidthChar::width(c).unwrap_or(0);
+                Some(*width)
+            })
+            .take_while(|w| *w <= col)
+            .count();
+    }
     pub fn new(text: impl Into<String>) -> Self {
         let text = text.into();
         let cursor = text.chars().count();

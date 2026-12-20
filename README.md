@@ -97,7 +97,19 @@ Doctor finds installers on PATH and in standard tool folders. Enter installs a d
 
 Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.
 
-![Board updates](docs/assets/progress.png)
+Open **Preferences → Environment & Packages**. Use ↑ and ↓ to preview categories, → to enter the settings pane and ← to return. Press Enter or Space, or click a card, to change it. **Board update** enables scheduled checks. **Check for update** runs one now.
+
+![Automatic checks, interval and manual check in Environment and Packages](docs/assets/board-settings.png)
+
+Check the board, port and version before pressing **Y**. The UNO R4 WiFi connectivity update replaces your sketch. Keep a copy and upload it again afterward. Save your work first. The updater releases the serial port and restarts the CLI after success. **N** or **Esc** defers the update.
+
+![Board update confirmation with the proposed version change](docs/assets/board-update.png)
+
+On Apple Silicon, an Intel-only flashing helper can require Rosetta 2. **R** accepts Apple’s license, installs Rosetta and retries the interrupted step. **Esc** cancels. See the [recovery guide](docs/TROUBLESHOOTING.md#board-update-failures) for port errors and local logs.
+
+![Rosetta consent and retry on Apple Silicon](docs/assets/rosetta.png)
+
+![Live installation output](docs/assets/progress.png)
 
 ### Serial Plotter
 

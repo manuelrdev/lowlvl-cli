@@ -1606,6 +1606,32 @@ impl App {
                 }),
             },
             Overlay::BoardUpdate { check, mut sel } => {
+                use crate::boardglue::Phase;
+                if self.boards.phase == Phase::Failed {
+                    match k.code {
+                        KeyCode::Enter => {
+                            if let Some(path) =
+                                self.boards.failure.as_ref().and_then(|f| f.path.clone())
+                            {
+                                self.open_file(&path);
+                            };
+                            return None;
+                        }
+                        KeyCode::Esc | KeyCode::Char('n' | 'N') => return None,
+                        _ => return Some(Overlay::BoardUpdate { check, sel }),
+                    }
+                }
+                if self.boards.phase == Phase::Rosetta {
+                    if matches!(k.code, KeyCode::Esc | KeyCode::Char('n' | 'N')) {
+                        return None;
+                    }
+                    if matches!(k.code, KeyCode::Char('r' | 'R'))
+                        && !self.board_answer(&check, true)
+                    {
+                        return None;
+                    }
+                    return Some(Overlay::BoardUpdate { check, sel });
+                }
                 let answer = match k.code {
                     KeyCode::Left | KeyCode::Right | KeyCode::Tab | KeyCode::BackTab => {
                         sel = 1 - sel;
@@ -2109,6 +2135,11 @@ impl App {
                 self.ports = p;
                 self.ports_changed();
                 self.board_ports_changed();
+            }
+            AppEvent::BoardFailure { job, failure } => {
+                if self.job.as_ref().is_some_and(|j| j.id == job) {
+                    self.boards.failure = Some(failure);
+                }
             }
             AppEvent::BoardIdentified { id, name } => self.board_identified(id, name),
             AppEvent::BoardChecked {

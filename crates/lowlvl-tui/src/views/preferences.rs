@@ -51,6 +51,7 @@ impl App {
     pub fn settings(&mut self, group: usize) {
         self.desk.prefs = Settings {
             group,
+            tree: true,
             ..Default::default()
         };
         self.overlays.push(Overlay::Prefs { sel: 0 });
@@ -183,24 +184,24 @@ impl App {
                 s.query.clear();
                 sel = 0
             }
-            K::Left if s.tree => s.collapsed = true,
+            K::Left => s.tree = true,
+            K::Right if !s.tree => {}
             K::Enter | K::Right | K::Char(' ') if s.tree => {
                 s.collapsed = false;
                 s.tree = false;
+                sel = 0;
             }
             K::Up => sel = sel.saturating_sub(1),
             K::Down => sel = (sel + 1).min(rows.len().saturating_sub(1)),
-            K::Left | K::Right | K::Enter | K::Char(' ') => {
+            K::Enter | K::Char(' ') => {
                 let Some(&(id, _, ref value)) = rows.get(sel) else {
                     return Some(Overlay::Prefs { sel: 0 });
                 };
-                let dir = if k.code == K::Left { -1 } else { 1 };
+                let dir = 1;
                 let c = &mut self.config.studio;
                 match id {
                     41 => {
-                        if k.code == K::Enter {
-                            self.check_connected_board();
-                        }
+                        self.check_connected_board();
                         return Some(Overlay::Prefs { sel });
                     }
                     0..=14 => {
@@ -283,6 +284,10 @@ impl App {
         }
         Some(Overlay::Prefs { sel })
     }
+    pub fn settings_wheel(&mut self, x: u16, down: bool) {
+        self.desk.prefs.tree = x < width(self.screen.width);
+        self.key_click(if down { K::Down } else { K::Up });
+    }
     pub fn settings_click(&mut self, x: u16, y: u16) {
         let h = self.screen.height;
         if h < 11 {
@@ -293,12 +298,13 @@ impl App {
             return;
         }
         if y == h - 3 {
-            self.key_click(match x {
-                0..=12 => K::Char('/'),
-                13..=31 => K::Tab,
-                32..=54 => K::Enter,
-                _ => K::Esc,
-            });
+            match x {
+                0..=18 => self.key_click(K::Tab),
+                19..=47 => self.key_click(K::Enter),
+                48..=59 => self.key_click(K::Char('/')),
+                60..=72 => self.key_click(K::Esc),
+                _ => {}
+            }
             return;
         }
         if y < 5 || y >= h - 4 {
@@ -517,8 +523,10 @@ impl App {
             }
         }
         f.render_widget(
-            Paragraph::new(" [/] Search   [Tab] Switch pane   [Enter / Space] Toggle   [Esc] Back")
-                .style(accent),
+            Paragraph::new(
+                " [↑/↓/←/→] Navigate  [Enter / Space / Click] Toggle  [/] Search  [Esc] Back",
+            )
+            .style(accent),
             rect(0, h - 3, a.width, 1),
         );
         f.render_widget(Paragraph::new(format!(" config.toml: theme=\"{}\" | syntax={} | plotter.mode=\"{}\" | probe=\"{}\"   ·   Auto-save",p.theme.name,self.config.studio.syntax,format!("{:?}",self.config.plotter_mode).to_lowercase(),self.config.studio.backend)).style(muted),rect(0,h-2,a.width,1));

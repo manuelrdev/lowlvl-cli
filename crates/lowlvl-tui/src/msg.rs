@@ -51,6 +51,10 @@ pub enum AppEvent {
     Memory(Result<Box<MemoryReport>, String>),
     Update(UpdateMsg),
     /// Result of a connected-board update check.
+    BoardFailure {
+        job: u64,
+        failure: crate::board_diag::Failure,
+    },
     BoardIdentified {
         id: u64,
         name: Option<String>,

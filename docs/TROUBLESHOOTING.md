@@ -152,6 +152,21 @@ completion, hover and go-to-definition.
 No. Check for CLI updates manually. Board checks use your saved **Board update** preference. Use `--offline` to skip both. External tools such as arduino-cli can
 download files when you use package managers.
 
+### Board update failures
+
+Check the port on Home. Close other serial monitors and IDEs before retrying. The updater releases its own monitor, but another process can still hold the port.
+
+| Symptom | Next step |
+| --- | --- |
+| Apple Silicon reports `bad CPU type in executable` | An Intel-only helper such as `bossac` needs Rosetta 2. Choose **R** only if you agree to Apple’s license. The updater verifies translation and retries the interrupted step. Choose **Esc** to cancel. |
+| Rosetta installation failed | Check connectivity and device management restrictions. If authorized and you accept the license, run `/usr/sbin/softwareupdate --install-rosetta --agree-to-license`. Verify with `arch -x86_64 /usr/bin/true` before retrying. |
+| Windows reports `Access is denied` | Close other owners of the COM port. Check the current port number and USB driver in Device Manager after reconnecting. |
+| Linux reports `Permission denied` | Check the device owner with `ls -l /dev/ttyACM0` using your port. Check `id -nG` for the required group, commonly `dialout` or `uucp`. Check the board vendor’s udev rules and sign in again after group changes. |
+
+![Rosetta installation and retry options](assets/rosetta.png)
+
+Choose **Open Log** on failure. Start with **Bug Report Summary** and review the command, local paths, identifiers and raw output before sharing. Logs stay under `<LOWLVL_HOME>/logs/board-updates/<brand>/<board>-<YYYYMMDD-HHMMSS>-error.log`. See the [reference](REFERENCE.md#board-update-logs) for details.
+
 **The board update prompt says the firmware version is "unknown".**
 Reading the Wi-Fi/BLE module's firmware version requires uploading a checker
 sketch, which would replace your sketch, so lowlvl-cli never does that just to

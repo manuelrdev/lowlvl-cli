@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workspace preferences · lowlvl-cli Wiki</title>
-<meta name="description" content="Use Tab to change panes and / to search. Enter edits a value or opens a tool.">
+<meta name="description" content="Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.">
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="wiki-root" content="../../">
@@ -117,8 +117,8 @@
 <article class="doc">
 <p class="crumb">lowlvl-cli Features</p>
 <h1>Workspace preferences</h1>
-<p class="lead">Use Tab to change panes and / to search. Enter edits a value or opens a tool.</p>
-<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Ctrl+, / Cmd+, → Tab → ↑ ↓ → Tab → Enter / Space
+<p class="lead">Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Ctrl+, / Cmd+,    ↑ ↓    →    Enter / Space
 Text Editor → syntax, indentation, format, clangd, errors, split
 Appearance → Live Theme Picker → ↑ ↓ preview → Enter apply / Esc revert
 Braille Plotter → Minimal / Advanced
@@ -126,6 +126,11 @@ Embedded &amp; Probes → serial baud, USB, SWD / JTAG, SVD, optimization
 Environment &amp; Packages → Environment Doctor / Packages
 Application → Check Update / CPU + RAM / Shortcuts / About</code></pre></div>
 <figure class="screen"><img src="../../../assets/screenshots/preferences.png" alt="Workspace preferences"><figcaption>Workspace preferences</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/board-settings.png" alt="Environment &amp; Packages"><figcaption>Environment &amp; Packages</figcaption></figure>
+<p>Choose Check for update to check the connected board now. Save your work before pressing Y. The CLI restarts after a successful update. N or Esc defers it.</p>
+<figure class="screen"><img src="../../../assets/screenshots/board-update.png" alt="Board updates"><figcaption>Board updates</figcaption></figure>
+<p>On Apple Silicon, R accepts Apple’s license, installs Rosetta 2 and retries the failed step. Esc cancels. If the update fails, choose Open Log and review the summary before sharing it.</p>
+<figure class="screen"><img src="../../../assets/screenshots/rosetta.png" alt="Rosetta 2"><figcaption>Rosetta 2</figcaption></figure>
 <figure class="screen"><img src="../../../assets/screenshots/application.png" alt="Application and updates"><figcaption>Application and updates</figcaption></figure>
 <figure class="screen"><img src="../../../assets/screenshots/about.png" alt="About this installation"><figcaption>About this installation</figcaption></figure>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../hardware/platformio/"><span>← Previous</span><b>PlatformIO Migration</b></a><a class="next" href="../../packages/modules/"><span>Next →</span><b>Packages and optional modules</b></a></nav>

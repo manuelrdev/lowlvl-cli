@@ -4,7 +4,9 @@
 
 mod actions;
 pub mod app;
+mod board_diag;
 mod boardglue;
+mod brand;
 pub mod diag;
 pub mod editor;
 pub mod input;

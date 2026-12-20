@@ -285,6 +285,7 @@ pub struct Manager {
     input: String,
     message: String,
     scroll: u16,
+    pub(crate) details: bool,
     feed: Option<(u64, tokio::sync::mpsc::Receiver<Vec<u8>>)>,
     pending: Option<oneshot::Receiver<Result<String>>>,
     pending_count: usize,
@@ -471,6 +472,27 @@ impl App {
         }
         let list = m.list();
         let current = list.get(m.sel).copied();
+        if m.input.is_empty() {
+            match k.code {
+                K::Left | K::Right | K::Tab | K::BackTab => {
+                    m.details = match k.code {
+                        K::Left => false,
+                        K::Right => true,
+                        _ => !m.details,
+                    };
+                    return keep;
+                }
+                K::Up if m.details => {
+                    m.scroll = m.scroll.saturating_sub(1);
+                    return keep;
+                }
+                K::Down if m.details => {
+                    m.scroll = m.scroll.saturating_add(1);
+                    return keep;
+                }
+                _ => {}
+            }
+        }
         if k.code != K::Enter {
             m.confirmed = false;
         }
@@ -663,6 +685,7 @@ impl App {
             });
             return;
         }
+        m.details = x >= split;
         if y < 6 || x >= split || y >= h.saturating_sub(4) {
             return;
         }
@@ -753,7 +776,7 @@ impl App {
         for j in (offset..total).take(((a.height - 10) / step) as usize) {
             let y = 6 + (j - offset) as u16 * step;
             let selected = j == if tool { m.command } else { m.sel };
-            let st = if selected {
+            let st = if selected && !m.details {
                 p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg))
             } else {
                 p.base()

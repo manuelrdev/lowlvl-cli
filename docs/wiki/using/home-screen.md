@@ -19,6 +19,8 @@ Use the numbered tabs to switch workspaces.
 
 Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.
 
+The board name and port take priority. On narrow screens the brand icon disappears to leave room for long port names.
+
 ![Preferences](screenshots/preferences.png)
 
 ## The Home screen
@@ -48,6 +50,6 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 
 [[Ctrl+,]] (or [[F10]]) opens **Preferences**: theme, error styles, tab width, Serial Monitor defaults and the update checks. Changes apply immediately and are saved in `config/config.toml` in your [Developer folder](wiki:installation/developer-folder).
 
-Use Tab to change panes and / to search. Enter edits a value or opens a tool.
+Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.
 
 ![Workspace preferences](screenshots/preferences.png)

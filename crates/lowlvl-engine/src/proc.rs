@@ -225,6 +225,15 @@ impl ToolCommand {
     /// exit code once the child exits and both streams are drained.
     /// Dropping the returned future kills the child.
     pub async fn stream(&self, tx: mpsc::Sender<ProcEvent>) -> Result<Option<i32>, ProcError> {
+        self.stream_recorded(tx, None).await
+    }
+
+    /// Tee raw bytes to private diagnostic files before line splitting.
+    pub async fn stream_recorded(
+        &self,
+        tx: mpsc::Sender<ProcEvent>,
+        record: Option<(&std::fs::File, &std::fs::File)>,
+    ) -> Result<Option<i32>, ProcError> {
         let name = self.name();
         let (mut child, guard) = self.spawn(self.build(Stdio::null())?)?;
         let out = child.stdout.take();
@@ -233,8 +242,8 @@ impl ToolCommand {
         let tx_err = tx.clone();
         let work = async {
             tokio::join!(
-                pump(out, ProcEvent::Stdout, tx_out),
-                pump(err, ProcEvent::Stderr, tx_err),
+                pump_recorded(out, ProcEvent::Stdout, tx_out, record.map(|r| r.0)),
+                pump_recorded(err, ProcEvent::Stderr, tx_err, record.map(|r| r.1)),
             );
             child.wait().await
         };
@@ -376,11 +385,23 @@ where
     F: Fn(String) -> ProcEvent,
 {
     let Some(r) = r else { return };
+    pump_recorded(Some(r), wrap, tx, None).await;
+}
+async fn pump_recorded<R: AsyncRead + Unpin, F: Fn(String) -> ProcEvent>(
+    r: Option<R>,
+    wrap: F,
+    tx: mpsc::Sender<ProcEvent>,
+    record: Option<&std::fs::File>,
+) {
+    let Some(r) = r else { return };
     let mut reader = BufReader::new(r);
     let mut buf = Vec::new();
     while let Ok(chunk) = reader.fill_buf().await {
         if chunk.is_empty() {
             break;
+        }
+        if let Some(mut file) = record {
+            let _ = std::io::Write::write_all(&mut file, chunk);
         }
         let n = chunk.len();
         for &byte in chunk {

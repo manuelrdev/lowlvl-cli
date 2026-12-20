@@ -231,6 +231,11 @@ impl Editor {
         self.line(i).chars().count()
     }
 
+    pub(crate) fn drag_to(&mut self, line: usize, col: usize) {
+        let anchor = self.anchor.unwrap_or(self.cursor);
+        self.set_cursor_line_col(line, col);
+        self.anchor = Some(anchor);
+    }
     pub fn cursor(&self) -> usize {
         self.cursor
     }

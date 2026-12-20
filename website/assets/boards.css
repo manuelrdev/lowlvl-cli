@@ -10,3 +10,5 @@
 @media(max-width:599px){.brand-grid {grid-template-columns:1fr}}
 @media(min-width:600px) and (max-width:979px){.brand-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:980px){.brand-grid {max-width:77rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}}
+
+.brand-grid .brand-card .arduino-mark { width:2.6rem; height:auto; color:#00979d; stroke-width:2.4; }

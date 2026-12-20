@@ -256,3 +256,9 @@ Formula/                Homebrew formula (this repository is also a tap)
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+
+## Board update logs
+
+Open Log opens the failure report under `<LOWLVL_HOME>/logs/board-updates/`. Each brand has a folder. Board filenames use lowercase letters, digits and hyphens with a UTC timestamp. For example, `arduino/arduino-uno-r4-wifi-20261219-143012-error.log`.
+
+The popup condenses repeated messages. The file preserves stdout and stderr separately, plus system information, tool arguments, exit status, board identifiers, a suggested remedy and a bug report summary. Review sensitive paths and serial numbers before sharing any excerpt.
