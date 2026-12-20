@@ -69,6 +69,12 @@ impl OutputView {
             if self.busy {
                 self.progress.observe(&clean);
             }
+            let progress = |s: &str| {
+                s.contains('%') && (s.contains("pages") || (s.contains('[') && s.contains(']')))
+            };
+            if progress(&clean) && self.lines.back().is_some_and(|(s, _)| progress(s)) {
+                self.lines.pop_back();
+            }
             self.lines.push_back((clean, kind));
             while self.lines.len() > MAX_LINES {
                 self.lines.pop_front();
@@ -200,6 +206,15 @@ impl OutputView {
 mod tests {
     use super::*;
 
+    #[test]
+    fn replace_upload_progress() {
+        let mut o = OutputView::new("Upload");
+        for i in 1..=5 {
+            o.push(format!("[===] {i}% ({i}/13 pages)"), LineKind::Normal);
+        }
+        assert_eq!(o.len(), 1);
+        assert!(o.text().contains("5/13"));
+    }
     #[test]
     fn ring_and_sanitising() {
         let mut o = OutputView::new("Build");

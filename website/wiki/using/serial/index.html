@@ -196,10 +196,15 @@ Space → pause   + / - / wheel → zoom   X → ←/→ pan   R → reset
 A / B → ←/→     Δt, 1/Δt, ΔV, ΔI
 G → grid   D → logic   T → Auto / Rising / Falling / Single   [ ] → level
 1..4 → traces   CH1 → V   CH2 → mA</code></pre></div>
+<h2 id="multi-monitor-split-braille-plotter">Multi-Monitor &amp; Split Braille Plotter<a class="anchor" href="#multi-monitor-split-braille-plotter" aria-label="Link to this section" translate="no">#</a></h2>
+<p>In Code Studio, press Opt+P or Alt+P. Choose 1 for a live plot on the right. Press Opt+S or Alt+S to close it.</p>
+<figure class="screen"><img src="../../../assets/screenshots/split-plotter.png" alt="Code Studio with live plotter"><figcaption>Code Studio with live plotter</figcaption></figure>
+<p>Choose 2 to open a second terminal and move it to another display. During uploads the plotter releases the port and reconnects automatically. Use 1 over SSH.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --standalone-plotter --port /dev/ttyACM0 --baud 115200</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/sdk-errors/"><span>← Previous</span><b>C/C++ SDK &amp; Error Warnings</b></a><a class="next" href="../../using/themes/"><span>Next →</span><b>Themes &amp; Live Preview</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#serial-monitor">Serial Monitor</a></li><li class="l3"><a href="#uploading-while-the-monitor-is-open">Uploading while the monitor is open</a></li><li class="l3"><a href="#views-and-logging">Views and logging</a></li><li class="l2"><a href="#esp32-crash-backtraces">ESP32 crash backtraces</a></li><li class="l2"><a href="#serial-plotter">Serial Plotter</a></li><li class="l3"><a href="#what-to-print">What to print</a></li><li class="l2"><a href="#when-nothing-shows-up">When nothing shows up</a></li><li class="l2"><a href="#oscilloscope-controls">Oscilloscope controls</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#serial-monitor">Serial Monitor</a></li><li class="l3"><a href="#uploading-while-the-monitor-is-open">Uploading while the monitor is open</a></li><li class="l3"><a href="#views-and-logging">Views and logging</a></li><li class="l2"><a href="#esp32-crash-backtraces">ESP32 crash backtraces</a></li><li class="l2"><a href="#serial-plotter">Serial Plotter</a></li><li class="l3"><a href="#what-to-print">What to print</a></li><li class="l2"><a href="#when-nothing-shows-up">When nothing shows up</a></li><li class="l2"><a href="#oscilloscope-controls">Oscilloscope controls</a></li><li class="l2"><a href="#multi-monitor-split-braille-plotter">Multi-Monitor &amp; Split Braille Plotter</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/serial.md" rel="noopener">Edit page on GitHub</a>

@@ -282,13 +282,14 @@ impl App {
 
     /// How long the loop may sleep before it needs to wake for timers.
     pub fn live_plot(&self) -> bool {
-        matches!(&self.ws.active().content, Content::Plot(p) if !p.paused)
+        (matches!(&self.ws.active().content, Content::Plot(p) if !p.paused)
+            || self.desk.inline.is_some() && matches!(self.ws.active().content, Content::Editor(_)))
             && self.overlays.is_empty()
             && !self.diags.drawer_open
     }
 
     pub fn tick_interval(&self) -> Duration {
-        if self.live_plot() || self.package_busy() {
+        if self.desk.standalone.is_some() || self.live_plot() || self.package_busy() {
             return Duration::from_millis(50);
         }
         if matches!(
@@ -311,6 +312,10 @@ impl App {
     }
 
     pub fn on_tick(&mut self) {
+        if self.desk.standalone.is_some() {
+            self.watch_plot();
+            return;
+        }
         self.poll_package();
         self.maybe_check_boards();
         self.frame = self.frame.wrapping_add(1);
@@ -475,6 +480,9 @@ impl App {
                 return;
             }
         }
+        if self.section_key(&k) {
+            return;
+        }
         let mut k = k;
         if cfg!(target_os = "macos") && has_alt(&k) {
             use ratatui::crossterm::event::KeyModifiers as M;
@@ -505,7 +513,7 @@ impl App {
                         .position(|w| w.id == id && !w.content.is_dirty())
                     && i > 0
                 {
-                    self.close_index(i);
+                    self.close_window_at(i, false);
                 }
                 self.desk.bridge.disconnect();
                 self.workspace_tab(1);
@@ -974,8 +982,34 @@ impl App {
     // ---- rendering -------------------------------------------------------
 
     pub fn render(&mut self, f: &mut Frame) {
-        self.render_content(f);
+        if let Some(w) = &self.desk.standalone
+            && let Content::Plot(v) = &mut self.ws.active_mut().content
+        {
+            self.screen = f.area();
+            let connected = self.serial.contains_key(&v.port);
+            if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
+                v.advanced(f, f.area(), &self.pal, &self.config.studio);
+            } else {
+                v.render(f, f.area(), &self.pal, connected);
+            }
+            if !connected {
+                f.render_widget(
+                    ratatui::widgets::Paragraph::new(if w.paused {
+                        "Paused during upload..."
+                    } else {
+                        self.status
+                            .as_ref()
+                            .map_or("Waiting for serial port…", |s| s.0.as_str())
+                    })
+                    .style(self.pal.fg(Slot::UiAccent)),
+                    Rect::new(0, 0, f.area().width, 1),
+                );
+            }
+        } else {
+            self.render_content(f);
+        }
         self.draw_dialog(f);
+        self.draw_choice(f);
         // Clear widgets reset terminal colors. Restore the active surface behind them.
         let bg = crate::style::rgb(self.pal.bg_color(Slot::UiBg), (12, 14, 20));
         for cell in &mut f.buffer_mut().content {
@@ -1478,6 +1512,11 @@ impl App {
                 "{m}+S Save • {m}+R Compile • {m}+U Upload • {m}+, Prefs • F1 • Esc: Back · 2×Esc: Close → Home"
             );
         }
+        if area.width >= 85
+            && let Some(hint) = self.section_hint()
+        {
+            right = format!("{hint} · Esc Back · 2×Esc Home");
+        }
         right = crate::keybindings::labels(right);
         let w = area.width as usize;
         let (mid, mid_style) = match &self.status {
@@ -1718,6 +1757,107 @@ mod window_tests {
         a.key_click(KeyCode::Enter);
         assert!(a.active_editor().unwrap().path.is_none());
     }
+    #[test]
+    fn section_shortcuts_and_preview() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        a.paths.as_mut().unwrap().portable_root = Some(dir.path().into());
+        let alt = |a: &mut App, c| press(a, KeyCode::Char(c), KeyModifiers::ALT);
+        alt(&mut a, 'e');
+        a.key_click(KeyCode::Enter);
+        let ed = a.active_editor().unwrap();
+        assert!(ed.is_example_preview && !ed.is_dirty() && ed.title().ends_with("[Example]"));
+        a.dispatch(Action::Verify);
+        let file = a.desk.source.clone().unwrap();
+        assert!(
+            file.starts_with(
+                dir.path()
+                    .canonicalize()
+                    .unwrap()
+                    .join("cache/example-runs")
+            ) && file.exists()
+        );
+        a.active_editor().unwrap().insert_text("//test");
+        a.dispatch(Action::Upload);
+        assert!(
+            a.desk.dialog.is_none() && std::fs::read_to_string(&file).unwrap().contains("//test")
+        );
+        a.dispatch(Action::Save);
+        assert!(a.desk.dialog.is_some());
+        a.key_click(KeyCode::Esc);
+        alt(&mut a, 'w');
+        a.key_click(KeyCode::Char('n'));
+        assert!(!file.exists());
+        assert!(
+            a.active_editor()
+                .unwrap()
+                .title()
+                .starts_with("Untitled-1.ino")
+        );
+        for _ in 1..9 {
+            alt(&mut a, 'n');
+        }
+        for n in '1'..='9' {
+            alt(&mut a, n);
+            assert_eq!(
+                a.active_editor().unwrap().untitled_id,
+                n.to_digit(10).unwrap() as u64
+            );
+        }
+        alt(&mut a, 'w');
+        a.key_click(KeyCode::Char('n'));
+        assert_eq!(a.active_editor().unwrap().untitled_id, 8);
+        a.config.studio.source = "Host stdout".into();
+        alt(&mut a, 'p');
+        a.key_click(KeyCode::Char('1'));
+        assert!(a.desk.inline.is_some() && a.active_editor().is_some());
+        alt(&mut a, 's');
+        assert!(a.desk.inline.is_none());
+        press(&mut a, KeyCode::Char('4'), KeyModifiers::CONTROL);
+        alt(&mut a, 'p');
+        assert!(matches!(&a.ws.active().content,Content::Plot(v) if v.paused));
+        a.open_serial_on("mock-serial-invalid", false);
+        alt(&mut a, 'h');
+        assert!(matches!(&a.ws.active().content,Content::Serial(v) if v.filters.hexlify));
+        a.settings(0);
+        alt(&mut a, 'p');
+        assert_eq!(a.desk.prefs.group, 2);
+        a.overlays.clear();
+        a.show_packages();
+        alt(&mut a, '3');
+        assert!(a.desk.packages.probe_preset());
+        assert!(!crate::sections::HELP.contains("Fn"));
+        assert_eq!(
+            crate::keybindings::ALT_LABEL,
+            if cfg!(target_os = "macos") {
+                "Opt"
+            } else {
+                "Alt"
+            }
+        );
+    }
+    #[test]
+    fn run_targets_follow_selection() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        for name in ["test.c.ino", "test2.ino"] {
+            let p = d.path().join(name);
+            std::fs::write(&p, crate::builtins::EXAMPLES[0].3).unwrap();
+            a.open_file(&p);
+        }
+        for (action, key, file) in [
+            (Action::Verify, KeyCode::Enter, "test2.ino"),
+            (Action::Upload, KeyCode::Char('1'), "test.c.ino"),
+        ] {
+            a.dispatch(action);
+            assert!(a.desk.choice.is_some());
+            a.key_click(key);
+            assert!(a.desk.source.as_ref().unwrap().ends_with(file));
+            assert_eq!(a.project.as_ref().unwrap().main_file, a.desk.source);
+        }
+        press(&mut a, KeyCode::Char('w'), KeyModifiers::ALT);
+        assert!(a.active_editor().unwrap().title().contains("test2"));
+    }
     fn app(dir: &std::path::Path) -> App {
         let paths = AppPaths::resolve(
             |k: &str| (k == "LOWLVL_CONFIG_DIR").then(|| dir.to_path_buf()),
@@ -1796,6 +1936,7 @@ mod window_tests {
         use std::os::unix::fs::PermissionsExt;
         let d = tempfile::tempdir().unwrap();
         let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
         a.offline = false;
         a.overlays.clear();
         let (tx, mut rx) = App::channel();
@@ -1867,6 +2008,7 @@ esac
         use std::os::unix::fs::PermissionsExt;
         let d = tempfile::tempdir().unwrap();
         let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
         a.offline = false;
         a.overlays.clear();
         let (tx, mut rx) = App::channel();
@@ -2104,11 +2246,12 @@ esac
                 .map(|r| r.iter().map(|c| c.symbol()).collect())
                 .collect();
             let row = lines.iter().position(|l| l.contains("Verify")).unwrap();
-            assert!(lines[row].contains(if width < 125 {
-                "Verify "
-            } else {
-                "Verify / Compile"
-            }));
+            assert!(
+                ["Run", "Verify", "Save", "Examples", "Split", "Plotter"]
+                    .iter()
+                    .all(|label| lines[row].contains(label))
+            );
+            assert!(!lines.iter().any(|l| l.contains("#pre")));
             assert!(
                 lines
                     .iter()
@@ -2396,8 +2539,17 @@ esac
             o.push("Process exited with code 0", LineKind::Success);
         }
         studio_files(&mut a, std::path::Path::new(""));
-        a.config.studio.split = true;
+        a.config.studio.split = false;
         snap(&mut a, "studio");
+        a.desk.inline = Some("Demo".into());
+        a.config.plotter_mode = PlotMode::Advanced;
+        snap(&mut a, "split-plotter");
+        a.desk.inline = None;
+        a.build(crate::jobs::Intent::Upload);
+        assert!(a.desk.choice.is_some());
+        snap(&mut a, "run-picker");
+        a.desk.choice = None;
+        a.config.studio.split = true;
         a.desk.bridge.open = true;
         snap(&mut a, "bridge");
         a.desk.bridge.open = false;
@@ -2690,8 +2842,13 @@ esac
             })
         ));
         press(&mut a, KeyCode::Char('n'), KeyModifiers::NONE);
-        assert_eq!(a.ws.len(), 1);
-        assert_eq!(a.ws.active_index(), 0);
+        assert_eq!(a.ws.len(), 2);
+        assert!(
+            a.active_editor()
+                .unwrap()
+                .title()
+                .starts_with("Untitled-1.ino")
+        );
     }
 
     #[test]

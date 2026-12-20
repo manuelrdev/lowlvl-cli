@@ -470,3 +470,11 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .local-preview .workspace{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:.5rem}
 .local-preview :is(select,input,pre){font:inherit;color:inherit;background:inherit;min-width:0;overflow:auto;max-height:16rem}
 .local-preview option,.local-preview optgroup{background:#181926;color:#eef}
+
+#files{display:block;max-height:none;min-width:0}
+.code-tabs,.code-tools{display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:center;gap:.15em}
+#files button{white-space:nowrap;flex:none}
+.code-tools [data-do="split"]{margin-left:auto}
+#studio-plot{order:2;flex:0 0 46%;min-width:0;overflow:auto}
+.local-preview [data-choice]{display:block;width:100%;text-align:left}
+.local-preview [data-choice]:focus{outline:2px solid currentColor}

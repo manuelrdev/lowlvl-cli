@@ -86,6 +86,13 @@ pub(crate) async fn forward(mut rx: mpsc::Receiver<ProcEvent>, jt: JobTx) -> (St
     (err, code)
 }
 
+#[derive(Clone)]
+pub(crate) struct UploadTarget {
+    root: PathBuf,
+    sketch_dir: PathBuf,
+    build_dir: PathBuf,
+    fqbn: String,
+}
 impl App {
     /// For a loose-files folder: the active file, or else the most recently
     /// opened editor in that folder (so F9 works from the Build window too).
@@ -186,6 +193,7 @@ impl App {
     }
 
     pub fn cancel_job(&mut self) {
+        self.desk.example = None;
         if let Some(j) = self.job.take() {
             if matches!(&j.window,WindowKey::Output(name) if name=="Update"||name=="Doctor Removal")
             {
@@ -241,14 +249,90 @@ impl App {
             self.set_status("Wait for the current job", false);
             return;
         }
+        let tabs = self.editor_tabs();
+        if tabs.len() > 1 && matches!(intent, Intent::Verify | Intent::Upload) {
+            let sel = tabs
+                .iter()
+                .position(|i| *i == self.ws.active_index())
+                .unwrap_or_default();
+            self.desk.choice = Some(crate::sections::Choice::Run(
+                intent,
+                sel,
+                self.target_rows(),
+            ));
+            return;
+        }
+        if !tabs.contains(&self.ws.active_index())
+            && let Some(i) = tabs.first()
+        {
+            self.ws.focus(i + 1);
+        }
+        self.build_selected(intent)
+    }
+    pub(crate) fn build_selected(&mut self, intent: Intent) {
+        self.switch_context();
+        let home = self.package_root();
+        self.desk.example = None;
+        self.desk.staged = None;
+        self.boards.retry = false;
+        if let Some(ed) = self.active_editor().filter(|e| e.is_example_preview) {
+            let file = match ed.stage_example(&home) {
+                Ok(p) => p,
+                Err(e) => {
+                    self.set_status(e.to_string(), true);
+                    return;
+                }
+            };
+            let run = ed.example_run.clone();
+            let Ok((mut pr, Some(file))) = Project::detect(&file) else {
+                self.set_status("Cannot load staged example", true);
+                return;
+            };
+            self.desk.example = run;
+            pr.main_file = Some(file.clone());
+            self.project = Some(pr);
+            self.env_name = None;
+            self.desk.source = Some(file);
+            self.build_inner(intent);
+            if self.job.is_none() {
+                self.desk.example = None;
+            }
+            return;
+        }
         if self.active_editor().is_some_and(|e| e.path.is_none()) {
             self.saving(false);
             return;
         }
         self.desk.source = self.ws.active().content_path();
+        if let Some(path) = &self.desk.source {
+            if let Ok((detected, _)) = Project::detect(path) {
+                if self
+                    .project
+                    .as_ref()
+                    .is_none_or(|p| p.root != detected.root || p.kind != detected.kind)
+                {
+                    self.project = Some(detected);
+                }
+                if let Some(project) = &mut self.project {
+                    project.main_file = Some(path.clone());
+                }
+            } else {
+                self.set_status("Cannot detect selected project", true);
+                return;
+            }
+        }
         self.desk.staged = None;
         self.boards.retry = false;
         self.build_inner(intent)
+    }
+    fn target_label(&self) -> String {
+        self.desk
+            .source
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
     }
     fn build_inner(&mut self, intent: Intent) {
         if self.boards.probing {
@@ -323,7 +407,14 @@ impl App {
             None
         };
         let mut sketch = project.root.clone();
-        if !project.root.join(format!("{}.ino", project.name)).is_file() {
+        let main = project.root.join(format!("{}.ino", project.name));
+        if !main.is_file()
+            || self
+                .desk
+                .source
+                .as_ref()
+                .is_some_and(|p| p != &main && p.extension().is_some_and(|x| x == "ino"))
+        {
             let Some(src) = self
                 .desk
                 .source
@@ -357,7 +448,12 @@ impl App {
                 return;
             }
         };
-        self.desk.built = Some((project.root.clone(), env_name.to_string(), req.fqbn.clone()));
+        self.desk.built = Some(UploadTarget {
+            root: project.root.clone(),
+            sketch_dir: sketch.clone(),
+            build_dir: build_dir.clone(),
+            fqbn: req.fqbn.clone(),
+        });
         req.build_path = Some(build_dir.clone());
         req.export_binaries = intent == Intent::Export;
         req.optimize_for_debug = intent == Intent::Debug;
@@ -386,8 +482,10 @@ impl App {
             }
             _ => FollowUp::None,
         };
-        let Some(jt) = self.start_job("Build", format!("Build · {} · {}", project.name, req.fqbn))
-        else {
+        let Some(jt) = self.start_job(
+            "Build",
+            format!("Build · {} → {}", self.target_label(), req.fqbn),
+        ) else {
             return;
         };
         let libraries = self.package_root().join("libraries");
@@ -478,7 +576,20 @@ impl App {
             return;
         };
         let sources: Vec<PathBuf> = if project.kind == ProjectKind::Plain {
-            self.plain_target(&project.root).into_iter().collect()
+            if let Some(src) = &self.desk.source {
+                if !src.extension().and_then(|s| s.to_str()).is_some_and(|s| {
+                    matches!(
+                        s.to_ascii_lowercase().as_str(),
+                        "c" | "cc" | "cpp" | "cxx" | "c++"
+                    )
+                }) {
+                    self.set_status("Select a C or C++ source tab to build", true);
+                    return;
+                }
+                vec![src.clone()]
+            } else {
+                self.plain_target(&project.root).into_iter().collect()
+            }
         } else {
             project.host_sources(env)
         };
@@ -541,7 +652,11 @@ impl App {
         };
         let Some(jt) = self.start_job(
             "Build",
-            format!("Build · {} · host ({:?})", project.name, hb.compiler.family),
+            format!(
+                "Build · {} · host ({:?})",
+                self.target_label(),
+                hb.compiler.family
+            ),
         ) else {
             return;
         };
@@ -626,10 +741,39 @@ impl App {
             }
         }
         let root = project.root.clone();
-        let Some(jt) = self.start_job("Build", format!("pio · {env_name}")) else {
+        let port = if intent == Intent::Upload {
+            self.monitor_port()
+        } else {
+            None
+        };
+        let home = self.package_root();
+        let Some(jt) = self.start_job(
+            "Build",
+            format!("pio · {} · {env_name}", self.target_label()),
+        ) else {
             return;
         };
+        if let Some(p) = &port {
+            self.release_port(p);
+            args.extend(["--upload-port".into(), p.clone()]);
+        }
         let task = tokio::spawn(async move {
+            let _lock = if let Some(p) = port {
+                match crate::detach::reserve(&home, &p).await {
+                    Ok(lock) => Some(lock),
+                    Err(err) => {
+                        jt.done(JobOutcome {
+                            success: false,
+                            summary: err.to_string(),
+                            diagnostics: None,
+                            follow: FollowUp::None,
+                        });
+                        return;
+                    }
+                }
+            } else {
+                None
+            };
             let (tx, rx) = mpsc::channel(256);
             let cmd = ToolCommand::new(&pio)
                 .args(&args)
@@ -738,6 +882,9 @@ impl App {
                 // give a port released for an upload back to the monitor
                 self.restore_handoff();
                 self.follow_up(outcome.follow);
+                if self.job.is_none() {
+                    self.desk.example = None;
+                }
                 self.maybe_check_boards();
             }
         }
@@ -754,7 +901,7 @@ impl App {
                         self.desk
                             .built
                             .as_ref()
-                            .is_some_and(|(_, _, f)| f.contains("XIAO")),
+                            .is_some_and(|t| t.fqbn.contains("XIAO")),
                     )
                 {
                     self.choose_board(&port, &b.fqbn, &b.name);
@@ -781,13 +928,16 @@ impl App {
     }
 
     fn upload(&mut self, port: String, programmer: Option<String>) {
-        let Some(project) = self.project.clone() else {
+        let Some(UploadTarget {
+            root,
+            sketch_dir,
+            build_dir,
+            fqbn,
+        }) = self.desk.built.clone()
+        else {
             return;
         };
-        let Some((root, env_name, fqbn)) = self.desk.built.clone() else {
-            return;
-        };
-        if root != project.root || self.board_target(&port).is_some_and(|f| f != fqbn) {
+        if self.board_target(&port).is_some_and(|f| f != fqbn) {
             self.set_status("Target changed. Verify again before uploading.", true);
             return;
         }
@@ -800,15 +950,11 @@ impl App {
             return;
         };
         let up = UploadRequest {
-            sketch_dir: self
-                .desk
-                .staged
-                .as_ref()
-                .map_or_else(|| project.root.clone(), |d| d.path().join("Sketch")),
+            sketch_dir,
             fqbn: fqbn.clone(),
             port: port.clone(),
             programmer,
-            input_dir: Some(project.build_dir(&env_name)),
+            input_dir: Some(build_dir),
         };
         let args = match up.args() {
             Ok(a) => a,
@@ -834,11 +980,27 @@ impl App {
             }
             v
         };
-        let Some(jt) = self.start_job("Build", format!("Upload · {fqbn} → {port}")) else {
+        let Some(jt) = self.start_job(
+            "Build",
+            format!("Upload · {} → {fqbn} · {port}", self.target_label()),
+        ) else {
             return;
         };
         self.release_port(&port);
+        let home = self.package_root();
         let task = tokio::spawn(async move {
+            let _reservation = match crate::detach::reserve(&home, &port).await {
+                Ok(lock) => lock,
+                Err(err) => {
+                    jt.done(JobOutcome {
+                        success: false,
+                        summary: err.to_string(),
+                        diagnostics: None,
+                        follow: FollowUp::None,
+                    });
+                    return;
+                }
+            };
             jt.line(format!("Uploading to {port}…"), false);
             let (tx, rx) = mpsc::channel(256);
             let cmd = ArduinoCli::new(&cli_path)
@@ -866,7 +1028,7 @@ impl App {
                 summary,
                 diagnostics: None,
                 follow: if !ok && let Some(chip) = crate::identity::mismatch(&err) {
-                    FollowUp::RetryChip(port, chip, project.root)
+                    FollowUp::RetryChip(port, chip, root)
                 } else {
                     FollowUp::None
                 },

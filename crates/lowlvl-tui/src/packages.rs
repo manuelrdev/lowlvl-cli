@@ -295,6 +295,9 @@ fn row_step(h: u16) -> u16 {
     if h >= 32 { 3 } else { 1 }
 }
 impl Manager {
+    pub(crate) fn leave_search(&mut self) {
+        self.search = false;
+    }
     pub(crate) fn module_tab(&self) -> u8 {
         match self.tool {
             Some(i @ 0..=1) => 7 + i as u8,
@@ -931,5 +934,12 @@ mod tests {
             assert!(!path.exists());
             assert!(parse(&s.replace(&p.id, "../bad")).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+impl Manager {
+    pub(crate) fn probe_preset(&self) -> bool {
+        self.marked == [2, 5].into()
     }
 }

@@ -59,17 +59,17 @@ async function drive(page) {
   for (const os of await page.locator(".dl-card .tabs button").all()) await os.click();
   await page.locator("#st-example").selectOption("blink");
   await page.locator("#st-bug").click();
-  await page.locator("#st-verify").click();
+  await page.locator("#st-verify").click(); await page.keyboard.press("Enter");
   await page.locator("#st-example").selectOption("blink");
-  await page.locator("#st-verify").click();
-  await page.locator("#st-run").click();
+  await page.locator("#st-verify").click(); await page.keyboard.press("Enter");
+  await page.locator("#st-run").click(); await page.keyboard.press("Enter");
   await page.waitForFunction(() => /running/.test(document.getElementById("st-step").textContent), null, { timeout: 10000 });
   await page.locator("#st-stop").click();
   await page.locator('#st-tabs [data-win="3"]').click();
   await page.locator("#st-fw").click();
   await page.keyboard.press("Escape");
   await page.locator("#st-example").selectOption("fft");
-  await page.locator("#st-run").click();
+  await page.locator("#st-run").click(); await page.keyboard.press("Enter");
   await page.waitForFunction(() => /finished/.test(document.getElementById("st-step").textContent), null, { timeout: 15000 });
 }
 

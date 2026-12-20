@@ -9,6 +9,7 @@ mod boardglue;
 mod brand;
 mod bridge;
 mod builtins;
+mod detach;
 pub mod diag;
 mod dialog;
 pub mod editor;
@@ -19,6 +20,7 @@ mod lspglue;
 pub mod msg;
 pub mod overlays;
 mod packages;
+mod sections;
 mod serialglue;
 mod studio;
 pub mod style;
@@ -112,6 +114,9 @@ fn spawn_background(app: &App) {
 /// Start the TUI and block until the user quits.
 /// Returns `true` when the user asked to restart into a just-installed update.
 pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
+    run_with_plotter(opts, None)
+}
+pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std::io::Result<bool> {
     term::install_panic_hook();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -124,7 +129,12 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
         let ctl = InputControl::default();
         input::spawn_reader(tx.clone(), ctl.clone())?;
         let mut app = App::new(opts, tx, serial_tx, tui.enhanced_keys);
-        spawn_background(&app);
+        if let Some((port, baud)) = plot {
+            app.started = true;
+            app.start_plot(port, baud)?;
+        } else {
+            spawn_background(&app);
+        }
         if app.config.mouse_enabled {
             term::enable_mouse()?;
         }
@@ -146,14 +156,15 @@ pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
                     app.after_first_frame();
                 }
             }
-            let enabled = app.config.telemetry_style != lowlvl_core::config::TelemetryStyle::Off;
+            let enabled = app.desk.standalone.is_none()
+                && app.config.telemetry_style != lowlvl_core::config::TelemetryStyle::Off;
             if enabled && meter.is_none() {
                 meter = Some(tokio::spawn(telemetry::monitor(meter_tx.clone())));
             }
             if !enabled && let Some(task) = meter.take() {
                 task.abort();
             }
-            let timeout = if app.live_plot() {
+            let timeout = if app.live_plot() && app.dirty {
                 next_plot.saturating_duration_since(std::time::Instant::now())
             } else {
                 app.tick_interval()

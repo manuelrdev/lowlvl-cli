@@ -7,28 +7,45 @@ description: Every important shortcut, why some keys have two versions, how to u
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
-## Ghostty and macOS
+## Section shortcuts
 
-See the terminal name in **Application → About** or Environment Doctor. Use Opt+N, Opt+O, Opt+W and Opt+, for New, Open, Close and Preferences. Opt+F1 opens the palette, Opt+F4 toggles split view and Opt+F8 steps into problems. Bare function keys still work when forwarded. Ctrl+P also opens the palette. Ctrl+S, Ctrl+R and Ctrl+U save, verify and upload. Terminals can reserve Cmd keys or send special characters for Option. Use the Ctrl alternatives in that case.
+Ctrl+1 through Ctrl+8 switch workspaces. Esc goes back. Press Esc twice for Home. Fn usually stays in the keyboard firmware, so the terminal receives Option or Alt instead.
 
-Open Examples with Opt+E on macOS or Alt+E elsewhere. Enter opens a copy. On first save choose a name, browse with arrows and Enter, or create a folder. A name without an extension becomes an Arduino sketch in a matching folder. Esc keeps the draft.
+| Section | Actions in order | macOS | Windows / Linux |
+|---|---|---|---|
+| Code Studio | Tabs, close, new, open, examples | `Opt+1..9` `Opt+W` `Opt+N` `Opt+O` `Opt+E` | `Alt+1..9` `Alt+W` `Alt+N` `Alt+O` `Alt+E` |
+| Code Studio | Split, alternate split, plotter, link, problems | `Opt+S` `Opt+F4` `Opt+P` `Opt+L` `Opt+F8` | `Alt+S` `Alt+F4` `Alt+P` `Alt+L` `Alt+F8` |
+| Serial | Pause, clear, hex, timestamps, baud, decoder | `Opt+P` `Opt+C` `Opt+H` `Opt+T` `Opt+B` `Opt+D` | `Alt+P` `Alt+C` `Alt+H` `Alt+T` `Alt+B` `Alt+D` |
+| Plotter | Pause, mode, grid, reset, cursor A, cursor B, detach | `Opt+P` `Opt+M` `Opt+G` `Opt+R` `Opt+A` `Opt+B` `Opt+D` | `Alt+P` `Alt+M` `Alt+G` `Alt+R` `Alt+A` `Alt+B` `Alt+D` |
+| Packages | Install, remove, Student, Firmware, Pro Probe, filter | `Opt+I` `Opt+D` `Opt+1` `Opt+2` `Opt+3` `Opt+F` | `Alt+I` `Alt+D` `Alt+1` `Alt+2` `Alt+3` `Alt+F` |
+| Preferences | Themes, doctor, update, plotter, search | `Opt+T` `Opt+D` `Opt+U` `Opt+P` `Opt+F` | `Alt+T` `Alt+D` `Alt+U` `Alt+P` `Alt+F` |
+
+## Run a sketch
+
+Open an example with Opt+E or Alt+E. Ctrl+R verifies and Ctrl+U uploads the current text without saving. Ctrl+S saves your own copy.
+
+![Built-in Examples](screenshots/examples.png)
+
+With several tabs, press Enter for the highlighted file or choose a number. Click × to close a tab. The adjacent tab takes focus. Closing the last tab opens a blank sketch.
+
+![Select Tab to Compile / Upload](screenshots/run-picker.png)
 
 ## The short version
 
 | Action | Keys |
 |---|---|
 | Command Palette (every action, searchable) | [[F1]] or [[Ctrl+Shift+P]] |
-| Go to window 1–8 | [[Ctrl+1]]…[[Ctrl+8]] or [[Alt+1]]…[[Alt+8]] |
+| Go to window 1–8 | [[Ctrl+1]]…[[Ctrl+8]] |
 | Next / previous window | [[Ctrl+Tab]] / [[Ctrl+Shift+Tab]], or [[F6]] / [[Shift+F6]] |
-| Close window, back to Home | [[Ctrl+W]] |
+| Close tab | [[Ctrl+W]] |
 | New sketch / open / save | [[Ctrl+N]] / [[Ctrl+O]] / [[Ctrl+S]] |
 | Verify (compile) | [[Ctrl+R]] or [[F5]] |
 | Upload / Run | [[Ctrl+U]] or [[F9]] |
 | Stop a running job | [[Ctrl+.]] or [[Alt+.]] |
 | Next / previous problem | [[F8]] / [[Shift+F8]] |
-| Serial Monitor / Plotter | [[Ctrl+Shift+M]] / [[Ctrl+Shift+L]], or [[Alt+M]] / [[Alt+L]] |
+| Serial Monitor / Plotter | [[Ctrl+Shift+M]] / [[Ctrl+Shift+L]], [[F1]] |
 | Boards / Library Manager | [[Ctrl+Shift+B]] / [[Ctrl+Shift+I]], or [[Alt+B]] / [[Alt+I]] |
-| Select board & port | [[Alt+P]] |
+| Select board & port | [[F1]] |
 | Find / replace | [[Ctrl+F]] / [[Ctrl+H]] |
 | Auto format | [[Ctrl+T]] |
 | Preferences | [[Ctrl+,]] or [[F10]] |
@@ -39,7 +56,7 @@ The **Keyboard Shortcuts** screen ([[Alt+K]]) shows the complete list, including
 
 ## Why many keys have two versions
 
-Terminals are old technology. Many of them can't send chords like [[Ctrl+1]], [[Ctrl+Tab]] or [[Ctrl+Shift+M]]: they arrive as a plain `1`, a `Tab`, or nothing. So most actions have a second key that works everywhere: [[Alt+1]], [[F6]], [[Alt+M]] and so on.
+Terminals are old technology. Many of them can't send chords like [[Ctrl+1]], [[Ctrl+Tab]] or [[Ctrl+Shift+M]]: they arrive as a plain `1`, a `Tab`, or nothing. So most actions have a second key that works everywhere: [[F6]], [[Alt+M]] and so on.
 
 Modern terminals (kitty, WezTerm, Ghostty, foot, recent Alacritty, iTerm2 with one setting) support an improved keyboard mode. lowlvl-cli turns it on automatically, and then the Arduino-IDE-style chords work too. The Home screen always shows the version that works in **your** terminal.
 
@@ -82,7 +99,7 @@ By default Windows Terminal uses a few chords for itself, so lowlvl-cli never se
 @@ Linux
 ### Which terminals send everything
 
-kitty, WezTerm, Ghostty, foot and recent Alacritty support the improved keyboard mode, so every [[Ctrl]] chord works. GNOME Terminal, Konsole, xterm and the Linux console don't, so use the second key ([[Alt+1]], [[F6]], [[Alt+M]], …). The Home screen shows which ones apply.
+kitty, WezTerm, Ghostty, foot and recent Alacritty support the improved keyboard mode, so every [[Ctrl]] chord works. GNOME Terminal, Konsole, xterm and the Linux console don't, so use the second key ([[F6]], [[Alt+M]], …). The Home screen shows which ones apply.
 
 ### Inside tmux or screen
 
@@ -95,7 +112,7 @@ On macOS these actions also answer to **Cmd**:
 
 | Cmd | Action | Cmd | Action |
 |---|---|---|---|
-| [[⌘+1]]…[[⌘+8]] | go to window 1–8 | [[⌘+W]] | close window, back to Home |
+| [[⌘+1]]…[[⌘+8]] | go to window 1–8 | [[⌘+W]] | close tab |
 | [[⌘+Q]] | quit and stop every task | [[⌘+N]] | new sketch |
 | [[⌘+O]] | open | [[⌘+S]] / [[⌘+Shift+S]] | save / save as |
 | [[⌘+R]] | verify | [[⌘+U]] | upload / run |
@@ -169,7 +186,7 @@ Add a `[keys]` table to `config/config.toml` in your Developer folder. Each entr
 [keys]
 "build.verify" = ["f7", "ctrl+r"]
 "tools.serial_monitor" = ["ctrl+alt+m"]
-"window.focus.2" = ["alt+2"]
+"window.focus.2" = ["ctrl+2"]
 ```
 
 Modifiers are `ctrl`, `alt`, `shift` and (macOS) `cmd`, joined with `+`, then a key: a letter, digit or punctuation, `f1`…`f12`, `tab`, `enter`, `esc`, `space`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown` or an arrow (`up`, `down`, `left`, `right`). The action ids are listed on the Keyboard Shortcuts screen and in `docs/KEYBINDINGS.md`.
@@ -177,15 +194,15 @@ Modifiers are `ctrl`, `alt`, `shift` and (macOS) `cmd`, joined with `+`, then a 
 > [!NOTE]
 > If an entry has a typo, an unknown action or two actions on the same key, lowlvl-cli tells you on start and uses the default keys until it's fixed. It never half-applies a broken keymap.
 
-## Split editor and build output
+## Code Studio toolbar
 
 ```text
 Tab / Shift+Tab    next / previous editor (2+ files)
-F4                 split
+Opt+S / Alt+S      split
 Ctrl+S / Cmd+S     save
 Ctrl+W / Cmd+W     close
 Alt+R / Alt+H      RTOS/GDB / Hex/Mem/SVD
 Home → F           All → Sketches → C/C++
 ```
 
-![Split editor and build output](screenshots/studio.png)
+![Code Studio toolbar](screenshots/studio.png)

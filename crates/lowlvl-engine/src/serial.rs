@@ -95,7 +95,19 @@ impl SerialSession {
         if port.is_empty() || port.starts_with('-') {
             return Err("invalid port name".into());
         }
-        let mut sp = serialport::new(port, baud)
+        // The macOS serial driver uses IOSSIOSPEED, unavailable on PTY slaves.
+        #[cfg(target_os = "macos")]
+        let driver_baud = if port
+            .strip_prefix("/dev/ttys")
+            .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        {
+            0
+        } else {
+            baud
+        };
+        #[cfg(not(target_os = "macos"))]
+        let driver_baud = baud;
+        let mut sp = serialport::new(port, driver_baud)
             .timeout(READ_TIMEOUT)
             .open()
             .map_err(|e| explain_open_error(port, &e))?;

@@ -128,3 +128,15 @@ A / B → ←/→     Δt, 1/Δt, ΔV, ΔI
 G → grid   D → logic   T → Auto / Rising / Falling / Single   [ ] → level
 1..4 → traces   CH1 → V   CH2 → mA
 ```
+
+## Multi-Monitor & Split Braille Plotter
+
+In Code Studio, press Opt+P or Alt+P. Choose 1 for a live plot on the right. Press Opt+S or Alt+S to close it.
+
+![Code Studio with live plotter](screenshots/split-plotter.png)
+
+Choose 2 to open a second terminal and move it to another display. During uploads the plotter releases the port and reconnects automatically. Use 1 over SSH.
+
+```sh
+lowlvl-cli --standalone-plotter --port /dev/ttyACM0 --baud 115200
+```

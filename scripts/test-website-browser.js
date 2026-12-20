@@ -242,10 +242,19 @@ async function verifyModules(page) {
   await act("examples");
   await page.fill(".local-preview input","SineAndCosinePlot");
   await page.keyboard.press("Enter");
+  const current=page.locator('#files [data-do^="file-"][aria-pressed="true"]');
+  assert.match(await current.innerText(),/SineAndCosinePlot\.ino \[Example\]$/);
+  await act("verify");
+  await page.keyboard.press("Enter");
+  assert.match(await page.locator("#console").textContent(),/SineAndCosinePlot\.ino/);
   await act("save");
   await page.fill(".local-preview input","waves");
   await page.keyboard.press("Enter");
   assert.match(await page.locator("#files").textContent(),/waves\.ino/);
+  await act("file-blink");
+  await page.keyboard.press("Alt+n");
+  await page.keyboard.press("Alt+w");
+  assert.equal(await page.locator('#st-tabs [data-win="2"]').getAttribute("aria-selected"),"true");
   await act("file-blink");
   await act("select-board");
   await page.fill("#st-modal input","esp32:esp32:esp32s3");
@@ -253,9 +262,13 @@ async function verifyModules(page) {
   await page.keyboard.press("Enter");
   assert.match(await page.locator("#st-status").textContent(),/ESP32S3 Dev Module/);
   await page.keyboard.press("Alt+p");
-  await page.waitForSelector("#cancel-board");
-  await page.keyboard.press("Escape");
-  assert.equal(await page.locator("#st-modal .catalog").count(),0);
+  await page.waitForSelector("[data-choice]");
+  await page.keyboard.press("1");
+  assert.ok(await page.locator("#studio-plot").isVisible());
+  await page.keyboard.press("Alt+s");
+  assert.ok(await page.locator("#studio-plot").isHidden());
+  await act("verify"); await page.keyboard.press("Enter");
+  assert.match(await page.locator("#console").textContent(),/Blink.ino/i);
   assert.match(await page.locator("#files").textContent(),/Ctrl\+S|Cmd\+S/);
   await tab(6);
   assert.ok(await page.locator("#panel-6 aside button:focus").count());
@@ -305,7 +318,7 @@ async function verifyModules(page) {
   await act("advanced");await act("plot");
   await tab(2);await act("file-sensor");await act("split");
   assert.ok((await page.locator("#other-file").innerText()).includes("#pragma once"));
-  await click("#st-run");
+  await click("#st-run"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.getElementById("console").textContent.includes("2 tests · exit 0"), null, {timeout:8000});
   await tab(2);
   await page.fill("#st-code","int main() {return 0;}");
@@ -377,7 +390,7 @@ async function checkStudio(page) {
   }
   if (await page.locator("#st-stop").isEnabled()) await click("#st-stop");
   await page.locator("#st-example").selectOption("rgb");
-  await click("#st-run");
+  await click("#st-run"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector("#st-serial").textContent.includes("red:1"),null,{timeout:12000});
   await click("#st-stop");
   const send = async command => {
@@ -453,7 +466,7 @@ async function verifyPlayground(browser, origin, viewport) {
   await page.locator("#st-example").selectOption("blink");
   await page.locator("#st-bug").click();
   assert.notEqual(await editor.inputValue(), original, "Inject Bug did not change the sketch");
-  await page.locator("#st-verify").click();
+  await page.locator("#st-verify").click(); await page.keyboard.press("Enter");
   await page.waitForFunction(() => {
     const banner = document.getElementById("st-banner");
     return !banner.hidden && /ERROR/.test(banner.textContent);
@@ -461,7 +474,7 @@ async function verifyPlayground(browser, origin, viewport) {
 
   await page.locator("#st-example").selectOption("xiao");
   await page.locator("#st-example").selectOption("blink");
-  await page.locator("#st-run").click();
+  await page.locator("#st-run").click(); await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.getElementById("st-serial").textContent.includes("led:"), null, { timeout: 10000 });
   await page.locator('#st-tabs [data-win="4"]').click();
   await page.waitForFunction(() => /[\u2800-\u28ff]/u.test(document.getElementById("st-plot").textContent), null, { timeout: 10000 });
@@ -493,6 +506,11 @@ async function verifyPlayground(browser, origin, viewport) {
   await editor.focus();
   for (const win of [1, 2, 3, 4]) {
     await page.keyboard.press(`Alt+${win}`);
+    assert.equal(await page.locator('#st-tabs [data-win="2"]').getAttribute("aria-selected"),"true");
+    assert.equal(await page.locator('#files .code-tabs [data-do^="file-"]').nth(win-1).getAttribute("aria-pressed"),"true");
+  }
+  for (const win of [1, 2, 3, 4]) {
+    await page.keyboard.press(`Control+${win}`);
     assert.equal(await page.locator(`#st-tabs [data-win="${win}"]`).getAttribute("aria-selected"), "true");
   }
   assert.deepEqual(errors, [], "playground emitted browser errors");

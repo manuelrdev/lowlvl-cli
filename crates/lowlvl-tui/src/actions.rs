@@ -295,6 +295,7 @@ impl App {
             KeyHelp => {
                 let mut text =
                     String::from("All actions can be remapped in config.toml under [keys].\n\n");
+                text.push_str(&crate::keybindings::labels(crate::sections::HELP.into()));
                 for act in Action::all() {
                     text.push_str(&format!("{:<34} {}\n", act.title(), self.keymap.hint(act)));
                 }
@@ -372,10 +373,7 @@ impl App {
         match self.ws.open(key, content) {
             Ok(i) => Some(self.ws.windows()[i].id),
             Err(OpenError::Full) => {
-                self.set_status(
-                    "all 9 windows hold unsaved files — save or close one first",
-                    true,
-                );
+                self.set_status("No free slots — save or close a tab first", true);
                 None
             }
         }
@@ -543,6 +541,9 @@ impl App {
     }
 
     pub(crate) fn close_index(&mut self, idx: usize) {
+        self.close_window_at(idx, true);
+    }
+    pub(crate) fn close_window_at(&mut self, idx: usize, stay: bool) {
         let id = self.ws.windows()[idx].id;
         if let Some(job) = &self.job
             && self.ws.windows()[idx].key == job.window
@@ -550,10 +551,20 @@ impl App {
             self.cancel_job();
         }
         self.lsp_close(id);
+        let editor = matches!(self.ws.windows()[idx].content, Content::Editor(_));
         self.ws.close(idx);
         self.release_unused_ports();
-        // back to Home, whichever window was closed
-        self.ws.focus(1);
+        if editor && stay {
+            let tabs = self.editor_tabs();
+            if let Some(i) = tabs.iter().find(|i| **i >= idx).or(tabs.last()) {
+                self.ws.focus(i + 1);
+                self.switch_context();
+            } else {
+                self.untitled(crate::builtins::EXAMPLES[0].3);
+            }
+        } else {
+            self.ws.focus(1);
+        }
     }
 
     fn request_quit(&mut self) {

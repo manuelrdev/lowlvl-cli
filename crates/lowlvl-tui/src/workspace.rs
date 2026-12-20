@@ -246,7 +246,18 @@ impl Workspace {
         }
         let id = self.fresh_id();
         let win = Window { id, key, content };
-        if self.windows.len() < MAX_WINDOWS {
+        let editors = self
+            .windows
+            .iter()
+            .filter(|w| matches!(w.content, Content::Editor(_)))
+            .count();
+        let file = matches!(win.content, Content::Editor(_));
+        let full = if file {
+            editors >= 9
+        } else {
+            self.windows.len() - editors >= MAX_WINDOWS
+        };
+        if !full {
             self.remember(self.windows.len());
             self.windows.push(win);
             self.active = self.windows.len() - 1;
@@ -255,7 +266,11 @@ impl Workspace {
                 .mru
                 .iter()
                 .filter_map(|wid| self.windows.iter().position(|w| w.id == *wid))
-                .find(|&i| i != 0 && !self.windows[i].content.is_dirty())
+                .find(|&i| {
+                    i != 0
+                        && matches!(self.windows[i].content, Content::Editor(_)) == file
+                        && !self.windows[i].content.is_dirty()
+                })
                 .ok_or(OpenError::Full)?;
             self.remember(victim);
             let old = self.windows[victim].id;
@@ -294,7 +309,7 @@ impl Workspace {
     #[cfg(test)]
     fn check_invariants(&self) {
         assert!(matches!(self.windows[0].key, WindowKey::Home));
-        assert!(!self.windows.is_empty() && self.windows.len() <= MAX_WINDOWS);
+        assert!(!self.windows.is_empty() && self.windows.len() <= MAX_WINDOWS + 9);
         assert!(self.active < self.windows.len());
         for (i, a) in self.windows.iter().enumerate() {
             for b in &self.windows[i + 1..] {
@@ -343,13 +358,13 @@ mod tests {
     }
 
     #[test]
-    fn tenth_window_replaces_lru_clean_window() {
+    fn tenth_editor_replaces_lru_clean_editor() {
         let mut ws = Workspace::new();
-        for n in 0..8 {
+        for n in 0..9 {
             let (k, c) = file(n);
             ws.open(k, c).unwrap();
         }
-        assert_eq!(ws.len(), 9);
+        assert_eq!(ws.len(), 10);
         // make every editor dirty except f3
         for w in ws.windows_mut().iter_mut() {
             if let Content::Editor(e) = &mut w.content

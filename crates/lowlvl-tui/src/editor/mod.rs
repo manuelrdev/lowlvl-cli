@@ -121,6 +121,9 @@ pub struct Editor {
     /// Bumped on every change; used as the LSP document version.
     pub version: i32,
     pub untitled_id: u64,
+    pub is_example_preview: bool,
+    pub example_name: String,
+    pub example_run: Option<std::sync::Arc<tempfile::TempDir>>,
 }
 
 impl Editor {
@@ -163,6 +166,9 @@ impl Editor {
             view_height: 20,
             version: 1,
             untitled_id: 0,
+            is_example_preview: false,
+            example_name: String::new(),
+            example_run: None,
         }
     }
 
@@ -182,13 +188,48 @@ impl Editor {
         Ok(ed)
     }
 
+    pub fn stage_example(&mut self, home: &std::path::Path) -> std::io::Result<PathBuf> {
+        if self.example_run.is_none() {
+            let root = home.join("cache/example-runs");
+            std::fs::create_dir_all(&root)?;
+            let slug: String = self
+                .example_name
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .take(48)
+                .collect();
+            let slug = if slug.is_empty() { "Example" } else { &slug };
+            let dir = tempfile::Builder::new()
+                .prefix(slug)
+                .rand_bytes(0)
+                .tempdir_in(&root)
+                .or_else(|err| {
+                    if err.kind() == std::io::ErrorKind::AlreadyExists {
+                        tempfile::Builder::new().prefix(slug).tempdir_in(&root)
+                    } else {
+                        Err(err)
+                    }
+                })?;
+            self.example_run = Some(std::sync::Arc::new(dir));
+        }
+        let dir = self.example_run.as_ref().unwrap().path();
+        let file = dir.join(dir.file_name().unwrap()).with_extension("ino");
+        std::fs::write(&file, self.text())?;
+        Ok(file)
+    }
     pub fn title(&self) -> String {
         let name = self
             .path
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_else(|| format!("Untitled-{}.ino", self.untitled_id));
+            .unwrap_or_else(|| {
+                if self.is_example_preview {
+                    format!("{}.ino [Example]", self.example_name)
+                } else {
+                    format!("Untitled-{}.ino", self.untitled_id)
+                }
+            });
         if self.is_dirty() {
             format!("{name}●")
         } else {
@@ -926,6 +967,8 @@ impl Editor {
             self.language = Language::for_path(Some(&target));
             self.lex_cache.truncate(1);
             self.path = Some(target.clone());
+            self.is_example_preview = false;
+            self.example_run = None;
         }
         Ok(target)
     }

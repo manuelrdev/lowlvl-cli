@@ -31,7 +31,7 @@ fn native(s: &str, mac: bool) -> String {
 pub const fn mod_key() -> &'static str {
     "Ctrl"
 }
-pub const TABS: &str = "Ctrl+1..9  ";
+pub const TABS: &str = "Ctrl+1..8  ";
 pub fn platform_hint(text: &'static str) -> Cow<'static, str> {
     native(text, cfg!(target_os = "macos")).into()
 }

@@ -43,6 +43,13 @@ research and engineering use.";
     disable_version_flag = true
 )]
 struct Cli {
+    /// Open a dedicated serial plotter in this terminal
+    #[arg(long, requires = "port", conflicts_with = "path")]
+    standalone_plotter: bool,
+    #[arg(long, requires = "standalone_plotter")]
+    port: Option<String>,
+    #[arg(long,default_value_t=115200,value_parser=clap::value_parser!(u32).range(1..))]
+    baud: u32,
     /// Sketch folder, project folder or source file to open
     path: Option<PathBuf>,
 
@@ -314,13 +321,16 @@ fn launch(paths: Option<AppPaths>, cli: &Cli, exe: Option<PathBuf>) -> ExitCode 
     for w in &warnings {
         eprintln!("warning: {w}");
     }
-    match lowlvl_tui::run(lowlvl_tui::LaunchOptions {
-        path: cli.path.clone(),
-        theme: cli.theme.clone(),
-        paths,
-        target: TARGET.into(),
-        offline: cli.offline,
-    }) {
+    match lowlvl_tui::run_with_plotter(
+        lowlvl_tui::LaunchOptions {
+            path: cli.path.clone(),
+            theme: cli.theme.clone(),
+            paths,
+            target: TARGET.into(),
+            offline: cli.offline,
+        },
+        cli.port.clone().map(|port| (port, cli.baud)),
+    ) {
         Ok(false) => ExitCode::SUCCESS,
         Ok(true) => restart(exe),
         Err(e) => {
@@ -554,4 +564,20 @@ mod tests {
         assert_eq!(abbreviate_home("x", None), "x");
         assert_eq!(abbreviate_home("/a", Some(OsStr::new("/"))), "/a");
     }
+}
+
+#[test]
+fn standalone_plotter_args() {
+    let c = Cli::try_parse_from([
+        "lowlvl-cli",
+        "--standalone-plotter",
+        "--port",
+        "COM7",
+        "--baud",
+        "9600",
+    ])
+    .unwrap();
+    assert_eq!(c.port.as_deref(), Some("COM7"));
+    assert_eq!(c.baud, 9600);
+    assert!(Cli::try_parse_from(["app", "--standalone-plotter"]).is_err());
 }

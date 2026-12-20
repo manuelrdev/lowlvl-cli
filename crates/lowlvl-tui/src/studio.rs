@@ -22,9 +22,16 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    pub(crate) choice: Option<crate::sections::Choice>,
+    pub choice_area: Rect,
+    pub plot_button: Rect,
+    pub inline: Option<String>,
+    pub plot_area: Rect,
+    pub(crate) standalone: Option<crate::detach::Watcher>,
+    pub example: Option<std::sync::Arc<tempfile::TempDir>>,
     pub staged: Option<tempfile::TempDir>,
     pub source: Option<std::path::PathBuf>,
-    pub built: Option<(std::path::PathBuf, String, String)>,
+    pub(crate) built: Option<crate::jobs::UploadTarget>,
     pub dialog: Option<Box<crate::dialog::Dialog>>,
     pub bridge: crate::bridge::Bridge,
     pub home: Vec<(Rect, usize)>,
@@ -73,6 +80,8 @@ impl Desk {
         self.panes.clear();
         self.buttons.clear();
         self.split_button = Rect::default();
+        self.plot_button = Rect::default();
+        self.plot_area = Rect::default();
         self.optimization = Rect::default();
         self.files.clear();
         self.console = Rect::default();
@@ -176,7 +185,7 @@ impl App {
         if let Content::Editor(e) = &self.ws.active().content
             && e.find.is_none()
         {
-            if self.config.studio.split
+            if self.code_split()
                 && k.modifiers == KeyModifiers::ALT
                 && let K::Char(c) = k.code
                 && (c == 'l' || self.desk.bridge.open && "cxabh".contains(c))
@@ -212,6 +221,9 @@ impl App {
                 }
             }
             if k.code == K::F(4) {
+                if self.desk.inline.take().is_some() {
+                    return true;
+                }
                 self.config.studio.split = !self.config.studio.split;
                 if !self.config.studio.split && self.desk.bridge.open {
                     self.link_action('l');
@@ -239,10 +251,9 @@ impl App {
         }
         let p = &self.pal;
         let mut x = r.x;
-        let m = mod_key();
         for (i, window) in self.ws.windows().iter().enumerate() {
             if let Content::Editor(e) = &window.content {
-                let name = format!(" {}{} × ", if e.is_dirty() { "● " } else { "" }, e.title());
+                let name = format!(" {} × ", e.title());
                 let b = Rect::new(x, r.y, crate::editor::view::display_width(&name) as u16, 1);
                 if b.right() + 15 > r.right() {
                     break;
@@ -262,40 +273,42 @@ impl App {
         let add = Rect::new(x, r.y, 3, 1);
         self.desk.buttons.push((add, Action::NewSketch));
         f.render_widget(Paragraph::new("[+]").style(p.fg(Slot::UiAccent)), add);
-        self.desk.optimization = Rect::new(r.right().saturating_sub(10), r.y, 10, 1);
-        f.render_widget(
-            Paragraph::new(format!("[ {} ▾ ]", self.config.studio.optimization))
-                .style(p.fg(Slot::UiAccent2)),
-            self.desk.optimization,
-        );
         r.y += 1;
         r.height -= 1;
-        x = r.x;
-        let compact = r.width < 125;
-        let verify = if compact {
-            "Verify"
-        } else {
-            "Verify / Compile"
-        };
-        let run = if compact { "Run" } else { "Upload / Run" };
-        for (label, action) in [
-            (format!("[{m}+O] Open"), Some(Action::Open)),
-            (format!("[{m}+S] Save"), Some(Action::Save)),
-            (format!("[{m}+R] {verify}"), Some(Action::Verify)),
-            (format!("[{m}+U] {run}"), Some(Action::Upload)),
-            ("[F4] Split".into(), None),
-            ("[F8] Problems".into(), Some(Action::NextDiagnostic)),
-            (format!("[{m}+W] Close"), Some(Action::CloseWindow)),
-            (format!("[{m}+N] New"), Some(Action::NewSketch)),
-            ("[Alt+E] Examples".into(), Some(Action::OpenExample)),
-        ] {
-            let label = crate::keybindings::labels(label);
-            if x + label.len() as u16 > r.right() && r.height > 5 {
-                r.y += 1;
-                r.height -= 1;
-                x = r.x;
+        let wide = r.width >= 105;
+        let compact = r.width < 52;
+        let mut x = r.x;
+        for (i, (title, key, action)) in [
+            ("▶ Run", "Ctrl+U", Some(Action::Upload)),
+            ("✓ Verify", "Ctrl+R", Some(Action::Verify)),
+            ("Save", "Ctrl+S", Some(Action::Save)),
+            ("Examples", "Alt+E", Some(Action::OpenExample)),
+            ("Split", "Alt+S", None),
+            ("Plotter", "Alt+P", None),
+            ("", "", None),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if i == 4 {
+                x = x.max(r.right().saturating_sub(if wide {
+                    39
+                } else if compact {
+                    16
+                } else {
+                    23
+                }));
             }
-            let b = Rect::new(x, r.y, label.len() as u16, 1);
+            let label = if i == 6 {
+                format!("[{} ▾]", self.config.studio.optimization)
+            } else if wide {
+                crate::keybindings::labels(format!("{title} ({key})"))
+            } else if compact {
+                ["Run", "Test", "Save", "Ex", "S", "Plot"][i].into()
+            } else {
+                title.into()
+            };
+            let b = Rect::new(x, r.y, crate::editor::view::display_width(&label) as u16, 1);
             if b.right() > r.right() {
                 break;
             }
@@ -303,17 +316,18 @@ impl App {
                 Paragraph::new(label).style(p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))),
                 b,
             );
-            if let Some(a) = action {
-                self.desk.buttons.push((b, a))
-            } else {
-                self.desk.split_button = b
+            match action {
+                Some(a) => self.desk.buttons.push((b, a)),
+                None if i == 4 => self.desk.split_button = b,
+                None if i == 5 => self.desk.plot_button = b,
+                _ => self.desk.optimization = b,
             }
             x = b.right() + 1;
         }
         r.y += 1;
         r.height -= 1;
         self.desk.toolbar_end = r.y;
-        if self.config.studio.split && r.height >= 8 {
+        if self.code_split() && r.height >= 8 && r.width >= 56 {
             self.desk.bridge.button = Rect::new(r.x, r.y, r.width.min(22), 1);
             let label = crate::platform_hint("[Alt+L] Link A ↔ B");
             let title = self
@@ -333,17 +347,6 @@ impl App {
             r.height -= 1;
             self.desk.toolbar_end = r.y;
         }
-        if r.height >= 10 {
-            f.render_widget(
-                Paragraph::new(
-                    " #pre    kw    type    fn()    {struct}    CONST    0xFF    \"str\"    //cmt",
-                )
-                .style(p.fg(Slot::UiMuted)),
-                Rect::new(r.x, r.y, r.width, 1),
-            );
-            r.y += 1;
-            r.height -= 1;
-        }
         let idx = self.ws.active_index();
         if let Some(id) = self.desk.output
             && r.height >= 11
@@ -355,7 +358,10 @@ impl App {
             let out = Rect::new(r.x, r.bottom(), r.width, h);
             self.desk.console = out;
             let b = ratatui::widgets::Block::bordered()
-                .title(" Integrated Compile & Test Terminal ")
+                .title(format!(
+                    " {} · Integrated Compile & Test Terminal ",
+                    o.title
+                ))
                 .border_style(p.border(false));
             o.render(f, b.inner(out), p, false, "·");
             f.render_widget(b, out);
@@ -368,7 +374,22 @@ impl App {
                 );
             }
         }
-        if self.config.studio.split
+        if let Some(port) = &self.desk.inline
+            && let Some(i) = self
+                .ws
+                .index_of(&crate::workspace::WindowKey::Plot(port.clone()))
+            && let Content::Plot(v) = &mut self.ws.windows_mut()[i].content
+        {
+            let right = Rect::new(r.x + r.width / 2, r.y, r.width - r.width / 2, r.height);
+            r.width /= 2;
+            self.desk.plot_area = right;
+            if self.config.plotter_mode == PlotMode::Advanced {
+                v.advanced(f, right, p, &self.config.studio);
+            } else {
+                v.render(f, right, p, self.serial.contains_key(port));
+            }
+        }
+        if self.code_split()
             && r.width >= 56
             && let Some(j) = self
                 .ws
@@ -443,6 +464,30 @@ impl App {
             M::ScrollUp => -1,
             _ => 0,
         };
+        if self.desk.choice.is_some() {
+            let r = self.desk.choice_area;
+            if click && r.contains(pt) && y - r.y < 9 {
+                self.key_click(K::Char((b'1' + (y - r.y) as u8) as char));
+            }
+            return;
+        }
+        if self.desk.standalone.is_some() {
+            if let Content::Plot(v) = &mut self.ws.active_mut().content {
+                v.pointer(self.screen, m, &self.config.studio);
+            }
+            return;
+        }
+        if self.overlays.is_empty()
+            && self.desk.plot_area.contains(pt)
+            && let Some(port) = &self.desk.inline
+            && let Some(i) = self
+                .ws
+                .index_of(&crate::workspace::WindowKey::Plot(port.clone()))
+            && let Content::Plot(v) = &mut self.ws.windows_mut()[i].content
+        {
+            v.pointer(self.desk.plot_area, m, &self.config.studio);
+            return;
+        }
         if self.desk.dialog.is_some() {
             if click {
                 self.dialog_click(x, y)
@@ -745,6 +790,10 @@ impl App {
                     _ => 'l',
                 });
             }
+            return;
+        }
+        if self.desk.plot_button.contains(pt) {
+            self.plot_prompt();
             return;
         }
         if self.desk.split_button.contains(pt) {

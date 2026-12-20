@@ -29,9 +29,16 @@ def frame(path, tmp):
     text = "".join(row[3] for row in rows)
     assert not re.search(r"/(Users|var/folders|tmp|home)/", text), path
     if path.name == "studio":
-        for part in ["namespace adc {", "constexpr float vref = 3.3f;", "#pragma once", "./sensor",
+        assert "#pre " not in text and "Link A ↔ B" not in text
+        for part in ["adc::Sample", "Run (Ctrl+U)", "Verify (Ctrl+R)", "./sensor",
                      "Process exited with code 0"]:
             assert part in text, part
+    if path.name == "bridge":
+        assert all(key in text for key in ["namespace adc {", "constexpr float vref = 3.3f;", "#pragma once"])
+    if path.name == "split-plotter":
+        assert "adc::Sample" in text and any(0x2800 <= ord(c) <= 0x28ff for c in text)
+    if path.name == "run-picker":
+        assert "Select Tab to Compile / Upload" in text and "[2] sensor.cpp" in text
     if path.name == "doctor":
         assert all(tool in text for tool in ["clang-format", "cppcheck", "Arduino cores", "gdb"])
     data = [[color(f, "#e2e8f0"), color(b, "#0c0e14"), bold, ch] for f,b,bold,ch in rows]

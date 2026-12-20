@@ -80,7 +80,19 @@ Use Ctrl+1 through Ctrl+6 for Home, Code Studio, Serial, Plotter, Packages and P
 Open two files, press F4 for a split view and use Tab to switch between editors.
 Ctrl+S saves the active file. In the plotter, press P to switch modes in Preferences.
 
-![Split editor and output](docs/assets/studio.png)
+![Code Studio toolbar and output](docs/assets/studio.png)
+
+### Test an example or choose a tab
+
+Open an example with `Opt+E` or `Alt+E` and verify it with `Ctrl+R`. The preview starts clean. Run edits directly with `Ctrl+U`. Save a permanent copy with `Ctrl+S`. With several tabs open, press Enter for the highlighted file or choose a number. Closing the last tab creates a blank sketch.
+
+![Run target picker](docs/assets/run-picker.png)
+
+### Plot alongside your code
+
+Use `Opt+P` or `Alt+P` and choose 1 to split the editor or 2 to open a second terminal. Drag that terminal to another monitor. The detached plotter releases the port during uploads and reconnects afterwards. On a headless or SSH session choose 1.
+
+![Code Studio with live plotter](docs/assets/split-plotter.png)
 
 <details>
 <summary>Preferences, packages and module examples</summary>
@@ -181,16 +193,13 @@ setup and choosing a Developer folder, follow the
 
 | Action | macOS | Windows / Linux |
 |---|---|---|
-| Switch windows 1–9 | `Cmd+1..9` | `Ctrl+1..9` |
-| Close window / return Home | `Cmd+W` | `Ctrl+W` |
-| Quit and stop child processes | `Cmd+Q` | `Ctrl+Q` |
-| Verify / upload / format | `Cmd+R` / `Cmd+U` / `Cmd+T` | `Ctrl+R` / `Ctrl+U` / `Ctrl+T` |
-| Save / open / preferences | `Cmd+S` / `Cmd+O` / `Cmd+,` | `Ctrl+S` / `Ctrl+O` / `Ctrl+,` |
-| Command palette | `F1` | `F1` |
+| Workspaces | `Ctrl+1..8` | `Ctrl+1..8` |
+| Select / close a code tab | `Opt+1..9` / `Opt+W` | `Alt+1..9` / `Alt+W` |
+| New / open / examples | `Opt+N` / `Opt+O` / `Opt+E` | `Alt+N` / `Alt+O` / `Alt+E` |
+| Split / plotter / link | `Opt+S` / `Opt+P` / `Opt+L` | `Alt+S` / `Alt+P` / `Alt+L` |
+| Save / verify / upload | `Ctrl+S` / `Ctrl+R` / `Ctrl+U` | `Ctrl+S` / `Ctrl+R` / `Ctrl+U` |
 
-`Alt+1..9` and Control fallbacks remain available on macOS terminals that
-intercept Command. On Linux TTYs, `Alt+1..9` is also available when Control
-digit events are unavailable. See the full
+Press Esc to go back or twice to return Home. See the
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
 ## Diagnostics and benchmarks · v0.3.5

@@ -345,7 +345,8 @@ impl Dialog {
 impl App {
     pub fn untitled(&mut self, text: &str) {
         let id = self.ws.fresh_id();
-        let ed = Editor::untitled(id, text);
+        let n=(1..).find(|n|!self.ws.windows().iter().any(|w|matches!(&w.content,Content::Editor(e) if e.path.is_none()&&!e.is_example_preview&&e.untitled_id==*n))).unwrap();
+        let ed = Editor::untitled(n, text);
         self.open_window(WindowKey::Untitled(id), Content::Editor(Box::new(ed)));
     }
     pub fn saving(&mut self, urls: bool) {
@@ -356,6 +357,10 @@ impl App {
             } else {
                 self.project
                     .as_ref()
+                    .filter(|p| {
+                        !p.root
+                            .starts_with(self.package_root().join("cache/example-runs"))
+                    })
                     .map(|p| p.root.clone())
                     .unwrap_or_else(|| self.package_root().join("sketches"))
             },
@@ -548,7 +553,13 @@ impl App {
                     return Ok(false);
                 };
                 if let Some(i) = index {
-                    self.untitled(&d.entries[*i].code()?);
+                    let item = &d.entries[*i];
+                    let id = self.ws.fresh_id();
+                    let mut ed = Editor::untitled(id, &item.code()?);
+                    ed.is_example_preview = true;
+                    ed.example_name = item.name.trim_end_matches(".ino").to_string();
+                    ed.mark_saved();
+                    self.open_window(WindowKey::Untitled(id), Content::Editor(Box::new(ed)));
                     return Ok(true);
                 }
                 let name = name[4..].to_string();

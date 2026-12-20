@@ -16,8 +16,8 @@ Esc goes back. Press Esc twice within 400 ms to return Home. Switching tabs clos
 
 - **Window 1 is always Home.** It can't be closed.
 - Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.
-- Jump to a window with [[Ctrl+1]]…[[Ctrl+8]] (or [[Alt+1]]…[[Alt+8]]). [[Ctrl+Tab]] / [[F6]] goes to the next one.
-- [[Ctrl+W]] closes the current window and takes you back to Home. If the file has unsaved changes, you're asked first. Closing a Serial Monitor frees its port.
+- Ctrl+1 through Ctrl+8 switch workspaces.
+- Opt+W or Alt+W closes a code tab. Closing the last tab opens a blank sketch.
 
 Think of the windows as one workspace: a sketch, its monitor and its plotter side by side in tabs, a key apart.
 

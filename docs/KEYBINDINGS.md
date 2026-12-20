@@ -4,9 +4,22 @@ Every action is also in the **Command Palette** (`F1`, or `Ctrl+Shift+P`),
 which shows the current key next to each entry. **Keyboard Shortcuts**
 (`Alt+K`) shows this table inside the app, including your own remaps.
 
+## Section shortcuts
+
+Ctrl+1 through Ctrl+8 switch workspaces. Esc goes back. Press Esc twice for Home. Fn usually stays in the keyboard firmware, so the terminal receives Option or Alt instead.
+
+| Section | Actions in order | macOS | Windows / Linux |
+|---|---|---|---|
+| Code Studio | Tabs, close, new, open, examples | `Opt+1..9` `Opt+W` `Opt+N` `Opt+O` `Opt+E` | `Alt+1..9` `Alt+W` `Alt+N` `Alt+O` `Alt+E` |
+| Code Studio | Split, alternate split, plotter, link, problems | `Opt+S` `Opt+F4` `Opt+P` `Opt+L` `Opt+F8` | `Alt+S` `Alt+F4` `Alt+P` `Alt+L` `Alt+F8` |
+| Serial | Pause, clear, hex, timestamps, baud, decoder | `Opt+P` `Opt+C` `Opt+H` `Opt+T` `Opt+B` `Opt+D` | `Alt+P` `Alt+C` `Alt+H` `Alt+T` `Alt+B` `Alt+D` |
+| Plotter | Pause, mode, grid, reset, cursor A, cursor B, detach | `Opt+P` `Opt+M` `Opt+G` `Opt+R` `Opt+A` `Opt+B` `Opt+D` | `Alt+P` `Alt+M` `Alt+G` `Alt+R` `Alt+A` `Alt+B` `Alt+D` |
+| Packages | Install, remove, Student, Firmware, Pro Probe, filter | `Opt+I` `Opt+D` `Opt+1` `Opt+2` `Opt+3` `Opt+F` | `Alt+I` `Alt+D` `Alt+1` `Alt+2` `Alt+3` `Alt+F` |
+| Preferences | Themes, doctor, update, plotter, search | `Opt+T` `Opt+D` `Opt+U` `Opt+P` `Opt+F` | `Alt+T` `Alt+D` `Alt+U` `Alt+P` `Alt+F` |
+
 ## Why most keys have two chords
 
-Classic terminals cannot send `Ctrl+1..9`, `Ctrl+Tab`, `Ctrl+,` or
+Classic terminals cannot send `Ctrl+1..8`, `Ctrl+Tab`, `Ctrl+,` or
 `Ctrl+Shift+<letter>`: they arrive as plain digits, `Tab` or nothing at all.
 lowlvl-cli turns on the kitty keyboard protocol when the terminal reports
 support for it (for example kitty, WezTerm, foot, Ghostty and recent Alacritty),
@@ -14,7 +27,7 @@ and then the Arduino-IDE-style chords work. On Windows the console delivers
 them natively, but **Windows Terminal reserves some chords for itself** by
 default (`Ctrl+Tab`, `Ctrl+Shift+P`, `Ctrl+Shift+F`, `Ctrl+Shift+M`, ...):
 unbind them in its settings or use the fallbacks. Everywhere else use the
-fallback chord listed second (`Alt+1..9`, `F6`, `Alt+M`, ...). The Home screen always shows the chord that
+fallback chord listed second (`F6`, `Alt+M`, ...). The Home screen always shows the chord that
 works in your terminal.
 
 On macOS, `Alt` is the Option key. In Terminal.app enable *Profiles → Keyboard →
@@ -27,7 +40,7 @@ Ctrl/Alt chords below (which keep working with no setup):
 
 | Cmd | Action | Cmd | Action |
 |---|---|---|---|
-| `Cmd+1..9` | go to window 1-9 | `Cmd+W` | close window, back to Home |
+| `Cmd+1..8` | go to workspace 1-8 | `Cmd+W` | close the active tab |
 | `Cmd+Q` | quit and stop every task | `Cmd+N` | new sketch |
 | `Cmd+O` | open | `Cmd+S` / `Cmd+Shift+S` | save / save as |
 | `Cmd+R` | verify | `Cmd+U` | upload / run |
@@ -36,7 +49,7 @@ Ctrl/Alt chords below (which keep working with no setup):
 
 A terminal passes Cmd on only if it speaks the kitty keyboard protocol (Ghostty,
 kitty, WezTerm, iTerm2 with *Report keys using CSI u*) **and** doesn't use the
-key itself. Most terminals keep Cmd+Q, Cmd+W and Cmd+1..9 for their own
+key itself. Most terminals keep Cmd+Q, Cmd+W and Cmd+1..8 for their own
 windows and tabs. The Home screen shows `Cmd+…` labels only when the terminal
 reports enhanced keys; otherwise it shows the Ctrl chords.
 
@@ -84,6 +97,8 @@ a letter, digit or punctuation, `f1`..`f12`, `tab`, `enter`, `esc`, `space`,
 `down`, `left`, `right`. If any entry has an unknown action id, an invalid chord
 or a conflict, lowlvl-cli reports it on start and uses the default keymap until
 it is fixed.
+
+Section shortcuts take priority over the default bindings below. For example, Alt+1 chooses a file in Code Studio and a preset in Packages. Use Ctrl+1 for Home.
 
 ## Global actions (defaults)
 

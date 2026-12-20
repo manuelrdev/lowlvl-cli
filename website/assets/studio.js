@@ -575,8 +575,39 @@ int main() {
       if (S.win === 1) focusTile(); else if(S.win!==6) $("st-term").focus({preventScroll:true});
       return;
     }
-    if(e.target.matches("input"))return;
-    if(e.altKey&&e.code==="KeyE"){e.preventDefault();examplesDialog();return;}
+    if(e.target.matches("input")&&!e.altKey&&!e.ctrlKey)return;
+    if(e.altKey){
+      const c=e.code.replace(/^Key|^Digit/,"").toLowerCase();
+      if(S.win===2&&/^[1-9]$/.test(c)){e.preventDefault();const id=tabIds()[+c-1];if(id)openFile(id);return;}
+      if(S.win===2){
+        const op=({n:"new-file",o:"open-file",w:"close-file",s:"split",f4:"split",p:"plot-choice",f8:"problems"})[c];
+        if(op){e.preventDefault();perform(op);return;}
+      }
+      if(S.win===3&&"pchtbd".includes(c)){
+        e.preventDefault();
+        if(c==="p")serialPaused=!serialPaused;
+        if(c==="c")$("st-clear").click();
+        if(c==="h")$("hexlify").click();
+        if(c==="t")timestamps=!timestamps;
+        if(c==="b")perform("baud");
+        if(c==="d")decode=!decode;
+        renderSerial(true);return;
+      }
+      if(S.win===4&&"pmgrabd".includes(c)){
+        e.preventDefault();if(c==="d")return detach();
+        if(c==="p")paused=!paused;else if(c==="m")scope.advanced=!scope.advanced;
+        else{scope.advanced=true;scopeAction(c);}renderPlot();return;
+      }
+      if([5,6].includes(S.win)&&c==="f"){e.preventDefault();root.querySelector(".t-win:not([hidden]) input")?.focus();return;}
+      if(S.win===5&&"id123".includes(c)){
+        e.preventDefault();if(+c)perform("preset-"+(+c-1));else if((c==="d")===installed.has(pkg))perform("install");return;
+      }
+      if(S.win===6&&"tdup".includes(c)){
+        e.preventDefault();if(c==="t")return openPicker();
+        category=c==="p"?2:c==="u"?5:4;collapsed=false;panels();if(c==="u")perform("update");return;
+      }
+    }
+    if([1,2].includes(S.win)&&e.altKey&&e.code==="KeyE"){e.preventDefault();examplesDialog();return;}
     const command=e.metaKey||e.ctrlKey||(mod==="Cmd"&&e.altKey&&["KeyN","KeyW","KeyO","Comma"].includes(e.code));
     if(command&&e.code==="KeyN"){e.preventDefault();draft();return;}
     if((e.ctrlKey||e.metaKey)&&e.code==="KeyP"){e.preventDefault();openPicker(true);return;}
@@ -584,9 +615,6 @@ int main() {
     if(command && (key===","||e.code==="Comma")){e.preventDefault();setWin(6);return;}
     if(S.win===2){
       if(command && ["KeyR","KeyU"].includes(e.code)){e.preventDefault();perform(e.code==="KeyR"?"verify":"run");return;}
-      if (e.altKey && (e.code === "KeyP" || key.toLowerCase() === "p") && S.ex.kind !== "cpp") {
-        e.preventDefault(); selectBoard(); return;
-      }
       const op=command?({o:"open-file",n:"new-file",w:"close-file"})[e.code.slice(3).toLowerCase()]:key==="F4"?"split":null;
       if(op){e.preventDefault();perform(op);return;}
     }
@@ -626,15 +654,15 @@ int main() {
       }
       buttons[index]?.focus();return;
     }
-    if (n >= 1 && n <= 8 && (e.altKey || e.ctrlKey || e.metaKey || !inText)) {
+    if (n >= 1 && n <= 8 && (e.ctrlKey || e.metaKey || (!e.altKey&&!inText))) {
       e.preventDefault();
       setWin(n);
       // Keep keyboard focus inside the terminal: the editor is hidden on other windows.
       if (n === 2) code.focus(); else if(n!==6) $("st-term").focus({ preventScroll: true });
     } else if ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R")) {
-      e.preventDefault(); verify(false);
+      e.preventDefault(); target(false);
     } else if ((e.ctrlKey || e.metaKey) && (e.key === "u" || e.key === "U")) {
-      e.preventDefault(); run();
+      e.preventDefault(); target(true);
     } else if (e.key === "F8" && S.diags.length) {
       e.preventDefault();
       const li = lineInfo().line;
@@ -650,7 +678,7 @@ int main() {
     const li = lineInfo();
     const parts = ["lowlvl-cli v"+model.version,S.ex.board, S.ex.kind==="cpp" ? S.ex.port : S.ex.port + " @ " + (S.baud || 115200),
       (errs ? "✖ " : "✔ ") + errs + " err", `Ctrl+S ${t("Save")} · Ctrl+R ${t("Verify")} · Ctrl+U ${t("Upload / Run")} · ${shortcut(",")} ${t("Preferences")} · ${shortcut("F1")} · Esc`, S.theme];
-    if (S.win === 2) parts.splice(2,0,`Ln ${li.line}, Col ${li.col}`);
+    if (S.win === 2) parts.splice(2,0,altLabel()+"+1..9 · "+altLabel()+"+W",`Ln ${li.line}, Col ${li.col}`);
     $("st-status").textContent = parts.join(" │ ");
     $("st-title").textContent = `lowlvl-cli v${model.version} — ${S.ex.file}`;
   }
@@ -737,17 +765,24 @@ int main() {
     input.oninput();
     input.focus();
   }
+  const opened=new Set(["blink","rgb","header","sensor"]);
+  const tabIds=()=>[...opened].filter(id=>!closed.has(id));
+  const altLabel=()=>mod==="Cmd"?"Opt":"Alt";
+  let inlinePlot=false, detached=null, serialPaused=false, timestamps=false, decode=false;
   function fileTabs() {
-    closed.delete(S.ex.id);
-    const ids = [...new Set(["blink","rgb","header","sensor",S.ex.id])].filter(id=>!closed.has(id));
-    $("files").innerHTML = ids.map(id=>action("file-"+id,sample(id).file+(isDirty(id)?" ●":""),id===S.ex.id)).join("")+
-      action("new-file","[+] "+shortcut("N"))+action("examples","["+(mod==="Cmd"?"Opt":"Alt")+"+E] "+t("Examples"))+action("opt",optimization+" ▾")+
-      [["open-file","O","Open"],["save","S","Save"],["verify","R","Verify"],["run","U","Run"],["split","F4","Split View"],["problems","F8","Problems"],["close-file","W","Close"]]
-        .map(([id,key,name])=>action(id,"["+shortcut(key)+"] "+t(name),id==="split"?split:undefined)).join("")+
-      (S.ex.kind==="cpp" ? "" : action("select-board","["+(mod==="Cmd"?"Opt":"Alt")+"+P] "+t("Select Board")))+
-      (split?action("link",t("Link A ↔ B"),linked):"");
+    opened.add(S.ex.id);closed.delete(S.ex.id);
+    const ids=tabIds(),alt=altLabel();
+    if(ids.length<2)split=false;
+    if(!ids.includes(secondary)||secondary===S.ex.id)secondary=ids.find(i=>i!==S.ex.id);
+    const tabs=ids.map(id=>action("file-"+id,sample(id).file+(sample(id).preview?" [Example]":"")+(isDirty(id)?" ●":""),id===S.ex.id)+action("close-"+id,"×")).join("");
+    const tool=(id,label,key)=>action(id,t(label)+" ("+key+")",id==="split"?split||inlinePlot:undefined);
+    $("files").innerHTML=`<div class="code-tabs">${tabs}${action("new-file","[+]")}${S.ex.kind==="cpp"?"":action("select-board",t("Select Board"))}</div>
+      <div class="code-tools">${tool("run","Run","Ctrl+U")}${tool("verify","Verify","Ctrl+R")}${tool("save","Save","Ctrl+S")}${tool("examples","Examples",alt+"+E")}${tool("split","Split",alt+"+S")}${tool("plot-choice","Plotter",alt+"+P")}${action("opt",optimization+" ▾")}</div>`+
+      (split?action("link",alt+"+L "+t("Link A ↔ B"),linked):"");
     const other=$("other-file");
     other.hidden=!split;
+    $("studio-plot").hidden=!inlinePlot;
+    if(inlinePlot)renderPlot();
     if (split) other.innerHTML=(linked?`<div class="packet-demo">${action("send-a","A → B")} ${action("send-b","B → A")} ${action("sync-proto","shared_proto.h")}<pre>${esc(packets.join("\n"))}</pre></div>`:"")+`<b>${esc(sample(secondary).file)}</b><pre class="t-hl">${syntax?highlight(textFor(secondary)):esc(textFor(secondary))}</pre>`;
   }
   function openFile(id) {
@@ -759,9 +794,10 @@ int main() {
     code.focus();
   }
   const folders = new Set(["sketches","sketches/workshop"]);
-  function draft(source=window.LOWLVL_EXAMPLES[0][3]){
-    const id="draft"+EXAMPLES.length,file="Untitled-"+(EXAMPLES.filter(x=>x.id.startsWith("draft")).length+1)+".ino";
-    EXAMPLES.push({...sample("blink"),...(S.ex.kind==="ino"?S.ex:{}),id,file,label:file,draft:true,code:source});
+  function draft(source=window.LOWLVL_EXAMPLES[0][3],name=""){
+    let n=1;while(tabIds().some(id=>sample(id).file==="Untitled-"+n+".ino"))n++;
+    const id="draft"+EXAMPLES.length,file=(name||"Untitled-"+n)+".ino";
+    EXAMPLES.push({...sample("blink"),...(S.ex.kind==="ino"?S.ex:{}),id,file,label:file,draft:!name,preview:!!name,code:source});
     $("st-example").add(new Option(file,id));openFile(id);
   }
   function localDialog(title,body){
@@ -771,6 +807,42 @@ int main() {
     $("local-close").onclick=()=>{m.hidden=true;m.replaceChildren();$("st-term").focus();};
     form.onkeydown=e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();$("local-close").click();}};
     return form;
+  }
+  function choose(title,rows,index,select){
+    const form=localDialog(title,rows.map((row,i)=>`<button type="button" data-choice="${i}">[${i+1}] ${esc(row)}</button>`).join(""));
+    const buttons=[...form.querySelectorAll("[data-choice]")];
+    const pick=i=>{$("local-close").click();select(i);};
+    buttons.forEach((b,i)=>{b.onclick=()=>pick(i);b.onfocus=()=>index=i;});
+    form.addEventListener("keydown",e=>{
+      if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();buttons[(index+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length].focus();}
+      else if(/^[1-9]$/.test(e.key)&&buttons[+e.key-1]){e.preventDefault();pick(+e.key-1);}
+    });
+    buttons[index].focus();
+  }
+  function target(upload){
+    const ids=tabIds(),start=i=>{if(ids[i]!==S.ex.id)openFile(ids[i]);if(upload)run();else verify(false);};
+    if(ids.length===1)return start(0);
+    choose("Select Tab to Compile / Upload",ids.map(id=>{const x=sample(id);return x.file+" · "+(x.folder||x.board);}),ids.indexOf(S.ex.id),start);
+  }
+  function detach(){
+    detached=window.open("","_blank","popup,width=940,height=600");
+    if(!detached){inlinePlot=true;split=false;setWin(2);return;}
+    const doc=detached.document;doc.title="lowlvl-cli · "+t("Browser simulation");
+    const pre=doc.createElement("pre");pre.style="font:16px/20px monospace;height:95vh;overflow:hidden;white-space:pre";
+    doc.body.style="background:#141622;color:#b8e2ff";doc.body.append(pre);
+    doc.onkeydown=e=>{if(e.key==="Escape")detached.close();};
+    renderPlot();
+  }
+  function plotChoice(){
+    if(inlinePlot){inlinePlot=false;fileTabs();return;}
+    choose("Plotter",[t("Split Plotter Here"),t("Open Plotter in New Window")],0,i=>{
+      if(i)return detach();split=false;inlinePlot=true;fileTabs();
+    });
+  }
+  function closeFile(id){
+    const ids=tabIds(),i=ids.indexOf(id);
+    closed.add(id);const next=ids[i+1]||ids[i-1];
+    if(next)openFile(next);else draft();
   }
   function examplesDialog(){
     const form=localDialog("Built-in Examples",`<input placeholder="[/] ${tr("Search")}"><div class="workspace"><select size="10"></select><pre></pre></div><button>${tr("Open as New Sketch")}</button>`);
@@ -782,17 +854,17 @@ int main() {
       if(!g||g.label!==group){g=document.createElement("optgroup");g.label=group;select.append(g);}
       g.append(new Option(name,i));
     });select.selectedIndex=0;select.onchange();};
-    form.onsubmit=e=>{e.preventDefault();if(select.selectedIndex<0)return;const src=preview.textContent;$("local-close").click();draft(src);};
+    form.onsubmit=e=>{e.preventDefault();if(select.selectedIndex<0)return;const src=preview.textContent;$("local-close").click();draft(src,list[select.value][1]);};
     select.ondblclick=()=>form.requestSubmit();q.oninput();q.focus();
   }
   function saveBuffer() {
-    if(S.ex.draft){
+    if(S.ex.draft||S.ex.preview){
       const form=localDialog("Save Sketch / File",`<label>${tr("Program Name")} <input required maxlength="80"></label><label>${tr("Destination Folder")} <select></select></label><button type="button" id="folder-add">+ ${tr("New Folder")}</button><button>${tr("Save Here")}</button>`);
       const input=form.querySelector("input"),dir=form.querySelector("select");
       folders.forEach(f=>dir.add(new Option(f,f)));
       $("folder-add").onclick=()=>{const s=prompt(t("New Folder"));if(!s||!/^[\w-]+$/.test(s))return;const f=dir.value+"/"+s;folders.add(f);dir.add(new Option(f,f));dir.value=f;};
       form.onsubmit=e=>{e.preventDefault();let name=input.value.trim();if(!/^[\w-]+(?:\.[\w-]+)*$/.test(name))return;
-        if(!name.includes("."))name+=".ino";S.ex.file=name;S.ex.draft=false;S.ex.folder=dir.value;
+        if(!name.includes("."))name+=".ino";S.ex.file=name;S.ex.draft=false;S.ex.preview=false;S.ex.folder=dir.value;
         $("st-example").selectedOptions[0].textContent=name;$("local-close").click();saveBuffer();};
       input.focus();return;
     }
@@ -849,7 +921,7 @@ int main() {
     }
     if(S.win<7){
       left=`<input class="workspace-search" aria-label="${tr("Search")}" placeholder="[/] ${tr("Search")}">`+left;
-      if(S.win===5)right=`<div class="presets">${["Student","Firmware","ARM/RISC-V"].map((s,i)=>action("preset-"+i,"["+(i+1)+"] "+s)).join("")}</div>`+right;
+      if(S.win===5)right=`<div class="presets">${["Student","Firmware","Pro Probe"].map((s,i)=>action("preset-"+i,"["+(i+1)+"] "+s)).join("")}</div>`+right;
       else right+=`<pre>config.toml · ${esc(S.theme)} · syntax=${syntax} · ${scope.advanced?"advanced":"minimal"} · Esc ↩</pre>`;
     }
     host.innerHTML=`<aside>${left}</aside><section><small>${tr("Browser simulation")}</small><br>${right}</section>`;
@@ -859,6 +931,7 @@ int main() {
   function perform(id) {
     if(id==="select-board")return selectBoard();
     const i=Number(id.split("-")[1]);
+    if(id.startsWith("close-")&&id!=="close-file")return closeFile(id.slice(6));
     if(id.startsWith("file-"))return openFile(id.slice(5));
     if(id.startsWith("group-")) {if(i!==category)rememberView();collapsed=i===category&&!collapsed;category=i;}
     if(id.startsWith("pkg-")) pkg=i;
@@ -887,17 +960,14 @@ int main() {
       case "mark": if(marked.has(pkg))marked.delete(pkg);else marked.add(pkg);break;
       case "tab-size": tabSize=tabSize===2?4:2;code.style.tabSize=hl.style.tabSize=String(tabSize);break;
       case "opt": optimization=({"-O0":"-O2","-O2":"-Os","-Os":"-Oz","-Oz":"-O0"})[optimization];fileTabs();break;
-      case "verify":return verify(false);
-      case "run":return run();
+      case "verify":return target(false);
+      case "run":return target(true);
       case "problems":if(S.diags[0])jumpTo(S.diags[0]);else verify(false);return;
       case "open-file": $("st-example").focus();return;
       case "new-file":return draft();
       case "examples":return examplesDialog();
-      case "close-file":{
-        const next=["blink","rgb","header","sensor"].find(i=>i!==S.ex.id&&!closed.has(i));
-        if(next){closed.add(S.ex.id);return openFile(next);}
-        return setWin(1);
-      }
+      case "close-file":return closeFile(S.ex.id);
+      case "plot-choice":return plotChoice();
       case "open":setWin(7+pkg);$("st-term").focus({preventScroll:true});return;
       case "save":return saveBuffer();
       case "link":linked=!linked;fileTabs();return;
@@ -905,7 +975,7 @@ int main() {
         const message=id==="sync-proto"?"shared_proto.h ✓":id==="send-a"?"A → B · PING A":"B → A · PING B";
         packets=[...packets.slice(-4),new Date().toLocaleTimeString()+" "+message];fileTabs();return;
       }
-      case "split":split=!split;if(S.ex.id==="header")secondary="sensor";if(S.ex.id==="sensor")secondary="header";fileTabs();break;
+      case "split":if(inlinePlot){inlinePlot=false;fileTabs();return;}split=!split;if(S.ex.id==="header")secondary="sensor";if(S.ex.id==="sensor")secondary="header";fileTabs();break;
       case "syntax":syntax=!syntax;renderEditor();fileTabs();break;
       case "edit":return setWin(2);
       case "minimal":case "advanced":scope.advanced=id==="advanced";break;
@@ -1025,7 +1095,7 @@ int main() {
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
     else if([9,10,14].includes(i))setWin(i===9?3:i===10?4:5);
     else {
-      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`Ctrl+1…9    ${shortcut(",")} ${t("Preferences")}\n${shortcut("N")} [+]    ${shortcut("O")} ${t("Open")}    ${shortcut("W")} ${t("Close")}\n${shortcut("S")} ${t("Save")}    ${shortcut("R")} ${t("Verify")}    ${shortcut("U")} ${t("Upload / Run")}\n${shortcut("F4")} ${t("Split View")}    ${shortcut("F8")} ${t("Problems")}    ${shortcut("F1")} · Esc`};
+      const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`Ctrl+1…8    ${shortcut(",")} ${t("Preferences")}\n${altLabel()}+1…9    ${altLabel()}+W ${t("Close")}    ${altLabel()}+N [+]    ${altLabel()}+O ${t("Open")}\nCtrl+S ${t("Save")}    Ctrl+R ${t("Verify")}    Ctrl+U ${t("Upload / Run")}\n${altLabel()}+E ${t("Examples")}    ${altLabel()}+S ${t("Split View")}    ${altLabel()}+P ${t("Plotter")}    ${altLabel()}+F8 ${t("Problems")}    Esc`};
       $("st-modal").hidden=false;
       $("st-modal").innerHTML=`<div class="theme-card" translate="no"><b>${tr(labels[i])}</b><pre>${esc(details[i])}</pre><button id="back-home">Esc ↩</button></div>`;
       $("back-home").onclick=()=>{$("st-modal").hidden=true;$("st-modal").replaceChildren();focusTile();};
@@ -1121,7 +1191,7 @@ int main() {
   /* ======================= serial monitor ======================= */
   const MAXLINES = 400;
   function serialPush(text, cls) {
-    S.serial.push({ t: text, cls: cls || "" });
+    S.serial.push({ stamp:new Date().toLocaleTimeString(), t: text, cls: cls || "" });
     if (S.serial.length > MAXLINES) S.serial.splice(0, S.serial.length - MAXLINES);
     serialDirty = true;
   }
@@ -1139,10 +1209,10 @@ int main() {
   }
   function renderSerial(force) {
     const el = $("st-serial");
-    if (!el || S.win !== 3 || (!serialDirty && !force)) return;
+    if (serialPaused || !el || S.win !== 3 || (!serialDirty && !force)) return;
     serialDirty = false;
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
-    el.innerHTML = S.serial.map((l) => l.cls ? `<span class="${l.cls}">${serialText(l.t)}</span>` : serialText(l.t)).join("\n") + (S.partial ? "\n" + esc(S.partial) : "");
+    el.innerHTML = S.serial.map((l) => (timestamps?esc(l.stamp||"")+" ":"")+(decode&&/HardFault|Guru Meditation/.test(l.t)?"⚠ ":"")+(l.cls ? `<span class="${l.cls}">${serialText(l.t)}</span>` : serialText(l.t))).join("\n") + (S.partial ? "\n" + esc(S.partial) : "");
     if (atBottom || force) el.scrollTop = el.scrollHeight;
   }
   $("st-clear").addEventListener("click", () => { S.serial = []; S.partial = ""; renderSerial(true); });
@@ -1271,7 +1341,7 @@ int main() {
   }
   let plotDirty = false;
   const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
-  const plotEl=$("st-plot");
+  const plotEl=$("st-plot");$("studio-plot").onclick=plotEl.onclick;
   function scopeAction(key, at=.5) {
     if(key==="g")scope.grid=!scope.grid;
     const old=scope.zoom;
@@ -1316,9 +1386,15 @@ int main() {
   };
   plotEl.onlostpointercapture=plotEl.onpointerup=()=>{scope.drag=null;};
   function renderPlot(){
-    if(S.win!==4)return;
     plotDirty=false;
-    const el=plotEl, advanced=scope.advanced;
+    if(S.win===4)paintPlot(plotEl);
+    if(inlinePlot&&S.win===2)paintPlot($("studio-plot"));
+    if(detached&&!detached.closed){
+      try{paintPlot(detached.document.querySelector("pre"));}catch{detached=null;}
+    }
+  }
+  function paintPlot(el){
+    const advanced=scope.advanced;
     const names=S.plotOrder;
     const keys=advanced?["+","-","r","a","b","x","g","p"]:["p"];
     const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()} ${tr(({p:"Preferences",g:"Grid",r:"Reset"})[key]||"")}</button>`).join(" ");
@@ -1475,7 +1551,6 @@ int main() {
 
   let runToken = 0;
   function run(opts) {
-    if(S.ex.id==="header")openFile("sensor");
     const show = !(opts && opts.quiet);
     if (!verify(!show)) { if (!show) verify(false); return; }
     stop(true);
@@ -1657,9 +1732,9 @@ int main() {
     sel.append(main, more);
     sel.addEventListener("change", () => { loadExample(sel.value); setWin(2); });
     $("st-errstyle").addEventListener("change", (e) => { S.style = e.target.value; renderDiags(S.verified && !S.diags.length ? "" : ""); renderEditor(); });
-    $("st-verify").addEventListener("click", () => verify(false));
+    $("st-verify").addEventListener("click", () => target(false));
     $("st-bug").addEventListener("click", injectBug);
-    $("st-run").addEventListener("click", () => run());
+    $("st-run").addEventListener("click", () => target(true));
     $("st-stop").addEventListener("click", () => { stop(); setStep("Stopped."); renderSerial(true); renderHome(); });
     $("st-speed").addEventListener("change", (e) => { S.speed = Number(e.target.value) || 1; S.wall0 = performance.now() - S.vt / S.speed; });
     const btn = $("st-button");
