@@ -496,6 +496,7 @@ impl SerialView {
 pub const HOST: &str = "Host stdout";
 pub struct PlotView {
     pub channel_hits: Vec<Rect>,
+    pub linked: Option<String>,
     pub scope: super::scope::Scope,
     pub hidden: u16,
     pub port: String,
@@ -518,8 +519,9 @@ impl PlotView {
             port: port.into(),
             hidden: 0,
             channel_hits: Vec::new(),
+            linked: None,
             scope: Default::default(),
-            data: PlotData::new(500),
+            data: PlotData::new(4096),
             paused: false,
             baud: lowlvl_core::serial::baud::FALLBACK_BAUD,
             auto_baud: true,
@@ -568,7 +570,9 @@ impl PlotView {
             ("○", pal.fg(Slot::UiMuted))
         };
         let host = self.port == HOST;
-        let link = if host {
+        let link = if let Some(label) = &self.linked {
+            format!(" {label} · {} @ {} baud ", self.port, self.baud)
+        } else if host {
             format!(" {} ", self.port)
         } else {
             format!(
@@ -584,7 +588,14 @@ impl PlotView {
         ];
         let mut x = area.x + spans.iter().map(|s| s.width() as u16).sum::<u16>();
         let chips = [
-            ('b', format!("[{OPTION_MODIFIER}+B] Baud")),
+            (
+                'b',
+                if advanced && !self.garbled() {
+                    "[F3] Baud".into()
+                } else {
+                    format!("[{OPTION_MODIFIER}+B] Baud")
+                },
+            ),
             (
                 'm',
                 format!(
@@ -638,17 +649,20 @@ impl PlotView {
     pub fn feed(&mut self, bytes: &[u8]) {
         self.garble.feed(bytes);
         for line in self.assembler.feed(bytes) {
-            if !self.paused
-                && self.data.push_line(&line)
-                && self.scope.trigger == "Single"
-                && let Some(s) = self.data.series.first()
-                && s.values.len() >= 2
-                && self
-                    .scope
-                    .crossing(s.values[s.values.len() - 2], s.values[s.values.len() - 1])
-            {
-                self.paused = true;
+            if !self.paused && self.data.push_line(&line) {
+                self.pause_on_trigger();
             }
+        }
+    }
+    pub fn pause_on_trigger(&mut self) {
+        if self.scope.trigger == "Single"
+            && let Some(s) = self.data.series.first()
+            && s.values.len() >= 2
+            && self
+                .scope
+                .crossing(s.values[s.values.len() - 2], s.values[s.values.len() - 1])
+        {
+            self.paused = true;
         }
     }
 

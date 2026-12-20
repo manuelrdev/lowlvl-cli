@@ -96,7 +96,9 @@ impl App {
             next: Instant::now(),
             paused: false,
         });
-        self.watch_plot();
+        if self.desk.peer.is_none() {
+            self.watch_plot();
+        }
         Ok(())
     }
     pub(crate) fn watch_plot(&mut self) {
@@ -138,17 +140,24 @@ impl App {
             .serial
             .get(&port)
             .map_or_else(|| self.effective_baud(), |c| c.session.baud);
+        if !self.serial.contains_key(&port) && !self.connect(&port, baud) {
+            return;
+        }
+        let path = match self.host_companion(&port, baud) {
+            Ok(path) => path,
+            Err(e) => {
+                self.set_status(e.to_string(), true);
+                return;
+            }
+        };
         let args = [
             std::env::current_exe().and_then(|p| {
                 p.into_os_string()
                     .into_string()
                     .map_err(|_| io::Error::other("Invalid executable path"))
             }),
-            Ok("--standalone-plotter".into()),
-            Ok("--port".into()),
-            Ok(port.clone()),
-            Ok("--baud".into()),
-            Ok(baud.to_string()),
+            Ok("--companion-plotter".into()),
+            Ok(path.to_string_lossy().into_owned()),
             Ok("--theme".into()),
             Ok(self.pal.theme.name.clone()),
         ];
@@ -166,7 +175,6 @@ impl App {
             });
         match result {
             Ok(()) => {
-                self.disconnect(&port, false, "Detached plotter");
                 self.desk.inline = None;
                 self.set_status("Plotter launched in another terminal", false);
             }

@@ -258,7 +258,7 @@ impl App {
                         ],
                         dir,
                     ),
-                    25 => cycle(&mut c.samples, &[256, 512, 1024, 2048], dir),
+                    25 => cycle(&mut c.samples, &[256, 512, 1024, 2048, 4096], dir),
                     26 => choices(
                         &mut c.trigger,
                         &["Auto", "Rising", "Falling", "Single"],

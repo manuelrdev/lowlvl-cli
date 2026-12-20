@@ -1597,7 +1597,13 @@
     "Where to Start — Embedded Programming with XIAO & Arduino · lowlvl-cli Wiki": "どこから始めるか — XIAO と Arduino による組み込みプログラミング · lowlvl-cli Wiki",
     "Why local commands can run offline": "ローカルのコマンドがオフラインで動く理由",
     "Why local commands can run offline<0/>": "ローカルのコマンドがオフラインで動く理由<0/>",
-    "true or false": "true または false"
+    "true or false": "true または false",
+    "Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.": "水色の A と橙色の B をドラッグして網掛け区間を測定します。右クリックまたは Shift+クリックで位置を合わせます。十字は補間値、目盛りは最初の表示チャンネルを示します。到着時刻には USB の遅延が含まれる場合があります。",
+    "T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.": "T で立ち上がり、立ち下がり、単発、フリーランを切り替えます。単発は次の立ち上がりで停止します。中クリックで一時停止と再開、Shift+ホイールで縦軸の拡大縮小、Y で固定します。F は FFT、M はピーク保持、E は exports への CSV 保存です。",
+    "Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.": "Detach で別画面を開きます。IDE がポートを保持しローカル接続でサンプルを送ります。Esc で閉じます。",
+    "Board update complete. The IDE stays open.": "更新完了。IDE は開いたままです。",
+    "Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.": "Check for update · Y / N / Esc. 更新完了。IDE は開いたままです。",
+    "Open <0>Preferences → Braille Plotter</0> or press <1/> on the graph. Choose <2>Minimal</2> for live trends and <3>Advanced</3> for axes, a graticule and cursors. Choose channel units and scales that match the values you send.": "<0>Preferences → Braille Plotter</0> を開くか、グラフ上で <1/> を押します。ライブの傾向を見るなら <2>Minimal</2>、軸・目盛り・カーソルが必要なら <3>Advanced</3>."
   },
   "attributes": {
     "alt": {
@@ -1785,6 +1791,13 @@
     "Auto": "自動",
     "Manual": "手動",
     "Baud": "ボーレート",
-    "Mode": "モード"
+    "Mode": "モード",
+    "Board update complete. The IDE stays open.": "更新完了。IDE は開いたままです。",
+    "Rising": "立ち上がり",
+    "Falling": "立ち下がり",
+    "Single": "単発",
+    "Free-Run": "フリーラン",
+    "Detach": "切り離す",
+    "Linked to IDE": "IDE に接続"
   }
 }

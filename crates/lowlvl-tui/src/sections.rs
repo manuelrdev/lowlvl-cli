@@ -159,6 +159,16 @@ impl App {
             Some(_) => return false,
             None => {}
         }
+        if matches!(key, 'a' | 'b')
+            && self.config.plotter_mode == PlotMode::Advanced
+            && self.config.studio.cursors
+            && let Some(port) = self.desk.inline.clone()
+            && let Some(i) = self.ws.index_of(&crate::workspace::WindowKey::Plot(port))
+            && let Content::Plot(p) = &mut self.ws.windows_mut()[i].content
+        {
+            p.scope_key(K::Char(key), &self.config.studio);
+            return true;
+        }
         match &mut self.ws.active_mut().content {
             Content::Editor(_) | Content::Home => match key {
                 'n' => self.dispatch(Action::NewSketch),
@@ -203,7 +213,12 @@ impl App {
             Content::Plot(v) => match key {
                 'p' => v.paused = !v.paused,
                 'm' => self.toggle_plot_mode(),
-                // Opt/Alt+B is Baud in the Plotter header (cursor B stays on plain B)
+                'b' if !v.garbled()
+                    && self.config.plotter_mode == PlotMode::Advanced
+                    && self.config.studio.cursors =>
+                {
+                    v.scope_key(K::Char('b'), &self.config.studio)
+                }
                 'b' => {
                     let (port, garbled, suggest) = (v.port.clone(), v.garbled(), v.suggest);
                     if port != crate::views::serial::HOST {

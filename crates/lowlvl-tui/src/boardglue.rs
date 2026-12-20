@@ -34,7 +34,7 @@ pub enum Phase {
     Running,
     Failed,
     Rosetta,
-    Restarting,
+    Complete,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -551,7 +551,8 @@ impl App {
 
     pub fn board_answer(&mut self, check: &BoardCheck, yes: bool) -> bool {
         match self.boards.phase {
-            Phase::Running | Phase::Restarting => return true,
+            Phase::Running => return true,
+            Phase::Complete => return false,
             Phase::Failed => return false,
             Phase::Ask | Phase::Rosetta => {}
         }
@@ -603,8 +604,15 @@ impl App {
 
     pub fn board_finished(&mut self, ok: bool, summary: String) {
         if ok {
-            self.boards.phase = Phase::Restarting;
-            self.request_restart();
+            self.boards.phase = Phase::Complete;
+            self.boards.progress = Some((100, "Verified".into()));
+            self.board_line(summary);
+            if let Some(Overlay::BoardUpdate { check, .. }) = self.overlays.last()
+                && let Some(d) = self.boards.devices.get_mut(&check.port)
+            {
+                d.status = Status::Current;
+                d.checked = Some(Instant::now());
+            }
         } else {
             self.boards.phase = if self.boards.failure.as_ref().is_some_and(|f| f.retry) {
                 Phase::Rosetta
@@ -710,10 +718,62 @@ impl App {
                     fail(f);
                     return;
                 }
-                if let (UpdateKind::Firmware { .. }, Some(state)) = (&u.kind, &state) {
-                    BoardState::record_firmware(state, &check.key, &u.latest);
-                }
+
                 done.push(format!("{} {}", u.subject(), u.latest));
+            }
+            jt.line("100% Verifying board...", false);
+            let firmware = check
+                .updates
+                .iter()
+                .any(|u| matches!(u.kind, UpdateKind::Firmware { .. }));
+            let mut verified = false;
+            for _ in 0..if firmware { 12 } else { 2 } {
+                tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                let found = cli.board_list().await.is_ok_and(|ports| {
+                    ports.iter().any(|p| {
+                        p.address == check.port
+                            || p.serial_number.as_deref().is_some_and(|sn| {
+                                !sn.is_empty() && check.key.ends_with(&format!(":{sn}"))
+                            })
+                    })
+                });
+                if !found {
+                    continue;
+                }
+                if let Ok(cores) = cli.core_list().await
+                    && check.updates.iter().all(|u| match &u.kind {
+                        UpdateKind::Core { platform, .. } => cores
+                            .iter()
+                            .any(|core| core.id == *platform && core.installed == u.latest),
+                        UpdateKind::Firmware { .. } => true,
+                    })
+                {
+                    verified = true;
+                    break;
+                }
+            }
+            if !verified {
+                fail(runner.verification_failure().await);
+                return;
+            }
+            if let Some(path) = state {
+                let mut saved = BoardState::load(&path);
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                saved.checked.insert(check.key.clone(), now);
+                for u in &check.updates {
+                    match &u.kind {
+                        UpdateKind::Firmware { .. } => {
+                            saved.firmware.insert(check.key.clone(), u.latest.clone());
+                        }
+                        UpdateKind::Core { platform, .. } => {
+                            saved.checked.insert(format!("current/{platform}"), now);
+                        }
+                    }
+                }
+                saved.save(&path);
             }
             jt.done(JobOutcome {
                 success: true,
@@ -1028,8 +1088,8 @@ pub fn render_board_prompt(
             },
             pal.fg(Slot::UiAccent),
         ),
-        Phase::Restarting => Line::styled(
-            " Update complete — restarting lowlvl-cli...",
+        Phase::Complete => Line::styled(
+            " ✔ Board update complete (up to date) · [Enter / Esc] Close",
             pal.fg(Slot::UiOk),
         ),
         Phase::Rosetta => Line::styled(

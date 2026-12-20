@@ -17,7 +17,7 @@ Application → Check Update / CPU + RAM / Shortcuts / About
 
 ![Environment & Packages](screenshots/board-settings.png)
 
-Choose Check for update to check the connected board now. Save your work before pressing Y. The CLI restarts after a successful update. N or Esc defers it.
+Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.
 
 ![Board updates](screenshots/board-update.png)
 

@@ -194,6 +194,8 @@ int main() {
     const s = (t && t.slots) || {};
     const bg = col((s["ui.bg"] || {}).c, DEF.bg);
     const fg = col((s["ui.fg"] || {}).c, DEF.fg);
+    const rgb=bg.slice(1).match(/../g).map(v=>parseInt(v,16));
+    term.classList.toggle("scope-light",3*rgb[0]+6*rgb[1]+rgb[2]>1450);
     const fb = { bg, fg, sel: "#2a3340", status: "#1f242c" };
     for (const [v, [key, f]] of Object.entries(VARS)) {
       const c = col((s[key] || {}).c, fb[f || "fg"] || fg);
@@ -625,6 +627,7 @@ int main() {
         if(op){e.preventDefault();if((key==="d"&&!installed.has(pkg))||(key==="i"&&installed.has(pkg)&&!marked.size))return;perform(op);return;}
       }
     }
+    if(S.win===4&&key==="F3"){e.preventDefault();scopeAction("baud");return;}
     if(S.win===4&&!command&&key.toLowerCase()==="g"){scope.grid=!scope.grid;renderPlot();return;}
     if (key === "F1") { e.preventDefault(); openPicker(true); return; }
     if (S.win === 1 && key.startsWith("Arrow")) { e.preventDefault(); move(key); return; }
@@ -635,7 +638,7 @@ int main() {
       e.preventDefault(); toggleTrace(key); return;
     }
     if((e.ctrlKey||e.metaKey)&&key.toLowerCase()==="s"&&S.win===2){ e.preventDefault();saveBuffer();return; }
-    if(S.win===4&&!e.ctrlKey&&!e.metaKey&&["p","r","a","b","x","+","-","ArrowLeft","ArrowRight"].includes(key)){
+    if(S.win===4&&!e.ctrlKey&&!e.metaKey&&["p","r","a","b","x","t","+","-","ArrowLeft","ArrowRight"].includes(key)){
       e.preventDefault(); scopeAction(key); return;
     }
     if(S.win>=5&&key.startsWith("Arrow")){
@@ -716,7 +719,7 @@ int main() {
   const rows = [[7,8],[9,10],[11],[12,13,14]];
   const buffers = new Map(), saved = new Map();
   let split = false, secondary = "header", hex = false;
-  const scope = {advanced:false, axes:true, grid:true, cursors:true, zoom:1, offset:0, a:.25, b:.75, active:null, drag:null};
+  const scope = {trigger:0,advanced:false, axes:true, grid:true, cursors:true, zoom:1, offset:0, a:.25, b:.75, active:null, drag:null};
   // Preferences → Braille Plotter: Baud rate match (Auto follows Serial.begin) and Plotter baud rate
   const PLOT_BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
   const plotterBaud = {match:"Auto", rate:115200};
@@ -840,6 +843,8 @@ int main() {
     const doc=detached.document;doc.title="lowlvl-cli · "+t("Browser simulation");
     const pre=doc.createElement("pre");pre.style="font:16px/20px monospace;height:95vh;overflow:hidden;white-space:pre";
     doc.body.style="background:#141622;color:#b8e2ff";doc.body.append(pre);
+    const sheet=doc.createElement("link");sheet.rel="stylesheet";sheet.href=new URL("assets/style.css",document.baseURI);doc.head.append(sheet);
+    pre.onclick=plotEl.onclick;bindScope(pre);
     doc.onkeydown=e=>{if(e.key==="Escape")detached.close();};
     renderPlot();
   }
@@ -1303,7 +1308,7 @@ int main() {
         if(progress<100)return;
         clearInterval(timer);
         boardStates.set(id,"up to date");
-        output.textContent+=t("Update complete — restarting lowlvl-cli...");
+        output.textContent+=t("Board update complete. The IDE stays open.");
         setTimeout(()=>{close();setWin(1,false);},1000);
       },300);
     }
@@ -1371,14 +1376,17 @@ int main() {
   let plotDirty = false;
   const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
   const plotEl=$("st-plot");$("studio-plot").onclick=plotEl.onclick;
+  const triggers=["Rising","Falling","Single","Free-Run"];
   function scopeAction(key, at=.5) {
+    if(key==="detach"){detach();return;}
+    if(key==="t"){scope.trigger=(scope.trigger+1)%4;paused=false;}
     if(key==="g")scope.grid=!scope.grid;
     const old=scope.zoom;
     if(key==="p"){category=2;collapsed=false;setWin(6);return;}
     if(key==="baud"){cyclePlotBaud();renderPlot();return;}
     if(key==="mode"){scope.advanced=!scope.advanced;renderPlot();return;}
     if(key==="+"||key==="-") {
-      scope.zoom=Math.max(1,Math.min(32,old*(key==="+"?1.35:1/1.35)));
+      scope.zoom=Math.max(1,Math.min(40,old*(key==="+"?1.35:1/1.35)));
       scope.offset+=at*(1/old-1/scope.zoom);
     }
     if(key==="r")Object.assign(scope,{zoom:1,offset:0,a:.25,b:.75,active:null});
@@ -1391,31 +1399,45 @@ int main() {
     scope.offset=Math.max(0,Math.min(1-1/scope.zoom,scope.offset));
     renderPlot();
   }
-  function position(e){
-    const r=plotEl.querySelector(".trace-area")?.getBoundingClientRect();
-    if(!r)return .5;
-    return Math.max(0,Math.min(1,(e.clientX-r.left)/(r.width*Number(plotEl.dataset.cols))));
+  function bindScope(plotEl){
+    function position(e){
+      const r=plotEl.querySelector(".trace-area")?.getBoundingClientRect();
+      if(!r)return .5;
+      return Math.max(0,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*(Number(plotEl.dataset.cols)-1))));
+    }
+    plotEl.addEventListener("wheel",e=>{
+      if(!scope.advanced)return;
+      e.preventDefault();
+      scopeAction(e.deltaY<0?"+":"-",position(e));
+    },{passive:false});
+    plotEl.onpointerdown=e=>{
+      if(!scope.advanced||e.target.closest("button")||!plotEl.querySelector(".trace-area"))return;
+      const x=position(e);
+      if(e.button===1){paused=!paused;renderPlot();return;}
+      const k=["a","b"].sort((a,b)=>Math.abs(scope[a]-x)-Math.abs(scope[b]-x))[0];
+      if(scope.cursors&&(e.shiftKey||e.button===2)){scope.active=k;scope[k]=x;renderPlot();return;}
+      scope.active=scope.cursors&&(e.target.dataset.handle||(Math.abs(scope[k]-x)*(plotEl.dataset.cols-1)<=2?k:null))||null;
+      renderPlot();
+      scope.drag=x;
+      plotEl.setPointerCapture(e.pointerId);
+    };
+    plotEl.onpointermove=e=>{
+      if(scope.drag===null){
+        const key=e.target.closest(".scope-cursor");
+        const hover=key?.classList.contains("scope-a")?"a":key?"b":null;
+        if(scope.hover!==hover){scope.hover=hover;renderPlot();}
+        return;
+      }
+      const x=position(e);
+      if(scope.active)scope[scope.active]=x;
+      else scope.offset=Math.max(0,Math.min(1-1/scope.zoom,scope.offset+(scope.drag-x)/scope.zoom));
+      scope.drag=x; renderPlot();
+    };
+    plotEl.onpointerleave=()=>{if(scope.hover){scope.hover=null;renderPlot();}};
+    plotEl.onlostpointercapture=plotEl.onpointerup=()=>{scope.drag=null;};
+    plotEl.oncontextmenu=e=>{if(scope.advanced)e.preventDefault();};
   }
-  plotEl.addEventListener("wheel",e=>{
-    if(!scope.advanced)return;
-    e.preventDefault();
-    scopeAction(e.deltaY<0?"+":"-",position(e));
-  },{passive:false});
-  plotEl.onpointerdown=e=>{
-    if(!scope.advanced||e.target.closest("button")||!plotEl.querySelector(".trace-area"))return;
-    const x=position(e);
-    scope.active=scope.cursors&&["a","b"].find(k=>Math.abs(scope[k]-x)<.035)||null;
-    scope.drag=x;
-    plotEl.setPointerCapture(e.pointerId);
-  };
-  plotEl.onpointermove=e=>{
-    if(scope.drag===null)return;
-    const x=position(e);
-    if(scope.active)scope[scope.active]=x;
-    else scope.offset=Math.max(0,Math.min(1-1/scope.zoom,scope.offset+(scope.drag-x)/scope.zoom));
-    scope.drag=x; renderPlot();
-  };
-  plotEl.onlostpointercapture=plotEl.onpointerup=()=>{scope.drag=null;};
+  bindScope(plotEl);bindScope($("studio-plot"));
   function renderPlot(){
     plotDirty=false;
     if(S.win===4)paintPlot(plotEl);
@@ -1430,13 +1452,25 @@ int main() {
     const keys=advanced?["+","-","r","a","b","x","g","p"]:["p"];
     const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()} ${tr(({p:"Preferences",g:"Grid",r:"Reset"})[key]||"")}</button>`).join(" ");
     const legend=names.map((name,i)=>`<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">${i+1} ${esc(name)} ${S.plot.get(name).at(-1)}</button>`).join(" ");
-    const link=`<span class="scope-link">● ${esc(S.ex.port||"")} @ ${linkBaud()} baud (${tr(plotterBaud.match)}) <button data-scope="baud">[${OPT}+B] ${tr("Baud")}</button> <button data-scope="mode">[${OPT}+M] ${tr("Mode")}: ${tr(advanced?"Advanced":"Minimal")}</button></span>`;
-    const header=`${link}<span class="scope-menu">${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
+    const link=`<span class="scope-link">● ${esc(S.ex.port||"")} @ ${linkBaud()} baud (${tr(plotterBaud.match)}) <button data-scope="baud">[${advanced&&scope.cursors?"F3":OPT+"+B"}] ${tr("Baud")}</button> <button data-scope="mode">[${OPT}+M] ${tr("Mode")}: ${tr(advanced?"Advanced":"Minimal")}</button></span>`;
+    const extra=advanced?`<button data-scope="t">T ${tr(triggers[scope.trigger])}</button> ${el.ownerDocument===document?'\x3cbutton data-scope="detach">D '+tr("Detach")+'</button>':"● "+tr("Linked to IDE")}`:"";
+    const header=`${link}<span class="scope-menu">${extra} ${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
     if(!names.length){el.innerHTML=header+"\n"+tr("Run a sketch to plot values");return;}
     const axes=advanced&&scope.axes;
     const w=Math.max(20,Math.min(cols(el),132)-(axes?11:2)), h=Math.max(6,Math.floor(el.clientHeight/(parseFloat(getComputedStyle(el).lineHeight)||19))-7);
-    const n=Math.max(...names.map(k=>S.plot.get(k).length)), len=advanced?Math.min(n,Math.max(2,Math.round(n/scope.zoom))):n;
-    const start=advanced?Math.min(n-len,Math.round(n*scope.offset)):0;
+    const n=Math.max(...names.map(k=>S.plot.get(k).length)); let len=advanced?Math.min(n,Math.max(2,Math.round(n/scope.zoom))):n;
+    let start=advanced?Math.min(n-len,Math.round(n*scope.offset)):0;
+    const ref=S.plot.get(names.find((_,i)=>!hiddenSeries.has(i)))||[];
+    if(advanced&&scope.trigger!==3&&ref.length>3&&!scope.offset){
+      const mid=(Math.min(...ref)+Math.max(...ref))/2;
+      const edge=i=>scope.trigger===1?ref[i-1]>=mid&&ref[i]<mid:ref[i-1]<=mid&&ref[i]>mid;
+      if(scope.trigger===2&&edge(ref.length-1))paused=true;
+      if(scope.trigger<2){
+        const edges=ref.map((_,i)=>i).filter(edge);
+        if(edges.length>1)len=Math.min(len,3*(edges.at(-1)-edges.at(-2))+1);
+        start=edges.filter(i=>i<=n-len).at(-1)??0;
+      }
+    }
     const data=names.map(name=>S.plot.get(name).slice(start,start+len));
     const values=data.flatMap((a,i)=>hiddenSeries.has(i)?[]:a);
     const lo=values.length?Math.min(...values):0;
@@ -1448,11 +1482,15 @@ int main() {
     }
     if(advanced&&scope.grid)for(let y=0;y<4*h;y+=2)for(let x=0;x<2*w;x+=2)
       if(x%20===0||y%20===0)dot(x,y,-1);
+    function sample(series,pos){
+      const at=pos*(series.length-1), k=Math.floor(at);
+      return series[k]+(series[Math.ceil(at)]-series[k])*(at-k);
+    }
     data.forEach((series,i)=>{
       if(hiddenSeries.has(i)||!series.length)return;
       let prev;
       for(let x=0;x<w*2;x++){
-        const v=series[Math.round(x*(series.length-1)/(2*w-1))];
+        const v=sample(series,x/(2*w-1));
         const y=Math.round((hi-v)/(hi-lo)*(4*h-1));
         for(let j=Math.min(prev??y,y);j<=Math.max(prev??y,y);j++)dot(x,j,i);
         prev=y;
@@ -1460,30 +1498,53 @@ int main() {
     });
     const cursors=advanced&&scope.cursors;
     const column=key=>Math.round(scope[key]*(w-1));
-    let lines=[];
+    const keysAB=["a","b"], channel=data.findIndex((s,i)=>s.length&&!hiddenSeries.has(i));
+    const marks=keysAB.map(k=>data.map((s,i)=>hiddenSeries.has(i)?-1:Math.round((hi-sample(s,scope[k]))/(hi-lo)*(4*h-1))>>2));
+    const [left,right]=keysAB.map(column).sort((a,b)=>a-b);
+    const cls=k=>"scope-"+k+(scope.active===k||scope.hover===k?" grabbed":"");
+    const indent=axes?" ".repeat(9):"";
+    let lines=[],delta="";
+    el.classList.add("scope-view");
+    el.ondblclick=e=>{if(advanced&&!e.target.closest("button"))scopeAction("r");};
+    if(cursors&&channel>=0){
+      const name=names[channel], series=data[channel], times=sampleTimes.get(name).slice(start,start+len);
+      const [a,b]=keysAB.map(k=>sample(series,scope[k]));
+      const [ta,tb]=keysAB.map(k=>sample(times,scope[k]));
+      const ms=Math.abs(tb-ta), freq=ms?(1000/ms).toFixed(1)+"Hz":"—",dy=(b-a).toFixed(3);
+      const gap=right-left;
+      const text=[gap>=30?` Δt ${ms.toFixed(2)}ms · ${freq} · ΔY ${dy} `:null,
+        gap>=30?`Δt${ms.toFixed(1)}ms ${freq} ΔY${dy}`:null,
+        gap>=14?` Δt ${ms.toFixed(1)}ms · ${freq} `:null,gap>=14?`Δt${Math.round(ms)}ms ${parseInt(freq)||0}Hz`:null,`${ms.toFixed(1)}ms`,`${Math.round(ms)}ms`].find(s=>s&&s.length<gap)||"";
+      const n=gap-1-text.length;
+      lines.push(indent+" ".repeat(left)+(gap<4?"":"├"+"─".repeat(n>>1)+text+"─".repeat(n-(n>>1))+"┤"));
+      const handles=Array(w).fill(" "),used=new Set([left,right]);
+      keysAB.forEach(k=>{
+        const x=column(k),label=[-1,1,-2,2,-3,3].map(d=>x+d).find(i=>i>=0&&i<w&&!used.has(i));
+        used.add(label);
+        const pill=s=>`<span data-handle="${k}" class="dot scope-cursor pill ${cls(k)}">${s}</span>`;
+        handles[label]=pill(k.toUpperCase());handles[x]=pill("▾");
+      });
+      lines.push(indent+handles.join(""));
+      delta=`\n<span class="pill ${cls("a")}">[A]</span> ${ta.toFixed(1)}ms ${a.toFixed(3)}  <span class="pill ${cls("b")}">[B]</span> ${tb.toFixed(1)}ms ${b.toFixed(3)}  [Δ] Δt ${ms.toFixed(2)} ms · ${freq} · Δ${esc(name)} ${dy}`;
+    }
     for(let y=0;y<h;y++){
+      const ticks=keysAB.filter((k,i)=>cursors&&marks[i][channel]===y);
       const label=axes?(y%5===0||y===h-1?(hi-(hi-lo)*y/(h-1)).toFixed(2).padStart(8):"        ")+"│":"";
-      let line=`<span class="c-mut">${label}</span>`;
+      let line=`<span class="c-mut">${axes&&ticks.length?label.slice(0,-ticks.length)+ticks.map(k=>`<span class="scope-${k}">▸</span>`).join(""):label}</span>`;
       for(let x=0;x<w;x++){
-        const cursor=cursors&&["a","b"].find(k=>column(k)===x);
-        const i=owners[y][x];
-        const glyph=cursor?(y?"│":cursor.toUpperCase()):String.fromCharCode(0x2800+cells[y][x]);
-        line+=`<span class="dot ${cursor?"scope-cursor":i<0?"c-mut":"c-s"+i}">${glyph}</span>`;
+        const k=cursors&&keysAB.find(k=>column(k)===x),i=owners[y][x];
+        const cross=k&&marks[keysAB.indexOf(k)].includes(y);
+        const guide=k&&i<0;
+        const glyph=cross?"┼":guide?(scope.active===k||scope.hover===k?"│":"┆"):String.fromCharCode(0x2800+cells[y][x]);
+        const style=cross||guide?"scope-cursor "+cls(k)+(cross?" cross":" guide"):i<0?"c-mut":"c-s"+i;
+        line+=`<span class="dot${!x&&!y?" trace-area":""} ${style}${cursors&&x>left&&x<right?" scope-span":""}">${glyph}</span>`;
       }
       lines.push(line);
     }
     const axis=axes?`\n         ${[0,.25,.5,.75,1].map(f=>String(start+Math.round((len-1)*f)).padEnd(Math.floor(w/4))).join("").trimEnd()}  #`:"";
-    let delta = "";
-    const channel = data.findIndex((series,i) => series.length && !hiddenSeries.has(i));
-    if (cursors && channel >= 0) {
-      const samples = data[channel], name = names[channel], times = sampleTimes.get(name);
-      const a = Math.round(scope.a*(samples.length-1)), b = Math.round(scope.b*(samples.length-1));
-      const ms = Math.abs(times[start+b]-times[start+a]);
-      delta = `\nA/B   Δn ${Math.abs(b-a)}   Δt ${ms.toFixed(2)} ms   Δ${esc(name)} ${(samples[b]-samples[a]).toFixed(3)}`;
-    }
     el.innerHTML=header+"\n"+lines.join("\n")+axis+delta+(advanced?`   ${scope.zoom.toFixed(2)}×`:"");
     el.dataset.cols=String(w);
-    el.querySelector(".dot").classList.add("trace-area");
+
     el.classList.toggle("advanced",advanced);
   }
 

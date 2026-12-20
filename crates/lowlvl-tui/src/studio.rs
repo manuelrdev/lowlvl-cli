@@ -22,6 +22,8 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    pub(crate) hub: Option<crate::companion::Hub>,
+    pub(crate) peer: Option<crate::companion::Peer>,
     pub(crate) choice: Option<crate::sections::Choice>,
     pub choice_area: Rect,
     pub plot_button: Rect,

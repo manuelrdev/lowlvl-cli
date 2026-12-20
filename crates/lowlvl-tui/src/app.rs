@@ -294,8 +294,12 @@ impl App {
     }
 
     pub fn tick_interval(&self) -> Duration {
-        if self.desk.standalone.is_some() || self.live_plot() || self.package_busy() {
-            return Duration::from_millis(50);
+        if self.desk.hub.is_some()
+            || self.desk.standalone.is_some()
+            || self.live_plot()
+            || self.package_busy()
+        {
+            return Duration::from_millis(34);
         }
         if matches!(
             self.overlays.last(),
@@ -317,8 +321,29 @@ impl App {
     }
 
     pub fn on_tick(&mut self) {
+        let mut detach = false;
+        let mut export = None;
+        for w in self.ws.windows_mut() {
+            if let Content::Plot(p) = &mut w.content {
+                detach |= std::mem::take(&mut p.scope.detach);
+                if std::mem::take(&mut p.scope.export) {
+                    export = Some(p.data.clone());
+                }
+            }
+        }
+        if let Some(data) = export {
+            crate::views::scope::analysis::export(self, data);
+        }
+        if detach && self.desk.standalone.is_none() {
+            self.detach_plot();
+        }
+        self.poll_hub();
         if self.desk.standalone.is_some() {
-            self.watch_plot();
+            if self.desk.peer.is_some() {
+                self.poll_peer();
+            } else {
+                self.watch_plot();
+            }
             return;
         }
         self.poll_package();
@@ -1000,7 +1025,11 @@ impl App {
             && let Content::Plot(v) = &mut self.ws.active_mut().content
         {
             self.screen = f.area();
-            let connected = self.serial.contains_key(&v.port);
+            let connected = self
+                .desk
+                .peer
+                .as_ref()
+                .map_or_else(|| self.serial.contains_key(&v.port), |peer| peer.connected);
             let advanced = self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced;
             let area = v.link_header(f, f.area(), &self.pal, connected, advanced);
             if advanced {
@@ -1008,7 +1037,15 @@ impl App {
             } else {
                 v.render(f, area, &self.pal, connected);
             }
-            if !connected {
+            if let Some((text, _, _)) = &self.status
+                && text.contains(".csv")
+            {
+                f.render_widget(
+                    ratatui::widgets::Paragraph::new(text.as_str()),
+                    Rect::new(0, f.area().bottom().saturating_sub(1), f.area().width, 1),
+                );
+            }
+            if !connected && self.desk.peer.is_none() {
                 f.render_widget(
                     ratatui::widgets::Paragraph::new(if w.paused {
                         "Paused during upload..."
@@ -1245,9 +1282,9 @@ impl App {
                 let advanced = self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced;
                 let area = p.link_header(f, area, &pal, plot_connected, advanced);
                 if advanced {
-                    if p.data.capacity != self.config.studio.samples.clamp(16, 2048) {
+                    if p.data.capacity != self.config.studio.samples.clamp(16, 4096) {
                         p.data
-                            .set_capacity(self.config.studio.samples.clamp(16, 2048));
+                            .set_capacity(self.config.studio.samples.clamp(16, 4096));
                     }
                     if p.scope.preset != self.config.studio.trigger {
                         p.scope.preset.clone_from(&self.config.studio.trigger);
@@ -2037,9 +2074,10 @@ esac
 case "$1 $2" in
 "board list") echo '{"detected_ports":[{"port":{"address":"other"},"matching_boards":[{"name":"Wrong Board","fqbn":"a:b:c"}]},{"port":{"address":"/dev/cu.usbmodem1"},"matching_boards":[{"name":"Arduino UNO R4 WiFi","fqbn":"arduino:renesas_uno:unor4wifi"}]}]}' ;;
 "core list") if test -f "$0.new"; then v=2.0.0; else v=1.0.0; fi
-echo "[{\"id\":\"arduino:renesas_uno\",\"installed\":\"1.0.0\",\"latest\":\"$v\"}]" ;;
+installed=1.0.0; if test -f "$0.installed"; then installed=2.0.0; fi
+echo "[{\"id\":\"arduino:renesas_uno\",\"installed\":\"$installed\",\"latest\":\"$v\"}]" ;;
 "core update-index") exit 0 ;;
-"core upgrade") echo "Installing 90%" ;;
+"core upgrade") echo "Installing 80%"; if test -f "$0.fail"; then echo "permission denied" >&2; exit 7; fi; touch "$0.installed" ;;
 *) exit 2 ;;
 esac
 "#).unwrap();
@@ -2078,7 +2116,13 @@ esac
         assert!(matches!(a.home_status().update,(ref s,Health::Ok) if s=="up to date"));
         std::fs::write(path.with_extension("new"), "").unwrap();
         a.pref_change(10, 1);
-        for key in [KeyCode::Char('N'), KeyCode::Esc, KeyCode::Char('y')] {
+        std::fs::write(path.with_extension("fail"), "").unwrap();
+        for key in [
+            KeyCode::Char('N'),
+            KeyCode::Esc,
+            KeyCode::Char('y'),
+            KeyCode::Char('y'),
+        ] {
             a.check_connected_board();
             next!();
             next!();
@@ -2090,6 +2134,20 @@ esac
             if key != KeyCode::Char('y') {
                 assert!(a.overlays.is_empty() && a.job.is_none() && !a.restart_trigger.pending());
                 assert_eq!(a.board_status().0, "update available");
+            } else if path.with_extension("fail").exists() {
+                while a.job.is_some() {
+                    next!();
+                }
+                assert_eq!(a.boards.phase, Phase::Failed);
+                assert!(!a.restart_trigger.pending());
+                let log = a.boards.failure.as_ref().unwrap().path.as_ref().unwrap();
+                let text = std::fs::read_to_string(log).unwrap();
+                assert!(
+                    text.contains("Installing 80%") && text.contains("Some(7)"),
+                    "{text}"
+                );
+                a.key_click(KeyCode::Esc);
+                std::fs::remove_file(path.with_extension("fail")).unwrap();
             }
         }
         assert_eq!(a.boards.phase, Phase::Running);
@@ -2101,8 +2159,11 @@ esac
         while a.job.is_some() {
             next!();
         }
-        assert_eq!(a.boards.phase, Phase::Restarting);
-        assert!(a.restart_trigger.pending());
+        assert_eq!(a.boards.phase, Phase::Complete);
+        assert!(!a.restart_trigger.pending());
+        assert_eq!(a.board_status().0, "up to date");
+        a.key_click(KeyCode::Enter);
+        assert!(a.overlays.is_empty());
     }
 
     #[test]
@@ -2545,6 +2606,7 @@ esac
         for i in 0..540 {
             let x = (i as f64 * 0.052).sin();
             p.feed(format!("V:{:.3} mA:{:.3}\n", 1.6 + x, 1.4 + x * x).as_bytes());
+            *p.data.times.back_mut().unwrap() = i as f64;
         }
         a.open_window(WindowKey::Plot("Demo".into()), Content::Plot(Box::new(p)));
         snap(&mut a, "plotter");
@@ -2798,7 +2860,11 @@ esac
             let text = screen_text(&mut a, 140, 30);
             assert!(text.contains("/dev/cu.test @ 115200 baud (Auto)"), "{text}");
             assert!(
-                text.contains(&format!("[{OPTION_MODIFIER}+B] Baud")),
+                if mode == PlotModeT::Advanced {
+                    text.contains("[F3] Baud")
+                } else {
+                    text.contains(&format!("[{OPTION_MODIFIER}+B] Baud"))
+                },
                 "{text}"
             );
             assert!(
@@ -2815,7 +2881,7 @@ esac
     }
 
     #[test]
-    fn plotter_option_b_is_baud_and_option_m_is_saved() {
+    fn advanced_cursor_b_and_baud_are_separate_and_option_m_is_saved() {
         use crate::views::serial::PlotView;
         let d = tempfile::tempdir().unwrap();
         let mut a = app(d.path());
@@ -2828,6 +2894,8 @@ esac
             Content::Plot(Box::new(p)),
         );
         press(&mut a, KeyCode::Char('b'), KeyModifiers::ALT);
+        assert!(a.overlays.is_empty());
+        press(&mut a, KeyCode::F(3), KeyModifiers::NONE);
         assert!(
             matches!(
                 a.overlays.last(),
@@ -2836,7 +2904,7 @@ esac
                     ..
                 })
             ),
-            "Opt/Alt+B opens the baud picker in the Plotter"
+            "F3 opens the baud picker in the Plotter"
         );
         a.overlays.clear();
         press(&mut a, KeyCode::Char('m'), KeyModifiers::ALT);
@@ -2993,7 +3061,7 @@ esac
         let Content::Plot(p) = &a.ws.active().content else {
             panic!("plot expected");
         };
-        assert_eq!(a.tick_interval(), Duration::from_millis(50));
+        assert!((33..=41).contains(&a.tick_interval().as_millis()));
         assert_eq!(p.data.latest(), vec![("x", Some(2.)), ("y", Some(3.))]);
         press(&mut a, KeyCode::Char('1'), KeyModifiers::NONE);
         press(&mut a, KeyCode::Esc, KeyModifiers::NONE);

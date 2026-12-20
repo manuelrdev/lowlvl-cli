@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Oscilloscope over a bounded sample ring. Time derives from configured cadence.
+//! Oscilloscope over a bounded sample ring. Time derives from monotonic sample arrivals.
+pub(crate) mod analysis;
+mod cursors;
 use super::serial::PlotView;
 use crate::style::Palette;
 use lowlvl_core::{config::StudioConfig, theme::Slot};
@@ -21,11 +23,25 @@ pub struct Scope {
     cursors: [f64; 2],
     active: Option<usize>,
     drag: Option<f64>,
+    hover: Option<usize>,
     logic: bool,
     pub trigger: String,
     pub preset: String,
     grid: Option<bool>,
     threshold: f64,
+    manual: bool,
+    pub marker: Option<(f64, String)>,
+    range: Option<(f64, f64, std::time::Instant)>,
+    locked: bool,
+    gain: f64,
+    fft: bool,
+    pub export: bool,
+    pub detach: bool,
+    hover_point: Option<(u16, u16)>,
+    window: Option<(f64, f64)>,
+    hold: bool,
+    envelope: Vec<(f64, f64)>,
+    previous_click: Option<(u16, u16, std::time::Instant)>,
 }
 impl Default for Scope {
     fn default() -> Self {
@@ -36,18 +52,32 @@ impl Default for Scope {
             cursors: [0.25, 0.75],
             active: None,
             drag: None,
+            hover: None,
             logic: false,
             trigger: "Auto".into(),
             preset: String::new(),
             grid: None,
             threshold: 0.,
+            manual: false,
+            marker: None,
+            range: None,
+            locked: false,
+            gain: 1.,
+            fft: false,
+            export: false,
+            detach: false,
+            hover_point: None,
+            window: None,
+            hold: false,
+            envelope: Vec::new(),
+            previous_click: None,
         }
     }
 }
 impl Scope {
     fn zoom(&mut self, factor: f64, at: f64) {
         let old = self.zoom;
-        self.zoom = (old * factor).clamp(1., 128.);
+        self.zoom = (old * factor).clamp(1., 40.);
         self.offset =
             (self.offset + (1. - at) * (1. / old - 1. / self.zoom)).clamp(0., 1. - 1. / self.zoom);
     }
@@ -63,12 +93,12 @@ impl Scope {
     }
 }
 fn chart(a: Rect, c: &StudioConfig) -> Rect {
-    let pad = if c.axes { 10 } else { 1 };
+    let pad = if c.axes { 11 } else { 2 };
     Rect::new(
         a.x + pad,
-        a.y + 3,
+        a.y + 3 + u16::from(c.cursors),
         a.width.saturating_sub(pad + 2),
-        a.height.saturating_sub(7),
+        a.height.saturating_sub(7 + u16::from(c.cursors)),
     )
 }
 pub(crate) const KEYS: &[(char, &str)] = &[
@@ -76,16 +106,21 @@ pub(crate) const KEYS: &[(char, &str)] = &[
     ('2', "2"),
     ('3', "3"),
     ('4', "4"),
-    (' ', "Space Pause"),
-    ('+', "+ Zoom"),
-    ('-', "- Zoom"),
-    ('r', "R Reset Zoom"),
-    ('a', "A Cursor"),
-    ('b', "B Cursor"),
+    (' ', "Pause"),
+    ('+', "+"),
+    ('-', "-"),
+    ('r', "Reset"),
+    ('y', "Lock Y"),
+    ('f', "FFT"),
+    ('e', "Export CSV"),
+    ('w', "Detach"),
+    ('m', "Hold"),
+    ('a', "A"),
+    ('b', "B"),
     ('t', "Trigger"),
     ('g', "G Grid"),
     ('d', "Logic"),
-    ('p', "p Settings"),
+    ('p', "P"),
 ];
 impl PlotView {
     pub fn scope_key(&mut self, key: K, c: &StudioConfig) {
@@ -131,8 +166,22 @@ impl PlotView {
                 }
             }
             K::Char('x') => s.active = None,
-            K::Char('[') => s.threshold -= 0.1,
-            K::Char(']') => s.threshold += 0.1,
+            K::Char('y') => s.locked = !s.locked,
+            K::Char('f') => s.fft = !s.fft,
+            K::Char('e') => s.export = true,
+            K::Char('w') => s.detach = true,
+            K::Char('m') => {
+                s.hold = !s.hold;
+                s.envelope.clear();
+            }
+            K::Char('[') => {
+                s.manual = true;
+                s.threshold -= 0.1
+            }
+            K::Char(']') => {
+                s.manual = true;
+                s.threshold += 0.1
+            }
             _ => {}
         }
     }
@@ -151,17 +200,99 @@ impl PlotView {
         let r = chart(a, c);
         let at =
             (m.column.saturating_sub(r.x) as f64 / r.width.saturating_sub(1).max(1) as f64).min(1.);
+        let hit = c.cursors
+            && r.width > 1
+            && (r.y.saturating_sub(1)..r.bottom()).contains(&m.row)
+            && (r.x..r.right()).contains(&m.column);
         let s = &mut self.scope;
+        s.hover_point = r
+            .contains((m.column, m.row).into())
+            .then_some((m.column, m.row));
+        let handle = if hit && m.row + 1 == r.y && r.width >= 4 {
+            let cols = s.cursors.map(|t| cursors::column(r, t));
+            cursors::labels(r, cols)
+                .iter()
+                .position(|&col| col == m.column)
+        } else {
+            None
+        };
+        let nearest = (0..2)
+            .min_by_key(|&i| {
+                (
+                    cursors::column(r, s.cursors[i]).abs_diff(m.column),
+                    s.active != Some(i),
+                )
+            })
+            .unwrap();
+        s.hover = handle.or((hit
+            && cursors::column(r, s.cursors[nearest]).abs_diff(m.column) <= 2)
+            .then_some(nearest));
         match m.kind {
+            M::ScrollUp | M::ScrollDown
+                if c.wheel
+                    && m.modifiers
+                        .contains(ratatui::crossterm::event::KeyModifiers::SHIFT) =>
+            {
+                s.locked = true;
+                s.gain = (s.gain * if m.kind == M::ScrollUp { 1.25 } else { 0.8 }).clamp(0.1, 40.);
+            }
             M::ScrollUp | M::ScrollDown if c.wheel => {
                 s.zoom(if m.kind == M::ScrollUp { 1.25 } else { 0.8 }, at)
             }
+            M::Down(MouseButton::Middle) => self.paused = !self.paused,
+            M::Down(b)
+                if hit
+                    && (b == MouseButton::Right
+                        || b == MouseButton::Left
+                            && m.modifiers
+                                .contains(ratatui::crossterm::event::KeyModifiers::SHIFT)) =>
+            {
+                s.active = Some(nearest);
+                // Prefer a nearby turning point or trigger edge within the hitbox.
+                s.cursors[nearest] = at;
+                if let Some((origin, width)) = s.window
+                    && let Some((_, ch)) = self
+                        .data
+                        .series
+                        .iter()
+                        .take(4)
+                        .enumerate()
+                        .find(|(i, _)| self.hidden & (1 << i) == 0)
+                {
+                    let v = &ch.values;
+                    let target = origin + at * width;
+                    let radius = width * 2. / f64::from(r.width - 1);
+                    let candidate = (1..v.len().saturating_sub(1))
+                        .filter(|&i| {
+                            let (a, b, c) = (v[i - 1], v[i], v[i + 1]);
+                            (a < b && b >= c)
+                                || (a > b && b <= c)
+                                || (a <= s.threshold && b > s.threshold)
+                                || (a >= s.threshold && b < s.threshold)
+                        })
+                        .map(|i| self.data.times[i])
+                        .filter(|t| {
+                            *t >= origin && *t <= origin + width && (t - target).abs() <= radius
+                        })
+                        .min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()));
+                    if let Some(t) = candidate {
+                        s.cursors[nearest] = ((t - origin) / width).clamp(0., 1.);
+                    }
+                }
+                s.drag = None;
+            }
             M::Down(MouseButton::Left) => {
-                s.active = (0..2)
-                    .find(|&i| c.cursors && (s.cursors[i] - at).abs() * (r.width as f64) < 2.);
+                if s.previous_click.is_some_and(|(x, y, t)| {
+                    x == m.column && y == m.row && t.elapsed().as_millis() < 350
+                }) {
+                    self.scope_key(K::Char('r'), c);
+                    return;
+                }
+                s.previous_click = Some((m.column, m.row, std::time::Instant::now()));
+                s.active = s.hover;
                 s.drag = Some(at);
             }
-            M::Drag(MouseButton::Left) => {
+            M::Drag(MouseButton::Left) if s.drag.is_some() => {
                 if let Some(i) = s.active {
                     s.cursors[i] = at
                 } else if let Some(old) = s.drag {
@@ -173,29 +304,34 @@ impl PlotView {
             _ => {}
         }
     }
-    pub fn advanced(&self, f: &mut Frame, a: Rect, p: &Palette, c: &StudioConfig) {
+    pub fn advanced(&mut self, f: &mut Frame, a: Rect, p: &Palette, c: &StudioConfig) {
         if a.height < 10 || a.width < 24 {
             return;
         }
         let chart = chart(a, c);
-        let s = &self.scope;
+        let s = &mut self.scope;
+        if self.data.capacity != c.samples.clamp(16, 4096) {
+            self.data.set_capacity(c.samples.clamp(16, 4096));
+        }
+        if s.preset != c.trigger {
+            s.preset.clone_from(&c.trigger);
+            s.trigger.clone_from(&c.trigger);
+        }
         let row = |y| Rect::new(a.x, y, a.width, 1);
         let accent = p.fg(Slot::UiAccent);
         let keys = KEYS
             .iter()
-            .map(|(k, l)| {
-                format!(
-                    "[{}] ",
-                    if *k == ' ' && self.paused {
-                        "Space Play "
-                    } else {
-                        l
-                    }
-                )
-            })
+            .map(|(k, l)| format!("[{}] ", if *k == ' ' && self.paused { "Play " } else { l }))
             .collect::<String>();
         f.render_widget(Paragraph::new(keys).style(accent), row(a.y));
-        let Some(first) = self.data.series.first() else {
+        let Some((focus, first)) = self
+            .data
+            .series
+            .iter()
+            .enumerate()
+            .take(4)
+            .find(|(i, _)| self.hidden & (1 << i) == 0)
+        else {
             f.render_widget(Paragraph::new("Waiting for numeric samples…"), row(a.y + 2));
             return;
         };
@@ -206,27 +342,56 @@ impl PlotView {
         }
         let scale = c.scale_mv.max(1) as f64 / 1000.;
         let current_scale = c.current_scale.max(1) as f64 / 1000.;
-        let len = ((n as f64 / s.zoom).round() as usize).max(2).min(n);
+        let mut len = ((n as f64 / s.zoom).round() as usize).max(2).min(n);
+        if matches!(s.trigger.as_str(), "Rising" | "Falling" | "Single") {
+            if !s.manual {
+                let (min, max) = v
+                    .iter()
+                    .copied()
+                    .filter(|x| x.is_finite())
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| {
+                        (a.min(x), b.max(x))
+                    });
+                if min.is_finite() {
+                    s.threshold = (min + max) * 0.5;
+                }
+            }
+            if s.zoom == 1. && s.trigger != "Single" {
+                let mut edges = (1..n).rev().filter(|&j| s.crossing(v[j - 1], v[j]));
+                if let (Some(b), Some(a)) = (edges.next(), edges.next()) {
+                    len = len.min((b - a) * 3 + 1);
+                }
+            }
+        }
         let mut start = (n - len).saturating_sub((s.offset * n as f64).round() as usize);
-        if matches!(s.trigger.as_str(), "Rising" | "Falling")
+        if s.offset == 0.
+            && matches!(s.trigger.as_str(), "Rising" | "Falling")
             && let Some(j) = (1..=start).rev().find(|&i| s.crossing(v[i - 1], v[i]))
         {
             start = j;
         }
         let end = start + len;
         let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+        let factor = if focus == 1 { current_scale } else { scale };
+        let unit = if focus == 1 {
+            &c.current_units
+        } else {
+            &c.units
+        };
+        let mut total = 0.;
         let mut sum = 0.;
         let mut count = 0;
         let mut power = 0.;
         let mut pairs = 0;
         let mut peak = 0.0_f64;
         for (i, sample) in v.iter().enumerate().take(end).skip(start) {
-            let x = sample * scale;
+            let x = sample * factor;
             if !x.is_finite() {
                 continue;
             }
             lo = lo.min(x);
             hi = hi.max(x);
+            total += x;
             sum += x * x;
             count += 1;
             if let Some(y) = self
@@ -244,13 +409,28 @@ impl PlotView {
         if count == 0 {
             return;
         }
-        let vpp = hi - lo;
-        // Include all visible traces when fitting the shared display range.
-        if self.hidden & 1 != 0 {
-            lo = f64::INFINITY;
-            hi = f64::NEG_INFINITY;
-        }
-        for (i, ch) in self.data.series.iter().enumerate().take(4).skip(1) {
+        let (min, max) = (lo, hi);
+        let mean = total / count as f64;
+        let mut edges =
+            (start + 1..end).filter(|&i| v[i - 1] * factor <= mean && v[i] * factor > mean);
+        let freq = edges
+            .next()
+            .and_then(|a| {
+                let mut b = a;
+                let mut n = 0;
+                for i in edges {
+                    b = i;
+                    n += 1;
+                }
+                (n > 0).then(|| {
+                    format!(
+                        "{:.1}Hz",
+                        1000. * n as f64 / (self.data.times[b] - self.data.times[a])
+                    )
+                })
+            })
+            .unwrap_or_else(|| "—".into());
+        for (i, ch) in self.data.series.iter().enumerate().take(4) {
             if self.hidden & (1 << i) != 0 {
                 continue;
             }
@@ -273,7 +453,25 @@ impl PlotView {
             );
             return;
         }
-        let span = (hi - lo).max(0.001);
+        let now = std::time::Instant::now();
+        if let Some((a, b, last)) = s.range {
+            let weight = if s.locked {
+                1.
+            } else {
+                (-now.duration_since(last).as_secs_f64() / 1.5).exp()
+            };
+            if s.locked || lo > a {
+                lo = a * weight + lo * (1. - weight);
+            }
+            if s.locked || hi < b {
+                hi = b * weight + hi * (1. - weight);
+            }
+        }
+        s.range = Some((lo, hi, now));
+        let center = (lo + hi) / 2.;
+        let span = (hi - lo).max(0.001) / s.gain;
+        lo = center - span / 2.;
+        hi = center + span / 2.;
         let (bot, top) = if s.logic {
             (-0.2, 4.2)
         } else {
@@ -282,8 +480,11 @@ impl PlotView {
                 hi + span * (s.vertical + 0.08),
             )
         };
-        let dt = c.sample_us.max(1) as f64;
-        let width = len.saturating_sub(1).max(1) as f64;
+        let times = &self.data.times;
+        let origin = times[start];
+        let width = (times[end - 1] - origin).max(0.000001);
+        s.window = Some((origin, width));
+        let dt = 1000.;
         let grid = s.grid.unwrap_or(c.grid);
         let measure = |x: f64| {
             if x >= 1000. {
@@ -326,6 +527,16 @@ impl PlotView {
             .style(accent),
             row(a.y + 1),
         );
+        if s.hold {
+            s.envelope
+                .resize(chart.width as usize, (f64::INFINITY, f64::NEG_INFINITY));
+            for i in start..end {
+                let col = cursors::column(chart, (times[i] - origin) / width) - chart.x;
+                let pair = &mut s.envelope[col as usize];
+                pair.0 = pair.0.min(v[i] * factor);
+                pair.1 = pair.1.max(v[i] * factor);
+            }
+        }
         let canvas = Canvas::default()
             .marker(Marker::Braille)
             .background_color(p.bg_color(Slot::UiBg))
@@ -350,6 +561,21 @@ impl PlotView {
                     });
                     ctx.layer();
                 }
+                if !s.logic && s.hold {
+                    for (col, &(a, b)) in s
+                        .envelope
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, e)| e.0.is_finite())
+                    {
+                        let x = width * col as f64 / (chart.width - 1) as f64;
+                        ctx.draw(&Points {
+                            coords: &[(x, a), (x, b)],
+                            color: p.bg_color(Slot::UiMuted),
+                        });
+                    }
+                    ctx.layer();
+                }
                 for (i, ch) in self.data.series.iter().take(4).enumerate() {
                     if self.hidden & (1 << i) != 0 {
                         continue;
@@ -366,10 +592,10 @@ impl PlotView {
                         if !u.is_finite() || !v.is_finite() {
                             continue;
                         }
-                        let x = (k - start) as f64;
+                        let x = times[k] - origin;
                         let color = p.series(i);
                         ctx.draw(&Line {
-                            x1: x - 1.,
+                            x1: times[k - 1] - origin,
                             x2: x,
                             y1: y(u),
                             y2: if s.logic { y(u) } else { y(v) },
@@ -386,18 +612,6 @@ impl PlotView {
                         }
                     }
                 }
-                if c.cursors {
-                    ctx.layer();
-                    for (i, at) in s.cursors.iter().enumerate() {
-                        ctx.draw(&Line {
-                            x1: at * width,
-                            x2: at * width,
-                            y1: bot,
-                            y2: top,
-                            color: p.series(i + 2),
-                        });
-                    }
-                }
             });
         f.render_widget(canvas, chart);
         if c.axes {
@@ -412,50 +626,97 @@ impl PlotView {
             for j in 0..=5 {
                 let x = chart.x + chart.width.saturating_sub(11) * j / 5;
                 f.render_widget(
-                    Paragraph::new(measure((start as f64 + width * j as f64 / 5.) * dt))
+                    Paragraph::new(measure((origin + width * j as f64 / 5.) * dt))
                         .style(p.fg(Slot::PlotAxis)),
                     Rect::new(x, chart.bottom(), 11.min(a.right() - x), 1),
                 );
             }
         }
+        if let Some((ms, label)) = &s.marker
+            && (*ms >= origin && *ms <= origin + width)
+        {
+            let col = cursors::column(chart, (*ms - origin) / width);
+            for y in chart.y..chart.bottom() {
+                let cell = &mut f.buffer_mut()[(col, y)];
+                if cell.symbol() == " " {
+                    cell.set_symbol("┆").set_style(accent);
+                }
+            }
+            f.buffer_mut()
+                .set_stringn(col, chart.y, label, (chart.right() - col) as usize, accent);
+        }
+        let fft = s.fft;
+        let hover = s.hover_point.filter(|&pt| chart.contains(pt.into()));
+        let trigger = if s.trigger == "Auto" {
+            "Free-Run"
+        } else if s.trigger == "Single" && !self.paused {
+            "ARMED"
+        } else {
+            &s.trigger
+        };
+        let flags = format!(
+            "{}{}{}",
+            if s.locked { "Lock Y " } else { "Auto Y " },
+            if self.paused { "PAUSED " } else { "" },
+            trigger
+        );
+        if !s.logic
+            && s.trigger != "Auto"
+            && let Some(row) = cursors::level(chart, s.threshold * factor, bot, top)
+        {
+            for x in (chart.x..chart.right()).step_by(2) {
+                let cell = &mut f.buffer_mut()[(x, row)];
+                if cell.symbol() == " " {
+                    cell.set_symbol("┄").set_fg(p.bg_color(Slot::UiBorder));
+                }
+            }
+        }
+        if let Some((x, y)) = hover
+            && s.hover.is_none()
+        {
+            for col in chart.x..chart.right() {
+                let c = &mut f.buffer_mut()[(col, y)];
+                if c.symbol() == " " {
+                    c.set_symbol("┄").set_fg(p.bg_color(Slot::UiMuted));
+                }
+            }
+            for row in chart.y..chart.bottom() {
+                let c = &mut f.buffer_mut()[(x, row)];
+                if c.symbol() == " " {
+                    c.set_symbol("┆").set_fg(p.bg_color(Slot::UiMuted));
+                }
+            }
+        }
+
         if c.cursors {
-            for (i, at) in s.cursors.iter().enumerate() {
-                let x = chart.x + (at * chart.width.saturating_sub(1) as f64) as u16;
-                f.render_widget(
-                    Paragraph::new(if i == 0 { "A" } else { "B" }).style(accent),
-                    Rect::new(x, chart.y - 1, 1, 1),
-                );
-            }
-            let [a1, b] = s.cursors.map(|t| start + (t * width).round() as usize);
-            let elapsed = dt * a1.abs_diff(b) as f64;
-            let freq = if elapsed > 0. {
-                format!("{:.2} Hz", 1e6 / elapsed)
-            } else {
-                "—".into()
-            };
-            let mut msg = format!(
-                " A/B  Δt {}   {}   Δ{} {:.4}",
-                measure(elapsed),
-                freq,
-                c.units,
-                (v[b.min(end - 1)] - v[a1.min(end - 1)]) * scale
+            cursors::paint(
+                self,
+                f,
+                p,
+                c,
+                cursors::Window {
+                    area: a,
+                    chart,
+                    start,
+                    end,
+                    bot,
+                    top,
+                },
             );
-            if let Some(ch) = self.data.series.get(1)
-                && let (Some(x), Some(y)) = (ch.values.get(a1), ch.values.get(b))
-            {
-                msg += &format!("   ΔI {:.3} {}", (y - x) * current_scale, c.current_units);
-            }
-            f.render_widget(Paragraph::new(msg).style(accent), row(a.bottom() - 3));
         }
         let mut stats = format!(
-            " Vpp {:.4} {}    Vrms {:.4} {}    {} samples",
-            vpp,
-            c.units,
-            (sum / count as f64).sqrt(),
-            c.units,
-            len
+            " {} ({unit}) Min {min:.3} Max {max:.3} Avg {mean:.3} Pk-Pk {:.3} RMS {:.3} Est. {freq} · {len} samples",
+            first.name,
+            max - min,
+            (sum / count as f64).sqrt()
         );
-        if pairs > 0 && c.units == "V" && c.current_units == "mA" {
+        if focus == 0
+            && pairs > 0
+            && first.name == "V"
+            && self.data.series[1].name == "mA"
+            && c.units == "V"
+            && c.current_units == "mA"
+        {
             stats += &format!(
                 "    Ipeak {peak:.2} mA    Power {:.2} mW",
                 power / pairs as f64
@@ -466,8 +727,25 @@ impl PlotView {
             row(a.bottom() - 2),
         );
         f.render_widget(
-            Paragraph::new(" A/B then ← → move   X pan   [ ] threshold   D logic   P preferences")
-                .style(p.fg(Slot::UiMuted)),
+            Paragraph::new(if fft {
+                let samples: Vec<_> = v.range(start..end).copied().collect();
+                analysis::spectrum(&samples, 1000. * (len - 1) as f64 / width)
+            } else if let Some((x, _)) = hover {
+                let ms = origin + width * (x - chart.x) as f64 / (chart.width - 1) as f64;
+                let at = cursors::sample_index(times, ms);
+                let mut text = format!(" {ms:.3}ms");
+                for (i, ch) in self.data.series.iter().take(4).enumerate() {
+                    if self.hidden & (1 << i) == 0 {
+                        let value = cursors::interpolate(&ch.values, at, self.scope.logic)
+                            * if i == 1 { current_scale } else { scale };
+                        text += &format!("   {} {value:+.3}", ch.name);
+                    }
+                }
+                text
+            } else {
+                format!(" {flags} · A/B ← → move   X pan   [ ] threshold   D logic   P preferences")
+            })
+            .style(p.fg(Slot::UiMuted)),
             row(a.bottom() - 1),
         );
     }
@@ -475,6 +753,54 @@ impl PlotView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn drag_snap_and_pause() {
+        use ratatui::crossterm::event::KeyModifiers;
+        let mut p = PlotView::new("demo");
+        let mut c = lowlvl_core::config::Config::default().studio;
+        c.cursors = true;
+        let a = Rect::new(0, 0, 120, 30);
+        let r = chart(a, &c);
+        let event = |kind, column| MouseEvent {
+            kind,
+            column,
+            row: r.y,
+            modifiers: KeyModifiers::NONE,
+        };
+        for i in 0..2 {
+            let x = cursors::column(r, p.scope.cursors[i]);
+            p.pointer(a, event(M::Down(MouseButton::Left), x + 2), &c);
+            assert_eq!(p.scope.active, Some(i));
+            p.pointer(
+                a,
+                event(M::Drag(MouseButton::Left), if i == 0 { 0 } else { 119 }),
+                &c,
+            );
+            assert_eq!(p.scope.cursors[i], i as f64);
+            p.pointer(a, event(M::Up(MouseButton::Left), x), &c);
+        }
+        p.pointer(a, event(M::Down(MouseButton::Right), r.x + 7), &c);
+        assert_eq!(cursors::column(r, p.scope.cursors[0]), r.x + 7);
+        p.pointer(a, event(M::Down(MouseButton::Middle), r.x), &c);
+        assert!(p.paused);
+    }
+    #[test]
+    fn trigger_edges_and_single_shot() {
+        let mut p = PlotView::new("demo");
+        for (mode, rising, falling) in [
+            ("Auto", false, false),
+            ("Rising", true, false),
+            ("Falling", false, true),
+            ("Single", true, false),
+        ] {
+            p.scope.trigger = mode.into();
+            assert_eq!(p.scope.crossing(-1., 1.), rising);
+            assert_eq!(p.scope.crossing(1., -1.), falling);
+        }
+        p.feed(b"-1\n1\n2\n");
+        assert!(p.paused);
+        assert_eq!(p.data.samples, 2);
+    }
     #[test]
     fn pointer_zoom_preserves_sample() {
         let mut s = Scope::default();

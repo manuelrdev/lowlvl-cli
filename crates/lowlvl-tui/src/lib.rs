@@ -9,6 +9,7 @@ mod boardglue;
 mod brand;
 mod bridge;
 mod builtins;
+mod companion;
 mod detach;
 pub mod diag;
 mod dialog;
@@ -118,9 +119,13 @@ fn spawn_background(app: &App) {
 /// Start the TUI and block until the user quits.
 /// Returns `true` when the user asked to restart into a just-installed update.
 pub fn run(opts: LaunchOptions) -> std::io::Result<bool> {
-    run_with_plotter(opts, None)
+    run_with_plotter(opts, None, None)
 }
-pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std::io::Result<bool> {
+pub fn run_with_plotter(
+    opts: LaunchOptions,
+    plot: Option<(String, u32)>,
+    session: Option<std::path::PathBuf>,
+) -> std::io::Result<bool> {
     term::install_panic_hook();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -133,7 +138,10 @@ pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std
         let ctl = InputControl::default();
         input::spawn_reader(tx.clone(), ctl.clone())?;
         let mut app = App::new(opts, tx, serial_tx, tui.enhanced_keys);
-        if let Some((port, baud)) = plot {
+        if let Some(path) = session {
+            app.started = true;
+            app.join_companion(&path)?;
+        } else if let Some((port, baud)) = plot {
             app.started = true;
             app.start_plot(port, baud)?;
         } else {

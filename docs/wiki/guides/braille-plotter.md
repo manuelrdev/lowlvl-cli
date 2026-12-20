@@ -11,7 +11,7 @@ Open Examples with [[Opt+E]] on macOS or [[Alt+E]] on Windows and Linux. Search 
 
 Each Unicode Braille cell (U+2800 through U+28FF) holds two columns and four rows of dots. An 80 by 20 cell drawing area gives 160 by 80 possible dot positions. A fixed history keeps memory bounded. A terminal with a suitable font can display the same text over SSH. More dots improve drawing resolution without increasing the sample rate.
 
-Open **Preferences → Braille Plotter** or press [[P]] on the graph. Choose **Minimal** for live trends and **Advanced** for axes, a graticule and cursors. Set the sample interval to match the firmware before reading timing. Choose channel units and scales that match the values you send.
+Open **Preferences → Braille Plotter** or press [[P]] on the graph. Choose **Minimal** for live trends and **Advanced** for axes, a graticule and cursors. Choose channel units and scales that match the values you send.
 
 ## 1. Start the serial connection
 
@@ -128,6 +128,12 @@ void loop() {
 5. Compare the readings before and during a load event. A change from 3.30 to 3.05 V gives ΔV = −0.25 V. From 20 to 170 mA gives ΔI = +150 mA. Repeat before attributing the sag to the load.
 
 At 100 Hz, samples are 10 ms apart. A microsecond glitch can fall entirely between samples. Zoom cannot recover it. Capture timestamps, min/max values or pulse widths on the MCU and stream summaries. Check for aliasing by changing the sample rate.
+
+Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.
+
+T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.
+
+Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.
 
 ## Diagnose a trace
 

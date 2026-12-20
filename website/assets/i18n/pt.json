@@ -1597,7 +1597,13 @@
     "Where to Start — Embedded Programming with XIAO & Arduino · lowlvl-cli Wiki": "Por onde começar: programação embarcada com XIAO e Arduino · Wiki do lowlvl-cli",
     "Why local commands can run offline": "Por que os comandos locais funcionam offline",
     "Why local commands can run offline<0/>": "Por que os comandos locais funcionam offline<0/>",
-    "true or false": "true ou false"
+    "true or false": "true ou false",
+    "Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.": "Arraste A em ciano e B em âmbar para medir o intervalo sombreado. Clique com o botão direito ou Shift para ajustar. As cruzes mostram valores interpolados e a escala acompanha o primeiro canal visível. Os tempos de chegada podem incluir atrasos USB.",
+    "T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.": "T alterna subida, descida, disparo único e livre. O disparo único pausa na próxima subida. O botão do meio pausa ou retoma. Shift+roda ajusta Y e Y trava. F mostra a FFT, M mantém os picos e E salva CSV em exports.",
+    "Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.": "Escolha Detach para outro monitor. A IDE mantém a porta e envia amostras pela conexão local. Feche com Esc.",
+    "Board update complete. The IDE stays open.": "Atualização concluída. A IDE permanece aberta.",
+    "Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.": "Check for update · Y / N / Esc. Atualização concluída. A IDE permanece aberta.",
+    "Open <0>Preferences → Braille Plotter</0> or press <1/> on the graph. Choose <2>Minimal</2> for live trends and <3>Advanced</3> for axes, a graticule and cursors. Choose channel units and scales that match the values you send.": "Abra <0>Preferences → Braille Plotter</0> ou pressione <1/> no gráfico. Escolha <2>Minimal</2> para tendências ao vivo e <3>Advanced</3>."
   },
   "attributes": {
     "alt": {
@@ -1785,6 +1791,13 @@
     "Auto": "Auto",
     "Manual": "Manual",
     "Baud": "Baud",
-    "Mode": "Modo"
+    "Mode": "Modo",
+    "Board update complete. The IDE stays open.": "Atualização concluída. A IDE permanece aberta.",
+    "Rising": "Subida",
+    "Falling": "Descida",
+    "Single": "Único",
+    "Free-Run": "Livre",
+    "Detach": "Destacar",
+    "Linked to IDE": "Conectado à IDE"
   }
 }

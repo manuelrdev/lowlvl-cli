@@ -1597,7 +1597,13 @@
     "Where to Start — Embedded Programming with XIAO & Arduino · lowlvl-cli Wiki": "어디서 시작할까 — XIAO와 Arduino로 하는 임베디드 프로그래밍 · lowlvl-cli 위키",
     "Why local commands can run offline": "로컬 명령이 오프라인에서 동작하는 이유",
     "Why local commands can run offline<0/>": "로컬 명령이 오프라인에서 동작하는 이유<0/>",
-    "true or false": "true 또는 false"
+    "true or false": "true 또는 false",
+    "Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.": "청록색 A와 주황색 B를 끌어 음영 구간을 측정하세요. 우클릭 또는 Shift+클릭으로 맞춥니다. 십자는 보간값을, 눈금은 첫 번째 표시 채널을 나타냅니다. 수신 시각에 USB 지연이 포함될 수 있습니다.",
+    "T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.": "T로 상승, 하강, 단발, 자유 실행을 전환합니다. 단발은 다음 상승 에지에서 멈춥니다. 가운데 클릭으로 멈추거나 재개합니다. Shift+휠로 Y축을 조절하고 Y로 잠급니다. F는 FFT, M은 피크 유지, E는 exports에 CSV 저장입니다.",
+    "Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.": "Detach로 두 번째 화면을 엽니다. IDE가 포트를 유지하고 로컬 연결로 샘플을 보냅니다. Esc로 닫습니다.",
+    "Board update complete. The IDE stays open.": "보드 업데이트 완료. IDE가 계속 열려 있습니다.",
+    "Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.": "Check for update · Y / N / Esc. 보드 업데이트 완료. IDE가 계속 열려 있습니다.",
+    "Open <0>Preferences → Braille Plotter</0> or press <1/> on the graph. Choose <2>Minimal</2> for live trends and <3>Advanced</3> for axes, a graticule and cursors. Choose channel units and scales that match the values you send.": "<0>Preferences → Braille Plotter</0>를 열거나 그래프에서 <1/>를 누르세요. 실시간 추세에는 <2>Minimal</2>을, 축·격자·커서가 필요하면 <3>Advanced</3>."
   },
   "attributes": {
     "alt": {
@@ -1785,6 +1791,13 @@
     "Auto": "자동",
     "Manual": "수동",
     "Baud": "보드레이트",
-    "Mode": "모드"
+    "Mode": "모드",
+    "Board update complete. The IDE stays open.": "보드 업데이트 완료. IDE가 계속 열려 있습니다.",
+    "Rising": "상승",
+    "Falling": "하강",
+    "Single": "단발",
+    "Free-Run": "자유 실행",
+    "Detach": "분리",
+    "Linked to IDE": "IDE 연결됨"
   }
 }

@@ -1139,6 +1139,7 @@ dependencies = [
 name = "lowlvl-tui"
 version = "0.5.0"
 dependencies = [
+ "getrandom 0.4.4",
  "lowlvl-core",
  "lowlvl-engine",
  "ratatui",

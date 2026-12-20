@@ -1859,6 +1859,10 @@ impl App {
             },
             Overlay::BoardUpdate { check, mut sel } => {
                 use crate::boardglue::Phase;
+                if self.boards.phase == Phase::Complete {
+                    return (!matches!(k.code, KeyCode::Esc | KeyCode::Enter))
+                        .then_some(Overlay::BoardUpdate { check, sel });
+                }
                 if self.boards.phase == Phase::Running {
                     match k.code {
                         KeyCode::Esc

@@ -426,7 +426,17 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 #console:empty{display:none}
 #st-plot .dot{display:inline-block;width:1ch;text-align:center;vertical-align:top}
 #st-plot.advanced{touch-action:none;user-select:none;cursor:grab}
-#st-plot .scope-cursor{color:var(--t-accent);background:var(--t-sel);cursor:ew-resize}
+.scope-view .dot{display:inline-block;width:1ch;text-align:center;vertical-align:top}
+.scope-view .scope-a{--ink:#45e1ff;color:var(--ink)}
+.scope-view .scope-b{--ink:#ffba3e;color:var(--ink)}
+.scope-light .scope-view .scope-a{--ink:#00678b}
+.scope-light .scope-view .scope-b{--ink:#9d4f00}
+.scope-view .scope-cursor{cursor:ew-resize}
+.scope-view .guide:not(.grabbed){opacity:.52}
+.scope-view .scope-span{background:rgba(69,180,255,.08)}
+.scope-view .cross,.scope-view .pill{font-weight:bold}
+.scope-view .pill{background:color-mix(in srgb,var(--ink) 14%,var(--t-bg,#141622))}
+.scope-view .pill.grabbed,.scope-view:has(.scope-a:hover) .pill.scope-a,.scope-view:has(.scope-b:hover) .pill.scope-b{background:var(--ink);color:var(--t-bg,#141622)}
 #st-plot .scope-menu,#st-plot .scope-link{white-space:normal}
 @media(max-width:640px){
  .workspace,.inspect{display:block}

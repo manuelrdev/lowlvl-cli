@@ -1597,7 +1597,13 @@
     "Where to Start — Embedded Programming with XIAO & Arduino · lowlvl-cli Wiki": "从哪里开始 — 使用 XIAO 和 Arduino 进行嵌入式编程 · lowlvl-cli Wiki",
     "Why local commands can run offline": "为什么本地命令可以离线运行",
     "Why local commands can run offline<0/>": "为什么本地命令可以离线运行<0/>",
-    "true or false": "true 或 false"
+    "true or false": "true 或 false",
+    "Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.": "拖动青色 A 和琥珀色 B 测量阴影区间。右击或按住 Shift 单击定位。十字表示插值，刻度跟随首个可见通道。到达时间可能包含 USB 延迟。",
+    "T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.": "T 切换上升沿、下降沿、单次和自由运行。单次在下个上升沿暂停。中键暂停或继续。Shift+滚轮缩放纵轴，Y 锁定。F 查看 FFT，M 保持峰值，E 将 CSV 保存到 exports。",
+    "Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.": "选择 Detach 在第二屏显示。IDE 保留串口并通过本地连接发送样本。按 Esc 关闭。",
+    "Board update complete. The IDE stays open.": "开发板更新完成。IDE 保持打开。",
+    "Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.": "Check for update · Y / N / Esc. 开发板更新完成。IDE 保持打开。",
+    "Open <0>Preferences → Braille Plotter</0> or press <1/> on the graph. Choose <2>Minimal</2> for live trends and <3>Advanced</3> for axes, a graticule and cursors. Choose channel units and scales that match the values you send.": "打开 <0>Preferences → Braille Plotter</0>，或在图表上按 <1/>。实时趋势选 <2>Minimal</2>，需要坐标轴、网格和光标时选 <3>Advanced</3>."
   },
   "attributes": {
     "alt": {
@@ -1785,6 +1791,13 @@
     "Auto": "自动",
     "Manual": "手动",
     "Baud": "波特率",
-    "Mode": "模式"
+    "Mode": "模式",
+    "Board update complete. The IDE stays open.": "开发板更新完成。IDE 保持打开。",
+    "Rising": "上升沿",
+    "Falling": "下降沿",
+    "Single": "单次",
+    "Free-Run": "自由运行",
+    "Detach": "分离",
+    "Linked to IDE": "已连接 IDE"
   }
 }

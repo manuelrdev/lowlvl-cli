@@ -63,7 +63,7 @@ When you plug in a board, lowlvl-cli can check whether there's a newer **core** 
 
 | Choice | Key | Does |
 |---|---|---|
-| **Yes** | [[Y]] | Watch progress in the popup. After success, lowlvl-cli restarts. |
+| **Yes** | [[Y]] | Board update complete. The IDE stays open. |
 | **No** | [[N]] / [[Esc]] | Keep the update available without restarting. |
 
 You can see this prompt in the [browser studio](site:#playground): Serial Monitor tab → **Board update prompt**.

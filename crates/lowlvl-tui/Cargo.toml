@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+getrandom = "0.4"
 lowlvl-core.workspace = true
 lowlvl-engine.workspace = true
 ratatui.workspace = true

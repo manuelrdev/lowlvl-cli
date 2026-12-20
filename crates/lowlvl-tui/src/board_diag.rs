@@ -71,6 +71,23 @@ pub async fn translated() -> bool {
             .await
             .is_some()
 }
+pub async fn timestamp() -> String {
+    let stamp = if cfg!(windows) {
+        probe(
+            "powershell.exe",
+            &[
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "(Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')",
+            ],
+        )
+        .await
+    } else {
+        probe("date", &["-u", "+%Y%m%d-%H%M%S"]).await
+    };
+    stamp.unwrap_or_else(|| lowlvl_engine::updater::now_secs().to_string())
+}
 async fn context() -> (String, String, String, String) {
     let (stamp, local, os, status) = if cfg!(windows) {
         let result=probe("powershell.exe",&["-NoProfile","-NonInteractive","-Command","(Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss'); (Get-Date).ToString('o'); [Environment]::OSVersion.VersionString; [System.IO.Ports.SerialPort]::GetPortNames() -join ','"]).await.unwrap_or_default();
@@ -215,6 +232,26 @@ pub struct Runner<'a> {
     pub retrying: bool,
 }
 impl Runner<'_> {
+    pub async fn verification_failure(&self) -> Failure {
+        let mut f = Failure {
+            reason: "Board or installed core could not be verified".into(),
+            fix: "Reconnect the board and check installed versions before retrying.".into(),
+            path: None,
+            retry: false,
+            step: self.step,
+        };
+        let (stamp, local, os, status) = context().await;
+        f.path = save(
+            self.logs,
+            self.check,
+            &stamp,
+            &format!("Local: {local}\nOS: {os}\nExit code: 0\nPort verification: {status}"),
+            &f,
+            None,
+        )
+        .ok();
+        f
+    }
     pub async fn run(
         &self,
         cmd: &ToolCommand,

@@ -55,22 +55,26 @@ pub struct PlotData {
     pub series: Vec<Series>,
     pub capacity: usize,
     pub samples: u64,
+    pub times: VecDeque<f64>,
+    epoch: std::time::Instant,
 }
 
 #[cfg(test)]
 #[test]
 fn plot_capacity_is_bounded() {
     let mut p = PlotData::new(usize::MAX);
-    assert_eq!(p.capacity, 2048);
+    assert_eq!(p.capacity, 4096);
     p.set_capacity(9999);
-    assert_eq!(p.capacity, 2048);
+    assert_eq!(p.capacity, 4096);
 }
 impl PlotData {
     pub fn new(capacity: usize) -> Self {
         Self {
             series: Vec::new(),
-            capacity: capacity.clamp(2, 2048),
+            capacity: capacity.clamp(2, 4096),
             samples: 0,
+            times: VecDeque::new(),
+            epoch: std::time::Instant::now(),
         }
     }
 
@@ -78,6 +82,26 @@ impl PlotData {
         let Some(fields) = parse_line(line) else {
             return false;
         };
+        self.push_fields(self.epoch.elapsed().as_secs_f64() * 1000., fields);
+        true
+    }
+    pub fn push_fields(&mut self, ms: f64, fields: Vec<(Option<String>, f64)>) {
+        let ms = self.times.back().map_or(ms, |t| ms.max(t + 0.000001));
+        if self.times.len() >= self.capacity {
+            self.times.pop_front();
+        }
+        self.times.push_back(ms);
+        // Advance every channel together, including missing fields.
+        let pad = self
+            .series
+            .first()
+            .map_or(0, |s| s.values.len().min(self.capacity - 1));
+        for ch in &mut self.series {
+            if ch.values.len() == self.capacity {
+                ch.values.pop_front();
+            }
+            ch.values.push_back(f64::NAN);
+        }
         for (i, (label, v)) in fields.into_iter().enumerate() {
             let idx = match &label {
                 Some(l) => self.series.iter().position(|s| &s.name == l),
@@ -88,30 +112,24 @@ impl PlotData {
                 None if self.series.len() < MAX_SERIES => {
                     let name = label.unwrap_or_else(|| format!("value {}", i + 1));
                     // pad new series so all share the time axis
-                    let pad = self
-                        .series
-                        .first()
-                        .map_or(0, |s| s.values.len().saturating_sub(1));
                     self.series.push(Series {
                         name,
-                        values: std::iter::repeat_n(f64::NAN, pad).collect(),
+                        values: std::iter::repeat_n(f64::NAN, pad + 1).collect(),
                     });
                     self.series.len() - 1
                 }
                 None => continue,
             };
-            let s = &mut self.series[idx];
-            s.values.push_back(v);
-            while s.values.len() > self.capacity {
-                s.values.pop_front();
-            }
+            self.series[idx].values[pad] = v;
         }
         self.samples += 1;
-        true
     }
 
     pub fn set_capacity(&mut self, cap: usize) {
-        self.capacity = cap.clamp(10, 2048);
+        self.capacity = cap.clamp(10, 4096);
+        while self.times.len() > self.capacity {
+            self.times.pop_front();
+        }
         for s in &mut self.series {
             while s.values.len() > self.capacity {
                 s.values.pop_front();
@@ -121,6 +139,8 @@ impl PlotData {
 
     pub fn clear(&mut self) {
         self.series.clear();
+        self.times.clear();
+        self.epoch = std::time::Instant::now();
         self.samples = 0;
     }
 
@@ -269,7 +289,9 @@ mod tests {
             "new series padded to the time axis"
         );
         let (lo, hi) = p.bounds().unwrap();
-        assert!(lo < 2.0 && hi > 7.0);
+        assert!(p.series[1].values.iter().all(|v| v.is_nan()));
+        assert!(p.series[0].values[2].is_nan());
+        assert!(lo > 2. && lo < 3. && hi > 7.);
     }
 
     #[test]

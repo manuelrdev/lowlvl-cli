@@ -1597,7 +1597,13 @@
     "✓ Verify": "✓ Verify",
     "✖ 1 error: fix and Verify again": "✖ 1 error: fix and Verify again",
     "✗ Inject Bug": "✗ Inject Bug",
-    "文A <0/> v": "文A <0/> v"
+    "文A <0/> v": "文A <0/> v",
+    "Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.": "Drag cyan A and amber B to measure the shaded interval. Right-click or Shift-click to snap. The crosses show interpolated values. The scale ticks follow the first visible channel. Timing uses sample arrivals and can include USB delays.",
+    "T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.": "T cycles Rising, Falling, Single and Free-Run. Single pauses on the next rising edge. Middle-click pauses or resumes. Shift+wheel scales Y and Y locks it. F shows the FFT estimate, M holds peaks and E saves CSV in the exports folder.",
+    "Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.": "Choose Detach for a second monitor. The IDE keeps the port and sends samples over a local connection. Close the companion with Esc.",
+    "Board update complete. The IDE stays open.": "Board update complete. The IDE stays open.",
+    "Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.": "Choose Check for update to check the connected board now. Save your work before pressing Y. Board update complete. The IDE stays open. N or Esc defers it.",
+    "Open <0>Preferences → Braille Plotter</0> or press <1/> on the graph. Choose <2>Minimal</2> for live trends and <3>Advanced</3> for axes, a graticule and cursors. Choose channel units and scales that match the values you send.": "Open <0>Preferences → Braille Plotter</0> or press <1/> on the graph. Choose <2>Minimal</2> for live trends and <3>Advanced</3> for axes, a graticule and cursors. Choose channel units and scales that match the values you send."
   },
   "attributes": {
     "alt": {
@@ -1785,6 +1791,13 @@
     "Auto": "Auto",
     "Manual": "Manual",
     "Baud": "Baud",
-    "Mode": "Mode"
+    "Mode": "Mode",
+    "Board update complete. The IDE stays open.": "Board update complete. The IDE stays open.",
+    "Rising": "Rising",
+    "Falling": "Falling",
+    "Single": "Single",
+    "Free-Run": "Free-Run",
+    "Detach": "Detach",
+    "Linked to IDE": "Linked to IDE"
   }
 }

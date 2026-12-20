@@ -394,7 +394,7 @@ impl App {
         let unused: Vec<String> = self
             .serial
             .keys()
-            .filter(|p| !used.contains(p))
+            .filter(|p| !used.contains(p) && self.desk.hub.as_ref().is_none_or(|h| &h.port != *p))
             .cloned()
             .collect();
         for p in unused {
@@ -417,6 +417,11 @@ impl App {
                 let Some(port) = session_port(self, session) else {
                     return;
                 };
+                if let Some(h) = &mut self.desk.hub
+                    && h.port == port
+                {
+                    h.feed(&bytes);
+                }
                 let mut traces: Vec<Trace> = Vec::new();
                 for v in self.serial_views(&port) {
                     traces.extend(v.feed(&bytes));
@@ -662,7 +667,14 @@ impl App {
                     v.remember(&text);
                     v.scroll_back = 0;
                     match self.serial.get(&port) {
-                        Some(c) => c.session.write(bytes),
+                        Some(c) => {
+                            c.session.write(bytes);
+                            if let Some(h) = &self.desk.hub
+                                && h.port == port
+                            {
+                                h.marker("TX".into());
+                            }
+                        }
                         None => self.set_status(
                             crate::platform_hint("not connected — Primary+K to connect")
                                 .into_owned(),
@@ -714,6 +726,13 @@ impl App {
     }
 
     fn open_baud_picker(&mut self, port: &str) {
+        if self.desk.peer.is_some()
+            && let Content::Plot(v) = &self.ws.active().content
+        {
+            let baud = lowlvl_core::serial::baud::cycle_plotter_baud(v.baud, false);
+            self.set_baud(port, &baud.to_string());
+            return;
+        }
         let current = self
             .serial
             .get(port)
@@ -753,6 +772,10 @@ impl App {
         let Ok(baud) = value.parse::<u32>() else {
             return;
         };
+        if let Some(peer) = &mut self.desk.peer {
+            peer.baud(baud);
+            return;
+        }
         let auto_choice =
             self.config.plotter.baud_match == BaudMatch::Auto && baud == self.effective_baud();
         if !auto_choice {
@@ -791,6 +814,15 @@ impl App {
                 return false;
             }
             self.toggle_plot_mode();
+            return true;
+        }
+        if b && plot
+            && !garbled
+            && self.config.plotter_mode == PlotMode::Advanced
+            && self.config.studio.cursors
+            && let Content::Plot(v) = &mut self.ws.active_mut().content
+        {
+            v.scope_key(KeyCode::Char('b'), &self.config.studio);
             return true;
         }
         if b && port != crate::views::serial::HOST {

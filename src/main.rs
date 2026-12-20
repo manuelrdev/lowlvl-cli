@@ -43,6 +43,9 @@ research and engineering use.";
     disable_version_flag = true
 )]
 struct Cli {
+    /// Connect a plotter to a running IDE without opening its serial device
+    #[arg(long, conflicts_with_all=["standalone_plotter","path"])]
+    companion_plotter: Option<PathBuf>,
     /// Open a dedicated serial plotter in this terminal
     #[arg(long, requires = "port", conflicts_with = "path")]
     standalone_plotter: bool,
@@ -330,6 +333,7 @@ fn launch(paths: Option<AppPaths>, cli: &Cli, exe: Option<PathBuf>) -> ExitCode 
             offline: cli.offline,
         },
         cli.port.clone().map(|port| (port, cli.baud)),
+        cli.companion_plotter.clone(),
     ) {
         Ok(false) => ExitCode::SUCCESS,
         Ok(true) => restart(exe),
