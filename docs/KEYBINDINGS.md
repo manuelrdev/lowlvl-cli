@@ -130,7 +130,7 @@ drifts).
 | Action | Keys | Config id |
 |---|---|---|
 | New Sketch / File | `Ctrl+N` | `file.new` |
-| New C/C++ Project | palette (`F1`) | `file.new_project` |
+| New Project (Arduino / C/C++ / RTOS) | palette (`F1`) | `file.new_project` |
 | New Single C/C++ File | palette (`F1`) | `file.new_file` |
 | Import platformio.ini | palette (`F1`) | `file.import_pio` |
 | New Cloud Sketch | `Ctrl+Alt+N` | `file.new_cloud` |
@@ -151,7 +151,7 @@ drifts).
 | Redo | `Ctrl+Y` / `Ctrl+Shift+Z` | `edit.redo` |
 | Find | `Ctrl+F` | `edit.find` |
 | Find and Replace | `Ctrl+H` | `edit.replace` |
-| Auto Format | `Ctrl+T` | `edit.format` |
+| Auto Format | `Ctrl+T` / `Alt+Shift+F` | `edit.format` |
 | Open in $EDITOR | palette (`F1`) | `edit.external` |
 | Toggle Comment | `Ctrl+/` / `Alt+/` | `edit.toggle_comment` |
 | Go to Line | `Ctrl+G` | `edit.goto_line` |
@@ -169,12 +169,14 @@ drifts).
 | Export Compiled Binary | `Ctrl+Alt+S` | `build.export_binary` |
 | Burn Bootloader | palette (`F1`) | `build.burn_bootloader` |
 | Cancel Running Job | `Ctrl+.` / `Alt+.` | `build.cancel` |
-| Start Debugger | palette (`F1`) | `build.debug` |
+| Start Debugger | `Alt+F5` | `build.debug` |
 
 ### Tools
 
 | Action | Keys | Config id |
 |---|---|---|
+| RTOS Manager (FreeRTOS / Zephyr / QNX / VxWorks) | `Alt+Shift+R` / `Ctrl+Shift+O` | `tools.rtos_manager` |
+| C/C++ Toolchain (compilers, CMake, debuggers) | palette (`F1`) | `tools.cpp_toolchain` |
 | Serial Monitor | `Ctrl+Shift+M` / `Alt+M` | `tools.serial_monitor` |
 | Serial Plotter | `Ctrl+Shift+L` / `Alt+L` | `tools.serial_plotter` |
 | Library Manager | `Ctrl+Shift+I` / `Alt+I` | `tools.library_manager` |
@@ -205,6 +207,14 @@ drifts).
 |---|---|---|
 | Open Example | `Alt+E` | `example.open` |
 | Support / Save local bug report | palette (`F1`) | `support.bug_report` |
+| Toggle Breakpoint | `Alt+F9` | `debug.breakpoint` |
+| Debug: Continue | palette (`F1`) | `debug.continue` |
+| Debug: Step Over | palette (`F1`) | `debug.step_over` |
+| Debug: Step Into | `F11` | `debug.step_into` |
+| Debug: Step Out | `Shift+F11` | `debug.step_out` |
+| Debug: Stop | `Shift+F5` | `debug.stop` |
+| Debug: Add Watch Expression | palette (`F1`) | `debug.add_watch` |
+| Switch Project Mode (Arduino / C/C++ / RTOS) | palette (`F1`) | `project.mode` |
 | Keyboard Shortcuts | `Ctrl+Shift+K` / `Alt+K` | `help.keys` |
 | Arduino & C/C++ Reference | `Ctrl+Shift+F` / `Alt+R` | `help.reference` |
 | About / License | palette (`F1`) | `help.about` |

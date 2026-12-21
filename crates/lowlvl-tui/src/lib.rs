@@ -12,6 +12,8 @@ mod builtins;
 pub mod catalog;
 mod changelog;
 mod companion;
+mod cppjobs;
+mod debugger;
 pub mod desktop;
 mod detach;
 pub mod diag;
@@ -23,11 +25,13 @@ pub mod input;
 mod install;
 mod jobs;
 mod lspglue;
+mod modes;
 pub mod msg;
 mod myboards;
 mod noboard;
 pub mod overlays;
 pub mod packages;
+pub mod rtos_ui;
 mod sections;
 mod serialglue;
 mod storage_ui;
@@ -77,7 +81,8 @@ fn run_external(cmd: &ExternalCmd) -> Result<Option<i32>, String> {
         .map_err(|e| format!("{}: {e}", cmd.program.display()))
 }
 
-fn spawn_background(app: &App) {
+/// Detect toolchains in the background (startup, and after installs).
+pub(crate) fn detect_toolchains(app: &App) {
     let tx = app.tx.clone();
     let overrides = [
         ("arduino-cli", &app.config.tools.arduino_cli),
@@ -89,14 +94,20 @@ fn spawn_background(app: &App) {
     .filter(|(_, v)| !v.is_empty())
     .map(|(k, v)| (k.to_string(), PathBuf::from(v)))
     .collect();
+    let extra_dirs = lowlvl_engine::cpp::portable_bins(&app.package_root());
     tokio::spawn(async move {
         let tc = detect(&DetectOptions {
             overrides,
             probe_versions: true,
+            extra_dirs,
         })
         .await;
         let _ = tx.send(AppEvent::Toolchains(Box::new(tc)));
     });
+}
+
+fn spawn_background(app: &App) {
+    detect_toolchains(app);
     // Serial port list for the Home page and port picker (cheap, never opens ports).
     let tx = app.tx.clone();
     let enabled = app.detect_ports.clone();

@@ -329,6 +329,8 @@ impl Dialog {
                         gutter_icons: false,
                         inline_text: false,
                         focused: false,
+                        breakpoints: None,
+                        exec_line: None,
                     },
                 );
             }

@@ -144,7 +144,10 @@ impl Project {
     }
 
     pub fn build_dir(&self, env: &str) -> PathBuf {
-        self.root.join(".lowlvl").join("build").join(sanitize(env))
+        self.root
+            .join(".lowlvl")
+            .join("build")
+            .join(sanitize_name(env))
     }
 
     /// Sources for a host build: the env's globs, or every C/C++ file.
@@ -220,7 +223,8 @@ fn is_under(p: &Path, dir: &Path) -> bool {
     p.starts_with(dir)
 }
 
-fn sanitize(s: &str) -> String {
+/// Letters, digits, `-` and `_`; anything else becomes `_`.
+pub fn sanitize_name(s: &str) -> String {
     s.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' || c == '_' {

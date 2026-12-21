@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.2.2</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.3.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -81,6 +81,15 @@
 <li><a href="../../guides/stm32-arm-programming/">STM32 &amp; ARM Cortex-M Guide</a></li>
 <li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
+</ul></details>
+<details class="group" data-group="cpp-rtos"><summary>C/C++ &amp; RTOS</summary><ul>
+<li><a href="../../guides/cpp-ide-guide/">C/C++ IDE (CMake, clangd, Debugger)</a></li>
+<li><a href="../../guides/rtos-overview/">RTOS Overview &amp; Manager</a></li>
+<li><a href="../../guides/rtos-board-catalog/">RTOS Board Catalog &amp; MMU Rule</a></li>
+<li><a href="../../guides/rtos-freertos/">FreeRTOS</a></li>
+<li><a href="../../guides/rtos-zephyr/">Zephyr</a></li>
+<li><a href="../../guides/rtos-qnx/">QNX SDP 8.0</a></li>
+<li><a href="../../guides/rtos-vxworks/">VxWorks SDK</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
 <li><a href="../../installation/requirements/">System Requirements</a></li>
@@ -155,7 +164,7 @@
 <p>Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.</p>
 <p>Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.</p>
 <h2 id="opening-things">Opening things<a class="anchor" href="#opening-things" aria-label="Link to this section" translate="no">#</a></h2>
-<div class="table"><table><thead><tr><th>You want to…</th><th>Do this</th></tr></thead><tbody><tr><td>start a new Arduino sketch</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, or Home → New Arduino Sketch</td></tr><tr><td>start a C/C++ program for your computer</td><td>Home → New / Edit C/C++ File</td></tr><tr><td>open an existing sketch or project</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd>. Pick a sketch folder, a project folder, or a single <code translate="no">.ino</code>/<code translate="no">.c</code>/<code translate="no">.cpp</code> file</td></tr><tr><td>open from the command line</td><td><code translate="no">lowlvl-cli path/to/Blink</code> opens it as window 2</td></tr><tr><td>bring in a PlatformIO project</td><td>Home → Import platformio.ini… (see <a href="../../hardware/platformio/">PlatformIO Migration</a>)</td></tr><tr><td>run any command by name</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the Command Palette; type part of a name</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>You want to…</th><th>Do this</th></tr></thead><tbody><tr><td>start a new Arduino sketch</td><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, or Home → New Arduino Sketch</td></tr><tr><td>start a C/C++ program for your computer</td><td>Home → New C/C++ or RTOS Project (<a href="../../guides/cpp-ide-guide/">C/C++ IDE guide</a>)</td></tr><tr><td>open an existing sketch or project</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd>. Pick a sketch folder, a project folder, or a single <code translate="no">.ino</code>/<code translate="no">.c</code>/<code translate="no">.cpp</code> file</td></tr><tr><td>open from the command line</td><td><code translate="no">lowlvl-cli path/to/Blink</code> opens it as window 2</td></tr><tr><td>bring in a PlatformIO project</td><td>Home → Import platformio.ini… (see <a href="../../hardware/platformio/">PlatformIO Migration</a>)</td></tr><tr><td>run any command by name</td><td><kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the Command Palette; type part of a name</td></tr></tbody></table></div>
 <h2 id="quitting">Quitting<a class="anchor" href="#quitting" aria-label="Link to this section" translate="no">#</a></h2>
 <p><kbd>Ctrl</kbd>+<kbd>Q</kbd> quits. If any file has unsaved changes, you're asked first. Quitting also stops everything lowlvl-cli started: builds, uploads, the language server and programs you ran, including their child processes. The same happens if you close the terminal window, or the system shuts it down.</p>
 <h2 id="preferences">Preferences<a class="anchor" href="#preferences" aria-label="Link to this section" translate="no">#</a></h2>

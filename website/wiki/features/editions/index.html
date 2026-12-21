@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.2.2</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.3.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -81,6 +81,15 @@
 <li><a href="../../guides/stm32-arm-programming/">STM32 &amp; ARM Cortex-M Guide</a></li>
 <li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
+</ul></details>
+<details class="group" data-group="cpp-rtos"><summary>C/C++ &amp; RTOS</summary><ul>
+<li><a href="../../guides/cpp-ide-guide/">C/C++ IDE (CMake, clangd, Debugger)</a></li>
+<li><a href="../../guides/rtos-overview/">RTOS Overview &amp; Manager</a></li>
+<li><a href="../../guides/rtos-board-catalog/">RTOS Board Catalog &amp; MMU Rule</a></li>
+<li><a href="../../guides/rtos-freertos/">FreeRTOS</a></li>
+<li><a href="../../guides/rtos-zephyr/">Zephyr</a></li>
+<li><a href="../../guides/rtos-qnx/">QNX SDP 8.0</a></li>
+<li><a href="../../guides/rtos-vxworks/">VxWorks SDK</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
 <li><a href="../../installation/requirements/">System Requirements</a></li>
@@ -155,7 +164,7 @@ lowlvl-desktop --font-size 17</code></pre></div>
 <p>Every release has both archives:</p>
 <div class="table"><table><thead><tr><th>System</th><th>lowlvl-cli</th><th>lowlvl-desktop</th></tr></thead><tbody><tr><td>macOS Apple Silicon</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td></tr><tr><td>macOS Intel</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td></tr><tr><td>Windows x64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td></tr><tr><td>Linux x86_64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-unknown-linux-musl.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-unknown-linux-gnu.tar.gz</code></td></tr><tr><td>Linux arm64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-aarch64-unknown-linux-musl.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-aarch64-unknown-linux-gnu.tar.gz</code></td></tr></tbody></table></div>
 <h2 id="measured-on-macos-v1-2-0">Measured on macOS (v1.2.0)<a class="anchor" href="#measured-on-macos-v1-2-0" aria-label="Link to this section" translate="no">#</a></h2>
-<div class="table"><table><thead><tr><th></th><th>lowlvl-cli</th><th>lowlvl-desktop</th></tr></thead><tbody><tr><td>Binary</td><td>10.3 MB</td><td>11.3 MB</td></tr><tr><td>Idle memory</td><td>9 MB RSS</td><td>61 MB footprint at 1280×720, 84 MB at 1920×1080</td></tr><tr><td>Idle CPU</td><td>0.0 %</td><td>0.0–0.6 %</td></tr><tr><td>First painted frame</td><td>under 15 ms</td><td>about 195 ms at 2560×1600</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th></th><th>lowlvl-cli</th><th>lowlvl-desktop</th></tr></thead><tbody><tr><td>Binary</td><td>11.2 MB</td><td>11.6 MB</td></tr><tr><td>Idle memory</td><td>9 MB RSS</td><td>61 MB footprint at 1280×720, 84 MB at 1920×1080</td></tr><tr><td>Idle CPU</td><td>0.0 %</td><td>0.0–0.6 %</td></tr><tr><td>First painted frame</td><td>under 15 ms</td><td>about 195 ms at 2560×1600</td></tr></tbody></table></div>
 <p>The window edition uses more memory because the operating system keeps its own copies of the window's pixels. Numbers on other systems and older hardware are estimates until measured.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/components/"><span>← Previous</span><b>Installed Components &amp; Why</b></a><a class="next" href="../../hardware/boards-drivers/"><span>Next →</span><b>Boards &amp; USB Drivers</b></a></nav>
 </article>

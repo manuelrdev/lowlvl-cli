@@ -435,6 +435,7 @@ pub fn translate(ini: &PioIni, project_name: &str) -> Result<Import, String> {
         project: ProjectSection {
             name: project_name.to_string(),
             default_env,
+            ..ProjectSection::default()
         },
         env: envs,
     };

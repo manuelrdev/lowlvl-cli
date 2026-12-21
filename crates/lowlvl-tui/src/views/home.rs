@@ -38,7 +38,11 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
             "New / Edit Arduino Sketch",
             Action::NewSketch,
         ),
-        act("Quick Actions", "New / Edit C/C++ File", Action::NewFile),
+        act(
+            "Quick Actions",
+            "New C/C++ or RTOS Project",
+            Action::NewProject,
+        ),
         act("Quick Actions", "Preferences", Action::Preferences),
     ];
     v.extend([
@@ -51,6 +55,7 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
             "Firmware Memory Inspector",
             Action::MemoryInspector,
         ),
+        act("Tools", "RTOS Manager", Action::RtosManager),
         act("Tools", "Import platformio.ini", Action::ImportPio),
         act("Tools", "Shortcuts", Action::KeyHelp),
         act("Tools", "Environment Doctor", Action::Doctor),
@@ -87,9 +92,9 @@ pub fn navigate(items: &[HomeItem], selected: usize, preferred: &mut usize, dir:
         .position(|i| *i == selected)
         .unwrap_or(0);
     let at = |c: usize, r: usize| columns[c][r.min(columns[c].len() - 1)];
-    let rows: [&[usize]; 4] = [&[0, 1], &[2, 3], &[4], &[5, 6, 7]];
+    let rows: [&[usize]; 4] = [&[0, 1], &[2, 3], &[4, 5], &[6, 7, 8]];
     let mut row = index;
-    if col == 2 && index < 8 {
+    if col == 2 && index < 9 {
         row = rows.iter().position(|v| v.contains(&index)).unwrap_or(0);
         let x = index - rows[row][0];
         if rows[row].len() > 1 {
@@ -501,16 +506,17 @@ fn quick_cards(inner: Rect) -> [Rect; 3] {
     Layout::vertical([Constraint::Fill(1); 3]).areas(inner)
 }
 
-fn tool_cards(inner: Rect) -> [Rect; 8] {
+fn tool_cards(inner: Rect) -> [Rect; 9] {
     use Constraint::{Fill, Length};
     let [a, b, memory, bottom] =
         Layout::vertical([Fill(1), Fill(1), Fill(1), Length(3)]).areas(inner);
     let halves = Layout::horizontal([Fill(1); 2]);
     let [boards, libraries] = halves.areas(a);
     let [monitor, plotter] = halves.areas(b);
+    let [memory, rtos] = halves.areas(memory);
     let [import, shortcuts, packages] = Layout::horizontal([Fill(1); 3]).areas(bottom);
     [
-        boards, libraries, monitor, plotter, memory, import, shortcuts, packages,
+        boards, libraries, monitor, plotter, memory, rtos, import, shortcuts, packages,
     ]
 }
 
@@ -729,16 +735,17 @@ fn dashboard(
             );
         };
         let pos = indices.iter().position(|i| *i == sel).unwrap_or(0);
-        if n == 2 && pos < 8 {
+        if n == 2 && pos < 9 {
             let cards = tool_cards(a);
-            for (j, i) in indices.iter().take(8).enumerate() {
+            for (j, i) in indices.iter().take(9).enumerate() {
                 let b = cards[j];
                 let hint = match j {
                     0 => format!("ESP32 · {}", chord(km, Action::BoardsManager)),
                     1 => chord(km, Action::LibraryManager),
                     2 => "Smart Filters + ESP".into(),
                     3 => "Live 3-Ch Graph".into(),
-                    4 => "Flash/RAM bars & ELF symbol breakdown".into(),
+                    4 => "Flash/RAM & ELF symbols".into(),
+                    5 => "FreeRTOS · Zephyr · QNX".into(),
                     _ => String::new(),
                 };
                 button(
@@ -751,6 +758,7 @@ fn dashboard(
                         "Serial Monitor",
                         "Braille Plotter",
                         "Firmware Memory Inspector",
+                        "RTOS Manager",
                         "Import .ini",
                         "Shortcuts",
                         "Env Doctor",
@@ -786,7 +794,7 @@ fn dashboard(
             if n == 0 {
                 let hint = match i {
                     0 => chord(km, Action::NewSketch),
-                    1 => "C++20".into(),
+                    1 => "CMake · RTOS".into(),
                     _ => chord(km, Action::Preferences),
                 };
                 button(
@@ -795,7 +803,7 @@ fn dashboard(
                     i,
                     [
                         "[+] New / Edit Arduino Sketch",
-                        "[+] New / Edit C/C++ File",
+                        "[+] New C/C++ or RTOS Project",
                         "[=] Preferences",
                     ][i],
                     &hint,
@@ -1063,7 +1071,7 @@ mod tests {
                 let t = tool_cards(inner);
                 for rows in [
                     vec![&q[..1], &q[1..2], &q[2..]],
-                    vec![&t[..2], &t[2..4], &t[4..5], &t[5..]],
+                    vec![&t[..2], &t[2..4], &t[4..6], &t[6..]],
                 ] {
                     let mut y = inner.y;
                     for row in rows {
@@ -1226,11 +1234,12 @@ mod tests {
             [recent, 4, 3, 5],
             [3, 4, 4, 6],
             [recent + 1, 6, 3, 7],
-            [5, 6, 4, 7],
-            [recent + 1, 7, 5, 8],
-            [recent + 1, 9, 7, 8],
-            [8, 10, 7, 9],
-            [9, 10, 7, 10],
+            [5, 6, 4, 8],
+            [recent + 1, 8, 5, 9],
+            [7, 8, 6, 11],
+            [recent + 1, 10, 7, 9],
+            [9, 11, 8, 10],
+            [10, 11, 8, 11],
         ];
         for (i, row) in expected.iter().enumerate() {
             for (dir, &target) in row.iter().enumerate() {
@@ -1243,7 +1252,7 @@ mod tests {
         }
         let mut col = 0;
         let mut i = 4;
-        for (dir, next) in [(3, 6), (3, 7), (3, 10), (2, 7), (2, 6), (2, 4)] {
+        for (dir, next) in [(3, 6), (3, 8), (3, 11), (2, 8), (2, 6), (2, 4)] {
             i = navigate(&list, i, &mut col, dir);
             assert_eq!(i, next);
         }
@@ -1306,7 +1315,9 @@ mod tests {
             list.iter().filter(|i| i.section == "Quick Actions").count(),
             3
         );
-        assert_eq!(list[10].action, HomeAction::Act(Action::Doctor));
+        assert_eq!(list[11].action, HomeAction::Act(Action::Doctor));
+        assert_eq!(list[1].action, HomeAction::Act(Action::NewProject));
+        assert_eq!(list[8].action, HomeAction::Act(Action::RtosManager));
         assert_eq!(list[2].action, HomeAction::Act(Action::Preferences));
         assert!(
             list.iter()

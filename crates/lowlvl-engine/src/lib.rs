@@ -5,6 +5,8 @@
 
 pub mod arduino_cli;
 pub mod boards;
+pub mod cpp;
+pub mod debug;
 pub mod doctor;
 pub mod ino_shadow;
 pub mod library_index;
@@ -15,6 +17,7 @@ pub mod portable;
 pub mod proc;
 pub mod process_registry;
 pub mod project;
+pub mod rtos;
 pub mod serial;
 pub mod storage;
 pub mod toolchain;

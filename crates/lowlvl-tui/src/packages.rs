@@ -581,6 +581,10 @@ impl App {
         }
         let rows = m.rows();
         let current = rows.get(m.sel).copied();
+        if m.tool.is_none() && k.code == K::Char('3') {
+            self.open_rtos_manager(crate::rtos_ui::Panel::Catalog);
+            return None;
+        }
         // Switch to the Libraries section (Tab, ←/→, 1, or a click on its header).
         if m.tool.is_none()
             && matches!(
@@ -890,6 +894,8 @@ impl App {
         {
             if n == 1 {
                 self.key_click(K::Char('1'));
+            } else if n == 3 {
+                self.open_rtos_manager(crate::rtos_ui::Panel::Catalog);
             }
             return;
         }
@@ -951,7 +957,7 @@ impl App {
         };
         crate::hover::modal(f, a);
         f.render_widget(Block::default().style(p.base()), a);
-        let (hits, x) = crate::catalog::switcher(f, rect(0, 1, a.width, 1), false, &p);
+        let (hits, x) = crate::catalog::switcher(f, rect(0, 1, a.width, 1), 2, &p);
         m.switch_hits = hits;
         f.render_widget(
             Paragraph::new(format!(
@@ -964,7 +970,7 @@ impl App {
         );
         f.render_widget(
             Paragraph::new(
-                " Presets: [S] Student · [E] Firmware · [P] ARM/RISC-V Pro   [Space] Select   Tab / ←→ / 1 · 2 switch section",
+                " Presets: [S] Student · [E] Firmware · [P] ARM/RISC-V Pro   [Space] Select   Tab / ←→ / 1 · 2 · 3 switch section",
             )
             .style(p.fg(Slot::UiMuted)),
             rect(0, 2, a.width, 1),

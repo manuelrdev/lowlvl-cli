@@ -576,7 +576,7 @@ impl ManagerView {
         };
         let mut cursor_x = None;
         if lib {
-            let (hits, x) = crate::catalog::switcher(f, row0, true, pal);
+            let (hits, x) = crate::catalog::switcher(f, row0, 1, pal);
             self.switch_hits = hits;
             let searching = self.busy && self.search_due.is_none() && !self.last_query.is_empty();
             let search = format!(
@@ -599,7 +599,7 @@ impl ManagerView {
             );
             f.render_widget(
                 Paragraph::new(format!(
-                    " [F] Source  {}    [G] Install From GitHub URL    Tab / ←→ / 1 · 2 switch section",
+                    " [F] Source  {}    [G] Install From GitHub URL    Tab / ←→ / 1 · 2 · 3 switch section",
                     ["All", "Installed", "Arduino Index", "GitHub"][self.source]
                 ))
                 .style(pal.fg(Slot::UiMuted)),
@@ -939,6 +939,9 @@ impl ManagerView {
                 Line::styled(format!(" {}", i.label), pal.fg(Slot::UiAccent)),
                 Line::from(format!(" {}", i.detail)),
             ];
+            if !lib && let Some(text) = rtos_support(&i.detail) {
+                lines.push(Line::styled(text, pal.fg(Slot::UiAccent2)));
+            }
             let names = self.names();
             let version = self
                 .catalog
@@ -1040,6 +1043,35 @@ impl ManagerView {
         }
     }
 }
+/// One-line RTOS support summary for a board FQBN or platform id, from
+/// the bundled RTOS catalog (`Opt/Alt+Shift+R` opens the RTOS Manager).
+pub fn rtos_support(id: &str) -> Option<String> {
+    use lowlvl_core::project_mode::RtosKind;
+    use lowlvl_core::rtos::{Catalog, Eligibility};
+    let cat = Catalog::bundled();
+    let board = cat.by_fqbn(id).or_else(|| {
+        cat.boards.iter().find(|b| {
+            b.fqbn
+                .as_deref()
+                .is_some_and(|f| f.split(':').take(2).collect::<Vec<_>>().join(":") == id)
+        })
+    })?;
+    let parts: Vec<String> = RtosKind::ALL
+        .iter()
+        .map(|os| match board.eligibility(*os) {
+            Eligibility::No(_) => format!("{} ✕ no MMU", os.short()),
+            _ if board.support(*os).is_some() => format!("{} ✔", os.short()),
+            _ => format!("{} –", os.short()),
+        })
+        .collect();
+    Some(format!(
+        " RTOS ({}): {}  · RTOS Manager: {}",
+        board.name,
+        parts.join(" · "),
+        crate::keybindings::labels("Alt+Shift+R".into())
+    ))
+}
+
 pub fn github(s: &str) -> Result<&str, String> {
     let bad = || "Use https://github.com/owner/repository".to_owned();
     let (owner, name) = s

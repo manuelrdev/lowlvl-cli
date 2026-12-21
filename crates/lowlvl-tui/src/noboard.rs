@@ -89,7 +89,17 @@ impl App {
                 .project
                 .as_ref()
                 .and_then(|p| p.env(self.env_name.as_deref()))
-                .is_some_and(|(_, env)| env.kind != lowlvl_core::manifest::EnvKind::Host),
+                .is_some_and(|(_, env)| match env.kind {
+                    // Native programs, simulators and cross builds (run over
+                    // SSH or QEMU) never need a USB board.
+                    lowlvl_core::manifest::EnvKind::Host
+                    | lowlvl_core::manifest::EnvKind::Cmake => false,
+                    lowlvl_core::manifest::EnvKind::West => !env
+                        .board
+                        .as_deref()
+                        .is_some_and(lowlvl_core::project_mode::is_simulator_target),
+                    _ => true,
+                }),
         }
     }
 

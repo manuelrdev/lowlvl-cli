@@ -4,7 +4,7 @@
 
   ---
 
-  <strong>A fast, keyboard-driven Arduino &amp; C/C++ IDE right in your terminal.</strong>
+  <strong>A fast, keyboard-driven Arduino, C/C++ &amp; RTOS IDE right in your terminal.</strong>
 
   <p>macOS (Apple Silicon &amp; Intel) · Windows x64 · Linux (CachyOS/Arch, Fedora, Debian)<br>
   Everything stays cleanly inside your Developer folder.</p>
@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.2.2): try it and report feedback
+## Public test (v1.3.0): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 
@@ -29,8 +29,9 @@ Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](
 2. Watch the board in the Serial Monitor (`Ctrl+3`) and the Braille Plotter (`Ctrl+4`). Drag the A and B cursors.
 3. Unplug the board: Serial, Plotter and Run dim, and opening one shows **No Board Connected** with Rescan and Boards Manager.
 4. Open **5: Libs & Pkgs**, search for a library such as `servo`, read its Details and install it (every install asks **[Y] / [N]** first). Then open a second plotter with `Opt+P` / `Alt+P` → 2.
+5. **New in 1.3.0:** Home → **New C/C++ or RTOS Project**. Build a C++20 CMake project and step through it with the integrated debugger (`F9` breakpoint, `F5`/`F10`/`F11`), or run the FreeRTOS simulator and watch its tasks in the **RTOS Manager** (`Opt+Shift+R` / `Alt+Shift+R`). `lowlvl-cli setup-cpp` installs any missing compilers, CMake, Ninja or debuggers.
 
-**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Learn electronics](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/learn-electronics/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [Language reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
+**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Learn electronics](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/learn-electronics/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [C/C++ IDE](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/cpp-ide-guide/) · [RTOS overview](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/rtos-overview/) · [Language reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
 
 **Report what you find**
 
@@ -42,7 +43,7 @@ Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](
 
 Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`. Read them before pasting; nothing is uploaded automatically.
 
-**App size on Apple Silicon** · about 10 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
+**App size on Apple Silicon** · about 11 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
 
 ## Two editions
 
@@ -50,7 +51,7 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 |---|---|---|
 | Runs in | any terminal, SSH, tmux, a Pi console | its own native window (macOS, Windows, Linux) |
 | Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX |
-| Binary (Apple Silicon, v1.2.2) | 10.3 MB | 11.3 MB |
+| Binary (Apple Silicon, v1.3.0) | 11.2 MB | 11.6 MB |
 | Idle memory on macOS (measured) | 9 MB RSS | 61 MB footprint at 1280×720, 84 MB at 1920×1080 |
 | Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` |
 
@@ -154,6 +155,18 @@ Open an example with `Opt+E` or `Alt+E` and verify it with `Ctrl+R`. The preview
 Use `Opt+P` or `Alt+P` and choose 1 to split the editor or 2 to open a second terminal. Drag that terminal to another monitor. The IDE owns the serial port and streams samples to the companion over a local connection. The plotter resumes after uploads. On a headless or SSH session choose 1.
 
 ![Code Studio with live plotter](docs/assets/split-plotter.png)
+
+### C/C++ projects and the integrated debugger
+
+The toolbar's `[Mode: …]` badge switches between Arduino, C/C++ and RTOS. C/C++ projects build with CMake presets (or a single file with `-Wall -Wextra -g`) and run in the integrated terminal without a board. Press `F9` or click the gutter for a breakpoint, then `Opt+F5` / `Alt+F5` to debug with LLDB (macOS) or GDB (Linux, Windows): `F5` Continue, `F10` Step Over, `F11` Step Into, `Shift+F11` Step Out, `Shift+F5` Stop. See the [C/C++ IDE guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/cpp-ide-guide/).
+
+![Integrated debugger paused at a breakpoint](docs/assets/debugger.png)
+
+### RTOS Manager
+
+**5: Libs & Pkgs → 3: RTOS** (`Opt+Shift+R` / `Alt+Shift+R`) installs FreeRTOS and Zephyr. QNX and VxWorks are never redistributed, so it guides you through their free non-commercial setup instead. It also lists which of 26 boards run each RTOS (QNX and VxWorks need an MMU), edits `FreeRTOSConfig.h` and `prj.conf`, and shows live tasks (stack high-water marks turn yellow above 75 %, red above 90 %) and a trace timeline. See the [RTOS overview](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/rtos-overview/).
+
+![RTOS Manager board catalog](docs/assets/rtos-manager.png)
 
 <details>
 <summary>Preferences, packages and module examples</summary>

@@ -121,15 +121,23 @@ impl App {
             }),
             NewSketch => self.untitled(crate::builtins::EXAMPLES[0].3),
             OpenExample => self.examples(),
-            NewProject => self.prompt(
-                "New C/C++ Project",
-                "",
-                PromptKind::NewProject,
-                format!(
-                    "created in {} (src/, include/, test/, lowlvl.toml)",
-                    project::sketchbook_dir().display()
-                ),
-            ),
+            NewProject => self.new_project_wizard(),
+            ProjectMode => self.open_mode_picker(),
+            RtosManager => self.open_rtos_manager(crate::rtos_ui::Panel::Catalog),
+            CppToolchain => self.open_cpp_toolchain(),
+            ToggleBreakpoint => self.toggle_breakpoint_here(),
+            DebugContinue => self.debug_command(lowlvl_engine::debug::Command::Continue),
+            DebugStepOver => self.debug_command(lowlvl_engine::debug::Command::StepOver),
+            DebugStepInto => self.debug_command(lowlvl_engine::debug::Command::StepInto),
+            DebugStepOut => self.debug_command(lowlvl_engine::debug::Command::StepOut),
+            DebugStop => self.debug_command(lowlvl_engine::debug::Command::Stop),
+            AddWatch => {
+                if let Some(d) = &mut self.desk.debug {
+                    d.watch_input = Some(LineInput::default());
+                } else {
+                    self.set_status("start a debug session first (Opt/Alt+F5)", true);
+                }
+            }
             NewFile => {
                 let dir = self
                     .project
@@ -344,7 +352,7 @@ impl App {
         }
     }
 
-    fn prompt(&mut self, title: &str, initial: &str, kind: PromptKind, hint: String) {
+    pub(crate) fn prompt(&mut self, title: &str, initial: &str, kind: PromptKind, hint: String) {
         self.overlays.push(Overlay::Prompt {
             title: title.into(),
             input: LineInput::new(initial),
@@ -353,7 +361,7 @@ impl App {
         });
     }
 
-    fn open_url(&mut self, target: &str, ok: &str) {
+    pub(crate) fn open_url(&mut self, target: &str, ok: &str) {
         let Some(op) = opener() else {
             self.set_status("no system opener found (install xdg-utils)", true);
             return;
@@ -877,6 +885,10 @@ impl App {
             ) || k.code == KeyCode::Char('2'))
         {
             self.show_packages();
+            return;
+        }
+        if lib && k.code == KeyCode::Char('3') {
+            self.open_rtos_manager(crate::rtos_ui::Panel::Catalog);
             return;
         }
         if lib && matches!(k.code, KeyCode::PageUp | KeyCode::PageDown) {
@@ -2210,6 +2222,7 @@ impl App {
             }
             Overlay::Prefs { sel } => self.settings_key(k, sel),
             Overlay::Packages => self.package_key(k),
+            Overlay::Rtos => self.rtos_key(k),
             Overlay::Creator(mut st) => {
                 let ctrl = has_control(k);
                 if let Some(mut ed) = st.editing.take() {
@@ -2364,6 +2377,8 @@ impl App {
                     Err(e) => self.set_status(e, true),
                 }
             }
+            PromptKind::NewCmake { std } => self.create_cmake(&text, &std),
+            PromptKind::NewRtos { os, board } => self.create_rtos(&text, os, &board),
             PromptKind::NewFile => {
                 let p = expand_home(&text);
                 match project::create_file(&p) {
@@ -2546,6 +2561,11 @@ impl App {
 
     fn picker_submit(&mut self, kind: PickerKind, value: String) {
         match kind {
+            PickerKind::Mode => self.apply_mode(&value),
+            PickerKind::NewKind
+            | PickerKind::NewStd
+            | PickerKind::NewRtos
+            | PickerKind::NewBoard(_) => self.wizard_pick(kind, value),
             PickerKind::Board => {
                 let env_name = match (&self.project, &self.env_name) {
                     (Some(p), Some(n))
@@ -2650,6 +2670,8 @@ impl App {
                 result,
             } => self.board_checked(id, manual, check, result),
             AppEvent::Serial(ev) => self.serial_event(ev),
+            AppEvent::Debug(ev) => self.debug_event(ev),
+            AppEvent::Rtos(msg) => self.rtos_message(msg),
             AppEvent::PortBack { old, new } => self.port_back(&old, new),
             AppEvent::Decoded { port, lines } => self.decoded(&port, lines),
             AppEvent::BuildSizes(s) => self.build_sizes = s,

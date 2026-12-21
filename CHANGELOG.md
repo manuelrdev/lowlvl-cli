@@ -7,6 +7,58 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.3.0]
+
+### Three project modes: Arduino, C/C++ and RTOS
+
+- Code Studio shows the project's mode as a clickable badge: `[Mode: Arduino]`, `[Mode: C++20 · CMake]`, `[Mode: Zephyr · xiao_esp32c6]`. Clicking it switches between Arduino, C / C++, RTOS (FreeRTOS, Zephyr, QNX, VxWorks) and Auto-detect.
+- The mode is saved in `lowlvl.toml` (`[project] mode` and `rtos`), which keeps comments and order. Sketches and loose files, which have no `lowlvl.toml`, save it in `.lowlvl/mode`.
+- Auto-detect reads the files: `CMakeLists.txt` → C/C++, `prj.conf`/`west.yml` → Zephyr, `FreeRTOSConfig.h` → FreeRTOS, `*.ino` → Arduino.
+- ▶ Run and Debug are never disabled for C/C++ programs, CMake projects, cross builds, or simulator and QEMU targets. Serial and Plotter are dimmed only when there is no port.
+- **New Project** (Home → New C/C++ or RTOS Project) offers an Arduino sketch, a C/C++ CMake project (C17, C23, C++17, C++20, C++23), a plain C/C++ folder, or an RTOS project for a board or simulator from the catalog, with My Boards first.
+
+### Native C/C++ IDE
+
+- `lowlvl-cli setup-cpp` and **Preferences → C/C++ Toolchain** detect clang/clang++, gcc/g++, MSVC, MinGW, cmake, ninja, make, lldb, lldb-dap, gdb, clangd and clang-format. Missing tools get one exact install command each, run only after [Y]:
+  - macOS: `xcode-select --install`, then Homebrew.
+  - Windows: winget (`LLVM.LLVM`, `Kitware.CMake`, `Ninja-build.Ninja`, `BrechtSanders.WinLibs.POSIX.UCRT`).
+  - Linux: `sudo -n` apt-get, dnf, pacman or zypper, which never asks for a password.
+- A portable CMake 4.5.2 + Ninja 1.13.2 download needs no admin rights. It is SHA-256 checked, size-capped, unpacked into `<LOWLVL_HOME>/toolchains/cpp/`, and the archives are deleted afterwards.
+- Single files: ▶ Run on a `.c`/`.cpp` file builds `<LOWLVL_HOME>/cache/cpp-runs/<name>` with `-Wall -Wextra -g` and the toolbar's `-O` level, then runs it in the integrated terminal with input.
+- CMake projects come with `CMakePresets.json` (debug, release, relwithdebinfo; Ninja when available), `CMAKE_EXPORT_COMPILE_COMMANDS` and a `.clangd` file. `[env] preset` and `target` choose the configuration and the executable.
+- clangd starts on demand. clang-format also runs on Opt/Alt+Shift+F.
+- **Integrated debugger** over LLDB (lldb-dap) on macOS and GDB/MI on Linux and Windows:
+  - breakpoints with F9 or a gutter click (● marks a breakpoint, ▶ the line where execution stopped);
+  - F5 Continue, F10 Step Over, F11 Step Into, Shift+F11 Step Out, Shift+F5 Stop, Opt/Alt+F5 to start;
+  - Locals, Watch, Call Stack and Registers tabs beside the program's output.
+  
+  F5/F9/F10 keep their Arduino meanings in sketches. On macOS, lowlvl-cli explains the Developer Tools prompt.
+
+### RTOS Manager
+
+- New **5: Libs & Pkgs → 3: RTOS** section, also on Opt/Alt+Shift+R or Ctrl+Shift+O, Home → Tools, and Preferences. Panels: C/C++ Toolchain, Board Catalog, OS Setup, Kernel Config, Task Inspector, Trace Timeline, Targets.
+- **FreeRTOS**: one-step install of FreeRTOS-Kernel V11.3.3, SHA-256 checked, into `<LOWLVL_HOME>/rtos/freertos/`. Templates:
+  - POSIX/Win32 simulator (CMake, runs on this computer);
+  - ESP32 (built-in FreeRTOS);
+  - UNO R4 (`Arduino_FreeRTOS`);
+  - STM32 (`STM32duino FreeRTOS`);
+  - RP2040 (FreeRTOS SMP);
+  - AVR (the community library).
+- **Zephyr**: an isolated v4.5.1 `west` workspace with only your boards' HALs and Zephyr SDK 1.0.1 toolchains, plus `west build`, `west flash`, `native_sim` and QEMU. Board names are checked against Zephyr's source.
+- **QNX SDP 8.0** and **VxWorks SDK**: setup wizards with the official download links and licence notes. Neither is ever redistributed. lowlvl-cli detects `~/qnx800`/`QNX_TARGET`/`qnxsdp-env.sh` and `wrsdk`/`vxsdk`/`WIND_SDK_HOME`, and generates CMake toolchains for `qcc` and `wr-cc` (RTP or DKM). ▶ Run prints the QEMU, SSH, pdebug and kernel-shell commands. The Linux host / WSL2 requirement is explained.
+- **Board catalog**: 26 boards and simulators in `assets/catalog/rtos-boards.json`, searchable and filterable by RTOS and My Boards. It explains why QNX and VxWorks need an MMU. The Boards Manager shows each board's RTOS support.
+- **Kernel Config** edits `FreeRTOSConfig.h` (range-checked; comments and CRLF kept), the CMake heap scheme, and Zephyr `prj.conf`. It also adds Devicetree overlay snippets.
+- **Task Inspector**: name, state, priority, stack used / high-water mark (yellow above 75 %, red above 90 %) and CPU %. It reads `lowlvl:task` lines, `vTaskList()`, `vTaskGetRunTimeStats()` and Zephyr's thread analyzer from ▶ Run output and the Serial Monitor.
+- **Trace Timeline**: a Gantt chart of running, blocked and ISR time per task, with hover details, zoom at the pointer and pan.
+- **Targets**: USB, SWD/JTAG (probe-rs, OpenOCD, pyOCD), SSH (`user@host`) and QEMU/simulator, saved in `lowlvl.toml`.
+
+### Also
+
+- Home: the second Quick Action is **New C/C++ or RTOS Project**, and Tools gains **RTOS Manager**.
+- Seven new Wiki guides: C/C++ IDE, RTOS overview, board catalog, FreeRTOS, Zephyr, QNX, VxWorks.
+- The website playground has the mode badge and the `[3: RTOS]` catalog, in all eight languages.
+- Toolchain detection also searches the Xcode Command Line Tools folder, `<LOWLVL_HOME>/toolchains/cpp`, and `C:\Program Files\CMake\bin`. Doctor knows openSUSE (zypper).
+
 ## [1.2.2]
 
 ### Plotter: zooming with the mouse no longer blanks the chart

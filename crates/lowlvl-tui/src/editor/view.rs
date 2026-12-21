@@ -28,6 +28,21 @@ pub struct ViewOpts<'a> {
     pub gutter_icons: bool,
     pub inline_text: bool,
     pub focused: bool,
+    /// Breakpoint column (C/C++ and RTOS files, or while debugging).
+    pub breakpoints: Option<&'a [usize]>,
+    /// Line where the debugger stopped (0-based).
+    pub exec_line: Option<usize>,
+}
+
+impl ViewOpts<'_> {
+    /// Width of the icon column left of the line numbers.
+    pub fn icon_width(&self) -> u16 {
+        if self.gutter_icons || self.breakpoints.is_some() {
+            2
+        } else {
+            0
+        }
+    }
 }
 
 fn char_width(c: char, col: usize, tab: usize) -> usize {
@@ -73,7 +88,7 @@ pub fn render(ed: &mut Editor, f: &mut Frame, area: Rect, pal: &Palette, opts: &
 
     let n_lines = ed.len_lines();
     let digits = n_lines.to_string().len().max(3) as u16;
-    let icon_w: u16 = if opts.gutter_icons { 2 } else { 0 };
+    let icon_w: u16 = opts.icon_width();
     let gutter_w = (icon_w + digits + 1).min(text_area.width.saturating_sub(1));
     let text_w = (text_area.width - gutter_w) as usize;
     ed.view_height = text_area.height as usize;
@@ -115,13 +130,19 @@ pub fn render(ed: &mut Editor, f: &mut Frame, area: Rect, pal: &Palette, opts: &
 
         let mut spans: Vec<Span> = Vec::new();
         // gutter
-        if opts.gutter_icons {
+        if icon_w > 0 {
+            let bp = opts.breakpoints.is_some_and(|b| b.contains(&i));
             let (icon, st) = match worst {
-                Some(d) => (
+                _ if opts.exec_line == Some(i) => (
+                    if bp { "●▶" } else { " ▶" }.to_string(),
+                    pal.fg(Slot::DiagWarning),
+                ),
+                _ if bp => ("● ".to_string(), pal.fg(Slot::DiagError)),
+                Some(d) if opts.gutter_icons => (
                     format!("{} ", d.severity.icon()),
                     pal.fg(severity_slot(d.severity)),
                 ),
-                None => ("  ".to_string(), base),
+                _ => ("  ".to_string(), base),
             };
             spans.push(Span::styled(icon, base.patch(st)));
         }

@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod clean;
+mod setup_cpp;
 
 use clap::Parser;
 use lowlvl_core::config::Config;
@@ -41,7 +42,8 @@ research and engineering use.";
 #[derive(Debug, Parser)]
 #[command(
     name = "lowlvl-cli",
-    about = "Ultra-lightweight terminal IDE for Arduino and C/C++",
+    about = "Ultra-lightweight terminal IDE for Arduino, C/C++ and RTOS",
+    after_help = "Subcommands:\n  lowlvl-cli setup-cpp   check and install compilers, CMake, Ninja, debuggers and clangd\n  lowlvl-cli clean       reclaim space from Arduino folders",
     disable_version_flag = true
 )]
 struct Cli {
@@ -127,6 +129,9 @@ fn main() -> ExitCode {
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if clean::wanted(&args) {
         return clean::run(args[1..].to_vec());
+    }
+    if setup_cpp::wanted(&args) {
+        return setup_cpp::run(args[1..].to_vec());
     }
     let cli = Cli::parse();
     if cli.debug_mouse {
@@ -542,8 +547,10 @@ async fn print_version() -> ExitCode {
     println!("License: Apache-2.0. {DISCLAIMER}");
     println!("Source: https://github.com/manuelrdev/lowlvl-cli\n");
     println!("Detected toolchains:");
+    let home = lowlvl_tui::packages::root_for(AppPaths::detect().as_ref());
     let tc = detect(&DetectOptions {
         probe_versions: true,
+        extra_dirs: lowlvl_engine::cpp::portable_bins(&home),
         ..Default::default()
     })
     .await;

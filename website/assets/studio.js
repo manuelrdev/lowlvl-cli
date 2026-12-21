@@ -500,8 +500,14 @@ int main() {
   }
   // The real IDE dims Serial, Plotter and Run without a board and explains why.
   let plugged=true;
-  const plotReady=()=>plugged||S.ex.kind==="cpp";
-  const runReady=()=>plugged||S.ex.kind==="cpp";
+  // Project mode badge (Arduino | C/C++ | RTOS), like Code Studio's [Mode: …].
+  const MODES=[["arduino","Arduino"],["cpp","C / C++"],["freertos","RTOS · FreeRTOS"],["zephyr","RTOS · Zephyr"],["qnx","RTOS · QNX"],["vxworks","RTOS · VxWorks"],["auto","Auto-detect from files"]];
+  let modeOverride="auto";
+  const modeOf=()=>modeOverride!=="auto"?modeOverride:S.ex.kind==="cpp"?"cpp":"arduino";
+  const modeBadge=()=>{const m=modeOf();return "Mode: "+(m==="arduino"?"Arduino":m==="cpp"?"C++17 · CMake":m==="freertos"?"FreeRTOS · posix":m==="zephyr"?"Zephyr · native_sim":m==="qnx"?"QNX · qemu_x86_64":"VxWorks · qemu_x86_64");};
+  // Native programs and simulator/QEMU targets never need a board.
+  const plotReady=()=>plugged||modeOf()!=="arduino";
+  const runReady=()=>plugged||modeOf()!=="arduino";
   function markBoardTools(){
     for(const b of tabs)b.classList.toggle("unavailable",(b.dataset.win==="3"&&!plugged)||(b.dataset.win==="4"&&!plotReady()));
   }
@@ -644,13 +650,15 @@ int main() {
     if(!command && !e.altKey && [5,6].includes(S.win)){
       if(key==="/"){e.preventDefault();root.querySelector(".t-win:not([hidden]) input")?.focus();return;}
       if(S.win===5&&e.target.tagName!=="INPUT"){
-        if(["Tab","ArrowLeft","ArrowRight","1","2"].includes(key)){e.preventDefault();perform(key==="1"?"section-libraries":key==="2"?"section-packages":libSection==="libraries"?"section-packages":"section-libraries");return;}
+        if(["Tab","ArrowLeft","ArrowRight","1","2","3"].includes(key)){e.preventDefault();const order=["libraries","packages","rtos"];perform("section-"+(/^[123]$/.test(key)?order[+key-1]:order[(order.indexOf(libSection)+(key==="ArrowLeft"?2:1))%3]));return;}
+        if(libSection==="rtos"&&(key==="f"||key==="F")){e.preventDefault();perform("rtos-filter");return;}
         if(["ArrowUp","ArrowDown"].includes(key)){
           e.preventDefault();const d=key==="ArrowUp"?-1:1;
-          if(libSection==="libraries")lib=Math.max(0,Math.min(libRows().length-1,lib+d));else pkg=Math.max(0,Math.min(pkgRows().length-1,pkg+d));
+          if(libSection==="rtos")rtos=Math.max(0,Math.min(rtosRows().length-1,rtos+d));
+          else if(libSection==="libraries")lib=Math.max(0,Math.min(libRows().length-1,lib+d));else pkg=Math.max(0,Math.min(pkgRows().length-1,pkg+d));
           panels();return;
         }
-        const ops=libSection==="libraries"?{Enter:"lib-install",i:"lib-install",d:"lib-remove",a:"lib-include",g:"lib-github"}:{Enter:"install",i:"install",d:"install"," ":"mark",s:"preset-0",e:"preset-1",p:"preset-2"};
+        const ops=libSection==="rtos"?{Enter:"rtos-new"}:libSection==="libraries"?{Enter:"lib-install",i:"lib-install",d:"lib-remove",a:"lib-include",g:"lib-github"}:{Enter:"install",i:"install",d:"install"," ":"mark",s:"preset-0",e:"preset-1",p:"preset-2"};
         const op=ops[key];
         if(op){
           e.preventDefault();
@@ -748,6 +756,17 @@ int main() {
   const presets=[[1,4],[0,1,2,3,5,6,9],[2,5,7,8]];
   // Library & Package Manager: tab 5 has a Libraries and a Packages section.
   let libSection="libraries", lib=0, libQuery="", showChangelog=true, mouseOn=true;
+  // RTOS Manager catalog: the same bundled boards as assets/catalog/rtos-boards.json.
+  const RTOS_NAMES=["FreeRTOS","Zephyr","QNX","VxWorks"];
+  const RTOS_KINDS={mcu:"Microcontroller",sbc:"Application processor / SBC",sim:"Simulator (no hardware)"};
+  let rtos=0, rtosFilter=0;
+  const rtosRows=()=>model.rtos.filter(b=>{
+    const q=libQuery.trim().toLowerCase();
+    if(q&&![b.name,b.vendor,b.cpu,b.arch,...b.rtos.map(r=>r.target)].join(" ").toLowerCase().includes(q))return false;
+    if(!rtosFilter)return true;
+    const os=["freertos","zephyr","qnx","vxworks"][rtosFilter-1];
+    return b.rtos.some(r=>r.os===os&&r.status!=="unsupported")||(rtosFilter>2&&b.mmu);
+  });
   // My Boards: the boards you own; Boards Manager opens on them (persisted locally).
   const MY_DEFAULT=[["XIAO-ESP32-S3","esp32:esp32:XIAO_ESP32S3",true],["XIAO-ESP32-C6","esp32:esp32:XIAO_ESP32C6",false],["Arduino UNO R4 WiFi","arduino:renesas_uno:unor4wifi",true],["Arduino UNO R3","arduino:avr:uno",false]];
   let myBoards=MY_DEFAULT.map(b=>b.slice());
@@ -781,7 +800,7 @@ int main() {
   let meter = 0, selected = 0, preferred = 0;
   const model = window.lowlvlManifest;
   const groups = [model.quick, ["Blink.ino","rgb_demo.ino","sensor.hpp","sensor.cpp"], model.tools];
-  const rows = [[7,8],[9,10],[11],[12,13,14]];
+  const rows = [[7,8],[9,10],[11,15],[12,13,14]];
   const buffers = new Map(), saved = new Map();
   let split = false, secondary = "header", hex = false;
   const scope = {trigger:0,advanced:false, axes:true, grid:true, cursors:true, zoom:1, offset:0, a:.25, b:.75, active:null, drag:null};
@@ -855,7 +874,7 @@ int main() {
     const tabs=ids.map(id=>action("file-"+id,sample(id).file+(sample(id).preview?" [Example]":"")+(isDirty(id)?" ●":""),id===S.ex.id)+action("close-"+id,"×")).join("");
     const tool=(id,label,key)=>{const off=(id==="run"&&!runReady())||(id==="plot-choice"&&!plotReady());return action(id,t(label)+" ("+key+")",id==="split"?split||inlinePlot:undefined).replace("<button ",off?'<button class="unavailable" ':"<button ");};
     $("files").innerHTML=`<div class="code-tabs">${tabs}${action("new-file","[+]")}${S.ex.kind==="cpp"?"":action("select-board",t("Select Board"))}</div>
-      <div class="code-tools">${tool("run","Run","Ctrl+U")}${tool("verify","Verify","Ctrl+R")}${tool("save","Save","Ctrl+S")}${tool("examples","Examples",alt+"+E")}${tool("split","Split",alt+"+S")}${tool("plot-choice","Plotter",alt+"+P")}${action("opt",optimization+" ▾")}</div>`+
+      <div class="code-tools">${tool("run","Run","Ctrl+U")}${tool("verify","Verify","Ctrl+R")}${tool("save","Save","Ctrl+S")}${tool("examples","Examples",alt+"+E")}${tool("split","Split",alt+"+S")}${tool("plot-choice","Plotter",alt+"+P")}${action("opt",optimization+" ▾")}${action("mode","["+modeBadge()+"]")}</div>`+
       (split?action("link",alt+"+L "+t("Link A ↔ B"),linked):"");
     const other=$("other-file");
     other.hidden=!split;
@@ -1034,8 +1053,14 @@ int main() {
     let left="", right="";
     if(S.win===5){
       const libs=libRows(), rows=pkgRows();
-      const head=`<div class="lpm-head"><b>${tr("Library & Package Manager")}</b> ${action("section-libraries","[1: "+t("Libraries")+"]",libSection==="libraries")}${action("section-packages","[2: "+t("Packages")+"]",libSection==="packages")}</div>`;
-      if(libSection==="libraries"){
+      const head=`<div class="lpm-head"><b>${tr("Library & Package Manager")}</b> ${action("section-libraries","[1: "+t("Libraries")+"]",libSection==="libraries")}${action("section-packages","[2: "+t("Packages")+"]",libSection==="packages")}${action("section-rtos","[3: RTOS]",libSection==="rtos")}</div>`;
+      if(libSection==="rtos"){
+        const boards=rtosRows();
+        rtos=Math.min(rtos,Math.max(0,boards.length-1));
+        const b=boards[rtos];
+        left=head+action("rtos-filter","[F] RTOS: "+(rtosFilter?RTOS_NAMES[rtosFilter-1]:t("all")))+`<small>${tr("Boards")} (${boards.length})</small>`+boards.map((v,i)=>action("rtos-"+i,["freertos","zephyr","qnx","vxworks"].map((o,j)=>v.rtos.some(r=>r.os===o&&r.status!=="unsupported")&&(v.mmu||j<2)?"FZQV"[j]:"·").join("")+" "+v.name,i===rtos)).join("");
+        right=b?`<b>${esc(b.name)}</b><pre>${esc(b.vendor+" · "+t(RTOS_KINDS[b.kind]||b.kind)+" · "+b.arch+"\nCPU "+b.cpu+"\nMMU "+(b.mmu?"yes":"no")+" · flash "+b.flash+" · RAM "+b.ram)}\n\n${esc(["freertos","zephyr","qnx","vxworks"].map((o,j)=>{const r=b.rtos.find(x=>x.os===o);return j>1&&!b.mmu?"✕ "+RTOS_NAMES[j]+" — "+t("needs an MMU"):r&&r.status!=="unsupported"?"✔ "+RTOS_NAMES[j]+" · "+r.status+(r.target?" · "+r.target:""):"– "+RTOS_NAMES[j];}).join("\n"))}</pre>${b.mmu?"":`<p>${tr(model.rtosNote)}</p>`}<div class="lpm-actions">${action("rtos-new","[Enter] "+t("New RTOS Project"))}</div>`:`<p>${tr("No local match.")}</p>`;
+      } else if(libSection==="libraries"){
         lib=Math.min(lib,Math.max(0,libs.length-1));
         const l=libs[lib];
         left=head+`<small>${tr("Libraries")} (${libs.length})</small>`+libs.map((v,i)=>action("lib-"+i,v.name+" · "+(libInstalled.has(v.name)?"✓ "+libInstalled.get(v.name):"[ARDUINO INDEX]"),i===lib)).join("");
@@ -1095,6 +1120,8 @@ int main() {
     if(id.startsWith("file-"))return openFile(id.slice(5));
     if(id.startsWith("group-")) {if(i!==category)rememberView();collapsed=i===category&&!collapsed;category=i;}
     if(id.startsWith("pkg-")) pkg=i;
+    if(id.startsWith("rtos-")&&Number.isInteger(i)) rtos=i;
+    if(id==="rtos-new"){const b=rtosRows()[rtos];if(b){modeOverride=b.rtos.some(r=>r.os==="zephyr"&&r.status!=="unsupported")?"zephyr":"freertos";$("console").textContent="✓ "+t("New RTOS Project")+" · "+b.name+" · ["+modeBadge()+"]";}}
     if(id.startsWith("lib-")&&Number.isInteger(i)) lib=i;
     if(id.startsWith("preset-")){marked.clear();presets[i].forEach(j=>marked.add(j));pkg=presets[i][0];}
     if(id.startsWith("check-")) doctor=i;
@@ -1137,6 +1164,9 @@ int main() {
       case "storage":return storageDialog();
       case "desktop-icon":check=t("Run lowlvl-cli --install-desktop-icon, or use this button in the app, to add a launcher.");break;
       case "tab-size": tabSize=tabSize===2?4:2;code.style.tabSize=hl.style.tabSize=String(tabSize);break;
+      case "mode": return choose(t("Project Mode"),MODES.map(m=>tr(m[1])),Math.max(0,MODES.findIndex(m=>m[0]===modeOverride)),i=>{modeOverride=MODES[i][0];fileTabs();renderStatus();$("console").textContent="["+modeBadge()+"] · lowlvl.toml";});
+      case "section-rtos":libSection="rtos";break;
+      case "rtos-filter":rtosFilter=(rtosFilter+1)%5;rtos=0;break;
       case "opt": optimization=({"-O0":"-O2","-O2":"-Os","-Os":"-Oz","-Oz":"-O0"})[optimization];fileTabs();break;
       case "verify":return target(false);
       case "run":return runReady()?target(true):noBoard(()=>target(true));
@@ -1232,8 +1262,17 @@ int main() {
     const headings = ["Quick Actions","Recent Projects","Embedded & PlatformIO Tools"];
     host.innerHTML = `<div class="dash-top"><div><pre>${esc(logo)}</pre>Arduino · C/C++ · ${tr("Terminal IDE")} · v${model.version}</div>
       <div>${boardIcon(S.ex.board)}<b>${tr("Environment Status")}</b><br>${esc(S.ex.board)}<br>${esc(S.ex.port)} · 115200<br>✓ ${esc(S.ex.file)}<br><span class="board-state" data-current="${boardState()==="up to date"}">${tr("Update")}: ${tr(boardState())}</span></div></div>
-      <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${g.map(k => tile(labels.indexOf(k))).join("")}</div></section>`).join("")}</div>`;
+      <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${homeOrder(g.map(k => labels.indexOf(k))).map(tile).join("")}</div></section>`).join("")}</div>`;
     if (focus) focusTile();
+  }
+  // Tile ids stay stable (15 is RTOS Manager); on screen it sits beside the
+  // Firmware Memory Inspector (11), above the three small tools, as in the TUI.
+  function homeOrder(ids) {
+    const at = ids.indexOf(15), mem = ids.indexOf(11);
+    if (at < 0 || mem < 0) return ids;
+    const out = ids.filter(i => i !== 15);
+    out.splice(out.indexOf(11) + 1, 0, 15);
+    return out;
   }
   function tile(i) {
     const off=(i===9&&!plugged)||(i===10&&!plotReady());
@@ -1280,6 +1319,9 @@ int main() {
       if (row?.length > 1) preferred = row.indexOf(i)/(row.length-1);
     }
     if(i===0)return draft();
+    // New Project: Arduino sketch, C/C++ (CMake) or RTOS (from the catalog).
+    if(i===1)return choose(t("New Project"),[t("Arduino Sketch (.ino)"),t("C / C++ Project (Native · CMake)"),t("RTOS Project (FreeRTOS · Zephyr · QNX · VxWorks)")],0,k=>{if(k===0)draft();else if(k===1){modeOverride="auto";openFile("sensor");}else{libSection="rtos";setWin(5);}});
+    if(i===15){libSection="rtos";setWin(5);return;}
     if(i===2){category=0;collapsed=false;setWin(6);}
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
     else if([9,10].includes(i))setWin(i===9?3:4);

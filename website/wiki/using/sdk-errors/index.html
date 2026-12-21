@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.2.2</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.3.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -82,6 +82,15 @@
 <li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
 </ul></details>
+<details class="group" data-group="cpp-rtos"><summary>C/C++ &amp; RTOS</summary><ul>
+<li><a href="../../guides/cpp-ide-guide/">C/C++ IDE (CMake, clangd, Debugger)</a></li>
+<li><a href="../../guides/rtos-overview/">RTOS Overview &amp; Manager</a></li>
+<li><a href="../../guides/rtos-board-catalog/">RTOS Board Catalog &amp; MMU Rule</a></li>
+<li><a href="../../guides/rtos-freertos/">FreeRTOS</a></li>
+<li><a href="../../guides/rtos-zephyr/">Zephyr</a></li>
+<li><a href="../../guides/rtos-qnx/">QNX SDP 8.0</a></li>
+<li><a href="../../guides/rtos-vxworks/">VxWorks SDK</a></li>
+</ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
 <li><a href="../../installation/requirements/">System Requirements</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
@@ -138,7 +147,7 @@
 <div class="table"><table><thead><tr><th></th><th>Arduino sketches</th><th>C/C++ programs ("host")</th></tr></thead><tbody><tr><td>Runs on</td><td>a board</td><td>your computer</td></tr><tr><td>Built by</td><td>arduino-cli, with the board core's compiler</td><td>clang, gcc or zig on your computer</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd> Verify</td><td>compiles for the board</td><td>compiles</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd> Upload / Run</td><td>flashes the board</td><td>builds and <strong>runs</strong> the program; output appears in its own window</td></tr></tbody></table></div>
 <p>A folder with <code translate="no">Name/Name.ino</code> opens as a sketch. A folder or file with <code translate="no">.c</code>/<code translate="no">.cpp</code> files and no sketch opens as a host program. Projects with a <a href="../../hardware/platformio/#lowlvl-toml"><code translate="no">lowlvl.toml</code></a> can mix both, for example firmware for a board plus unit tests that run on your computer.</p>
 <h2 id="writing-c-c-programs">Writing C/C++ programs<a class="anchor" href="#writing-c-c-programs" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Home → New / Edit C/C++ File</p>
+<p>Home → New C/C++ or RTOS Project</p>
 <p>lowlvl-cli picks a compiler for you: clang if it's installed, then gcc, then zig. To choose one, or a language standard, add a <code translate="no">lowlvl.toml</code>:</p>
 <div class="code" data-lang="toml"><div class="code-head"><span>lowlvl.toml</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">[project]
 name = "signal-tools"

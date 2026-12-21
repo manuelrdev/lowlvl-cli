@@ -439,7 +439,7 @@ pub const TITLE: &str = "Library & Package Manager";
 pub fn switcher(
     f: &mut ratatui::Frame,
     row: Rect,
-    libraries: bool,
+    section: u8,
     p: &Palette,
 ) -> (Vec<(Rect, u8)>, u16) {
     let mut x = row.x;
@@ -450,8 +450,9 @@ pub fn switcher(
     x += TITLE.chars().count() as u16 + 3;
     let mut hits = Vec::new();
     for (n, label, on) in [
-        (1u8, "[1: Libraries]", libraries),
-        (2, "[2: Packages]", !libraries),
+        (1u8, "[1: Libraries]", section == 1),
+        (2, "[2: Packages]", section == 2),
+        (3, "[3: RTOS]", section == 3),
     ] {
         let st = if on {
             p.bg(Slot::UiSelectionBg)

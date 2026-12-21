@@ -104,7 +104,7 @@ impl App {
         }
         if !matches!(
             self.overlays.last(),
-            None | Some(Overlay::Packages | Overlay::Prefs { .. })
+            None | Some(Overlay::Packages | Overlay::Rtos | Overlay::Prefs { .. })
         ) {
             return false;
         }

@@ -323,6 +323,14 @@ impl ToolCommand {
         self.spawn(cmd)
     }
 
+    /// Spawn with stdin, stdout and stderr piped (debuggers: the program's
+    /// own stderr arrives on the debugger's stderr).
+    pub fn spawn_piped_all(
+        &self,
+    ) -> Result<(tokio::process::Child, ProcGuard<'static>), ProcError> {
+        self.spawn(self.build(Stdio::piped())?)
+    }
+
     /// Run with `input` written to stdin (e.g. clang-format on a buffer).
     pub async fn run_with_input(&self, input: Vec<u8>) -> Result<Output, ProcError> {
         use tokio::io::AsyncWriteExt;

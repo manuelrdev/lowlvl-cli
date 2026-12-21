@@ -426,6 +426,7 @@ impl App {
                 {
                     h.feed(&bytes);
                 }
+                self.rtos_feed_bytes(&bytes);
                 let mut traces: Vec<Trace> = Vec::new();
                 for v in self.serial_views(&port) {
                     traces.extend(v.feed(&bytes));

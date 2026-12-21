@@ -60,8 +60,15 @@ def frame(path, tmp):
     if path.name == "storage":
         assert all(part in text for part in ["Storage & Cleanup", "Installer archives (staging/)",
                                              "ESP32 chip SDKs", "keeps esp32c6, esp32s3", "[Enter] Clean Selected"])
+    if path.name == "debugger":
+        assert all(part in text for part in ["Debugger · LLDB (DAP)", "[F10] Step Over", "[Locals]",
+                                             "this->raw = 4095", "Mode: C/C++", "●"])
+    if path.name == "rtos-manager":
+        assert all(part in text for part in ["[3: RTOS]", "[Board Catalog]", "XIAO ESP32-C6",
+                                             "xiao_esp32c6/esp32c6/hpcore", "MMU"])
     if path.name == "home":
-        assert all(part in text for part in ["Library & Pkg Mgr", "Env Doctor"])
+        assert all(part in text for part in ["Library & Pkg Mgr", "Env Doctor", "RTOS Manager",
+                                             "New C/C++ or RTOS Project"])
     if path.name == "doctor":
         assert all(tool in text for tool in ["clang-format", "cppcheck", "Arduino cores", "gdb"])
     data = [[color(f, "#e2e8f0"), color(b, "#0c0e14"), bold, ch] for f,b,bold,ch in rows]

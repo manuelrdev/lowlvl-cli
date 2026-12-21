@@ -25,7 +25,18 @@ pub enum PromptKind {
     GotoLine,
     ImportPio,
     ThemeDownload,
-    Programmer { burn: bool },
+    Programmer {
+        burn: bool,
+    },
+    /// New Project wizard: CMake project name for this standard.
+    NewCmake {
+        std: String,
+    },
+    /// New Project wizard: RTOS project name for this OS and catalog board.
+    NewRtos {
+        os: lowlvl_core::project_mode::RtosKind,
+        board: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +61,13 @@ pub enum PickerKind {
     Env,
     /// Baud rate for an open serial port.
     Baud(String),
+    /// Project mode badge.
+    Mode,
+    /// New Project wizard steps.
+    NewKind,
+    NewStd,
+    NewRtos,
+    NewBoard(lowlvl_core::project_mode::RtosKind),
 }
 
 pub struct CreatorState {
@@ -96,6 +114,8 @@ pub enum Overlay {
         kind: PickerKind,
     },
     Packages,
+    /// RTOS Manager and C/C++ toolchain (state in `Desk::rtos`).
+    Rtos,
     Prefs {
         sel: usize,
     },

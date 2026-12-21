@@ -70,6 +70,15 @@ pub struct Desk {
     pub filter: usize,
     pub prefs: crate::views::preferences::Settings,
     pub packages: crate::packages::Manager,
+    /// Integrated debugger drawer (replaces the output drawer while open).
+    pub debug: Option<Box<crate::debugger::DebugUi>>,
+    /// Gutter breakpoints: file → 1-based lines.
+    pub breakpoints:
+        std::collections::BTreeMap<std::path::PathBuf, std::collections::BTreeSet<u32>>,
+    pub watches: Vec<String>,
+    pub rtos: crate::rtos_ui::RtosState,
+    pub mode_cache: crate::modes::ModeCache,
+    debug_area: Rect,
 }
 impl Desk {
     pub(crate) fn picker_screen(&self, screen: Rect) -> Rect {
@@ -111,6 +120,7 @@ impl App {
         match self.overlays.last() {
             Some(Overlay::Prefs { .. }) => 6,
             Some(Overlay::Packages) => self.desk.packages.module_tab(),
+            Some(Overlay::Rtos) => 5,
             _ => match self.ws.active().content {
                 Content::Home => 1,
                 Content::Serial(_) => 3,
@@ -312,6 +322,7 @@ impl App {
         let wide = r.width >= 105;
         let compact = r.width < 52;
         let mut x = r.x;
+        let (mut left_end, mut right_start) = (r.x, r.right());
         for (i, (title, key, action)) in [
             ("▶ Run", "Ctrl+U", Some(Action::Upload)),
             ("✓ Verify", "Ctrl+R", Some(Action::Verify)),
@@ -325,6 +336,7 @@ impl App {
         .enumerate()
         {
             if i == 4 {
+                left_end = x;
                 x = x.max(r.right().saturating_sub(if wide {
                     39
                 } else if compact {
@@ -346,6 +358,9 @@ impl App {
             if b.right() > r.right() {
                 break;
             }
+            if i == 4 {
+                right_start = b.x;
+            }
             let dim = match i {
                 0 => !self.run_available(),
                 5 => !self.plot_available(),
@@ -365,6 +380,24 @@ impl App {
                 _ => self.desk.optimization = b,
             }
             x = b.right() + 1;
+        }
+        // [Mode: …] badge between the left buttons and Split/Plotter.
+        let gap = right_start.saturating_sub(left_end + 1);
+        if gap >= 8 {
+            let badge = self.mode_info().badge();
+            let label = crate::editor::view::clip(&format!("[{badge}]"), gap as usize);
+            let b = Rect::new(
+                left_end,
+                r.y,
+                crate::editor::view::display_width(&label) as u16,
+                1,
+            );
+            f.render_widget(
+                Paragraph::new(label).style(p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent2))),
+                b,
+            );
+            crate::hover::button(b);
+            self.desk.buttons.push((b, Action::ProjectMode));
         }
         r.y += 1;
         r.height -= 1;
@@ -391,7 +424,16 @@ impl App {
             self.desk.toolbar_end = r.y;
         }
         let idx = self.ws.active_index();
-        if let Some(id) = self.desk.output
+        self.desk.debug_area = Rect::default();
+        if self.desk.debug.is_some() && r.height >= 11 {
+            let h = (r.height * 2 / 5).clamp(6, 16);
+            r.height -= h;
+            let area = Rect::new(r.x, r.bottom(), r.width, h);
+            self.desk.debug_area = area;
+            if let Some(d) = &mut self.desk.debug {
+                crate::debugger::render(d, f, area, p);
+            }
+        } else if let Some(id) = self.desk.output
             && r.height >= 11
             && let Some(w) = self.ws.get_mut_by_id(id)
             && let Content::Output(o) = &mut w.content
@@ -488,6 +530,8 @@ impl App {
                         gutter_icons: false,
                         inline_text: false,
                         focused: false,
+                        breakpoints: None,
+                        exec_line: None,
                     },
                 );
             }
@@ -630,7 +674,7 @@ impl App {
             && y == 0
             && matches!(
                 self.overlays.last(),
-                None | Some(Overlay::Packages | Overlay::Prefs { .. })
+                None | Some(Overlay::Packages | Overlay::Rtos | Overlay::Prefs { .. })
             )
             && let Some((_, n)) = self.desk.tabs.iter().find(|(b, _)| b.contains(pt))
         {
@@ -649,6 +693,10 @@ impl App {
             if wheel != 0 {
                 if matches!(ov, Overlay::Prefs { .. }) {
                     self.settings_wheel(x, wheel > 0);
+                    return;
+                }
+                if matches!(ov, Overlay::Rtos) {
+                    self.rtos_wheel(x, y, wheel > 0);
                     return;
                 }
                 if matches!(ov, Overlay::Packages) && x >= self.screen.width * 5 / 12 {
@@ -681,6 +729,7 @@ impl App {
                 Overlay::Prefs { .. } => self.settings_click(x, y),
                 Overlay::Storage => self.storage_click(x, y),
                 Overlay::Packages => self.package_click(x, y),
+                Overlay::Rtos => self.rtos_click(x, y),
                 Overlay::ThemePicker { sel, .. } => {
                     let r = crate::widgets::centered(
                         self.screen,
@@ -940,6 +989,12 @@ impl App {
             }
             return;
         }
+        if self.desk.debug_area.contains(pt) {
+            if !drag {
+                self.debug_click(x, y);
+            }
+            return;
+        }
         if self.desk.plot_button.contains(pt) {
             self.plot_prompt();
             return;
@@ -956,10 +1011,21 @@ impl App {
             let inline =
                 self.ws.active_index() == i && self.styles().contains(&DiagnosticStyle::Inline);
             self.ws.focus(i + 1);
+            let path = self.ws.active().content_path();
+            let bp = self.bp_lines(path.as_deref()).is_some();
             if let Content::Editor(e) = &mut self.ws.active_mut().content {
                 let gutter =
-                    e.len_lines().to_string().len().max(3) + 1 + if inline { 2 } else { 0 };
-                let line = (e.scroll_top + (y - r.y) as usize).min(e.len_lines() - 1);
+                    e.len_lines().to_string().len().max(3) + 1 + if inline || bp { 2 } else { 0 };
+                let line = (e.scroll_top + (y - r.y) as usize).min(e.len_lines().saturating_sub(1));
+                // A click in the gutter toggles a breakpoint.
+                if bp
+                    && !drag
+                    && ((x - r.x) as usize) < gutter
+                    && let Some(path) = path
+                {
+                    self.toggle_breakpoint(path, line as u32 + 1);
+                    return;
+                }
                 let desired = ((x - r.x) as usize).saturating_sub(gutter) + e.scroll_left;
                 let text = e.line(line);
                 let (mut lo, mut hi) = (0, text.chars().count());
@@ -1008,6 +1074,8 @@ impl App {
                 if let Some(&(_, n)) = v.switch_hits.iter().find(|(r, _)| r.contains(pt)) {
                     if n == 2 {
                         self.show_packages();
+                    } else if n == 3 {
+                        self.open_rtos_manager(crate::rtos_ui::Panel::Catalog);
                     }
                     return;
                 }

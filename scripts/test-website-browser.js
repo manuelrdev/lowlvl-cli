@@ -103,9 +103,9 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     }
     if (isWiki) {
       const groups = page.locator(".sidebar details");
-      assert.equal(await groups.count(), 8);
+      assert.equal(await groups.count(), 9);
       const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json")));
-      const labels = ["Getting Started","Installers","Beginner Guides","Installation","Guides","lowlvl-cli Features","Support","Policy"];
+      const labels = ["Getting Started","Installers","Beginner Guides","C/C++ & RTOS","Installation","Guides","lowlvl-cli Features","Support","Policy"];
       await groups.evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
       assert.deepEqual(await page.locator(".sidebar summary").allTextContents(), labels.map(s => bundle.strings[s]));
       await checkWidth(page);
@@ -275,6 +275,14 @@ async function verifyModules(page) {
   await page.fill(".local-preview input","waves");
   await page.keyboard.press("Enter");
   assert.match(await page.locator("#files").textContent(),/waves\.ino/);
+  // The [Mode: …] badge switches Arduino / C/C++ / RTOS, like Code Studio.
+  assert.match(await page.locator('[data-do="mode"]').innerText(),/\[Mode: Arduino\]/);
+  await act("mode");
+  assert.equal(await page.locator("#st-modal [data-choice]").count(),7);
+  await page.keyboard.press("2");
+  assert.match(await page.locator('[data-do="mode"]').innerText(),/\[Mode: C\+\+17 · CMake\]/);
+  await act("mode");await click('#st-modal [data-choice="6"]');
+  assert.match(await page.locator('[data-do="mode"]').innerText(),/\[Mode: Arduino\]/);
   await act("file-blink");
   await page.keyboard.press("Alt+n");
   await page.keyboard.press("Alt+w");
@@ -334,6 +342,19 @@ async function verifyModules(page) {
   assert.equal(await page.locator('[data-do="section-packages"]').getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator('#tool-panel aside [data-do^="pkg-"]').count(),m.packages.length+m.boards.length);
   await act("section-libraries");await act("section-packages");
+  // [3: RTOS]: the bundled board catalog, MMU rule and New RTOS Project.
+  await act("section-rtos");
+  assert.equal(await page.locator('[data-do="section-rtos"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await page.locator('#tool-panel [data-do^="rtos-"]:not([data-do="rtos-filter"]):not([data-do="rtos-new"])').count(),m.rtos.length);
+  await act("rtos-0");
+  assert.match(await page.locator("#tool-panel").innerText(),/XIAO ESP32-C6[\s\S]*✕ QNX[\s\S]*memory management unit/);
+  await act("rtos-filter");
+  assert.match(await page.locator('[data-do="rtos-filter"]').innerText(),/RTOS: FreeRTOS/);
+  await act("rtos-new");
+  assert.match(await page.locator("#console").textContent(),/\[Mode: (FreeRTOS|Zephyr) · /);
+  await act("rtos-filter");await act("rtos-filter");await act("rtos-filter");await act("rtos-filter");
+  assert.match(await page.locator('[data-do="rtos-filter"]').innerText(),/RTOS: all/);
+  await act("section-packages");
   for (let i=0;i<2;i++) {
     const unlocked=page.locator(`#st-tabs [data-win="${i+7}"]`);
     assert.ok(await unlocked.isHidden());
@@ -422,7 +443,7 @@ async function checkStudio(page) {
   await tab(1);
   await page.locator(tile(7)).focus();
   for (const [direction,id] of [["Down",9],["Down",11],["Down",12],["Right",13],["Right",14],
-    ["Up",11],["Up",10],["Up",8],["Left",7]]) {
+    ["Up",15],["Up",10],["Up",8],["Left",7]]) {
     await key("Arrow"+direction);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.tile), String(id));
   }

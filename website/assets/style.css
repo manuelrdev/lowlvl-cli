@@ -353,12 +353,14 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .tool-links { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .dash-grid section:last-child > div { grid-template-columns: repeat(6,minmax(0,1fr)); }
 .dash-grid section:last-child button { grid-column: span 3; color: var(--t-accent); text-align: center; }
-.dash-grid section:last-child button:nth-child(n+6) { grid-column: span 2; color: var(--t-fg); }
+.dash-grid section:last-child button:nth-child(n+7) { grid-column: span 2; color: var(--t-fg); }
+/* RTOS Manager sits beside the Firmware Memory Inspector, as in the TUI. */
+.dash-grid section:last-child button:nth-child(6) { color: var(--t-fg); }
 /* Library & Pkg Mgr uses the foreground color, like Preferences (same as the TUI). */
 .dash-grid section:last-child button:nth-child(2) { color: var(--t-fg); }
 .dash-grid section:last-child button:nth-child(3) { color: var(--ok); }
 .dash-grid section:last-child button:nth-child(4) { color: var(--acc2); }
-.dash-grid section:last-child button:nth-child(5) { grid-column: span 6; color: var(--kw); }
+.dash-grid section:last-child button:nth-child(5) { color: var(--kw); }
 .t-home button,.theme-card button,#tx button,.t-plot button { border: 1px solid var(--t-border); background: var(--elev); color: var(--t-fg); font: inherit; cursor: pointer; text-align: left; padding: .42em .65em; border-radius: .33em; overflow-wrap: anywhere; }
 .t-home button:is(:focus,:hover), .theme-card button:is(:focus,:hover,[aria-pressed=true]) { outline: 1px solid var(--t-accent); background: var(--t-sel); }
 .dash-grid section:nth-child(2) > div { flex: 0; }

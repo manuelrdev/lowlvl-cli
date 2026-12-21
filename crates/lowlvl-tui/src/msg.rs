@@ -38,6 +38,10 @@ pub enum AppEvent {
     },
     /// Bytes / status from an open serial port.
     Serial(SerialEvent),
+    /// Integrated debugger session events.
+    Debug(lowlvl_engine::debug::DebugEvent),
+    /// RTOS Manager background results.
+    Rtos(crate::rtos_ui::RtosMsg),
     /// A port we released for an upload is back (possibly renamed).
     PortBack {
         old: String,
@@ -93,6 +97,11 @@ pub enum FollowUp {
     },
     /// Run a host program interactively.
     Run(PathBuf),
+    /// Open the integrated debugger on a built program.
+    Debug {
+        exe: PathBuf,
+        cwd: PathBuf,
+    },
     /// Hand the terminal to an external program (debugger).
     Suspend {
         program: PathBuf,

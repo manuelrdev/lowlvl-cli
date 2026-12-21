@@ -29,6 +29,12 @@ pub enum InstallThen {
         install: Option<String>,
         restore: Option<String>,
     },
+    /// FreeRTOS kernel into `<LOWLVL_HOME>/rtos/freertos`.
+    Freertos,
+    /// Zephyr workspace for these catalog boards.
+    Zephyr(Vec<String>),
+    /// Portable C/C++ build tools (ids from `cpp::portable_tools`).
+    CppPortable(Vec<String>),
 }
 
 /// `[Y] Yes, Add` when nothing downloads.
@@ -295,6 +301,9 @@ impl App {
                         install,
                         restore,
                     } => self.my_board_confirmed(*board, install, restore),
+                    t @ (InstallThen::Freertos
+                    | InstallThen::Zephyr(_)
+                    | InstallThen::CppPortable(_)) => self.rtos_install(t),
                 }
                 None
             }

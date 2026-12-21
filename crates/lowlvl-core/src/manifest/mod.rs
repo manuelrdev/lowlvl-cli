@@ -5,6 +5,6 @@ mod lowlvl;
 pub mod pio;
 
 pub use lowlvl::{
-    Env, EnvKind, KNOWN_FILTERS, LibrarySpec, MANIFEST_FILE, Manifest, ProjectSection,
-    is_valid_env_name, is_valid_fqbn,
+    CMAKE_PRESETS, Env, EnvKind, KNOWN_FILTERS, LibrarySpec, MANIFEST_FILE, Manifest,
+    ProjectSection, is_valid_env_name, is_valid_fqbn, is_valid_target, set_project_keys,
 };

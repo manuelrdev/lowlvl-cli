@@ -97,6 +97,36 @@ pub const TOOLS: &[ToolSpec] = &[
         version_args: &["--version"],
         purpose: "debugger",
     },
+    ToolSpec {
+        id: "lldb",
+        bins: &["lldb"],
+        version_args: &["--version"],
+        purpose: "debugger (LLVM)",
+    },
+    ToolSpec {
+        id: "lldb-dap",
+        bins: &["lldb-dap", "lldb-vscode"],
+        version_args: &["--version"],
+        purpose: "LLDB debug adapter for the integrated debugger",
+    },
+    ToolSpec {
+        id: "cmake",
+        bins: &["cmake"],
+        version_args: &["--version"],
+        purpose: "CMake projects",
+    },
+    ToolSpec {
+        id: "ninja",
+        bins: &["ninja"],
+        version_args: &["--version"],
+        purpose: "fast CMake builds",
+    },
+    ToolSpec {
+        id: "make",
+        bins: &["make", "mingw32-make", "gmake"],
+        version_args: &["--version"],
+        purpose: "Makefile builds",
+    },
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -201,6 +231,7 @@ pub fn extra_search_dirs(
         let pf = env("ProgramFiles").unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
         v.push(pf.join("Arduino CLI"));
         v.push(pf.join("LLVM").join("bin"));
+        v.push(pf.join("CMake").join("bin"));
         v.push(pf.join("Cppcheck"));
         if let Some(local) = env("LOCALAPPDATA") {
             v.push(local.join("Programs").join("Arduino CLI"));
@@ -220,6 +251,9 @@ pub fn extra_search_dirs(
             "/usr/local/bin",
             "/opt/homebrew/opt/llvm/bin",
             "/usr/local/opt/llvm/bin",
+            // lldb-dap ships with Xcode / the Command Line Tools, off PATH.
+            "/Library/Developer/CommandLineTools/usr/bin",
+            "/Applications/Xcode.app/Contents/Developer/usr/bin",
         ] {
             v.push(PathBuf::from(d));
         }
@@ -377,6 +411,8 @@ async fn detect_msvc(pf86: Option<PathBuf>) -> Option<PathBuf> {
 pub struct DetectOptions {
     pub overrides: BTreeMap<String, PathBuf>,
     pub probe_versions: bool,
+    /// Searched before `PATH` (portable C/C++ tools in `<LOWLVL_HOME>/toolchains/cpp`).
+    pub extra_dirs: Vec<PathBuf>,
 }
 
 /// Detect everything. Runs version probes concurrently with short timeouts.
@@ -386,9 +422,10 @@ pub async fn detect(opts: &DetectOptions) -> Toolchains {
     let path_var = std::env::var_os("PATH");
     let extra = extra_search_dirs(home.as_deref(), &env);
     // A portable install's own bin/ (arduino-cli, arduino-fwuploader) wins over PATH.
-    let own_bin: Vec<PathBuf> = crate::portable::get()
+    let mut own_bin: Vec<PathBuf> = crate::portable::get()
         .map(crate::portable::Portable::search_dirs)
         .unwrap_or_default();
+    own_bin.extend(opts.extra_dirs.iter().cloned());
 
     let mut found: Vec<(String, PathBuf, &'static [&'static str])> = Vec::new();
     for spec in TOOLS {

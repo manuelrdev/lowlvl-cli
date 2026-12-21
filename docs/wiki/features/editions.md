@@ -49,7 +49,7 @@ Every release has both archives:
 
 | | lowlvl-cli | lowlvl-desktop |
 |---|---|---|
-| Binary | 10.3 MB | 11.3 MB |
+| Binary | 11.2 MB | 11.6 MB |
 | Idle memory | 9 MB RSS | 61 MB footprint at 1280×720, 84 MB at 1920×1080 |
 | Idle CPU | 0.0 % | 0.0–0.6 % |
 | First painted frame | under 15 ms | about 195 ms at 2560×1600 |

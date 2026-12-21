@@ -102,6 +102,8 @@ pub enum Os {
     Arch,
     Fedora,
     Debian,
+    /// openSUSE / SLES (zypper).
+    Suse,
     OtherLinux,
     Other,
 }
@@ -114,6 +116,7 @@ impl Os {
             Os::Arch => "Arch/CachyOS",
             Os::Fedora => "Fedora",
             Os::Debian => "Debian/Ubuntu",
+            Os::Suse => "openSUSE",
             Os::OtherLinux => "Linux",
             Os::Other => "unknown OS",
         }
@@ -155,6 +158,14 @@ impl Os {
             Os::Fedora
         } else if has(&["debian", "ubuntu", "linuxmint", "pop"]) {
             Os::Debian
+        } else if has(&[
+            "opensuse",
+            "suse",
+            "sles",
+            "opensuse-tumbleweed",
+            "opensuse-leap",
+        ]) {
+            Os::Suse
         } else {
             Os::OtherLinux
         }
@@ -365,6 +376,16 @@ pub fn install_plan(os: Os, tool: &str) -> Option<InstallPlan> {
                 package.into(),
             ],
         ),
+        Os::Suse => (
+            "sudo",
+            vec![
+                "-n".into(),
+                "zypper".into(),
+                "--non-interactive".into(),
+                "install".into(),
+                package.into(),
+            ],
+        ),
         Os::OtherLinux | Os::Other => return None,
     };
     Some(InstallPlan {
@@ -533,6 +554,7 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
     let toolchains = detect(&DetectOptions {
         overrides,
         probe_versions: true,
+        ..Default::default()
     })
     .await;
 

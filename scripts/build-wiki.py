@@ -42,6 +42,9 @@ NAV = [
         "reference/language-reference", "guides/programming-start", "guides/learn-electronics",
         "guides/board-hardware-essentials", "guides/stm32-arm-programming", "guides/braille-plotter",
         "guides/updates-and-feedback"]),
+    ("cpp-rtos", "C/C++ & RTOS", [
+        "guides/cpp-ide-guide", "guides/rtos-overview", "guides/rtos-board-catalog",
+        "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks"]),
     ("installation", "Installation", [
         "installation/requirements", "installation/offline",
         ("Guides", ["installation/macos", "installation/windows", "installation/linux"]),

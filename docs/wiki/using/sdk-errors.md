@@ -20,7 +20,7 @@ A folder with `Name/Name.ino` opens as a sketch. A folder or file with `.c`/`.cp
 
 ## Writing C/C++ programs
 
-Home → New / Edit C/C++ File
+Home → New C/C++ or RTOS Project
 
 lowlvl-cli picks a compiler for you: clang if it's installed, then gcc, then zig. To choose one, or a language standard, add a `lowlvl.toml`:
 

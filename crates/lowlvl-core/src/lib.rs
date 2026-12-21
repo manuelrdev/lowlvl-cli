@@ -11,5 +11,7 @@ pub mod manifest;
 pub mod memory;
 pub mod my_boards;
 pub mod paths;
+pub mod project_mode;
+pub mod rtos;
 pub mod serial;
 pub mod theme;

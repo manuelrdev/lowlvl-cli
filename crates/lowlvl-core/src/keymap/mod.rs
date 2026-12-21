@@ -54,7 +54,7 @@ actions! {
     CommandPalette => "palette.open", "Command Palette";
     OpenExample => "example.open", "Open Example";
     NewSketch => "file.new", "New Sketch / File";
-    NewProject => "file.new_project", "New C/C++ Project";
+    NewProject => "file.new_project", "New Project (Arduino / C/C++ / RTOS)";
     NewFile => "file.new_file", "New Single C/C++ File";
     ImportPio => "file.import_pio", "Import platformio.ini";
     NewCloudSketch => "file.new_cloud", "New Cloud Sketch";
@@ -85,6 +85,16 @@ actions! {
     BurnBootloader => "build.burn_bootloader", "Burn Bootloader";
     CancelJob => "build.cancel", "Cancel Running Job";
     Debug => "build.debug", "Start Debugger";
+    ToggleBreakpoint => "debug.breakpoint", "Toggle Breakpoint";
+    DebugContinue => "debug.continue", "Debug: Continue";
+    DebugStepOver => "debug.step_over", "Debug: Step Over";
+    DebugStepInto => "debug.step_into", "Debug: Step Into";
+    DebugStepOut => "debug.step_out", "Debug: Step Out";
+    DebugStop => "debug.stop", "Debug: Stop";
+    AddWatch => "debug.add_watch", "Debug: Add Watch Expression";
+    ProjectMode => "project.mode", "Switch Project Mode (Arduino / C/C++ / RTOS)";
+    RtosManager => "tools.rtos_manager", "RTOS Manager (FreeRTOS / Zephyr / QNX / VxWorks)";
+    CppToolchain => "tools.cpp_toolchain", "C/C++ Toolchain (compilers, CMake, debuggers)";
     SerialMonitor => "tools.serial_monitor", "Serial Monitor";
     SerialPlotter => "tools.serial_plotter", "Serial Plotter";
     LibraryManager => "tools.library_manager", "Library Manager";
@@ -368,7 +378,7 @@ fn base_bindings() -> Vec<(Action, Vec<KeyChord>)> {
         (Redo, &["ctrl+y", "ctrl+shift+z"]),
         (Find, &["ctrl+f"]),
         (Replace, &["ctrl+h"]),
-        (AutoFormat, &["ctrl+t"]),
+        (AutoFormat, &["ctrl+t", "alt+shift+f"]),
         (ToggleComment, &["ctrl+/", "alt+/"]),
         (GotoLine, &["ctrl+g"]),
         (Complete, &["ctrl+space", "alt+space"]),
@@ -380,6 +390,14 @@ fn base_bindings() -> Vec<(Action, Vec<KeyChord>)> {
         (UploadProgrammer, &["ctrl+shift+u", "alt+u"]),
         (ExportBinary, &["ctrl+alt+s"]),
         (CancelJob, &["ctrl+.", "alt+."]),
+        // F5, F9 and F10 also continue, toggle a breakpoint and step over
+        // while a debug session runs (Code Studio handles them first).
+        (Debug, &["alt+f5"]),
+        (ToggleBreakpoint, &["alt+f9"]),
+        (DebugStepInto, &["f11"]),
+        (DebugStepOut, &["shift+f11"]),
+        (DebugStop, &["shift+f5"]),
+        (RtosManager, &["alt+shift+r", "ctrl+shift+o"]),
         (SerialMonitor, &["ctrl+shift+m", "alt+m"]),
         (SerialPlotter, &["ctrl+shift+l", "alt+l"]),
         (LibraryManager, &["ctrl+shift+i", "alt+i"]),

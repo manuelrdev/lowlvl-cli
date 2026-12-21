@@ -28,6 +28,10 @@ pub enum EnvKind {
     Host,
     /// Delegated to PlatformIO Core (`pio run -e <name>`).
     Pio,
+    /// CMake project (`cmake --preset` / `cmake --build`), host or cross.
+    Cmake,
+    /// Zephyr application built with `west build -b <board>`.
+    West,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -35,6 +39,21 @@ pub enum EnvKind {
 pub struct ProjectSection {
     pub name: String,
     pub default_env: Option<String>,
+    /// `arduino`, `cpp` or `rtos` (inferred from the files when absent).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mode: Option<crate::project_mode::ProjectMode>,
+    /// `freertos`, `zephyr`, `qnx` or `vxworks` for RTOS projects.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rtos: Option<crate::project_mode::RtosKind>,
+    /// How firmware reaches the target: `usb`, `probe`, `ssh` or `sim`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transport: Option<crate::project_mode::Transport>,
+    /// `user@host[:port]` for the SSH transport.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ssh_target: Option<String>,
+    /// Debug probe backend for the probe transport: `probe-rs`, `openocd`, `pyocd`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub probe: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -70,6 +89,19 @@ pub struct Env {
     /// Host envs: source globs relative to the project.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<String>,
+    /// CMake envs: `debug`, `release` or `relwithdebinfo`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
+    /// CMake envs: the executable target to build and run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// West envs: Zephyr board (`xiao_esp32c6/esp32c6/hpcore`, `native_sim`).
+    /// CMake cross envs: the BSP or QEMU target.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub board: Option<String>,
+    /// CMake cross envs: toolchain file relative to the project.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub toolchain_file: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -154,6 +186,20 @@ pub fn is_valid_fqbn(fqbn: &str) -> bool {
         })
 }
 
+/// CMake build presets written by `lowlvl-cli` (`CMakePresets.json`).
+pub const CMAKE_PRESETS: &[&str] = &["debug", "release", "relwithdebinfo"];
+
+/// A CMake target, Zephyr board (`xiao_esp32c6/esp32c6/hpcore`,
+/// `arduino_uno_r4@wifi`) or BSP name: never an option or a path escape.
+pub fn is_valid_target(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 128
+        && !s.starts_with(['-', '/', '.'])
+        && !s.contains("..")
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '/' | '@' | '.' | '+'))
+}
+
 pub fn is_valid_env_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 64
@@ -219,6 +265,38 @@ impl Manifest {
                     }
                 }
                 EnvKind::Pio => {}
+                EnvKind::Cmake => {
+                    if env.fqbn.is_some() {
+                        return Err(ctx("cmake environments must not set `fqbn`".into()));
+                    }
+                    if let Some(p) = &env.preset
+                        && !CMAKE_PRESETS.contains(&p.as_str())
+                    {
+                        return Err(ctx(format!(
+                            "unknown preset '{p}' (known: {})",
+                            CMAKE_PRESETS.join(", ")
+                        )));
+                    }
+                    for (key, v) in [("target", &env.target), ("board", &env.board)] {
+                        if let Some(v) = v
+                            && !is_valid_target(v)
+                        {
+                            return Err(ctx(format!("invalid {key} '{v}'")));
+                        }
+                    }
+                    if let Some(t) = &env.toolchain_file
+                        && (t.contains("..") || t.chars().any(|c| c == '\0' || c == '\n'))
+                    {
+                        return Err(ctx(format!("invalid toolchain_file '{t}'")));
+                    }
+                }
+                EnvKind::West => match &env.board {
+                    None => return Err(ctx("needs `board` (e.g. \"native_sim\")".into())),
+                    Some(b) if !is_valid_target(b) => {
+                        return Err(ctx(format!("invalid board '{b}'")));
+                    }
+                    Some(_) => {}
+                },
             }
             for lib in &env.libraries {
                 LibrarySpec::parse(lib).map_err(ctx)?;
@@ -252,6 +330,70 @@ impl Manifest {
         }
         self.env.iter().next().map(|(k, v)| (k.as_str(), v))
     }
+}
+
+/// Set (or with `None` remove) string keys of the `[project]` table in
+/// `lowlvl.toml` text, keeping comments, order and line endings.
+pub fn set_project_keys(text: &str, pairs: &[(&str, Option<&str>)]) -> String {
+    let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let quote = |v: &str| {
+        let mut q = String::from('"');
+        for c in v.chars() {
+            match c {
+                '"' => q.push_str("\\\""),
+                '\\' => q.push_str("\\\\"),
+                c if c.is_control() => {}
+                c => q.push(c),
+            }
+        }
+        q.push('"');
+        q
+    };
+    let header = lines.iter().position(|l| l.trim() == "[project]");
+    let start = match header {
+        Some(h) => h,
+        None => {
+            lines.insert(0, "[project]".into());
+            if lines.len() > 1 {
+                lines.insert(1, String::new());
+            }
+            0
+        }
+    };
+    for (key, value) in pairs {
+        let end = lines
+            .iter()
+            .enumerate()
+            .skip(start + 1)
+            .find(|(_, l)| l.trim_start().starts_with('['))
+            .map_or(lines.len(), |(i, _)| i);
+        let found = (start + 1..end).find(|&i| {
+            let l = lines[i].trim_start();
+            l.strip_prefix(key)
+                .is_some_and(|rest| rest.trim_start().starts_with('='))
+        });
+        match (found, value) {
+            (Some(i), Some(v)) => lines[i] = format!("{key} = {}", quote(v)),
+            (Some(i), None) => {
+                lines.remove(i);
+            }
+            (None, Some(v)) => {
+                // after the table's last non-blank line
+                let mut at = end;
+                while at > start + 1 && lines[at - 1].trim().is_empty() {
+                    at -= 1;
+                }
+                lines.insert(at, format!("{key} = {}", quote(v)));
+            }
+            (None, None) => {}
+        }
+    }
+    let mut out = lines.join(nl);
+    if text.ends_with('\n') || text.is_empty() {
+        out.push_str(nl);
+    }
+    out
 }
 
 #[cfg(test)]
@@ -323,6 +465,62 @@ sources = ["src/**/*.cpp"]
     }
 
     #[test]
+    fn modes_cmake_and_west_round_trip() {
+        use crate::project_mode::{ProjectMode, RtosKind, Transport};
+        let src = r#"
+[project]
+name = "blinky"
+mode = "rtos"
+rtos = "zephyr"
+transport = "sim"
+default_env = "sim"
+
+[env.sim]
+kind = "west"
+board = "native_sim"
+
+[env.c6]
+kind = "west"
+board = "xiao_esp32c6/esp32c6/hpcore"
+
+[env.host]
+kind = "cmake"
+preset = "debug"
+target = "app"
+"#;
+        let m = Manifest::parse(src).unwrap();
+        assert_eq!(m.project.mode, Some(ProjectMode::Rtos));
+        assert_eq!(m.project.rtos, Some(RtosKind::Zephyr));
+        assert_eq!(m.project.transport, Some(Transport::Sim));
+        assert_eq!(m.env["c6"].kind, EnvKind::West);
+        assert_eq!(Manifest::parse(&m.to_toml().unwrap()).unwrap(), m);
+        for (bad, needle) in [
+            ("[env.a]\nkind = \"west\"\n", "needs `board`"),
+            (
+                "[env.a]\nkind = \"west\"\nboard = \"-x\"\n",
+                "invalid board",
+            ),
+            (
+                "[env.a]\nkind = \"cmake\"\npreset = \"fast\"\n",
+                "unknown preset",
+            ),
+            (
+                "[env.a]\nkind = \"cmake\"\ntoolchain_file = \"../x\"\n",
+                "invalid toolchain_file",
+            ),
+            (
+                "[project]\nmode = \"cobol\"\n[env.a]\nkind = \"cmake\"\n",
+                "unknown variant",
+            ),
+        ] {
+            let err = Manifest::parse(bad).unwrap_err();
+            assert!(err.contains(needle), "{bad:?} -> {err}");
+        }
+        assert!(is_valid_target("arduino_uno_r4@wifi"));
+        assert!(!is_valid_target("../etc"));
+    }
+
+    #[test]
     fn fqbn_rules() {
         assert!(is_valid_fqbn("arduino:avr:uno"));
         assert!(is_valid_fqbn("esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M"));
@@ -346,5 +544,29 @@ sources = ["src/**/*.cpp"]
         );
         assert!(LibrarySpec::parse("x@^1.0").is_err());
         assert!(LibrarySpec::parse("@1.0").is_err());
+    }
+
+    #[test]
+    fn project_keys_are_edited_in_place() {
+        let src = "# my project\r\n[project]\r\nname = \"demo\" # keep\r\n\r\n[env.native]\r\nkind = \"host\"\r\n";
+        let out = set_project_keys(src, &[("mode", Some("rtos")), ("rtos", Some("zephyr"))]);
+        assert_eq!(
+            out,
+            "# my project\r\n[project]\r\nname = \"demo\" # keep\r\nmode = \"rtos\"\r\nrtos = \"zephyr\"\r\n\r\n[env.native]\r\nkind = \"host\"\r\n"
+        );
+        let again = set_project_keys(&out, &[("mode", Some("cpp")), ("rtos", None)]);
+        assert!(again.contains("mode = \"cpp\"") && !again.contains("rtos ="));
+        assert!(again.contains("[env.native]"));
+        let m = Manifest::parse(&again.replace('\r', "")).unwrap();
+        assert_eq!(m.project.mode, Some(crate::project_mode::ProjectMode::Cpp));
+        // no table yet; quotes are escaped
+        let fresh = set_project_keys(
+            "[env.a]\nkind = \"host\"\n",
+            &[("ssh_target", Some("a\"b"))],
+        );
+        assert!(fresh.starts_with("[project]\nssh_target = \"a\\\"b\"\n"));
+        // a key that only starts the same is not touched
+        let s = set_project_keys("[project]\nmodes = 1\n", &[("mode", Some("cpp"))]);
+        assert!(s.contains("modes = 1") && s.contains("mode = \"cpp\""));
     }
 }

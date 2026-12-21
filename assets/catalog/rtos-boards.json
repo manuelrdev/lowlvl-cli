@@ -1,0 +1,838 @@
+{
+ "note": "Board-to-RTOS compatibility for lowlvl-cli. Status: official = maintained by the RTOS project or board vendor upstream; vendor = vendor SDK or BSP download; community = works with a community port; commercial = paid BSP only; unsupported = does not run there.",
+ "generated": "2026-12-21",
+ "boards": [
+  {
+   "id": "xiao_esp32c6",
+   "name": "Seeed Studio XIAO ESP32-C6",
+   "vendor": "Seeed Studio",
+   "kind": "mcu",
+   "arch": "riscv32",
+   "cpu": "ESP32-C6, RISC-V HP core 160 MHz + LP core 20 MHz",
+   "mmu": false,
+   "flash": "4 MB",
+   "ram": "512 KB SRAM",
+   "probe": "Built-in USB Serial/JTAG",
+   "fqbn": "esp32:esp32:XIAO_ESP32C6",
+   "aliases": [
+    "esp32c6",
+    "esp32-c6"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "esp32:esp32:XIAO_ESP32C6",
+     "status": "official",
+     "note": "FreeRTOS is built into ESP-IDF and the Arduino ESP32 core: xTaskCreate works in any sketch."
+    },
+    {
+     "os": "zephyr",
+     "target": "xiao_esp32c6/esp32c6/hpcore",
+     "status": "official",
+     "note": "Needs the hal_espressif module and `west blobs fetch hal_espressif` for Wi-Fi/BLE."
+    }
+   ]
+  },
+  {
+   "id": "xiao_esp32s3",
+   "name": "Seeed Studio XIAO ESP32-S3",
+   "vendor": "Seeed Studio",
+   "kind": "mcu",
+   "arch": "xtensa",
+   "cpu": "ESP32-S3, dual Xtensa LX7 240 MHz",
+   "mmu": false,
+   "flash": "8 MB",
+   "ram": "512 KB SRAM + 8 MB PSRAM",
+   "probe": "Built-in USB Serial/JTAG",
+   "fqbn": "esp32:esp32:XIAO_ESP32S3",
+   "aliases": [
+    "esp32s3",
+    "esp32-s3"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "esp32:esp32:XIAO_ESP32S3",
+     "status": "official",
+     "note": "FreeRTOS (SMP, both cores) is built into ESP-IDF and the Arduino ESP32 core."
+    },
+    {
+     "os": "zephyr",
+     "target": "xiao_esp32s3/esp32s3/procpu",
+     "status": "official",
+     "note": "App core (procpu); the appcpu core can run a second image."
+    }
+   ]
+  },
+  {
+   "id": "uno_r4_wifi",
+   "name": "Arduino UNO R4 WiFi",
+   "vendor": "Arduino",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "Renesas RA4M1, Cortex-M4F 48 MHz (ESP32-S3 co-processor for Wi-Fi/USB)",
+   "mmu": false,
+   "flash": "256 KB",
+   "ram": "32 KB",
+   "probe": "SWD; CMSIS-DAP through the on-board ESP32-S3",
+   "fqbn": "arduino:renesas_uno:unor4wifi",
+   "aliases": [
+    "ra4m1",
+    "uno r4"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "arduino:renesas_uno:unor4wifi",
+     "status": "official",
+     "note": "The Arduino Renesas core ships FreeRTOS: #include <Arduino_FreeRTOS.h>."
+    },
+    {
+     "os": "zephyr",
+     "target": "arduino_uno_r4@wifi",
+     "status": "official",
+     "note": "Board arduino_uno_r4 with the wifi revision; flash over SWD (pyOCD / OpenOCD) or the DFU bootloader."
+    }
+   ]
+  },
+  {
+   "id": "uno_r4_minima",
+   "name": "Arduino UNO R4 Minima",
+   "vendor": "Arduino",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "Renesas RA4M1, Cortex-M4F 48 MHz",
+   "mmu": false,
+   "flash": "256 KB",
+   "ram": "32 KB",
+   "probe": "SWD header (any CMSIS-DAP / J-Link probe)",
+   "fqbn": "arduino:renesas_uno:minima",
+   "aliases": [
+    "ra4m1",
+    "uno r4"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "arduino:renesas_uno:minima",
+     "status": "official",
+     "note": "The Arduino Renesas core ships FreeRTOS: #include <Arduino_FreeRTOS.h>."
+    },
+    {
+     "os": "zephyr",
+     "target": "arduino_uno_r4@minima",
+     "status": "official",
+     "note": "Board arduino_uno_r4, minima revision (the default)."
+    }
+   ]
+  },
+  {
+   "id": "uno_r3",
+   "name": "Arduino UNO R3",
+   "vendor": "Arduino",
+   "kind": "mcu",
+   "arch": "avr",
+   "cpu": "ATmega328P, 8-bit AVR 16 MHz",
+   "mmu": false,
+   "flash": "32 KB",
+   "ram": "2 KB",
+   "probe": "ISP / debugWIRE (no SWD)",
+   "fqbn": "arduino:avr:uno",
+   "aliases": [
+    "atmega328p",
+    "uno"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "arduino:avr:uno",
+     "status": "community",
+     "note": "Lightweight only: the Arduino_FreeRTOS library (feilipu) fits 2-3 small tasks in 2 KB of RAM; use heap_3 and 64-128 word stacks."
+    },
+    {
+     "os": "zephyr",
+     "target": "",
+     "status": "unsupported",
+     "note": "8-bit AVR is not a Zephyr architecture."
+    }
+   ]
+  },
+  {
+   "id": "nucleo_f401re",
+   "name": "ST Nucleo-F401RE",
+   "vendor": "STMicroelectronics",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "STM32F401RE, Cortex-M4F 84 MHz",
+   "mmu": false,
+   "flash": "512 KB",
+   "ram": "96 KB",
+   "probe": "On-board ST-LINK/V2-1 (SWD)",
+   "fqbn": "STMicroelectronics:stm32:Nucleo_64:pnum=NUCLEO_F401RE",
+   "aliases": [
+    "stm32",
+    "nucleo"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "ARM_CM4F",
+     "status": "official",
+     "note": "FreeRTOS-Kernel ARM_CM4F port; STM32CubeF4 also wraps it as CMSIS-RTOS2."
+    },
+    {
+     "os": "zephyr",
+     "target": "nucleo_f401re",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "nucleo_f446re",
+   "name": "ST Nucleo-F446RE",
+   "vendor": "STMicroelectronics",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "STM32F446RE, Cortex-M4F 180 MHz",
+   "mmu": false,
+   "flash": "512 KB",
+   "ram": "128 KB",
+   "probe": "On-board ST-LINK/V2-1 (SWD)",
+   "fqbn": "STMicroelectronics:stm32:Nucleo_64:pnum=NUCLEO_F446RE",
+   "aliases": [
+    "stm32",
+    "nucleo"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "ARM_CM4F",
+     "status": "official",
+     "note": "FreeRTOS-Kernel ARM_CM4F port."
+    },
+    {
+     "os": "zephyr",
+     "target": "nucleo_f446re",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "blackpill_f411ce",
+   "name": "WeAct Black Pill STM32F411CE",
+   "vendor": "WeAct Studio",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "STM32F411CE, Cortex-M4F 100 MHz",
+   "mmu": false,
+   "flash": "512 KB",
+   "ram": "128 KB",
+   "probe": "SWD header (ST-LINK, CMSIS-DAP or J-Link)",
+   "fqbn": "STMicroelectronics:stm32:GenF4:pnum=BLACKPILL_F411CE",
+   "aliases": [
+    "stm32",
+    "black pill"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "ARM_CM4F",
+     "status": "official",
+     "note": "FreeRTOS-Kernel ARM_CM4F port."
+    },
+    {
+     "os": "zephyr",
+     "target": "blackpill_f411ce",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "rpi_pico",
+   "name": "Raspberry Pi Pico (RP2040)",
+   "vendor": "Raspberry Pi",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "RP2040, dual Cortex-M0+ 133 MHz",
+   "mmu": false,
+   "flash": "2 MB",
+   "ram": "264 KB",
+   "probe": "SWD (Raspberry Pi Debug Probe / picoprobe)",
+   "fqbn": "rp2040:rp2040:rpipico",
+   "aliases": [
+    "rp2040",
+    "pico"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "RP2040",
+     "status": "official",
+     "note": "FreeRTOS-Kernel SMP port for RP2040 (both cores)."
+    },
+    {
+     "os": "zephyr",
+     "target": "rpi_pico",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "rpi_pico2",
+   "name": "Raspberry Pi Pico 2 (RP2350)",
+   "vendor": "Raspberry Pi",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "RP2350, dual Cortex-M33 150 MHz (or dual Hazard3 RISC-V)",
+   "mmu": false,
+   "flash": "4 MB",
+   "ram": "520 KB",
+   "probe": "SWD (Raspberry Pi Debug Probe)",
+   "fqbn": "rp2040:rp2040:rpipico2",
+   "aliases": [
+    "rp2350",
+    "pico 2"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "RP2350_ARM_NTZ",
+     "status": "official",
+     "note": "FreeRTOS-Kernel community-supported port maintained by Raspberry Pi."
+    },
+    {
+     "os": "zephyr",
+     "target": "rpi_pico2/rp2350a/m33",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "nrf52840dk",
+   "name": "Nordic nRF52840 DK",
+   "vendor": "Nordic Semiconductor",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "nRF52840, Cortex-M4F 64 MHz",
+   "mmu": false,
+   "flash": "1 MB",
+   "ram": "256 KB",
+   "probe": "On-board SEGGER J-Link OB",
+   "aliases": [
+    "nrf52",
+    "nordic"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "ARM_CM4F",
+     "status": "community",
+     "note": "Legacy nRF5 SDK includes a FreeRTOS port; Nordic's current SDK is Zephyr-based."
+    },
+    {
+     "os": "zephyr",
+     "target": "nrf52840dk/nrf52840",
+     "status": "official",
+     "note": "Also the base of Nordic's nRF Connect SDK."
+    }
+   ]
+  },
+  {
+   "id": "nrf5340dk",
+   "name": "Nordic nRF5340 DK",
+   "vendor": "Nordic Semiconductor",
+   "kind": "mcu",
+   "arch": "arm",
+   "cpu": "nRF5340, Cortex-M33 128 MHz app core + Cortex-M33 64 MHz network core",
+   "mmu": false,
+   "flash": "1 MB + 256 KB",
+   "ram": "512 KB + 64 KB",
+   "probe": "On-board SEGGER J-Link OB",
+   "aliases": [
+    "nrf53",
+    "nordic"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "ARM_CM33_NTZ",
+     "status": "community",
+     "note": "Generic ARM_CM33 port; no Nordic-maintained FreeRTOS SDK."
+    },
+    {
+     "os": "zephyr",
+     "target": "nrf5340dk/nrf5340/cpuapp",
+     "status": "official",
+     "note": "Network core: nrf5340dk/nrf5340/cpunet."
+    }
+   ]
+  },
+  {
+   "id": "hifive1_revb",
+   "name": "SiFive HiFive1 Rev B",
+   "vendor": "SiFive",
+   "kind": "mcu",
+   "arch": "riscv32",
+   "cpu": "FE310-G002, RV32IMAC 320 MHz",
+   "mmu": false,
+   "flash": "4 MB",
+   "ram": "16 KB",
+   "probe": "On-board SEGGER J-Link OB",
+   "aliases": [
+    "risc-v",
+    "riscv",
+    "fe310"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "RISC-V",
+     "status": "official",
+     "note": "Official demo RISC-V_RV32_SiFive_HiFive1-RevB_FreedomStudio."
+    },
+    {
+     "os": "zephyr",
+     "target": "hifive1_revb",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "rpi_4b",
+   "name": "Raspberry Pi 4 Model B",
+   "vendor": "Raspberry Pi",
+   "kind": "sbc",
+   "arch": "aarch64",
+   "cpu": "BCM2711, 4x Cortex-A72 1.5 GHz",
+   "mmu": true,
+   "flash": "microSD",
+   "ram": "1-8 GB",
+   "probe": "UART console; JTAG on GPIO 22-27",
+   "aliases": [
+    "raspberry pi 4",
+    "bcm2711",
+    "pi4"
+   ],
+   "rtos": [
+    {
+     "os": "qnx",
+     "target": "Raspberry Pi 4 BSP (bcm2711)",
+     "status": "vendor",
+     "note": "QNX Everywhere quick-start image and BSP from the QNX Software Center."
+    },
+    {
+     "os": "vxworks",
+     "target": "Raspberry Pi 4B SDK (bcm2711)",
+     "status": "vendor",
+     "note": "VxWorks SDK for Raspberry Pi 4 from Wind River Labs (non-commercial)."
+    },
+    {
+     "os": "zephyr",
+     "target": "rpi_4b",
+     "status": "official",
+     "note": "64-bit Cortex-A72; serial console on the GPIO UART."
+    },
+    {
+     "os": "freertos",
+     "target": "",
+     "status": "community",
+     "note": "Cortex-A ports exist but are not maintained by FreeRTOS for this SoC."
+    }
+   ]
+  },
+  {
+   "id": "rpi_5",
+   "name": "Raspberry Pi 5",
+   "vendor": "Raspberry Pi",
+   "kind": "sbc",
+   "arch": "aarch64",
+   "cpu": "BCM2712, 4x Cortex-A76 2.4 GHz",
+   "mmu": true,
+   "flash": "microSD / NVMe",
+   "ram": "2-16 GB",
+   "probe": "UART debug connector",
+   "aliases": [
+    "raspberry pi 5",
+    "bcm2712",
+    "pi5"
+   ],
+   "rtos": [
+    {
+     "os": "qnx",
+     "target": "Raspberry Pi 5 BSP (bcm2712)",
+     "status": "vendor",
+     "note": "QNX SDP 8.0 BSP from the QNX Software Center."
+    },
+    {
+     "os": "zephyr",
+     "target": "rpi_5",
+     "status": "official",
+     "note": "64-bit Cortex-A76; console on the UART debug connector."
+    },
+    {
+     "os": "vxworks",
+     "target": "",
+     "status": "unsupported",
+     "note": "The free VxWorks SDK targets the Raspberry Pi 4B, not the Pi 5."
+    }
+   ]
+  },
+  {
+   "id": "imx8mm_evk",
+   "name": "NXP i.MX 8M Mini EVK",
+   "vendor": "NXP",
+   "kind": "sbc",
+   "arch": "aarch64",
+   "cpu": "i.MX 8M Mini, 4x Cortex-A53 1.8 GHz + Cortex-M4 400 MHz",
+   "mmu": true,
+   "flash": "eMMC",
+   "ram": "2 GB LPDDR4",
+   "probe": "JTAG (20-pin) + USB debug UART",
+   "aliases": [
+    "imx8",
+    "i.mx8",
+    "nxp"
+   ],
+   "rtos": [
+    {
+     "os": "qnx",
+     "target": "i.MX 8M Mini EVK BSP",
+     "status": "vendor",
+     "note": "QNX BSP from the QNX Software Center."
+    },
+    {
+     "os": "vxworks",
+     "target": "NXP i.MX 8 BSP",
+     "status": "commercial",
+     "note": "Commercial Wind River BSP; not part of the free VxWorks SDK."
+    },
+    {
+     "os": "zephyr",
+     "target": "imx8mm_evk/mimx8mm6/m4",
+     "status": "official",
+     "note": "Cortex-M4 core; imx8mm_evk/mimx8mm6/a53 for the A53 cluster."
+    },
+    {
+     "os": "freertos",
+     "target": "MCUXpresso SDK (Cortex-M4)",
+     "status": "vendor",
+     "note": "NXP MCUXpresso SDK runs FreeRTOS on the M4 core next to Linux/QNX."
+    }
+   ]
+  },
+  {
+   "id": "imx8mp_evk",
+   "name": "NXP i.MX 8M Plus EVK",
+   "vendor": "NXP",
+   "kind": "sbc",
+   "arch": "aarch64",
+   "cpu": "i.MX 8M Plus, 4x Cortex-A53 1.8 GHz + Cortex-M7 800 MHz + 2.3 TOPS NPU",
+   "mmu": true,
+   "flash": "eMMC",
+   "ram": "6 GB LPDDR4",
+   "probe": "JTAG (20-pin) + USB debug UART",
+   "aliases": [
+    "imx8",
+    "i.mx8",
+    "nxp"
+   ],
+   "rtos": [
+    {
+     "os": "qnx",
+     "target": "i.MX 8M Plus EVK BSP",
+     "status": "vendor",
+     "note": "QNX BSP from the QNX Software Center."
+    },
+    {
+     "os": "vxworks",
+     "target": "NXP i.MX 8 BSP",
+     "status": "commercial",
+     "note": "Commercial Wind River BSP; not part of the free VxWorks SDK."
+    },
+    {
+     "os": "zephyr",
+     "target": "imx8mp_evk/mimx8ml8/m7",
+     "status": "official",
+     "note": "Cortex-M7 core; imx8mp_evk/mimx8ml8/a53 for the A53 cluster."
+    },
+    {
+     "os": "freertos",
+     "target": "MCUXpresso SDK (Cortex-M7)",
+     "status": "vendor",
+     "note": "NXP MCUXpresso SDK runs FreeRTOS on the M7 core."
+    }
+   ]
+  },
+  {
+   "id": "mpfs_icicle",
+   "name": "Microchip PolarFire SoC Icicle Kit",
+   "vendor": "Microchip",
+   "kind": "sbc",
+   "arch": "riscv64",
+   "cpu": "PolarFire SoC MPFS250T, 4x U54 RV64GC + E51 monitor core",
+   "mmu": true,
+   "flash": "eMMC / SD",
+   "ram": "2 GB LPDDR4",
+   "probe": "Embedded FlashPro6 (JTAG)",
+   "aliases": [
+    "polarfire",
+    "risc-v",
+    "riscv"
+   ],
+   "rtos": [
+    {
+     "os": "zephyr",
+     "target": "mpfs_icicle/polarfire/u54",
+     "status": "official",
+     "note": "U54 application harts; mpfs_icicle/polarfire/e51 for the monitor core, mpfs_icicle/polarfire/u54/smp for SMP."
+    },
+    {
+     "os": "freertos",
+     "target": "RISC-V (U54)",
+     "status": "vendor",
+     "note": "Microchip's PolarFire SoC bare-metal library ships FreeRTOS examples for the U54 harts."
+    },
+    {
+     "os": "vxworks",
+     "target": "PolarFire SoC BSP",
+     "status": "commercial",
+     "note": "Commercial Wind River BSP; not part of the free VxWorks SDK."
+    }
+   ]
+  },
+  {
+   "id": "hifive_unmatched",
+   "name": "SiFive HiFive Unmatched",
+   "vendor": "SiFive",
+   "kind": "sbc",
+   "arch": "riscv64",
+   "cpu": "FU740, 4x U74 RV64GC 1.2 GHz + S7 monitor core",
+   "mmu": true,
+   "flash": "NVMe / SD",
+   "ram": "16 GB DDR4",
+   "probe": "On-board FTDI JTAG",
+   "aliases": [
+    "risc-v",
+    "riscv",
+    "fu740"
+   ],
+   "rtos": [
+    {
+     "os": "zephyr",
+     "target": "hifive_unmatched/fu740/s7",
+     "status": "official",
+     "note": "Runs on the S7 monitor core; hifive_unmatched/fu740/u74 for the application harts."
+    },
+    {
+     "os": "vxworks",
+     "target": "SiFive RISC-V BSP",
+     "status": "commercial",
+     "note": "Commercial Wind River BSP; not part of the free VxWorks SDK."
+    }
+   ]
+  },
+  {
+   "id": "qemu_x86_64",
+   "name": "QEMU x86-64 (PC)",
+   "vendor": "QEMU",
+   "kind": "sim",
+   "arch": "x86_64",
+   "cpu": "Emulated x86-64 PC",
+   "mmu": true,
+   "flash": "-",
+   "ram": "host",
+   "probe": "GDB stub (qemu -s)",
+   "aliases": [
+    "qemu",
+    "x86",
+    "simulator",
+    "emulator"
+   ],
+   "rtos": [
+    {
+     "os": "qnx",
+     "target": "mkqnximage --type=qemu --arch=x86_64",
+     "status": "official",
+     "note": "mkqnximage from SDP 8.0 builds and boots a QEMU image (Linux host, or WSL2 on Windows)."
+    },
+    {
+     "os": "vxworks",
+     "target": "QEMU x86-64 SDK (itl_generic)",
+     "status": "vendor",
+     "note": "VxWorks SDK for QEMU x86-64 from Wind River Labs."
+    },
+    {
+     "os": "zephyr",
+     "target": "qemu_x86_64",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "qemu_aarch64",
+   "name": "QEMU AArch64 (virt)",
+   "vendor": "QEMU",
+   "kind": "sim",
+   "arch": "aarch64",
+   "cpu": "Emulated Cortex-A53/A57",
+   "mmu": true,
+   "flash": "-",
+   "ram": "host",
+   "probe": "GDB stub (qemu -s)",
+   "aliases": [
+    "qemu",
+    "arm64",
+    "simulator",
+    "emulator"
+   ],
+   "rtos": [
+    {
+     "os": "qnx",
+     "target": "mkqnximage --type=qemu --arch=aarch64le",
+     "status": "official",
+     "note": "mkqnximage from SDP 8.0 (Linux host, or WSL2 on Windows)."
+    },
+    {
+     "os": "zephyr",
+     "target": "qemu_cortex_a53",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "qemu_sabrelite",
+   "name": "QEMU i.MX6 SABRE Lite",
+   "vendor": "QEMU",
+   "kind": "sim",
+   "arch": "arm",
+   "cpu": "Emulated i.MX6 Quad, Cortex-A9",
+   "mmu": true,
+   "flash": "-",
+   "ram": "host",
+   "probe": "GDB stub (qemu -s)",
+   "aliases": [
+    "qemu",
+    "imx6",
+    "simulator",
+    "emulator"
+   ],
+   "rtos": [
+    {
+     "os": "vxworks",
+     "target": "QEMU sabrelite SDK (fsl_imx6)",
+     "status": "vendor",
+     "note": "VxWorks SDK for QEMU sabrelite from Wind River Labs."
+    }
+   ]
+  },
+  {
+   "id": "qemu_cortex_m3",
+   "name": "QEMU Cortex-M3 (MPS2 AN385)",
+   "vendor": "QEMU",
+   "kind": "sim",
+   "arch": "arm",
+   "cpu": "Emulated ARM MPS2 AN385, Cortex-M3",
+   "mmu": false,
+   "flash": "-",
+   "ram": "4 MB",
+   "probe": "GDB stub (qemu -s)",
+   "aliases": [
+    "qemu",
+    "simulator",
+    "emulator",
+    "cortex-m"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "CORTEX_M3_MPS2_QEMU_GCC",
+     "status": "official",
+     "note": "Official FreeRTOS demo; boots with qemu-system-arm -machine mps2-an385."
+    },
+    {
+     "os": "zephyr",
+     "target": "qemu_cortex_m3",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "native_sim",
+   "name": "Zephyr native_sim (host)",
+   "vendor": "Zephyr Project",
+   "kind": "sim",
+   "arch": "host",
+   "cpu": "Zephyr built as a Linux program",
+   "mmu": false,
+   "flash": "-",
+   "ram": "host",
+   "probe": "GDB / LLDB on the host process",
+   "aliases": [
+    "simulator",
+    "native",
+    "host"
+   ],
+   "rtos": [
+    {
+     "os": "zephyr",
+     "target": "native_sim",
+     "status": "official",
+     "note": "Linux hosts only: use WSL2 on Windows and a Linux VM or container on macOS."
+    }
+   ]
+  },
+  {
+   "id": "freertos_posix",
+   "name": "FreeRTOS POSIX simulator (Linux / macOS)",
+   "vendor": "FreeRTOS",
+   "kind": "sim",
+   "arch": "host",
+   "cpu": "FreeRTOS tasks as host threads",
+   "mmu": false,
+   "flash": "-",
+   "ram": "host",
+   "probe": "GDB / LLDB on the host process",
+   "aliases": [
+    "simulator",
+    "native",
+    "host",
+    "linux",
+    "macos"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "posix",
+     "status": "official",
+     "note": "Kernel port portable/ThirdParty/GCC/Posix; timing is not real time."
+    }
+   ]
+  },
+  {
+   "id": "freertos_win32",
+   "name": "FreeRTOS Win32 simulator (Windows)",
+   "vendor": "FreeRTOS",
+   "kind": "sim",
+   "arch": "host",
+   "cpu": "FreeRTOS tasks as Windows threads",
+   "mmu": false,
+   "flash": "-",
+   "ram": "host",
+   "probe": "Visual Studio / GDB on the host process",
+   "aliases": [
+    "simulator",
+    "native",
+    "host",
+    "windows"
+   ],
+   "rtos": [
+    {
+     "os": "freertos",
+     "target": "win32",
+     "status": "official",
+     "note": "Kernel port portable/MSVC-MingW; builds with MSVC or MinGW-w64."
+    }
+   ]
+  }
+ ]
+}

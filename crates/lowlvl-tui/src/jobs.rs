@@ -370,6 +370,8 @@ impl App {
             }
             EnvKind::Host => self.build_host(&project, &env_name, &env, intent),
             EnvKind::Pio => self.build_pio(&project, &env_name, intent),
+            EnvKind::Cmake => self.build_cmake(&project, &env, intent),
+            EnvKind::West => self.build_west(&project, &env, intent),
         }
     }
 
@@ -605,6 +607,14 @@ impl App {
             self.set_status("no C/C++ sources to build", true);
             return;
         }
+        // Compile canonical paths, so the debug info names files the way the
+        // editor (and its breakpoints) does. LLDB matches breakpoint files by
+        // full path, and /var vs /private/var (or any symlinked folder) would
+        // otherwise leave every breakpoint unresolved.
+        let sources: Vec<_> = sources
+            .into_iter()
+            .map(|p| std::fs::canonicalize(&p).unwrap_or(p))
+            .collect();
         let build_dir = project.build_dir(env_name);
         let stem = if project.kind == ProjectKind::Plain {
             sources[0]
@@ -614,11 +624,18 @@ impl App {
         } else {
             project.name.clone()
         };
+        let single = project.kind == ProjectKind::Plain;
         let mut flags = env.build_flags.clone();
-        if intent == Intent::Debug {
+        if single {
+            // Single-file mode: -Wall -Wextra -g plus the toolbar's -O level.
+            flags.extend(lowlvl_engine::cpp::single_file_flags(
+                &self.config.studio.optimization,
+            ));
+        } else if intent == Intent::Debug {
             flags.push("-g".to_string());
         }
-        if (intent == Intent::Debug || !flags.iter().any(|s| s.starts_with("-O")))
+        if !single
+            && (intent == Intent::Debug || !flags.iter().any(|s| s.starts_with("-O")))
             && matches!(
                 self.config.studio.optimization.as_str(),
                 "-Og" | "-O2" | "-O0" | "-Os" | "-Oz"
@@ -626,36 +643,25 @@ impl App {
         {
             flags.push(self.config.studio.optimization.clone());
         }
+        let hb_source = sources[0].clone();
         let hb = HostBuild {
             compiler,
             sources,
-            output: build_dir.join(exe_name(&stem)),
+            output: if single {
+                lowlvl_engine::cpp::single_file_output(&self.package_root(), &hb_source)
+            } else {
+                build_dir.join(exe_name(&stem))
+            },
             std: env.std.clone(),
             flags,
             include_dirs: project.include_dirs(),
         };
         let follow = match intent {
             Intent::Upload => FollowUp::Run(hb.output.clone()),
-            Intent::Debug => {
-                let dbg = tc.path("gdb").map(Path::to_path_buf).or_else(|| {
-                    lowlvl_engine::toolchain::which_in(
-                        "lldb",
-                        std::env::var_os("PATH").as_deref(),
-                        &[],
-                    )
-                });
-                match dbg {
-                    Some(d) => FollowUp::Suspend {
-                        program: d,
-                        args: vec![hb.output.display().to_string()],
-                        cwd: project.root.clone(),
-                    },
-                    None => {
-                        self.set_status("no debugger (gdb or lldb) found", true);
-                        return;
-                    }
-                }
-            }
+            Intent::Debug => FollowUp::Debug {
+                exe: hb.output.clone(),
+                cwd: project.root.clone(),
+            },
             _ => FollowUp::None,
         };
         let Some(jt) = self.start_job(
@@ -811,6 +817,7 @@ impl App {
         let current = self.job.as_ref().map(|j| (j.id, j.window.clone()));
         match msg {
             JobMsg::Line { job, text, error } => {
+                self.rtos_feed_line(&text);
                 if let Some((id, WindowKey::Manager(name))) = &current
                     && *id == job
                 {
@@ -924,6 +931,7 @@ impl App {
             FollowUp::None => {}
             FollowUp::Upload { port, programmer } => self.upload(port, programmer),
             FollowUp::Run(exe) => self.run_program(exe),
+            FollowUp::Debug { exe, cwd } => self.start_debug(exe, cwd, Vec::new()),
             FollowUp::Suspend { program, args, cwd } => {
                 self.suspend = Some(ExternalCmd {
                     program,

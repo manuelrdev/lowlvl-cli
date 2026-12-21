@@ -20,7 +20,7 @@ const IDS: [&[usize]; 6] = [
     &[0],
     &[17, 43, 44, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
     &[42, 12, 28, 29, 30, 31, 32, 33, 34, 35],
-    &[36, 37, 10, 11, 41],
+    &[36, 49, 50, 37, 10, 11, 41],
     &[9, 45, 47, 48, 46, 13, 14, 38],
 ];
 #[derive(Default)]
@@ -109,6 +109,8 @@ impl App {
                 ("Create Desktop Icon", "Enter ›".into()),
                 ("Mouse clicks", self.config.mouse_enabled.to_string()),
                 ("Storage & Cleanup", "Enter ›".into()),
+                ("C/C++ Toolchain", "Enter ›".into()),
+                ("RTOS Manager", "Enter ›".into()),
             ]
             .map(|(k, v)| (k.into(), v)),
         );
@@ -325,6 +327,14 @@ impl App {
                     }
                     48 => {
                         self.open_storage(&[]);
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    49 => {
+                        self.open_rtos_manager(crate::rtos_ui::Panel::Toolchain);
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    50 => {
+                        self.open_rtos_manager(crate::rtos_ui::Panel::Catalog);
                         return Some(Overlay::Prefs { sel });
                     }
                     38 => {
@@ -571,6 +581,10 @@ impl App {
                     46 => "Add a lowlvl-cli launcher to the desktop and applications menu.",
                     47 => "Capture clicks, drags and the wheel. Off: clicks select terminal text.",
                     48 => "See what fills your Arduino folders and reclaim space safely.",
+                    49 => "Detect and install compilers, CMake, Ninja, debuggers and clangd.",
+                    50 => {
+                        "FreeRTOS, Zephyr, QNX and VxWorks: boards, setup, kernel config, tasks and traces."
+                    }
                     _ => title.as_str(),
                 };
                 let value = match value.as_str() {

@@ -432,6 +432,11 @@ impl App {
         {
             // u16::MAX = the pointer left the window (lowlvl-desktop).
             let inside = m.column != u16::MAX && self.config.mouse_enabled;
+            if matches!(self.overlays.last(), Some(Overlay::Rtos))
+                && self.rtos_hover(if inside { m.column } else { u16::MAX }, m.row)
+            {
+                self.dirty = true;
+            }
             self.hover_move(inside.then_some((m.column, m.row)));
             return;
         }
@@ -522,6 +527,7 @@ impl App {
                 return true;
             }
             Some(Overlay::Packages) => return self.desk.packages.typing(),
+            Some(Overlay::Rtos) => return self.rtos_typing(),
             Some(_) => return false,
             None => {}
         }
@@ -608,7 +614,7 @@ impl App {
         }
         if matches!(
             self.overlays.last(),
-            Some(Overlay::Prefs { .. } | Overlay::Packages)
+            Some(Overlay::Prefs { .. } | Overlay::Packages | Overlay::Rtos)
         ) && (has_control(&k) || crate::input::has_command(&k) || crate::input::has_alt(&k))
             && let KeyCode::Char(n @ '1'..='9') = k.code
         {
@@ -744,6 +750,10 @@ impl App {
         }
         // 3. focused problems drawer
         if self.diags.drawer_open && self.diags.drawer_focused && self.drawer_key(&k) {
+            return;
+        }
+        // Debugger keys (F5/F9/F10/F11 and Shift variants) while debugging.
+        if self.overlays.is_empty() && self.debug_key(&k) {
             return;
         }
         if self.studio_key(&k) {
@@ -1135,7 +1145,7 @@ impl App {
         let mut map = crate::hover::finish();
         if matches!(
             self.overlays.last(),
-            Some(Overlay::Packages | Overlay::Prefs { .. })
+            Some(Overlay::Packages | Overlay::Rtos | Overlay::Prefs { .. })
         ) && self.desk.dialog.is_none()
             && self.desk.choice.is_none()
         {
@@ -1260,7 +1270,7 @@ impl App {
         self.render_overlay(f, area);
         if matches!(
             self.overlays.last(),
-            Some(Overlay::Packages | Overlay::Prefs { .. })
+            Some(Overlay::Packages | Overlay::Rtos | Overlay::Prefs { .. })
         ) {
             self.desk.tabs.clear();
             self.render_tabs(f, Rect::new(0, 0, area.width, 1));
@@ -1341,6 +1351,15 @@ impl App {
             .as_ref()
             .map(|p| self.diags.for_file(p))
             .unwrap_or_default();
+        let bps = self.bp_lines(path.as_deref());
+        let exec_line = self
+            .desk
+            .debug
+            .as_ref()
+            .and_then(|d| d.location.clone())
+            .and_then(|(f, l)| {
+                (path.as_deref() == Some(f.as_path())).then(|| (l as usize).saturating_sub(1))
+            });
         let home_items =
             matches!(self.ws.windows()[idx].content, Content::Home).then(|| self.home_items());
         let status = home_items.as_ref().map(|_| self.home_status());
@@ -1372,11 +1391,13 @@ impl App {
                     gutter_icons: inline,
                     inline_text: inline,
                     focused,
+                    breakpoints: bps.as_deref(),
+                    exec_line,
                 };
                 edview::render(e, f, area, &pal, &opts);
                 let (l, c) = e.cursor_line_col();
                 let digits = e.len_lines().to_string().len().max(3) as u16;
-                let gutter = if inline { 2 } else { 0 } + digits + 1;
+                let gutter = opts.icon_width() + digits + 1;
                 let x = area.x
                     + gutter
                     + edview::display_col(&e.line(l), c, e.tab_width.max(1))
@@ -1756,6 +1777,21 @@ impl App {
         {
             self.render_packages(f, area);
         }
+        // The RTOS Manager stays visible under its prompts and info boxes.
+        if matches!(self.overlays.last(), Some(Overlay::Rtos))
+            || (n >= 2
+                && matches!(
+                    self.overlays[n - 1],
+                    Overlay::Install { .. }
+                        | Overlay::Info { .. }
+                        | Overlay::Confirm { .. }
+                        | Overlay::Picker { .. }
+                        | Overlay::Prompt { .. }
+                )
+                && matches!(self.overlays[n - 2], Overlay::Rtos))
+        {
+            self.render_rtos(f, area);
+        }
         let Some(ov) = self.overlays.last() else {
             return;
         };
@@ -1818,7 +1854,7 @@ impl App {
                 );
             }
             Overlay::Prefs { sel } => self.render_preferences(f, area, *sel),
-            Overlay::Packages => {}
+            Overlay::Packages | Overlay::Rtos => {}
             Overlay::Completion { items, sel, .. } => {
                 let at = self.cursor_screen.unwrap_or((area.x + 2, area.y + 2));
                 overlays::render_completion(f, area, at, pal, items, *sel);
@@ -2186,6 +2222,8 @@ mod window_tests {
             fields,
             [
                 "Environment Doctor",
+                "C/C++ Toolchain",
+                "RTOS Manager",
                 "Packages & Optional Modules",
                 "Board update",
                 "Board update check every",
@@ -3327,6 +3365,80 @@ esac
         }
         snap(&mut a, "editor-error");
         a.diags.clear_origin(&crate::diag::Origin::Build);
+        // Integrated debugger paused at a gutter breakpoint in sensor.cpp.
+        if let Content::Editor(e) = &mut a.ws.active_mut().content {
+            e.replace_all_text(&e.text().replace("return 0\n", "return 0;\n"));
+        }
+        if let Some(w) = a.ws.get_mut_by_id(a.desk.output.unwrap())
+            && let Content::Output(o) = &mut w.content
+        {
+            o.clear();
+        }
+        {
+            use lowlvl_engine::debug::{DebugEvent, Frame, Var};
+            let src = a.ws.active().content_path().unwrap();
+            a.desk.breakpoints.insert(src.clone(), [6, 11].into());
+            let at = |level, func: &str, line| Frame {
+                level,
+                func: func.into(),
+                file: Some(src.clone()),
+                line: Some(line),
+                addr: None,
+            };
+            let var = |name: &str, value: &str, ty: &str| Var {
+                name: name.into(),
+                value: value.into(),
+                ty: Some(ty.into()),
+            };
+            let mut d = crate::debugger::DebugUi::new("sensor".into(), "LLDB (DAP)");
+            d.apply(DebugEvent::Output(
+                "Launched ./sensor (pid 4821)".into(),
+                false,
+            ));
+            d.apply(DebugEvent::Stopped {
+                reason: "breakpoint".into(),
+                frame: Some(at(0, "adc::Sample::volts", 6)),
+            });
+            d.apply(DebugEvent::Stack(vec![
+                at(0, "adc::Sample::volts", 6),
+                at(1, "main", 11),
+            ]));
+            d.apply(DebugEvent::Locals(vec![
+                var("this->raw", "4095", "uint32_t"),
+                var("adc::vref", "3.29999995", "const float"),
+                var("adc::mask", "4095", "const uint32_t"),
+            ]));
+            a.desk.watches = vec!["raw & mask".into()];
+            d.watches = a.desk.watches.clone();
+            d.apply(DebugEvent::Watches(vec![var(
+                "raw & mask",
+                "4095",
+                "uint32_t",
+            )]));
+            d.apply(DebugEvent::Output(
+                "Breakpoint 1: sensor.cpp:6".into(),
+                false,
+            ));
+            a.desk.debug = Some(Box::new(d));
+            snap(&mut a, "debugger");
+            a.desk.debug = None;
+            a.desk.breakpoints.clear();
+            a.desk.watches.clear();
+        }
+        // RTOS Manager: the bundled board catalog with the MMU rule.
+        a.open_rtos_manager(crate::rtos_ui::Panel::Catalog);
+        a.desk.rtos.sel = lowlvl_core::rtos::Catalog::bundled()
+            .query(&lowlvl_core::rtos::catalog::Filter {
+                text: "",
+                rtos: None,
+                fqbns: None,
+            })
+            .iter()
+            .position(|b| b.id == "xiao_esp32c6")
+            .unwrap();
+        a.desk.rtos.message = "FreeRTOS V11.3.3 · Zephyr v4.5.1 · QNX and VxWorks: setup wizards (never redistributed)".into();
+        snap(&mut a, "rtos-manager");
+        a.overlays.clear();
         open_output(&mut a, "Board update");
         if let Content::Output(o) = &mut a.ws.active_mut().content {
             o.busy = true;
@@ -4342,6 +4454,149 @@ esac
         assert!(trigger.advance(start + Duration::from_secs(1)));
         assert!(!trigger.pending());
         assert!(!trigger.advance(start + Duration::from_secs(2)));
+    }
+
+    #[test]
+    fn cpp_mode_badge_breakpoints_and_mode_override() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        let main =
+            lowlvl_engine::cpp::create_cmake_project(d.path(), "demo", "c++20", false).unwrap();
+        a.open_path(main.clone());
+        let s = screen_text(&mut a, 152, 42);
+        assert!(s.contains("[Mode: C++20 · CMake]"), "{s}");
+        // C/C++ never needs a board for ▶ Run.
+        assert!(a.run_available());
+        let main = a.ws.active().content_path().unwrap();
+        // F9 toggles a gutter breakpoint on the cursor line.
+        press(&mut a, KeyCode::F(9), KeyModifiers::NONE);
+        assert_eq!(
+            crate::debugger::gutter_lines(&a.desk.breakpoints, Some(&main)),
+            [0]
+        );
+        assert!(screen_text(&mut a, 152, 42).contains("●"));
+        press(&mut a, KeyCode::F(9), KeyModifiers::NONE);
+        assert!(a.desk.breakpoints.is_empty());
+        // A gutter click toggles one too.
+        let lines = frame(&mut a);
+        let (x, y) = find(&lines, "  1 ");
+        left_down(&mut a, x, y);
+        assert!(!a.desk.breakpoints.is_empty(), "click at {x},{y}");
+        // Stepping without a session only explains itself.
+        a.dispatch(Action::DebugStepOver);
+        assert!(a.desk.debug.is_none());
+        // The badge opens the mode picker; the choice is saved in lowlvl.toml.
+        click_text(&mut a, "[Mode: C++20");
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::Picker {
+                kind: crate::overlays::PickerKind::Mode,
+                ..
+            })
+        ));
+        for c in "Zephyr".chars() {
+            press(&mut a, KeyCode::Char(c), KeyModifiers::NONE);
+        }
+        press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+        let toml = std::fs::read_to_string(d.path().join("demo/lowlvl.toml")).unwrap();
+        assert!(
+            toml.contains("mode = \"rtos\"") && toml.contains("rtos = \"zephyr\""),
+            "{toml}"
+        );
+        assert!(screen_text(&mut a, 152, 42).contains("[Mode: Zephyr"));
+        // Auto-detect removes the override again.
+        a.apply_mode("auto");
+        let toml = std::fs::read_to_string(d.path().join("demo/lowlvl.toml")).unwrap();
+        assert!(
+            !toml.contains("mode =") && !toml.contains("rtos ="),
+            "{toml}"
+        );
+        lowlvl_core::manifest::Manifest::parse(&toml).unwrap();
+    }
+
+    #[test]
+    fn rtos_manager_panels_kernel_config_and_wizard() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        let board = lowlvl_core::rtos::Catalog::bundled()
+            .get("freertos_posix")
+            .unwrap();
+        let main = lowlvl_engine::rtos::create_project(
+            d.path(),
+            "sim",
+            lowlvl_core::project_mode::RtosKind::Freertos,
+            board,
+            false,
+        )
+        .unwrap();
+        a.open_path(main);
+        assert!(screen_text(&mut a, 152, 42).contains("[Mode: FreeRTOS"));
+        assert!(a.run_available());
+        press(&mut a, KeyCode::Char('R'), KeyModifiers::ALT);
+        assert!(matches!(a.overlays.last(), Some(Overlay::Rtos)));
+        let s = screen_text(&mut a, 152, 42);
+        for part in [
+            "[3: RTOS]",
+            "[Board Catalog]",
+            "[Trace Timeline]",
+            "XIAO ESP32-C6",
+        ] {
+            assert!(s.contains(part), "missing {part}\n{s}");
+        }
+        assert_eq!(a.tab_number(), 5);
+        // Panels by click and by key.
+        click_text(&mut a, "[Kernel Config]");
+        assert_eq!(a.desk.rtos.panel, crate::rtos_ui::Panel::Kernel);
+        let s = screen_text(&mut a, 152, 42);
+        assert!(
+            s.contains("FreeRTOSConfig.h") && s.contains("Tick rate"),
+            "{s}"
+        );
+        // Toggle the first boolean field and see it saved.
+        let cfg = d.path().join("sim/include/FreeRTOSConfig.h");
+        let before = std::fs::read_to_string(&cfg).unwrap();
+        let i = lowlvl_core::rtos::freertos::FIELDS
+            .iter()
+            .position(|f| f.kind == lowlvl_core::rtos::freertos::FieldKind::Bool)
+            .unwrap();
+        a.desk.rtos.sel = i;
+        press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+        assert_ne!(std::fs::read_to_string(&cfg).unwrap(), before);
+        // Live task data from program output.
+        a.rtos_feed_line(
+            "lowlvl:task name=sensor state=blocked prio=3 stack=1000 used=950 cpu=4.0",
+        );
+        press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+        assert_eq!(a.desk.rtos.panel, crate::rtos_ui::Panel::Tasks);
+        assert!(screen_text(&mut a, 152, 42).contains("sensor"));
+        // Small screens never panic on any panel.
+        for _ in 0..7 {
+            press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+            for (w, h) in [(40, 12), (60, 20), (200, 60)] {
+                screen_text(&mut a, w, h);
+            }
+        }
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert!(a.overlays.is_empty());
+        // Wizard: a QNX project on an MCU explains the MMU requirement.
+        a.dispatch(Action::NewProject);
+        for (text, kind) in [("RTOS", "NewRtos"), ("QNX", "NewBoard")] {
+            for c in text.chars() {
+                press(&mut a, KeyCode::Char(c), KeyModifiers::NONE);
+            }
+            press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+            assert!(
+                matches!(a.overlays.last(), Some(Overlay::Picker { kind: k, .. }) if format!("{k:?}").starts_with(kind)),
+                "expected {kind}"
+            );
+        }
+        for c in "XIAO ESP32-C6".chars() {
+            press(&mut a, KeyCode::Char(c), KeyModifiers::NONE);
+        }
+        press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+        assert!(
+            matches!(a.overlays.last(), Some(Overlay::Info { text, .. }) if text.contains("MMU"))
+        );
     }
 }
 

@@ -46,7 +46,7 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 | You want to… | Do this |
 |---|---|
 | start a new Arduino sketch | [[Ctrl+N]], or Home → New Arduino Sketch |
-| start a C/C++ program for your computer | Home → New / Edit C/C++ File |
+| start a C/C++ program for your computer | Home → New C/C++ or RTOS Project ([C/C++ IDE guide](wiki:guides/cpp-ide-guide)) |
 | open an existing sketch or project | [[Ctrl+O]]. Pick a sketch folder, a project folder, or a single `.ino`/`.c`/`.cpp` file |
 | open from the command line | `lowlvl-cli path/to/Blink` opens it as window 2 |
 | bring in a PlatformIO project | Home → Import platformio.ini… (see [PlatformIO Migration](wiki:hardware/platformio)) |
