@@ -58,6 +58,7 @@ jobs:
       - name: Smoke-test lowlvl-desktop (headless renderer)
         shell: bash
         run: |
+          cargo build --locked -p lowlvl-desktop
           ./target/debug/lowlvl-desktop --version
           printf '[["#e2e8f0","#0c0e14","1","L"],["#00c878","#0c0e14","0","⣿"],["#e2e8f0","#0c0e14","0","─"],["#e2e8f0","#0c0e14","0","│"]]' > frame.json
           ./target/debug/lowlvl-desktop --render-frame frame.json --cols 2 --out frame.png
