@@ -241,6 +241,10 @@ impl App {
         true
     }
     pub(crate) fn plot_prompt(&mut self) {
+        if self.desk.inline.is_none() && !self.plot_available() {
+            self.no_board(crate::noboard::BoardTool::PlotPrompt);
+            return;
+        }
         if self.desk.inline.take().is_none() {
             self.desk.choice = Some(Choice::Plot(0));
         }

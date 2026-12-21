@@ -1,35 +1,77 @@
 name: Bug report
 description: Report a reproducible problem with lowlvl-cli
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Issues are public. Omit usernames, paths, device identifiers, network details, credentials and private code. Report security problems via [Security](https://github.com/manuelrdev/lowlvl-cli/security/policy).
-  - type: input
+        Thanks for testing lowlvl-cli. Issues are public: omit usernames, paths, device serial numbers, network details, credentials and private code. Report security problems via [Security](https://github.com/manuelrdev/lowlvl-cli/security/policy).
+  - type: dropdown
     id: os
     attributes:
-      label: Operating system and version
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version and CPU
+      placeholder: macOS 15.2 Apple Silicon · Windows 11 x64 · Ubuntu 24.04 arm64
+    validations:
+      required: true
+  - type: dropdown
+    id: terminal
+    attributes:
+      label: Terminal emulator
+      options:
+        - Ghostty
+        - iTerm2
+        - macOS Terminal
+        - Windows Terminal
+        - Windows console (conhost)
+        - Kitty
+        - WezTerm
+        - Alacritty
+        - GNOME Terminal / Konsole
+        - VS Code terminal
+        - Other (describe below)
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Output of lowlvl-cli --version
+      placeholder: lowlvl-cli 1.0.0
     validations:
       required: true
   - type: input
     id: board
     attributes:
-      label: Board model, if applicable
+      label: Board model and FQBN, if a board is involved
+      placeholder: Arduino UNO R4 WiFi · arduino:renesas_uno:unor4wifi
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Include what you expected and what happened.
+      description: Number the steps. Include what you expected and what happened instead.
+      placeholder: |
+        1. Open Code Studio
+        2. Press Ctrl+U
+        3. Expected … but saw …
     validations:
       required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Board update or error logs
+      description: For board-update failures, paste the file from `<LOWLVL_HOME>/logs/board-updates/<brand>/`. Read it first and remove anything private.
+      render: text
   - type: textarea
     id: diagnostics
     attributes:
       label: Optional sanitized diagnostics
-      description: Generate locally with lowlvl-cli --bug-report. Inspect the file and remove sensitive details. Paste only if you consent to public sharing.
+      description: Generate locally with `lowlvl-cli --bug-report`. Inspect the file and remove sensitive details. Paste only if you consent to public sharing.

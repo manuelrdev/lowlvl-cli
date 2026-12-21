@@ -37,6 +37,10 @@ NAV = [
         "getting-started/navigation-guide", "getting-started/why", "reference/security",
         ("Installers", ["getting-started/interactive", "getting-started/cli"]),
         "getting-started/faq", "getting-started/quick-start"]),
+    ("guides", "Beginner Guides", [
+        "guides/introduction", "guides/programming-guide", "reference/arduino-language",
+        "guides/programming-start", "guides/board-hardware-essentials", "guides/braille-plotter",
+        "guides/updates-and-feedback"]),
     ("installation", "Installation", [
         "installation/requirements", "installation/offline",
         ("Guides", ["installation/macos", "installation/windows", "installation/linux"]),
@@ -45,7 +49,7 @@ NAV = [
         "hardware/boards-drivers", "reference/doctor", "using/sdk-errors", "using/serial",
         "using/themes", "features/updater-benchmarks", "using/home-screen", "using/keybindings",
         "hardware/updates", "hardware/platformio", "using/preferences",
-        "packages/modules", "packages/creating-packages", "guides/embedded-examples","guides/programming-start","guides/braille-plotter","reference/arduino-language",
+        "packages/modules", "packages/creating-packages", "guides/embedded-examples",
         "reference/folder-structure"]),
     ("support", "Support", ["support/report", "support/source"]),
     ("policy", "Policy", ["policy/privacy", "policy/terms", "policy/repository",

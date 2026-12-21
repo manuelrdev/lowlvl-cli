@@ -223,11 +223,15 @@ impl App {
             }
             return;
         }
+        if !self.board_present() {
+            self.no_board(if plot {
+                crate::noboard::BoardTool::Plotter
+            } else {
+                crate::noboard::BoardTool::Serial
+            });
+            return;
+        }
         let Some(port) = self.monitor_port() else {
-            if self.ports.is_empty() {
-                self.set_status("no serial ports found — connect the board (see Environment Doctor if it does not show up)", true);
-                return;
-            }
             self.pending_serial = Some(plot);
             self.open_port_picker();
             return;

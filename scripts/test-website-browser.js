@@ -103,9 +103,9 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     }
     if (isWiki) {
       const groups = page.locator(".sidebar details");
-      assert.equal(await groups.count(), 7);
+      assert.equal(await groups.count(), 8);
       const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json")));
-      const labels = ["Getting Started","Installers","Installation","Guides","lowlvl-cli Features","Support","Policy"];
+      const labels = ["Getting Started","Installers","Beginner Guides","Installation","Guides","lowlvl-cli Features","Support","Policy"];
       await groups.evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
       assert.deepEqual(await page.locator(".sidebar summary").allTextContents(), labels.map(s => bundle.strings[s]));
       await checkWidth(page);

@@ -249,6 +249,10 @@ impl App {
             self.set_status("Wait for the current job", false);
             return;
         }
+        if intent == Intent::Upload && !self.run_available() {
+            self.no_board(crate::noboard::BoardTool::Upload);
+            return;
+        }
         let tabs = self.editor_tabs();
         if tabs.len() > 1 && matches!(intent, Intent::Verify | Intent::Upload) {
             let sel = tabs
@@ -382,6 +386,10 @@ impl App {
             );
             return;
         };
+        if matches!(intent, Intent::Upload | Intent::Debug) && !self.board_present() {
+            self.no_board(crate::noboard::BoardTool::Upload);
+            return;
+        }
         if env.fqbn.is_none() {
             self.set_status("no board selected — choose one now", true);
             self.dispatch(lowlvl_core::keymap::Action::SelectBoardPort);

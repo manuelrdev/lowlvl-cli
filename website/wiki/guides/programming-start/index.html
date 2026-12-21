@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.5.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.0.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -70,6 +70,15 @@
 <li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
+<details class="group" data-group="guides" open><summary>Beginner Guides</summary><ul>
+<li><a href="../../guides/introduction/">Introduction</a></li>
+<li><a href="../../guides/programming-guide/">Programming guide</a></li>
+<li><a href="../../reference/arduino-language/">Arduino language</a></li>
+<li><a href="../../guides/programming-start/" aria-current="page" class="active">Start programming</a></li>
+<li><a href="../../guides/board-hardware-essentials/">Hardware essentials</a></li>
+<li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
+<li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
+</ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
 <li><a href="../../installation/requirements/">System Requirements</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
@@ -84,7 +93,7 @@
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<details class="group" data-group="features"><summary>lowlvl-cli Features</summary><ul>
 <li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
@@ -99,9 +108,6 @@
 <li><a href="../../packages/modules/">Packages and optional modules</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
-<li><a href="../../guides/programming-start/" aria-current="page" class="active">Start programming</a></li>
-<li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
-<li><a href="../../reference/arduino-language/">Arduino language</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
@@ -118,7 +124,7 @@
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
-<p class="crumb">lowlvl-cli Features</p>
+<p class="crumb">Beginner Guides</p>
 <h1>Where to Start — Embedded Programming with XIAO &amp; Arduino</h1>
 <p class="lead">Six hands-on projects, from a blinking LED to live plotting and an I2C display.</p>
 <h2 id="choose-a-board-and-open-a-copy">Choose a board and open a copy<a class="anchor" href="#choose-a-board-and-open-a-copy" aria-label="Link to this section" translate="no">#</a></h2>
@@ -213,7 +219,7 @@ void loop() {
 <p>If the scanner sees a device but the panel stays blank, check its controller and address. The constructor must match the hardware. Continue with the <a href="../../reference/arduino-language/">Arduino and embedded C++ reference</a>.</p>
 <h2 id="further-reading">Further reading<a class="anchor" href="#further-reading" aria-label="Link to this section" translate="no">#</a></h2>
 <p><a href="https://docs.arduino.cc/programming/" rel="noopener" class="ext">Arduino Programming</a> covers core APIs, libraries and examples. Marcelo Rovai’s <a href="https://mjrovai.github.io/XIAO_Big_Power_Small_Board-ebook/chapter_1-1.html" rel="noopener" class="ext">XIAO: Big Power, Small Board</a> introduces the XIAO through hands-on experiments. The sketches here use lowlvl-cli’s local workflow.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/embedded-examples/"><span>← Previous</span><b>Embedded firmware labs</b></a><a class="next" href="../../guides/braille-plotter/"><span>Next →</span><b>Braille Plotter lab</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../reference/arduino-language/"><span>← Previous</span><b>Arduino language</b></a><a class="next" href="../../guides/board-hardware-essentials/"><span>Next →</span><b>Hardware essentials</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#choose-a-board-and-open-a-copy">Choose a board and open a copy</a></li><li class="l2"><a href="#1-blink-then-keep-the-processor-responsive">1. Blink, then keep the processor responsive</a></li><li class="l2"><a href="#2-let-a-button-control-the-led">2. Let a button control the LED</a></li><li class="l2"><a href="#3-play-sos">3. Play SOS</a></li><li class="l2"><a href="#4-turn-a-knob-into-a-live-graph">4. Turn a knob into a live graph</a></li><li class="l2"><a href="#5-change-brightness-and-position">5. Change brightness and position</a></li><li class="l2"><a href="#6-show-live-data-on-an-i2c-oled">6. Show live data on an I2C OLED</a></li><li class="l2"><a href="#further-reading">Further reading</a></li></ul></aside>

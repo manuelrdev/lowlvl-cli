@@ -7,6 +7,20 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.0.0]
+
+First public test release.
+
+- Without a connected board, Serial, Plotter and Run are dimmed on the tab bar, in Code Studio and on Home. Opening one shows **No Board Connected** with [R] Rescan Ports, [B] Boards Manager and [Esc] Close. Verify still works offline, and local C/C++ programs still run and plot.
+- The dirty marker in Code Studio tabs is separated from the file name (`test.c.ino ●`).
+- Advanced plotter cursors: cyan A and amber B handles, crossing markers on every trace, Y ticks and a shaded Δt, 1/Δt and ΔY span. Opt/Alt+B moves cursor B in Advanced mode.
+- The companion plotter (`--companion-plotter`) is fed by the IDE over a local connection, so uploads no longer interrupt it.
+- Board connectivity updates are verified with the IDE still open.
+- New beginner wiki: Introduction, Programming guide, Hardware essentials, a baud rate section in the Braille Plotter lab, and Updates & bug reports, in all eight languages.
+- New GitHub issue forms for bug reports, board compatibility and feature requests.
+- The website playground can unplug its virtual board to show the same dimmed tools and dialog.
+- Removed the unused VHS demo script and the old v0.3 release notes from the README.
+
 ## [0.5.0]
 
 - Serial Monitor and Plotter follow `Serial.begin()` from the sketch (Baud rate match: Auto), or keep a rate you pick (Manual). Changing the rate reopens the port cleanly.

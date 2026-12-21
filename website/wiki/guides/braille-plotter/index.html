@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v0.5.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.0.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -70,6 +70,15 @@
 <li><a href="../../getting-started/faq/">FAQ &amp; Troubleshooting</a></li>
 <li><a href="../../getting-started/quick-start/">Quick Start</a></li>
 </ul></details>
+<details class="group" data-group="guides" open><summary>Beginner Guides</summary><ul>
+<li><a href="../../guides/introduction/">Introduction</a></li>
+<li><a href="../../guides/programming-guide/">Programming guide</a></li>
+<li><a href="../../reference/arduino-language/">Arduino language</a></li>
+<li><a href="../../guides/programming-start/">Start programming</a></li>
+<li><a href="../../guides/board-hardware-essentials/">Hardware essentials</a></li>
+<li><a href="../../guides/braille-plotter/" aria-current="page" class="active">Braille Plotter lab</a></li>
+<li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
+</ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
 <li><a href="../../installation/requirements/">System Requirements</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
@@ -84,7 +93,7 @@
 <li><a href="../../installation/developer-folder/">Where Files Live</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
-<details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<details class="group" data-group="features"><summary>lowlvl-cli Features</summary><ul>
 <li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
@@ -99,9 +108,6 @@
 <li><a href="../../packages/modules/">Packages and optional modules</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
-<li><a href="../../guides/programming-start/">Start programming</a></li>
-<li><a href="../../guides/braille-plotter/" aria-current="page" class="active">Braille Plotter lab</a></li>
-<li><a href="../../reference/arduino-language/">Arduino language</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
 </ul></details>
 <details class="group" data-group="support"><summary>Support</summary><ul>
@@ -118,7 +124,7 @@
 </nav>
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
-<p class="crumb">lowlvl-cli Features</p>
+<p class="crumb">Beginner Guides</p>
 <h1>Braille Plotter step by step</h1>
 <p class="lead">Send clean samples to the terminal, inspect channels and measure timing, dips and noise.</p>
 <h2 id="first-trace-without-wiring">First trace without wiring<a class="anchor" href="#first-trace-without-wiring" aria-label="Link to this section" translate="no">#</a></h2>
@@ -126,6 +132,13 @@
 <figure class="screen"><img src="../../../assets/screenshots/plotter.png" alt="Advanced plotter with two traces"><figcaption>Advanced plotter with two traces</figcaption></figure>
 <p>Each Unicode Braille cell (U+2800 through U+28FF) holds two columns and four rows of dots. An 80 by 20 cell drawing area gives 160 by 80 possible dot positions. A fixed history keeps memory bounded. A terminal with a suitable font can display the same text over SSH. More dots improve drawing resolution without increasing the sample rate.</p>
 <p>Open <strong>Preferences → Braille Plotter</strong> or press <kbd>P</kbd> on the graph. Choose <strong>Minimal</strong> for live trends and <strong>Advanced</strong> for axes, a graticule and cursors. Choose channel units and scales that match the values you send.</p>
+<h2 id="what-baud-rate-means">What baud rate means<a class="anchor" href="#what-baud-rate-means" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Baud rate is how many signal changes per second the board and the computer agree to use on the serial line. At 115200 baud, one character takes about 87 microseconds. Both sides must use the same number. If they do not, the bytes are cut in the wrong places and the monitor shows <code translate="no">�</code> replacement characters instead of text.</p>
+<p>With <strong>Preferences → Braille Plotter → Baud rate match</strong> set to <strong>Auto</strong>, lowlvl-cli reads the <code translate="no">Serial.begin(...)</code> call in your sketch and opens the port at that rate, so the two always match. Choose <strong>Manual</strong> to use <strong>Plotter baud rate</strong> instead, for example when the sketch is not open. When garbled data arrives, a warning banner suggests the likely rate; press <kbd>F3</kbd> to pick another rate.</p>
+<h2 id="mouse-and-keyboard-controls">Mouse and keyboard controls<a class="anchor" href="#mouse-and-keyboard-controls" aria-label="Link to this section" translate="no">#</a></h2>
+<div class="table"><table><thead><tr><th>Action</th><th>Mouse</th><th>Key</th></tr></thead><tbody><tr><td>Zoom time around the pointer</td><td>Wheel</td><td><kbd>+</kbd> / <kbd>-</kbd></td></tr><tr><td>Change vertical gain</td><td><kbd>Shift</kbd> + wheel</td><td><kbd>↑</kbd> / <kbd>↓</kbd></td></tr><tr><td>Pause or resume</td><td>Middle click</td><td><kbd>Space</kbd></td></tr><tr><td>Move cursor A or B</td><td>Drag its colored handle</td><td><kbd>A</kbd> or <kbd>B</kbd>, then <kbd>←</kbd> / <kbd>→</kbd></td></tr><tr><td>Pan through history</td><td>Drag the canvas</td><td><kbd>X</kbd>, then <kbd>←</kbd> / <kbd>→</kbd></td></tr><tr><td>Trigger: Auto (free-run), Rising, Falling, Single-shot</td><td></td><td><kbd>T</kbd>, level with <code translate="no">[</code> / <code translate="no">]</code></td></tr><tr><td>Lock the Y scale</td><td></td><td><kbd>Y</kbd></td></tr><tr><td>FFT strip</td><td></td><td><kbd>F</kbd></td></tr><tr><td>Export the visible samples as CSV</td><td></td><td><kbd>E</kbd></td></tr><tr><td>Reset the view</td><td></td><td><kbd>R</kbd></td></tr></tbody></table></div>
+<p>The cyan A and amber B cursors carry small handles in the same color. Crosses mark where each cursor meets a trace, the axis shows Y ticks, and the shaded span between them reports Δt, 1/Δt and ΔY. Auto-Y follows the data with damping so the scale does not jump; <kbd>Y</kbd> freezes it.</p>
+<p>In Code Studio, <kbd>Opt</kbd>+<kbd>P</kbd> or <kbd>Alt</kbd>+<kbd>P</kbd> offers <strong>1</strong> to split the plot next to your code, or <strong>2</strong> to open a connected <strong>companion plotter</strong> in a second terminal that you can move to another monitor. The IDE keeps the port and streams samples to the companion, so uploads do not break it.</p>
 <h2 id="1-start-the-serial-connection">1. Start the serial connection<a class="anchor" href="#1-start-the-serial-connection" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Call <code translate="no">Serial.begin(115200);</code> once in <code translate="no">setup()</code>. With <strong>Baud rate match</strong> on <strong>Auto</strong>, the monitor and plotter read that rate from the sketch. Close other programs using that port. Open the plotter after upload and check that the board resumed sending data.</p>
 <h2 id="2-send-a-complete-sample-on-every-line">2. Send a complete sample on every line<a class="anchor" href="#2-send-a-complete-sample-on-every-line" aria-label="Link to this section" translate="no">#</a></h2>
@@ -211,10 +224,10 @@ void loop() {
 <h2 id="diagnose-a-trace">Diagnose a trace<a class="anchor" href="#diagnose-a-trace" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>Observation</th><th>Next check</th></tr></thead><tbody><tr><td>Flat zero or full scale</td><td>Check the selected pin, ground, ADC range, saturation and resolution. A disconnected input can also wander.</td></tr><tr><td>50/60 Hz ripple or fuzz</td><td>Test a known stable input. Check grounding, lead length and local decoupling.</td></tr><tr><td>Dips during radio or motor activity</td><td>Compare against current demand and reset messages. Check the supply and return path.</td></tr><tr><td>Steps or a changing apparent frequency</td><td>Reduce record length, increase sampling within budget and compare with an independent timebase.</td></tr><tr><td>Several edges on one button press</td><td>Measure the bounce window, then try the Debounce example.</td></tr><tr><td>Busy port or garbage text</td><td>Close other readers and reconnect. For garbage, press <kbd>Alt</kbd>+<kbd>B</kbd> to switch to the suggested rate.</td></tr><tr><td>No trace or extra channels</td><td>Check pause and hidden traces. Replace the final print with println. Reject NaN, infinity and unrelated text before printing.</td></tr></tbody></table></div>
 <p>Read <a href="../../using/serial/">Serial Monitor and Plotter</a> for logging and <a href="../../reference/arduino-language/">the language reference</a> for timing functions.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/programming-start/"><span>← Previous</span><b>Start programming</b></a><a class="next" href="../../reference/arduino-language/"><span>Next →</span><b>Arduino language</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/board-hardware-essentials/"><span>← Previous</span><b>Hardware essentials</b></a><a class="next" href="../../guides/updates-and-feedback/"><span>Next →</span><b>Updates &amp; bug reports</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#first-trace-without-wiring">First trace without wiring</a></li><li class="l2"><a href="#1-start-the-serial-connection">1. Start the serial connection</a></li><li class="l2"><a href="#2-send-a-complete-sample-on-every-line">2. Send a complete sample on every line</a></li><li class="l2"><a href="#3-set-a-sample-budget">3. Set a sample budget</a></li><li class="l2"><a href="#4-try-three-complete-experiments">4. Try three complete experiments</a></li><li class="l3"><a href="#potentiometer-voltage-and-angle">Potentiometer voltage and angle</a></li><li class="l3"><a href="#voltage-and-current">Voltage and current</a></li><li class="l3"><a href="#pwm-and-noisy-adc">PWM and noisy ADC</a></li><li class="l2"><a href="#5-measure-what-changed">5. Measure what changed</a></li><li class="l2"><a href="#diagnose-a-trace">Diagnose a trace</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#first-trace-without-wiring">First trace without wiring</a></li><li class="l2"><a href="#what-baud-rate-means">What baud rate means</a></li><li class="l2"><a href="#mouse-and-keyboard-controls">Mouse and keyboard controls</a></li><li class="l2"><a href="#1-start-the-serial-connection">1. Start the serial connection</a></li><li class="l2"><a href="#2-send-a-complete-sample-on-every-line">2. Send a complete sample on every line</a></li><li class="l2"><a href="#3-set-a-sample-budget">3. Set a sample budget</a></li><li class="l2"><a href="#4-try-three-complete-experiments">4. Try three complete experiments</a></li><li class="l3"><a href="#potentiometer-voltage-and-angle">Potentiometer voltage and angle</a></li><li class="l3"><a href="#voltage-and-current">Voltage and current</a></li><li class="l3"><a href="#pwm-and-noisy-adc">PWM and noisy ADC</a></li><li class="l2"><a href="#5-measure-what-changed">5. Measure what changed</a></li><li class="l2"><a href="#diagnose-a-trace">Diagnose a trace</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/guides/braille-plotter.md" rel="noopener">Edit page on GitHub</a>

@@ -232,6 +232,10 @@ pub struct HomeStatus {
     /// `lowlvl-cli 0.3.0 available — press U` / `up to date` / `checks off`.
     pub update: (String, Health),
     pub manifest: String,
+    /// A board is connected, so Serial Monitor can open.
+    pub serial_ready: bool,
+    /// Braille Plotter has a source: a board or a local program.
+    pub plot_ready: bool,
 }
 
 /// Below this width the dashboard collapses to a single column.
@@ -696,6 +700,12 @@ fn dashboard(
                         Some(HomeAction::Act(Action::BoardsManager | Action::LibraryManager)) => {
                             accent
                         }
+                        Some(HomeAction::Act(Action::SerialMonitor)) if !st.serial_ready => {
+                            crate::noboard::unavailable(p)
+                        }
+                        Some(HomeAction::Act(Action::SerialPlotter)) if !st.plot_ready => {
+                            crate::noboard::unavailable(p)
+                        }
                         Some(HomeAction::Act(Action::SerialMonitor)) => p.fg(Slot::UiOk),
                         Some(HomeAction::Act(Action::SerialPlotter)) => p.fg(Slot::UiAccent2),
                         Some(HomeAction::Act(Action::MemoryInspector)) => p.fg(Slot::SynKeyword),
@@ -1148,6 +1158,8 @@ mod tests {
             speech: "XIAO_ESP32S3 on usbmodem1101 - ready to build & flash!".into(),
             update: ("up to date".into(), Health::Ok),
             manifest: "lowlvl.toml loaded".into(),
+            serial_ready: true,
+            plot_ready: true,
         }
     }
 

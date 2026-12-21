@@ -13,6 +13,31 @@ Each Unicode Braille cell (U+2800 through U+28FF) holds two columns and four row
 
 Open **Preferences → Braille Plotter** or press [[P]] on the graph. Choose **Minimal** for live trends and **Advanced** for axes, a graticule and cursors. Choose channel units and scales that match the values you send.
 
+## What baud rate means
+
+Baud rate is how many signal changes per second the board and the computer agree to use on the serial line. At 115200 baud, one character takes about 87 microseconds. Both sides must use the same number. If they do not, the bytes are cut in the wrong places and the monitor shows `�` replacement characters instead of text.
+
+With **Preferences → Braille Plotter → Baud rate match** set to **Auto**, lowlvl-cli reads the `Serial.begin(...)` call in your sketch and opens the port at that rate, so the two always match. Choose **Manual** to use **Plotter baud rate** instead, for example when the sketch is not open. When garbled data arrives, a warning banner suggests the likely rate; press [[F3]] to pick another rate.
+
+## Mouse and keyboard controls
+
+| Action | Mouse | Key |
+|---|---|---|
+| Zoom time around the pointer | Wheel | [[+]] / [[-]] |
+| Change vertical gain | [[Shift]] + wheel | [[↑]] / [[↓]] |
+| Pause or resume | Middle click | [[Space]] |
+| Move cursor A or B | Drag its colored handle | [[A]] or [[B]], then [[←]] / [[→]] |
+| Pan through history | Drag the canvas | [[X]], then [[←]] / [[→]] |
+| Trigger: Auto (free-run), Rising, Falling, Single-shot | | [[T]], level with `[` / `]` |
+| Lock the Y scale | | [[Y]] |
+| FFT strip | | [[F]] |
+| Export the visible samples as CSV | | [[E]] |
+| Reset the view | | [[R]] |
+
+The cyan A and amber B cursors carry small handles in the same color. Crosses mark where each cursor meets a trace, the axis shows Y ticks, and the shaded span between them reports Δt, 1/Δt and ΔY. Auto-Y follows the data with damping so the scale does not jump; [[Y]] freezes it.
+
+In Code Studio, [[Opt+P]] or [[Alt+P]] offers **1** to split the plot next to your code, or **2** to open a connected **companion plotter** in a second terminal that you can move to another monitor. The IDE keeps the port and streams samples to the companion, so uploads do not break it.
+
 ## 1. Start the serial connection
 
 Call `Serial.begin(115200);` once in `setup()`. With **Baud rate match** on **Auto**, the monitor and plotter read that rate from the sketch. Close other programs using that port. Open the plotter after upload and check that the board resumed sending data.

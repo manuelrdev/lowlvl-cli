@@ -1195,6 +1195,8 @@ impl App {
                     .bg(Slot::UiSelectionBg)
                     .patch(self.pal.fg(Slot::UiAccent))
                     .add_modifier(ratatui::style::Modifier::BOLD)
+            } else if (n == 3 && !self.board_present()) || (n == 4 && !self.plot_available()) {
+                crate::noboard::unavailable(&self.pal)
             } else {
                 self.pal.fg(Slot::UiTabInactiveFg)
             };
@@ -1468,6 +1470,8 @@ impl App {
             speech,
             update,
             manifest: manifest.into(),
+            serial_ready: self.board_present(),
+            plot_ready: self.plot_available(),
         }
     }
 
@@ -1662,6 +1666,7 @@ impl App {
             Overlay::Confirm { title, body, .. } => {
                 overlays::render_confirm(f, area, pal, title, body)
             }
+            Overlay::NoBoard { note, .. } => crate::noboard::render(f, area, pal, note.as_deref()),
             Overlay::Picker {
                 title,
                 input,
@@ -1818,6 +1823,7 @@ mod window_tests {
         let dir = tempfile::tempdir().unwrap();
         let mut a = app(dir.path());
         a.paths.as_mut().unwrap().portable_root = Some(dir.path().into());
+        a.ports.push(uno_port());
         let alt = |a: &mut App, c| press(a, KeyCode::Char(c), KeyModifiers::ALT);
         alt(&mut a, 'e');
         a.key_click(KeyCode::Enter);
@@ -1893,9 +1899,97 @@ mod window_tests {
         );
     }
     #[test]
+    fn board_tools_are_dimmed_and_prompt_without_a_board() {
+        use crate::noboard::BoardTool;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        let sketch = d.path().join("test.c.ino");
+        std::fs::write(&sketch, crate::builtins::EXAMPLES[0].3).unwrap();
+        a.open_file(&sketch);
+        a.ports.clear();
+        assert!(!a.board_present());
+        assert!(!a.plot_available() && !a.run_available());
+        let text = screen_text(&mut a, 140, 30);
+        assert!(text.contains("[3: Serial]") && text.contains("Verify"));
+        for (tab, want) in [(3, BoardTool::Serial), (4, BoardTool::Plotter)] {
+            a.workspace_tab(tab);
+            assert!(
+                matches!(a.overlays.last(), Some(Overlay::NoBoard { want: w, .. }) if *w == want)
+            );
+            let text = screen_text(&mut a, 140, 30);
+            assert!(text.contains(crate::noboard::TITLE) && text.contains("[R] Rescan Ports"));
+            let (row, line) = text
+                .lines()
+                .enumerate()
+                .find(|(_, l)| l.contains("[B] Boards Manager"))
+                .unwrap();
+            let col = line[..line.find("[B]").unwrap()].chars().count() as u16;
+            assert_eq!(
+                a.no_board_click(col + 2, row as u16),
+                Some(KeyCode::Char('b'))
+            );
+            let col = line[..line.find("[R]").unwrap()].chars().count() as u16;
+            assert_eq!(a.no_board_click(col, row as u16), Some(KeyCode::Char('r')));
+            press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+            assert!(a.overlays.is_empty());
+            assert!(matches!(a.ws.active().content, Content::Editor(_)));
+        }
+        press(&mut a, KeyCode::Char('p'), KeyModifiers::ALT);
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::NoBoard {
+                want: BoardTool::PlotPrompt,
+                ..
+            })
+        ));
+        press(&mut a, KeyCode::Char('r'), KeyModifiers::NONE);
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::NoBoard { note: Some(_), .. })
+        ));
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        a.dispatch(Action::Upload);
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::NoBoard {
+                want: BoardTool::Upload,
+                ..
+            })
+        ));
+        press(&mut a, KeyCode::Char('b'), KeyModifiers::NONE);
+        assert!(!matches!(a.overlays.last(), Some(Overlay::NoBoard { .. })));
+        assert!(matches!(a.ws.active().content, Content::Manager(_)));
+        a.overlays.clear();
+        a.no_board(BoardTool::PlotPrompt);
+        a.ports.push(uno_port());
+        assert!(a.board_present() && a.plot_available() && a.run_available());
+        press(&mut a, KeyCode::Char('r'), KeyModifiers::NONE);
+        assert!(
+            !a.overlays
+                .iter()
+                .any(|o| matches!(o, Overlay::NoBoard { .. }))
+        );
+    }
+
+    #[test]
+    fn local_programs_run_and_plot_without_a_board() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        let src = d.path().join("main.c");
+        std::fs::write(&src, "int main(void) { return 0; }\n").unwrap();
+        a.open_file(&src);
+        a.ports.clear();
+        a.config.studio.source = "Host stdout".into();
+        assert!(a.plot_available());
+        a.config.studio.detect = false;
+        assert!(a.board_present(), "detection off never blocks");
+    }
+
+    #[test]
     fn run_targets_follow_selection() {
         let d = tempfile::tempdir().unwrap();
         let mut a = app(d.path());
+        a.ports.push(uno_port());
         for name in ["test.c.ino", "test2.ino"] {
             let p = d.path().join(name);
             std::fs::write(&p, crate::builtins::EXAMPLES[0].3).unwrap();
@@ -2579,6 +2673,9 @@ esac
             snap(&mut a, "memory");
             a.ws.close(a.ws.active_index());
         }
+        // A board stays connected for the remaining frames, so Serial,
+        // Plotter and Run show their normal styling.
+        a.ports = vec![uno_port()];
         a.settings(2);
         a.config.plotter_mode = PlotMode::Advanced;
         snap(&mut a, "preferences");
@@ -2622,6 +2719,11 @@ esac
         studio_files(&mut a, std::path::Path::new(""));
         a.config.studio.split = false;
         snap(&mut a, "studio");
+        let ports = std::mem::take(&mut a.ports);
+        a.no_board(crate::noboard::BoardTool::Serial);
+        snap(&mut a, "no-board");
+        a.overlays.clear();
+        a.ports = ports;
         a.desk.inline = Some("Demo".into());
         a.config.plotter_mode = PlotMode::Advanced;
         snap(&mut a, "split-plotter");

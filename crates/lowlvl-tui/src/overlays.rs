@@ -106,6 +106,11 @@ pub enum Overlay {
         text: String,
         scroll: u16,
     },
+    /// Serial, Plotter or Upload was requested without a connected board.
+    NoBoard {
+        want: crate::noboard::BoardTool,
+        note: Option<String>,
+    },
 }
 
 const SAMPLE: &[&str] = &[

@@ -19,6 +19,7 @@ pub mod input;
 mod jobs;
 mod lspglue;
 pub mod msg;
+mod noboard;
 pub mod overlays;
 mod packages;
 mod sections;

@@ -1926,6 +1926,7 @@ impl App {
                 }
                 Some(Overlay::BoardUpdate { check, sel })
             }
+            Overlay::NoBoard { want, note } => self.no_board_key(want, note, k),
             Overlay::Confirm { title, body, kind } => match k.code {
                 KeyCode::Char('y' | 'Y') => {
                     self.confirm(kind, true);

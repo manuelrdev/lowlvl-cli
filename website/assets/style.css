@@ -489,3 +489,7 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 #studio-plot{order:2;flex:0 0 46%;min-width:0;overflow:auto}
 .local-preview [data-choice]{display:block;width:100%;text-align:left}
 .local-preview [data-choice]:focus{outline:2px solid currentColor}
+#st-tabs button.unavailable,.code-tools button.unavailable,.t-home button.unavailable{opacity:.42}
+.nb-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.nb-note{color:var(--t-warn,#e5c07b)}
+#st-usb[aria-pressed=false]{border-style:dashed;opacity:.8}

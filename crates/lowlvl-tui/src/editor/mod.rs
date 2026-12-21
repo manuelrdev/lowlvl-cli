@@ -231,7 +231,7 @@ impl Editor {
                 }
             });
         if self.is_dirty() {
-            format!("{name}●")
+            format!("{name} ●")
         } else {
             name
         }

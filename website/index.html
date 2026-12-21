@@ -106,7 +106,7 @@
         <h3><a href="wiki/installation/requirements/">System Requirements</a></h3>
         <p translate="no">macOS 12+ (Apple Silicon / Intel) · Windows 10/11 x64 · Linux x86_64 / arm64 (glibc / musl)</p>
         <p>64-bit CPU and a standard terminal. No GPU required. Allow 64 MB free RAM, preferably 256 MB with clangd, and about 15 MB of disk space plus toolchains.</p>
-        <p>On Apple Silicon, the v0.5.0 app is 10.04 MB, or 70.02 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.</p>
+        <p>On Apple Silicon, the v1.0.0 app is 10.06 MB, or 70.04 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.</p>
       </aside>
     </div>
   </div>
@@ -202,6 +202,7 @@
           <div class="led-row" id="st-leds" translate="no"></div>
           <div id="rgb-controls" translate="no"></div>
           <div class="board-io">
+            <button type="button" class="pin-btn" id="st-usb" aria-pressed="true">USB cable connected</button>
             <button type="button" class="pin-btn" id="st-button" aria-label="Push button on pin 2 (hold)">pin 2</button>
             <label class="pot">A0 <input type="range" id="st-pot" min="0" max="1023" value="600" aria-label="Potentiometer on A0"> <output id="st-pot-v">600</output></label>
           </div>
@@ -224,7 +225,7 @@
 <!-- Deploy website/ unchanged under a project path or domain root.
      GitHub Pages: configure DNS and website/CNAME. Cloudflare Pages: output website/. -->
 <section class="wrap showcase" aria-label="TUI screenshots">
-  <h2>Inside lowlvl-cli v0.5.0</h2>
+  <h2>Inside lowlvl-cli v1.0.0</h2>
   <p class="sub">Captured from the real lowlvl-cli terminal UI, including its workspace tabs and status bar.</p>
   <div class="showcase-grid">
     <figure><img src="assets/screenshots/home.png" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
@@ -245,6 +246,18 @@
     <figure><img src="assets/screenshots/doctor.png" alt="Interactive Environment Doctor with dependency status and actions"><figcaption>Environment Doctor · selectable dependency actions</figcaption></figure>
     <figure><img src="assets/screenshots/packages.png" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
     <figure><img src="assets/screenshots/plotter.png" alt="Live Braille plotter"><figcaption>Live Braille plotter</figcaption></figure>
+    <figure><img src="assets/screenshots/no-board.png" alt="No Board Connected dialog with Rescan Ports, Boards Manager and Close"><figcaption>No board? Serial, Plotter and Run dim and explain what to do</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== public test ============================== -->
+<section id="public-test" class="wrap features" aria-labelledby="public-test-title">
+  <h2 id="public-test-title">Public test: try it and tell us</h2>
+  <p class="sub">Install lowlvl-cli, plug in a board and report what works and what does not.</p>
+  <div class="grid">
+    <article><h3>Learn</h3><p><a href="wiki/guides/introduction/">Introduction</a> · <a href="wiki/guides/programming-guide/">Programming guide</a> · <a href="wiki/guides/board-hardware-essentials/">Hardware essentials</a> · <a href="wiki/guides/braille-plotter/">Baud rate &amp; plotter</a></p></article>
+    <article><h3>Try</h3><p>Upload Blink, open the Serial Monitor and the Braille Plotter, then unplug the board and see what changes.</p></article>
+    <article><h3>Report</h3><p><a href="https://github.com/manuelrdev/lowlvl-cli/issues/new?template=bug_report.yml">Bug report</a> · <a href="https://github.com/manuelrdev/lowlvl-cli/issues/new?template=board_compatibility.yml">Board compatibility</a> · <a href="https://github.com/manuelrdev/lowlvl-cli/issues/new?template=feature_request.yml">Feature request</a> · <a href="wiki/guides/updates-and-feedback/">Where logs are</a></p></article>
   </div>
 </section>
 

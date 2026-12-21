@@ -19,7 +19,30 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-**App size on Apple Silicon** · 10.04 MB for the v0.5.0 executable (10,040,528 bytes). With `arduino-cli` and `arduino-fwuploader`, the three executables total **70.02 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
+## Public test (v1.0.0): try it and report feedback
+
+Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
+
+**What to try**
+
+1. Open **Blink** from Examples (`Opt+E` / `Alt+E`), verify with `Ctrl+R` and upload with `Ctrl+U`.
+2. Watch the board in the Serial Monitor (`Ctrl+3`) and the Braille Plotter (`Ctrl+4`). Drag the A and B cursors.
+3. Unplug the board: Serial, Plotter and Run dim, and opening one shows **No Board Connected** with Rescan and Boards Manager.
+4. Install a core or library in Boards Manager or Library Manager, and open a second plotter with `Opt+P` / `Alt+P` → 2.
+
+**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
+
+**Report what you find**
+
+| You want to… | Use |
+|---|---|
+| Report a bug | [Bug report](https://github.com/manuelrdev/lowlvl-cli/issues/new?template=bug_report.yml) (OS, terminal, board, `lowlvl-cli --version`, steps, logs) |
+| Say whether your board worked | [Board compatibility](https://github.com/manuelrdev/lowlvl-cli/issues/new?template=board_compatibility.yml) |
+| Suggest an improvement | [Feature request](https://github.com/manuelrdev/lowlvl-cli/issues/new?template=feature_request.yml) |
+
+Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`. Read them before pasting; nothing is uploaded automatically.
+
+**App size on Apple Silicon** · about 10 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
 
 ## See it in action
 
@@ -206,7 +229,7 @@ setup and choosing a Developer folder, follow the
 Press Esc to go back or twice to return Home. See the
 [keybindings guide](https://manuelrdev.github.io/lowlvl-cli/wiki/using/keybindings/).
 
-## Diagnostics and benchmarks · v0.3.5
+## Diagnostics and benchmarks
 
 Update checks require your action. Use `lowlvl-cli --offline` after installing
 toolchains. Disconnect networking for a strict offline session with external tools.
@@ -233,40 +256,9 @@ Pages adds archive and executable sizes from checksum-verified releases at deplo
 [Measurement method](https://manuelrdev.github.io/lowlvl-cli/wiki/features/updater-benchmarks/) ·
 [Privacy](https://manuelrdev.github.io/lowlvl-cli/wiki/policy/privacy/)
 
-## Recent updates · v0.3.3
+## Release notes
 
-- Preview nine themes over your current screen and export custom colors without leaving the workspace.
-- Plot live Arduino serial data or host C/C++ output. Return with Esc while the program keeps running.
-- Move through Home tools by row and column. Esc retraces your steps without closing tabs.
-- Choose bars, numbers or no CPU and RAM display. Process measurements stay local.
-
-### v0.3.2
-
-- Home puts Check / Install Update alongside sketches, themes and Doctor. Wide terminals show recent projects and tool cards beside the actions.
-- Board updates, builds, uploads and package installs share a scrollable log with elapsed time, progress and a completion summary.
-- Doctor resolves installer paths before launch and selects separate Homebrew packages for clang-format and clang-tidy.
-- The updater reports download speed and verification before restart. The website and Wiki include five terminal captures.
-
-### v0.3.1
-
-- The website and Wiki translate in place into 8 languages from bundles shipped
-  with the site; code, commands and the playground editor are never translated.
-- Bounded editor undo history, timer fixes in the browser studio, and new tests
-  for serial-port release, tiny terminals and Doctor removal safety.
-- Mistakenly committed install tools were purged from the repository history.
-
-### v0.3.0
-
-- Reworked Home into grouped Quick Actions, Environment Status, Recent Projects,
-  and Embedded / PlatformIO tools panels.
-- Added an interactive Doctor with keyboard navigation, consent-gated package
-  installs, explicit privileged-command confirmation, and safe removal limited
-  to files recorded in the install manifest.
-- Unified macOS Command and Windows/Linux Control shortcuts; the TUI now redraws
-  on events except for the visible 20 FPS Plotter.
-- Added automatic restart after successful verified self-updates.
-- Added a Wiki welcome page, translated-page navigation, shared header controls,
-  and matching scalable brand graphics.
+See [CHANGELOG.md](CHANGELOG.md) for every release and the [GitHub releases](https://github.com/manuelrdev/lowlvl-cli/releases) for downloads and checksums.
 
 ## License and disclaimer
 

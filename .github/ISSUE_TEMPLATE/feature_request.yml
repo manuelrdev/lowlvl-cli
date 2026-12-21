@@ -1,0 +1,38 @@
+name: Feature request or UX feedback
+description: Suggest an improvement or tell us what felt confusing
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What were you trying to do?
+      description: Describe the task and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: A key, a setting, a clearer message, a new view … Mockups and screenshots are welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Home
+        - Code Studio
+        - Serial Monitor
+        - Braille Plotter
+        - Packages
+        - Boards / Library Manager
+        - Examples
+        - Preferences and themes
+        - Installer and updates
+        - Website or Wiki
+        - Other
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and terminal, if relevant

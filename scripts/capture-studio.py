@@ -39,6 +39,8 @@ def frame(path, tmp):
         assert "adc::Sample" in text and any(0x2800 <= ord(c) <= 0x28ff for c in text)
     if path.name == "run-picker":
         assert "Select Tab to Compile / Upload" in text and "[2] sensor.cpp" in text
+    if path.name == "no-board":
+        assert all(part in text for part in ["No Board Connected", "[R] Rescan Ports", "[B] Boards Manager", "[Esc] Close"])
     if path.name == "doctor":
         assert all(tool in text for tool in ["clang-format", "cppcheck", "Arduino cores", "gdb"])
     data = [[color(f, "#e2e8f0"), color(b, "#0c0e14"), bold, ch] for f,b,bold,ch in rows]

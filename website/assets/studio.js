@@ -498,10 +498,27 @@ int main() {
   function focusCategory() {
     $("panel-6").querySelector(`[data-do="group-${category}"]`)?.focus({preventScroll:true});
   }
+  // The real IDE dims Serial, Plotter and Run without a board and explains why.
+  let plugged=true;
+  const plotReady=()=>plugged||S.ex.kind==="cpp";
+  const runReady=()=>plugged||S.ex.kind==="cpp";
+  function markBoardTools(){
+    for(const b of tabs)b.classList.toggle("unavailable",(b.dataset.win==="3"&&!plugged)||(b.dataset.win==="4"&&!plotReady()));
+  }
+  function noBoard(then){
+    const form=localDialog("No Board Connected",`<p>${tr("Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)")}</p><p class="nb-note" hidden>${tr("Still no board. Try another cable or USB port.")}</p><div class="nb-actions"><button type="button" id="nb-rescan">[R] ${tr("Rescan Ports")}</button><button type="button" id="nb-boards">[B] ${tr("Boards Manager")}</button></div>`);
+    form.querySelector("#local-close").textContent="[Esc] "+t("Close");
+    const rescan=()=>{if(plugged){$("local-close").click();then();}else form.querySelector(".nb-note").hidden=false;};
+    const boards=()=>{$("local-close").click();setWin(1);activate(7);};
+    $("nb-rescan").onclick=rescan;$("nb-boards").onclick=boards;
+    form.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="r"){e.preventDefault();rescan();}else if(k==="b"){e.preventDefault();boards();}});
+    $("nb-rescan").focus();
+  }
   function setWin(n, remember = true) {
     $("cancel-board")?.click();
     $("back-home")?.click();
     if (n>6&&!installed.has(n-7))return;
+    if ((n===3&&!plugged)||(n===4&&!plotReady())) return noBoard(()=>setWin(n,remember));
     if (remember && n !== S.win) {
       rememberView();
     }
@@ -679,7 +696,8 @@ int main() {
   function renderStatus() {
     const errs = (S.diags.length ? S.diags : S.live).length;
     const li = lineInfo();
-    const parts = ["lowlvl-cli v"+model.version,S.ex.board, S.ex.kind==="cpp" ? S.ex.port : S.ex.port + " @ " + (S.baud || 115200),
+    markBoardTools();
+    const parts = ["lowlvl-cli v"+model.version,plugged||S.ex.kind==="cpp"?S.ex.board:t("No board"), S.ex.kind==="cpp" ? S.ex.port : plugged ? S.ex.port + " @ " + (S.baud || 115200) : "—",
       (errs ? "✖ " : "✔ ") + errs + " err", `Ctrl+S ${t("Save")} · Ctrl+R ${t("Verify")} · Ctrl+U ${t("Upload / Run")} · ${shortcut(",")} ${t("Preferences")} · ${shortcut("F1")} · Esc`, S.theme];
     if (S.win === 2) parts.splice(2,0,altLabel()+"+1..9 · "+altLabel()+"+W",`Ln ${li.line}, Col ${li.col}`);
     $("st-status").textContent = parts.join(" │ ");
@@ -788,7 +806,7 @@ int main() {
     if(ids.length<2)split=false;
     if(!ids.includes(secondary)||secondary===S.ex.id)secondary=ids.find(i=>i!==S.ex.id);
     const tabs=ids.map(id=>action("file-"+id,sample(id).file+(sample(id).preview?" [Example]":"")+(isDirty(id)?" ●":""),id===S.ex.id)+action("close-"+id,"×")).join("");
-    const tool=(id,label,key)=>action(id,t(label)+" ("+key+")",id==="split"?split||inlinePlot:undefined);
+    const tool=(id,label,key)=>{const off=(id==="run"&&!runReady())||(id==="plot-choice"&&!plotReady());return action(id,t(label)+" ("+key+")",id==="split"?split||inlinePlot:undefined).replace("<button ",off?'<button class="unavailable" ':"<button ");};
     $("files").innerHTML=`<div class="code-tabs">${tabs}${action("new-file","[+]")}${S.ex.kind==="cpp"?"":action("select-board",t("Select Board"))}</div>
       <div class="code-tools">${tool("run","Run","Ctrl+U")}${tool("verify","Verify","Ctrl+R")}${tool("save","Save","Ctrl+S")}${tool("examples","Examples",alt+"+E")}${tool("split","Split",alt+"+S")}${tool("plot-choice","Plotter",alt+"+P")}${action("opt",optimization+" ▾")}</div>`+
       (split?action("link",alt+"+L "+t("Link A ↔ B"),linked):"");
@@ -978,13 +996,13 @@ int main() {
       case "tab-size": tabSize=tabSize===2?4:2;code.style.tabSize=hl.style.tabSize=String(tabSize);break;
       case "opt": optimization=({"-O0":"-O2","-O2":"-Os","-Os":"-Oz","-Oz":"-O0"})[optimization];fileTabs();break;
       case "verify":return target(false);
-      case "run":return target(true);
+      case "run":return runReady()?target(true):noBoard(()=>target(true));
       case "problems":if(S.diags[0])jumpTo(S.diags[0]);else verify(false);return;
       case "open-file": $("st-example").focus();return;
       case "new-file":return draft();
       case "examples":return examplesDialog();
       case "close-file":return closeFile(S.ex.id);
-      case "plot-choice":return plotChoice();
+      case "plot-choice":return plotReady()||inlinePlot?plotChoice():noBoard(plotChoice);
       case "open":setWin(7+pkg);$("st-term").focus({preventScroll:true});return;
       case "save":return saveBuffer();
       case "link":linked=!linked;fileTabs();return;
@@ -1018,6 +1036,14 @@ int main() {
     if(b)perform(b.dataset.do);
   });
   $("other-file").onclick=e=>{if(!e.target.closest("button"))openFile(secondary);};
+  $("st-usb").onclick=()=>{
+    queueMicrotask(()=>renderHome());
+    plugged=!plugged;
+    $("st-usb").setAttribute("aria-pressed",String(plugged));
+    $("st-usb").textContent=t(plugged?"USB cable connected":"USB cable unplugged");
+    if(!plugged&&[3,4].includes(S.win)&&!(S.win===4&&plotReady()))setWin(2);
+    fileTabs();renderStatus();
+  };
   $("hexlify").onclick=()=>{hex=!hex;$("hexlify").setAttribute("aria-pressed",String(hex));renderSerial(true);};
   const serialText = s=>hex?Array.from(new TextEncoder().encode(s),b=>b.toString(16).padStart(2,"0")).join(" "):esc(s);
 
@@ -1067,7 +1093,8 @@ int main() {
     if (focus) focusTile();
   }
   function tile(i) {
-    return `<button data-tile="${i}" tabindex="${i===selected || S.win===5 ? 0 : -1}">${tr(labels[i])}</button>`;
+    const off=(i===9&&!plugged)||(i===10&&!plotReady());
+    return `<button data-tile="${i}"${off?' class="unavailable"':""} tabindex="${i===selected || S.win===5 ? 0 : -1}">${tr(labels[i])}</button>`;
   }
   function focusTile() {
     for (const b of $("st-home").querySelectorAll("button")) {
@@ -1827,7 +1854,7 @@ int main() {
     $("st-errstyle").addEventListener("change", (e) => { S.style = e.target.value; renderDiags(S.verified && !S.diags.length ? "" : ""); renderEditor(); });
     $("st-verify").addEventListener("click", () => target(false));
     $("st-bug").addEventListener("click", injectBug);
-    $("st-run").addEventListener("click", () => target(true));
+    $("st-run").addEventListener("click", () => perform("run"));
     $("st-stop").addEventListener("click", () => { stop(); setStep("Stopped."); renderSerial(true); renderHome(); });
     $("st-speed").addEventListener("change", (e) => { S.speed = Number(e.target.value) || 1; S.wall0 = performance.now() - S.vt / S.speed; });
     const btn = $("st-button");

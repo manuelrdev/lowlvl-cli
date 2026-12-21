@@ -314,10 +314,17 @@ impl App {
             if b.right() > r.right() {
                 break;
             }
-            f.render_widget(
-                Paragraph::new(label).style(p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))),
-                b,
-            );
+            let dim = match i {
+                0 => !self.run_available(),
+                5 => !self.plot_available(),
+                _ => false,
+            };
+            let style = if dim {
+                p.bg(Slot::UiBgElev).patch(crate::noboard::unavailable(p))
+            } else {
+                p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))
+            };
+            f.render_widget(Paragraph::new(label).style(style), b);
             match action {
                 Some(a) => self.desk.buttons.push((b, a)),
                 None if i == 4 => self.desk.split_button = b,
@@ -634,6 +641,11 @@ impl App {
                     }
                 }
                 Overlay::Info { .. } => self.key_click(K::Esc),
+                Overlay::NoBoard { .. } => {
+                    if let Some(key) = self.no_board_click(x, y) {
+                        self.key_click(key);
+                    }
+                }
                 Overlay::Palette { sel, input } => {
                     self.list_click(y, *sel, self.palette_items(&input.text).len())
                 }
