@@ -184,7 +184,7 @@ decoded backtrace:
 }</code></pre></div>
 <p>This is the same format as the Arduino IDE's plotter, so existing sketches work unchanged: <code translate="no">sin:0.48 cos:0.87</code>, <code translate="no">temp:21.5,hum:40.2</code>, <code translate="no">V_bus=3.28 I_load=142</code>, <code translate="no">0.48, 0.87</code>, <code translate="no">1 2 3</code> or a single number. The labels name the traces. Values without labels are matched by position. Lines without any number (start-up messages) are ignored.</p>
 <p>The header shows the port, the baud rate and whether it is <strong>Auto</strong> or <strong>Manual</strong>. Click <strong>Baud</strong> or <strong>Mode</strong> there, or use the keys below.</p>
-<div class="table"><table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Space</kbd></td><td>pause / resume</td></tr><tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>show a shorter / longer stretch of time</td></tr><tr><td><kbd>F3</kbd></td><td>baud rate</td></tr><tr><td><kbd>Alt</kbd>+<kbd>B</kbd></td><td>baud rate, or the suggested rate when the data is garbled</td></tr><tr><td><kbd>Alt</kbd>+<kbd>M</kbd></td><td>Minimal / Advanced mode</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>clear</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Space</kbd></td><td>pause / resume</td></tr><tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>show a shorter / longer stretch of time</td></tr><tr><td><kbd>F3</kbd></td><td>baud rate</td></tr><tr><td><kbd>Alt</kbd>+<kbd>B</kbd></td><td>cursor B in Advanced mode, baud rate in Minimal mode</td></tr><tr><td><kbd>Alt</kbd>+<kbd>M</kbd></td><td>Minimal / Advanced mode</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>clear</td></tr></tbody></table></div>
 <p>The scale adjusts itself to the values on screen. Line colors come from the theme.</p>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>The Monitor and Plotter can be open for the same port at the same time: one connection feeds both.</p></aside>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Braille shows as boxes or question marks</p><p>Your terminal font has no Braille characters. Use a font that does, such as Cascadia Mono, JetBrains Mono, Iosevka, DejaVu Sans Mono or any Nerd Font. The Linux text console (without a desktop) can't show them at all.</p></aside>
@@ -197,17 +197,22 @@ decoded backtrace:
 </ul>
 <h2 id="oscilloscope-controls">Oscilloscope controls<a class="anchor" href="#oscilloscope-controls" aria-label="Link to this section" translate="no">#</a></h2>
 <figure class="screen"><img src="../../../assets/screenshots/minimal.png" alt="Minimal plotter"><figcaption>Minimal plotter</figcaption></figure>
-<p>Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.</p>
+<p>Place cyan A and amber B on matching edges. The shaded span shows one period. Timing uses sample arrival times, which can include USB delays.</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">p → Braille Plotter → Advanced
 Space → pause   + / - / wheel → zoom   X → ←/→ pan   R → reset
-A / B → ←/→     Δt, 1/Δt, ΔV, ΔI
+A / B → ←/→     Δt, 1/Δt, ΔY
+Y → lock Y   F → FFT   M → peak hold   E → export CSV
 G → grid   D → logic   T → Auto / Rising / Falling / Single   [ ] → level
 1..4 → traces   CH1 → V   CH2 → mA</code></pre></div>
+<figure class="screen"><img src="../../../assets/screenshots/plotter.png" alt="Advanced plotter with two traces"><figcaption>Advanced plotter with two traces</figcaption></figure>
 <h2 id="multi-monitor-split-braille-plotter">Multi-Monitor &amp; Split Braille Plotter<a class="anchor" href="#multi-monitor-split-braille-plotter" aria-label="Link to this section" translate="no">#</a></h2>
 <p>In Code Studio, press Opt+P or Alt+P. Choose 1 for a live plot on the right. Press Opt+S or Alt+S to close it.</p>
 <figure class="screen"><img src="../../../assets/screenshots/split-plotter.png" alt="Code Studio with live plotter"><figcaption>Code Studio with live plotter</figcaption></figure>
-<p>Choose 2 to open a second terminal and move it to another display. During uploads the plotter releases the port and reconnects automatically. Use 1 over SSH.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --standalone-plotter --port /dev/ttyACM0 --baud 115200</code></pre></div>
+<p>Choose 2 to open a connected plotter on another display. The IDE manages the serial port during uploads. Choose 1 over SSH.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --companion-plotter "$LOWLVL_HOME/cache/companion-session.json"
+
+# Independent reader for a free serial port
+lowlvl-cli --standalone-plotter --port /dev/ttyACM0 --baud 115200</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/sdk-errors/"><span>← Previous</span><b>C/C++ SDK &amp; Error Warnings</b></a><a class="next" href="../../using/themes/"><span>Next →</span><b>Themes &amp; Live Preview</b></a></nav>
 </article>
 </main>

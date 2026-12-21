@@ -7,3 +7,5 @@ description: 64-bit CPU and a standard terminal. No GPU required. Allow 64 MB fr
 macOS 12+ (Apple Silicon / Intel) · Windows 10/11 x64 · Linux x86_64 / arm64 (glibc / musl)
 USB / serial · COM · /dev/cu.* · dialout / uucp
 ```
+
+On Apple Silicon, the v0.5.0 app is 10.04 MB, or 70.02 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.

@@ -112,7 +112,7 @@ The header shows the port, the baud rate and whether it is **Auto** or **Manual*
 | [[Space]] | pause / resume |
 | [[+]] / [[-]] | show a shorter / longer stretch of time |
 | [[F3]] | baud rate |
-| [[Alt+B]] | baud rate, or the suggested rate when the data is garbled |
+| [[Alt+B]] | cursor B in Advanced mode, baud rate in Minimal mode |
 | [[Alt+M]] | Minimal / Advanced mode |
 | [[Ctrl+L]] | clear |
 
@@ -135,15 +135,18 @@ The scale adjusts itself to the values on screen. Line colors come from the them
 
 ![Minimal plotter](screenshots/minimal.png)
 
-Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.
+Place cyan A and amber B on matching edges. The shaded span shows one period. Timing uses sample arrival times, which can include USB delays.
 
 ```text
 p → Braille Plotter → Advanced
 Space → pause   + / - / wheel → zoom   X → ←/→ pan   R → reset
-A / B → ←/→     Δt, 1/Δt, ΔV, ΔI
+A / B → ←/→     Δt, 1/Δt, ΔY
+Y → lock Y   F → FFT   M → peak hold   E → export CSV
 G → grid   D → logic   T → Auto / Rising / Falling / Single   [ ] → level
 1..4 → traces   CH1 → V   CH2 → mA
 ```
+
+![Advanced plotter with two traces](screenshots/plotter.png)
 
 ## Multi-Monitor & Split Braille Plotter
 
@@ -151,8 +154,11 @@ In Code Studio, press Opt+P or Alt+P. Choose 1 for a live plot on the right. Pre
 
 ![Code Studio with live plotter](screenshots/split-plotter.png)
 
-Choose 2 to open a second terminal and move it to another display. During uploads the plotter releases the port and reconnects automatically. Use 1 over SSH.
+Choose 2 to open a connected plotter on another display. The IDE manages the serial port during uploads. Choose 1 over SSH.
 
 ```sh
+lowlvl-cli --companion-plotter "$LOWLVL_HOME/cache/companion-session.json"
+
+# Independent reader for a free serial port
 lowlvl-cli --standalone-plotter --port /dev/ttyACM0 --baud 115200
 ```

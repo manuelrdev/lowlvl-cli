@@ -19,6 +19,8 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
+**App size on Apple Silicon** · 10.04 MB for the v0.5.0 executable (10,040,528 bytes). With `arduino-cli` and `arduino-fwuploader`, the three executables total **70.02 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
+
 ## See it in action
 
 ### Home
@@ -90,7 +92,7 @@ Open an example with `Opt+E` or `Alt+E` and verify it with `Ctrl+R`. The preview
 
 ### Plot alongside your code
 
-Use `Opt+P` or `Alt+P` and choose 1 to split the editor or 2 to open a second terminal. Drag that terminal to another monitor. The detached plotter releases the port during uploads and reconnects afterwards. On a headless or SSH session choose 1.
+Use `Opt+P` or `Alt+P` and choose 1 to split the editor or 2 to open a second terminal. Drag that terminal to another monitor. The IDE owns the serial port and streams samples to the companion over a local connection. The plotter resumes after uploads. On a headless or SSH session choose 1.
 
 ![Code Studio with live plotter](docs/assets/split-plotter.png)
 
@@ -139,7 +141,7 @@ Open **Preferences → Environment & Packages**. Use ↑ and ↓ to preview cate
 
 ![Automatic checks, interval and manual check in Environment and Packages](docs/assets/board-settings.png)
 
-Check the board, port and version before pressing **Y**. The UNO R4 WiFi connectivity update replaces your sketch. Keep a copy and upload it again afterward. Save your work first. The updater releases the serial port and restarts the CLI after success. **N** or **Esc** defers the update.
+Check the board, port and version before pressing **Y**. The UNO R4 WiFi connectivity update replaces your sketch. Keep a copy and upload it again afterward. Save your work first. The updater releases the serial port and verifies the result with the IDE still open. **N** or **Esc** defers the update.
 
 ![Board update confirmation with the proposed version change](docs/assets/board-update.png)
 
@@ -153,7 +155,9 @@ On Apple Silicon, an Intel-only flashing helper can require Rosetta 2. **R** acc
 
 The monitor and plotter share one serial reader. For local C/C++ programs, flush stdout after each sample. Try temp:23 or rpm=900. Ctrl+4 or Cmd+4 opens the graph. Keys 1–3 toggle traces, Space pauses and Esc returns without stopping the program. You can also use Ctrl+Shift+L or Cmd+Shift+L from the editor or build output.
 
-![Serial Plotter](docs/assets/plotter.png)
+In **Advanced** mode, drag the cyan A and amber B handles to measure a pulse. Crosses mark the interpolated values on each trace. The shaded interval shows Δt, its reciprocal and the change in the first visible channel. Press F3 to change baud.
+
+![Advanced Braille Plotter with cyan and amber cursors, crossing markers and a shaded measurement interval](docs/assets/plotter.png)
 
 Try the [browser playground](https://manuelrdev.github.io/lowlvl-cli/#playground) to
 edit a sketch, switch themes, verify code, upload to a virtual board, and explore
@@ -173,7 +177,7 @@ the Serial Monitor and Plotter.
 ## Pretty, yet lightweight
 
 The terminal redraws on changes. Active jobs request a frame every 80 ms and
-the visible plotter requests one every 50 ms. Actual throughput depends on the
+the visible plotter requests one about every 34 ms. Actual throughput depends on the
 terminal and the workload.
 
 
