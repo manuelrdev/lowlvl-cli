@@ -54,6 +54,14 @@ jobs:
           ./target/debug/lowlvl-cli --list-themes
           ./target/debug/lowlvl-cli --doctor --json > doctor.json || true
           test -s doctor.json
+          ./target/debug/lowlvl-cli clean --dry-run
+      - name: Smoke-test lowlvl-desktop (headless renderer)
+        shell: bash
+        run: |
+          ./target/debug/lowlvl-desktop --version
+          printf '[["#e2e8f0","#0c0e14","1","L"],["#00c878","#0c0e14","0","⣿"],["#e2e8f0","#0c0e14","0","─"],["#e2e8f0","#0c0e14","0","│"]]' > frame.json
+          ./target/debug/lowlvl-desktop --render-frame frame.json --cols 2 --out frame.png
+          test -s frame.png
 
   msrv:
     name: MSRV (1.89)
@@ -255,7 +263,7 @@ jobs:
           targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - run: cargo build --release --locked -p lowlvl-cli --target x86_64-unknown-linux-musl
       - name: Binary is statically linked and small
         run: |
           bin=target/x86_64-unknown-linux-musl/release/lowlvl-cli

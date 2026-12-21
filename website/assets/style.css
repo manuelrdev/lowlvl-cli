@@ -510,3 +510,20 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .details .usage{border-left:2px solid var(--t-border,var(--line2));padding:.3em .7em;white-space:pre-wrap;overflow-wrap:anywhere}
 .lpm-actions{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em}
 .changelog{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* editions */
+.editions { padding: 3rem 0 1rem; }
+.edition-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.2rem; }
+.edition { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1.1rem 1.2rem; }
+.edition h3 { margin: 0; }
+.edition .ed-tag { margin: .2rem 0 .6rem; color: var(--fg2); font-size: .9rem; }
+.edition ul { margin: 0 0 .9rem; padding-left: 1.1rem; color: var(--fg2); font-size: .93rem; }
+.ed-links { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ed-links .btn { font-size: .82rem; padding: .35rem .6rem; }
+.ed-shot { margin: 1.2rem 0 0; }
+.ed-shot img { width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--line); }
+.table-wrap { overflow-x: auto; }
+.bench-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .6rem 0 1rem; }
+.bench-table th, .bench-table td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
+.bench-table th { color: var(--fg2); font-weight: 600; }
+@media (max-width: 760px) { .edition-grid { grid-template-columns: 1fr; } }

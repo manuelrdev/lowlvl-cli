@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.1.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.2.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -97,7 +97,9 @@
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
 <details class="group" data-group="features" open><summary>lowlvl-cli Features</summary><ul>
+<li><a href="../../features/editions/">Editions (Terminal &amp; Desktop)</a></li>
 <li><a href="../../hardware/boards-drivers/">Board Detection &amp; Hardware Setup</a></li>
+<li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../using/serial/">Serial Monitor &amp; Braille Plotter</a></li>
@@ -136,7 +138,7 @@ Appearance → Live Theme Picker → ↑ ↓ preview → Enter apply / Esc rever
 Braille Plotter → Minimal / Advanced, Baud rate match (Auto / Manual), Plotter baud rate
 Embedded &amp; Probes → serial baud, USB, SWD / JTAG, SVD, optimization
 Environment &amp; Packages → Environment Doctor / Library &amp; Package Manager
-Application → Check Update / Show update changelog on restart / Create Desktop Icon
+Application → Check Update / Show update changelog on restart / Mouse clicks / Storage &amp; Cleanup / Create Desktop Icon
               CPU + RAM / Shortcuts / About</code></pre></div>
 <figure class="screen"><img src="../../../assets/screenshots/preferences.png" alt="Workspace preferences"><figcaption>Workspace preferences</figcaption></figure>
 <figure class="screen"><img src="../../../assets/screenshots/board-settings.png" alt="Environment &amp; Packages"><figcaption>Environment &amp; Packages</figcaption></figure>
@@ -147,11 +149,12 @@ Application → Check Update / Show update changelog on restart / Create Desktop
 <figure class="screen"><img src="../../../assets/screenshots/application.png" alt="Application and updates"><figcaption>Application and updates</figcaption></figure>
 <figure class="screen"><img src="../../../assets/screenshots/about.png" alt="About this installation"><figcaption>About this installation</figcaption></figure>
 <h2 id="what-s-new-after-an-update">What's New after an update<a class="anchor" href="#what-s-new-after-an-update" aria-label="Link to this section" translate="no">#</a></h2>
+<p><strong>Mouse clicks</strong> switches mouse capture on or off. When it is off, your terminal selects text instead. <strong>Storage &amp; Cleanup</strong> shows what board packages use on disk and removes what you select; see <a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a>.</p>
 <p>The first time you start a new version, a <strong>What's New</strong> window lists what changed in that version. It appears once per version and never on a first install. Close it with <kbd>Enter</kbd> or <kbd>Esc</kbd>, or press <kbd>D</kbd> to stop showing it. To turn it back on, use <strong>Preferences → Application → Show update changelog on restart</strong>.</p>
 <figure class="screen"><img src="../../../assets/screenshots/changelog.png" alt="What&#x27;s New summary shown once after an update"><figcaption>What&#x27;s New summary shown once after an update</figcaption></figure>
 <div class="code" data-lang="toml"><div class="code-head"><span>TOML</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">[updates]
 show_update_changelog = true          # false: never show What's New
-last_seen_changelog_version = "1.1.0" # written for you</code></pre></div>
+last_seen_changelog_version = "1.2.0" # written for you</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../hardware/platformio/"><span>← Previous</span><b>PlatformIO Migration</b></a><a class="next" href="../../packages/modules/"><span>Next →</span><b>Library &amp; Package Manager</b></a></nav>
 </article>
 </main>
@@ -159,7 +162,7 @@ last_seen_changelog_version = "1.1.0" # written for you</code></pre></div>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/using/preferences.md" rel="noopener">Edit page on GitHub</a>
-  <span>Last updated <time datetime="2026-12-20">2026-12-20</time></span>
+  <span>Last updated <time datetime="2026-12-21">2026-12-21</time></span>
 </footer>
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-box" role="dialog" aria-modal="true" aria-label="Search the wiki">

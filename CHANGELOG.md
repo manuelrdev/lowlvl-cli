@@ -7,6 +7,35 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.2.0]
+
+### Mouse clicks: root cause fixed
+
+- Clicks did nothing for anyone who first installed v0.3.x: that version saved `mouse_enabled = false` as its default, later versions changed the default but never migrated saved settings, and there was no switch to turn it back on. Mouse capture was never enabled, so clicks became terminal text selection. Config schema 2 turns the mouse back on once for those files.
+- New **Preferences → Application → Mouse clicks** switch, an Environment Doctor "Mouse capture" check and `lowlvl-cli --debug-mouse`, which prints every mouse event the terminal sends for 30 seconds.
+- Terminal setup order is now raw mode → alternate screen → mouse capture → flush. Capture is re-applied after resize, focus, suspend/resume and every job.
+- New click tests for Home, the top tabs, Boards Manager, Library & Package Manager, Plotter and Preferences.
+
+### My Boards
+
+- The Boards Manager opens on **My Boards**: the boards you own, with their connection and core status, saved in `config/my-boards.toml`. Press **[A]** to browse every platform board, **[/]** to search any board, **[M]** to add one and **[D]** to remove one. Removing the last board that needs a core offers to uninstall that core.
+- Plugging in a board identifies it and asks: *Detected <board>. Install required core (<platform>, ~X MB) and auto-clean installer cache? [Y] Yes / [N] No*. Only that core is installed, and the ESP32 chip pruner is offered afterwards.
+
+### Storage & Cleanup
+
+- `lowlvl-cli clean` and **Preferences → Application → Storage & Cleanup** (also **[C] Clean Storage** in the Boards Manager) show what uses disk space and remove what you select: installer archives, older core and tool versions, platforms none of My Boards use, ESP32 chip SDKs and compilers for chips you don't own, and build caches. Nothing is deleted before **[Y]**; `--dry-run` only reports. The Arduino IDE folder is only touched with `--arduino-ide`. Developer `target/` folders are reported, never deleted.
+- Pruned ESP32 chip SDKs are remembered, and plugging in that chip later offers to restore them.
+- `arduino-cli cache clean` runs after every core, library or package install.
+
+### lowlvl-desktop (new)
+
+- A second edition: the same IDE in its own native window on macOS, Windows and Linux, with no terminal needed. Rendering is CPU-only (winit + softbuffer + fontdue): no GPU, OpenGL, Vulkan, Metal or DirectX is used, only changed cells are repainted and nothing is drawn while idle.
+- Native shortcuts (Cmd/Opt on macOS, Ctrl/Alt elsewhere, F1–F12), system clipboard, text and resize mouse cursors, font zoom with Cmd/Ctrl + = − 0, and the detached plotter in its own window. Builds and installs still run arduino-cli; tools that need a terminal (debuggers) ask you to use lowlvl-cli.
+
+### Website
+
+- **Choose Your Edition**, and a benchmark section that separates measured numbers from estimates.
+
 ## [1.1.0]
 
 ### Library & Package Manager

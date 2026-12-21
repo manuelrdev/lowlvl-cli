@@ -396,6 +396,38 @@ pub struct DoctorOptions {
     pub target: String,
 }
 
+/// Clicks only reach lowlvl-cli while it captures the mouse; with capture
+/// off, the terminal treats every click as a text selection.
+pub fn mouse_check(enabled: bool) -> Check {
+    let (status, detail, fix) = if enabled {
+        (
+            Status::Ok,
+            if cfg!(windows) {
+                "on: mouse input enabled and Quick Edit off while lowlvl-cli runs".to_string()
+            } else {
+                "on: clicks, drags and the wheel reach lowlvl-cli (SGR 1006 reporting)".to_string()
+            },
+            None,
+        )
+    } else {
+        (
+            Status::Warn,
+            "off: clicks select terminal text instead of pressing buttons".to_string(),
+            Some(
+                "Preferences > Application > Mouse clicks, or mouse_enabled = true in config.toml; run lowlvl-cli --debug-mouse to test"
+                    .to_string(),
+            ),
+        )
+    };
+    Check {
+        id: "mouse".into(),
+        title: "Mouse capture".into(),
+        status,
+        detail,
+        fix,
+    }
+}
+
 pub async fn run(opts: &DoctorOptions) -> DoctorReport {
     let os = Os::detect();
     let mut checks = Vec::new();
@@ -437,6 +469,8 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
                     Some(format!("edit or delete {}", p.config_file().display())),
                 );
             }
+            let m = mouse_check(config.mouse_enabled);
+            push(&m.id, &m.title, m.status, m.detail, m.fix);
             let reg = ThemeRegistry::load(Some(&p.themes_dir()));
             let (theme, missing) = reg.resolve(&config.theme);
             if reg.warnings.is_empty() && missing.is_none() {
@@ -997,6 +1031,17 @@ fn is_safe_manifest_path(path: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn mouse_capture_check_explains_text_selection() {
+        let on = super::mouse_check(true);
+        assert_eq!((on.id.as_str(), on.status), ("mouse", Status::Ok));
+        assert!(on.fix.is_none());
+        let off = super::mouse_check(false);
+        assert_eq!(off.status, Status::Warn);
+        assert!(off.detail.contains("select terminal text"));
+        assert!(off.fix.unwrap().contains("--debug-mouse"));
+    }
+
     use super::*;
 
     #[test]

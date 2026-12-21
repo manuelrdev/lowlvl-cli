@@ -24,6 +24,8 @@ pub enum ItemAction {
     InstallLibrary(String),
     Github(String),
     Remove(String),
+    /// Reinstall a platform whose chip SDKs were pruned (`vendor:arch@version`).
+    Restore(String),
     Index(String, String),
     None,
 }
@@ -96,6 +98,15 @@ pub struct ManagerView {
     /// Clickable areas from the last frame: section switcher and Details actions.
     pub switch_hits: Vec<(Rect, u8)>,
     pub action_hits: Vec<(Rect, char)>,
+    /// Boards Manager header and footer buttons (`\n` Enter, `\x1b` Esc).
+    pub hits: Vec<(Rect, char)>,
+    /// Boards Manager opens on My Boards; `[A]` shows every platform.
+    pub mine: bool,
+    pub my: lowlvl_core::my_boards::MyBoards,
+    /// `(port, fqbn)` of identified boards plugged in now.
+    pub connected: Vec<(String, String)>,
+    /// Installed size per platform (`vendor:arch`).
+    pub footprint: std::collections::HashMap<String, u64>,
 }
 
 impl ManagerView {
@@ -127,6 +138,11 @@ impl ManagerView {
             search_due: None,
             switch_hits: Vec::new(),
             action_hits: Vec::new(),
+            hits: Vec::new(),
+            mine: kind == ManagerKind::Boards,
+            my: Default::default(),
+            connected: Vec::new(),
+            footprint: Default::default(),
         };
         m.refresh();
         m
@@ -143,6 +159,25 @@ impl ManagerView {
     pub fn show_installed(&mut self) {
         use crate::catalog::{STARTER, Source, library_meta};
         self.items.clear();
+        if self.my_view() {
+            for b in &self.my.boards {
+                let platform = lowlvl_core::my_boards::platform_of(&b.fqbn).unwrap_or_default();
+                let inst = self
+                    .installed_platforms
+                    .iter()
+                    .find(|x| x.id == platform)
+                    .map(|x| x.installed.clone());
+                let action = if inst.is_some() {
+                    ItemAction::None
+                } else {
+                    ItemAction::InstallPlatform(platform)
+                };
+                self.items
+                    .push(Item::new(b.name.clone(), b.fqbn.clone(), inst, action));
+            }
+            self.sel = self.sel.min(self.items.len().saturating_sub(1));
+            return;
+        }
         match self.kind {
             ManagerKind::Boards => {
                 for (i, p) in BOARD_PRESETS.iter().enumerate() {
@@ -306,6 +341,22 @@ impl ManagerView {
             self.items.retain(|i| i.installed.is_some());
         }
         self.sel = self.sel.min(self.items.len().saturating_sub(1));
+    }
+
+    /// Showing My Boards (not searching, not browsing every platform).
+    pub fn my_view(&self) -> bool {
+        self.kind == ManagerKind::Boards
+            && self.mine
+            && !self.searching
+            && self.query.text.is_empty()
+    }
+
+    /// Port and connection text for a saved board.
+    pub fn connection(&self, fqbn: &str) -> Option<&str> {
+        self.connected
+            .iter()
+            .find(|(_, f)| f.eq_ignore_ascii_case(fqbn))
+            .map(|(p, _)| p.as_str())
     }
 
     pub fn set_platform_results(&mut self, list: Vec<InstalledPlatform>) {
@@ -516,6 +567,7 @@ impl ManagerView {
             Layout::horizontal([Constraint::Percentage(43), Constraint::Fill(1)]).areas(body);
         self.switch_hits.clear();
         self.action_hits.clear();
+        self.hits.clear();
         let row0 = Rect { height: 1, ..top };
         let row1 = Rect {
             y: top.y + 1,
@@ -554,21 +606,81 @@ impl ManagerView {
                 row1,
             );
         } else {
-            f.render_widget(
-                Paragraph::new(format!(
-                    " {}    [/] Search  {}\n [+ Import Custom Board]    [P] {}   [T] Show all ports [{}]",
-                    self.title(),
-                    if !self.searching {
-                        "& install more boards (incl. 3rd-party catalog)"
-                    } else {
-                        self.query.text.as_str()
-                    },
-                    self.ports.get(self.port).map_or("auto", String::as_str),
-                    if self.all_ports { "x" } else { " " }
-                ))
-                .style(pal.fg(Slot::UiAccent)),
-                top,
-            );
+            let mine = self.my_view();
+            let query = if self.searching || !self.query.text.is_empty() {
+                format!("Search: {}", self.query.text)
+            } else {
+                "Search Any Board".into()
+            };
+            let port = self
+                .ports
+                .get(self.port)
+                .map_or("auto", String::as_str)
+                .to_string();
+            let rows: [Vec<(String, char)>; 2] = [
+                vec![
+                    (
+                        format!(
+                            " Boards Manager · {}",
+                            if mine {
+                                "My Boards"
+                            } else if self.searching {
+                                "Search"
+                            } else {
+                                "All Platforms"
+                            }
+                        ),
+                        '\0',
+                    ),
+                    (
+                        if mine {
+                            "[A] Browse All Platform Boards".into()
+                        } else {
+                            "[A] My Boards".into()
+                        },
+                        'a',
+                    ),
+                    (format!("[/] {query}"), '/'),
+                ],
+                vec![
+                    (" [+ Import Custom Board]".into(), '+'),
+                    ("[C] Clean Storage".into(), 'c'),
+                    (format!("[P] Port {port}"), 'p'),
+                    (
+                        format!(
+                            "[T] Show all ports [{}]",
+                            if self.all_ports { "x" } else { " " }
+                        ),
+                        't',
+                    ),
+                ],
+            ];
+            for (n, row) in rows.iter().enumerate() {
+                let line = if n == 0 { row0 } else { row1 };
+                let mut x = line.x;
+                let mut spans = Vec::new();
+                for (label, key) in row {
+                    let w = label.chars().count() as u16;
+                    if *key != '\0' {
+                        self.hits.push((Rect::new(x, line.y, w, 1), *key));
+                    }
+                    if *key == '/' {
+                        cursor_x = Some(x + 12 + self.query.cursor_col() as u16);
+                    }
+                    spans.push(ratatui::text::Span::styled(
+                        label.clone(),
+                        if *key == '\0' {
+                            pal.fg(Slot::UiAccent)
+                                .add_modifier(ratatui::style::Modifier::BOLD)
+                        } else {
+                            pal.fg(Slot::UiAccent)
+                        },
+                    ));
+                    spans.push(ratatui::text::Span::raw("    "));
+                    x += w + 4;
+                }
+                f.render_widget(Paragraph::new(Line::from(spans)), line);
+            }
         }
         let installed = format!(" Installed Platforms ({}) ", self.installed_platforms.len());
         let block = |title: String, active| {
@@ -594,19 +706,32 @@ impl ManagerView {
                 ),
                 st,
             ));
-            rows.push(Line::styled(
+            let second = if self.my_view() {
+                format!(
+                    "   {} · {}",
+                    self.connection(&i.detail)
+                        .map_or("○ Not connected".to_owned(), |p| format!(
+                            "● Connected {p}"
+                        )),
+                    i.installed
+                        .as_ref()
+                        .map_or("core not installed".to_owned(), |v| format!("core {v}"))
+                )
+            } else {
                 format!(
                     "   {} {}",
                     i.source().badge(),
                     i.installed
                         .as_ref()
                         .map_or("[AVAILABLE]".to_owned(), |v| { format!("[INSTALLED {v}]") })
-                ),
-                pal.fg(Slot::UiMuted),
-            ));
+                )
+            };
+            rows.push(Line::styled(second, pal.fg(Slot::UiMuted)));
         }
         let list_title = if lib {
             format!(" Libraries ({}) ", self.items.len())
+        } else if self.my_view() {
+            format!(" My Boards ({}) ", self.items.len())
         } else if self.searching {
             " Board Packages & Platforms ".into()
         } else {
@@ -617,7 +742,109 @@ impl ManagerView {
             left,
         );
         let selected = self.selected().cloned();
-        if let Some(n) = self.form {
+        if self.form.is_none() && self.my_view() {
+            let outer = block(" Board Details ".into(), self.details);
+            let inner = outer.inner(right);
+            f.render_widget(outer, right);
+            let mut lines = Vec::new();
+            match &selected {
+                Some(i) => {
+                    let platform =
+                        lowlvl_core::my_boards::platform_of(&i.detail).unwrap_or_default();
+                    let size = self
+                        .footprint
+                        .get(&platform)
+                        .map_or("measuring…".to_owned(), |b| {
+                            lowlvl_engine::storage::human(*b)
+                        });
+                    let mut rows = vec![
+                        ("Board", i.label.clone()),
+                        ("FQBN", i.detail.clone()),
+                        (
+                            "Connection",
+                            self.connection(&i.detail)
+                                .map_or("Not connected (plug it in over USB)".to_owned(), |p| {
+                                    format!("Connected on {p}")
+                                }),
+                        ),
+                        (
+                            "Core",
+                            match &i.installed {
+                                Some(v) => format!("{platform} {v} installed"),
+                                None => format!("{platform} not installed · [Enter] Install"),
+                            },
+                        ),
+                        (
+                            "Disk footprint",
+                            if i.installed.is_some() {
+                                size
+                            } else {
+                                "0 B".into()
+                            },
+                        ),
+                    ];
+                    if let Some(chip) = lowlvl_core::my_boards::esp32_chip(&i.detail) {
+                        rows.push((
+                            "Chip",
+                            format!(
+                                "{chip} ({}) · other ESP32 chip SDKs can be pruned",
+                                lowlvl_core::my_boards::esp32_arch(chip)
+                            ),
+                        ));
+                    }
+                    let source = self
+                        .my
+                        .boards
+                        .iter()
+                        .find(|b| b.fqbn == i.detail)
+                        .map(|b| b.source.clone())
+                        .unwrap_or_default();
+                    rows.push((
+                        "Added",
+                        match source.as_str() {
+                            "plugged" => "when it was plugged in".into(),
+                            "pinned" => "when you selected it".into(),
+                            _ => "by hand".into(),
+                        },
+                    ));
+                    for (k, v) in rows {
+                        lines.push(Line::from(vec![
+                            ratatui::text::Span::styled(format!(" {k:<15}"), pal.fg(Slot::UiMuted)),
+                            ratatui::text::Span::styled(v, pal.fg(Slot::UiFg)),
+                        ]));
+                    }
+                }
+                None => {
+                    lines.push(Line::styled(
+                        " No boards yet. Plug a board in over USB and lowlvl-cli adds it,",
+                        pal.fg(Slot::UiFg),
+                    ));
+                    lines.push(Line::styled(
+                        " or press [A] to browse every platform and [M] to add a board.",
+                        pal.fg(Slot::UiFg),
+                    ));
+                }
+            }
+            f.render_widget(
+                Paragraph::new(lines).wrap(Wrap { trim: false }),
+                Rect {
+                    height: inner.height.saturating_sub(3),
+                    ..inner
+                },
+            );
+            let bar = Rect {
+                y: inner.bottom().saturating_sub(2),
+                height: 2,
+                ..inner
+            };
+            let actions: &[(&str, char)] = &[
+                ("[S] Select Board & Port", 's'),
+                ("[D] Remove", 'd'),
+                ("[C] Clean Storage", 'c'),
+                ("[A] Browse All", 'a'),
+            ];
+            self.action_hits = crate::catalog::action_bar(f, bar, actions, pal);
+        } else if let Some(n) = self.form {
             let mut lines = Vec::new();
             for (j, field) in [
                 "URL or file",
@@ -756,19 +983,50 @@ impl ManagerView {
                 f.set_cursor_position((x, top.y));
             }
         }
-        f.render_widget(
-            Paragraph::new(format!(
-                " {}    [Esc] Back\n {status} {}",
-                if lib {
-                    "[Enter] Install / Update   [D] Uninstall   [A] Insert #include   [/] Search"
-                } else {
-                    "[I / Enter] Install / Upgrade   [D] Remove   [S] Select Board & Port"
-                },
-                self.message
-            ))
-            .style(pal.fg(Slot::UiFg)),
-            foot,
-        );
+        if lib {
+            f.render_widget(
+                Paragraph::new(format!(
+                    " [Enter] Install / Update   [D] Uninstall   [A] Insert #include   [/] Search    [Esc] Back\n {status} {}",
+                    self.message
+                ))
+                .style(pal.fg(Slot::UiFg)),
+                foot,
+            );
+        } else {
+            let buttons: &[(&str, char)] = if self.my_view() {
+                &[
+                    ("[Enter] Select / Install Core", '\n'),
+                    ("[D] Remove Board", 'd'),
+                    ("[S] Select Board & Port", 's'),
+                    ("[C] Clean Storage", 'c'),
+                    ("[Esc] Back", '\x1b'),
+                ]
+            } else {
+                &[
+                    ("[I / Enter] Install / Upgrade", 'i'),
+                    ("[D] Remove", 'd'),
+                    ("[S] Select Board & Port", 's'),
+                    ("[M] Add to My Boards", 'm'),
+                    ("[Esc] Back", '\x1b'),
+                ]
+            };
+            let mut x = foot.x + 1;
+            let mut spans = vec![ratatui::text::Span::raw(" ")];
+            for (label, key) in buttons {
+                let w = label.chars().count() as u16;
+                self.hits.push((Rect::new(x, foot.y, w, 1), *key));
+                spans.push(ratatui::text::Span::styled(*label, pal.fg(Slot::UiFg)));
+                spans.push(ratatui::text::Span::raw("   "));
+                x += w + 3;
+            }
+            f.render_widget(
+                Paragraph::new(vec![
+                    Line::from(spans),
+                    Line::styled(format!(" {status} {}", self.message), pal.fg(Slot::UiFg)),
+                ]),
+                foot,
+            );
+        }
     }
 }
 pub fn github(s: &str) -> Result<&str, String> {
@@ -1031,6 +1289,7 @@ pub fn catalog(dir: &std::path::Path) -> Vec<Platform> {
 #[test]
 fn installed_first() {
     let mut m = ManagerView::new(ManagerKind::Boards);
+    m.mine = false;
     m.installed_platforms.push(InstalledPlatform {
         id: "arduino:avr".into(),
         name: "AVR".into(),

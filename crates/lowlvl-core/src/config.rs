@@ -25,7 +25,10 @@ impl TelemetryStyle {
         }
     }
 }
-pub const CONFIG_SCHEMA_VERSION: u32 = 1;
+/// v2: configs written before v0.4 saved `mouse_enabled = false` (the old
+/// default) and nothing ever turned it back on, so clicks fell through to
+/// the terminal as text selection. Loading a v1 file enables the mouse once.
+pub const CONFIG_SCHEMA_VERSION: u32 = 2;
 const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -402,6 +405,10 @@ impl Config {
 
     /// Clamp out-of-range values instead of rejecting the whole file.
     fn normalize(&mut self, warnings: &mut Vec<String>) {
+        if self.schema_version < 2 {
+            self.mouse_enabled = true;
+            self.schema_version = CONFIG_SCHEMA_VERSION;
+        }
         if self.schema_version > CONFIG_SCHEMA_VERSION {
             warnings.push(format!(
                 "config schema_version {} is newer than this build supports ({CONFIG_SCHEMA_VERSION}); unknown settings may be ignored",
@@ -484,6 +491,24 @@ mod tests {
             vec![DiagnosticStyle::Toast, DiagnosticStyle::Drawer]
         );
         assert_eq!(c.serial.default_baud, 115_200);
+    }
+
+    #[test]
+    fn schema_one_turns_the_old_mouse_default_back_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("config.toml");
+        std::fs::write(&p, "schema_version = 1\nmouse_enabled = false\n").unwrap();
+        let l = Config::load(&p);
+        assert!(l.config.mouse_enabled && l.warnings.is_empty());
+        assert_eq!(l.config.schema_version, CONFIG_SCHEMA_VERSION);
+        // A choice saved by this version is kept.
+        let mut off = Config {
+            mouse_enabled: false,
+            ..Config::default()
+        };
+        std::fs::write(&p, off.to_toml().unwrap()).unwrap();
+        off = Config::load(&p).config;
+        assert!(!off.mouse_enabled);
     }
 
     #[test]

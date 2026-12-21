@@ -32,11 +32,15 @@ pub enum PromptKind {
 pub enum ConfirmKind {
     CloseDirty(u64),
     QuitDirty,
-    BurnBootloader { programmer: String },
+    BurnBootloader {
+        programmer: String,
+    },
     ImportPio(std::path::PathBuf),
     InstallUpdate(Box<lowlvl_engine::updater::Release>),
     DoctorInstall(Box<lowlvl_engine::doctor::InstallPlan>),
     DoctorUninstall(String),
+    /// No board in My Boards uses this platform any more.
+    UninstallPlatform(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,6 +120,8 @@ pub enum Overlay {
         body: Vec<(String, String)>,
         then: crate::install::InstallThen,
     },
+    /// Preferences > Storage & Cleanup (state in `Desk::storage`).
+    Storage,
     /// Serial, Plotter or Upload was requested without a connected board.
     NoBoard {
         want: crate::noboard::BoardTool,

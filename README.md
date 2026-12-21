@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.1.0): try it and report feedback
+## Public test (v1.2.0): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 
@@ -44,6 +44,36 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 
 **App size on Apple Silicon** · about 10 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
 
+## Two editions
+
+| | **lowlvl-cli** | **lowlvl-desktop** |
+|---|---|---|
+| Runs in | any terminal, SSH, tmux, a Pi console | its own native window (macOS, Windows, Linux) |
+| Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX |
+| Binary (Apple Silicon, v1.2.0) | 10.3 MB | 11.3 MB |
+| Idle memory on macOS (measured) | 9 MB RSS | 61 MB footprint at 1280×720, 84 MB at 1920×1080 |
+| Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` |
+
+Both are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings and Developer folder.
+
+![lowlvl-desktop drawing the Home dashboard with its CPU renderer](website/assets/desktop/home.png)
+
+## Free disk space: My Boards and `lowlvl-cli clean`
+
+The Boards Manager opens on **My Boards**, the boards you own. `lowlvl-cli clean` (or Preferences → Application → Storage & Cleanup) uses that list to find what you can delete: installer archives, older core versions, platforms none of your boards use and ESP32 chip SDKs for chips you don't own.
+
+```sh
+lowlvl-cli clean --dry-run          # report only
+lowlvl-cli clean                    # choose, then confirm with y
+lowlvl-cli clean --all --arduino-ide --dry-run
+```
+
+On the author's Mac, 31.4 GB of Arduino data had 18.6 GB reclaimable (dry run). Nothing is deleted without confirmation, and developer `target/` folders are only reported.
+
+![My Boards](docs/assets/my-boards.png)
+
+![Storage & Cleanup](docs/assets/storage.png)
+
 ## See it in action
 
 ### Home
@@ -52,7 +82,7 @@ Open Preferences for themes, diagnostics and updates. Press F to filter recent p
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
-Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. Set `mouse_enabled = true` in `config.toml` to click the meter or a Home card. Screenshot readings are examples.
+Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. Clicks work everywhere; turn them off or on in Preferences → Application → Mouse clicks. If clicks select text instead, run `lowlvl-cli --debug-mouse`. Screenshot readings are examples.
 
 ![Home with CPU and RAM bars](docs/assets/home.png)
 

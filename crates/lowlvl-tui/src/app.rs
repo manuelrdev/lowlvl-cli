@@ -322,6 +322,14 @@ impl App {
 
     pub fn on_tick(&mut self) {
         self.poll_library_search();
+        // A plugged-in board's My Boards prompt waits for other modals and checks.
+        if self.overlays.is_empty()
+            && self.job.is_none()
+            && self.boards.inflight.is_none()
+            && let Some((name, fqbn, port)) = self.desk.plugged.take()
+        {
+            self.board_plugged(name, &fqbn, &port);
+        }
         let mut detach = false;
         let mut export = None;
         for w in self.ws.windows_mut() {
@@ -997,6 +1005,7 @@ impl App {
             }
         }
         if let Some(c) = copied {
+            crate::copied(&c);
             self.clipboard = c;
         }
         if let Some(s) = status {
@@ -1672,6 +1681,10 @@ impl App {
 
     fn render_overlay(&mut self, f: &mut Frame, area: Rect) {
         let n = self.overlays.len();
+        if matches!(self.overlays.last(), Some(Overlay::Storage)) {
+            self.render_storage(f, area);
+            return;
+        }
         // The Packages screen stays visible under its [Y]/[N] install prompt.
         if matches!(self.overlays.last(), Some(Overlay::Packages))
             || (n >= 2
@@ -1712,12 +1725,13 @@ impl App {
                 overlays::render_confirm(f, area, pal, title, body)
             }
             Overlay::NoBoard { note, .. } => crate::noboard::render(f, area, pal, note.as_deref()),
-            Overlay::Install { title, body, .. } => {
-                crate::install::render(f, area, pal, title, body)
+            Overlay::Install { title, body, then } => {
+                crate::install::render(f, area, pal, title, body, then)
             }
             Overlay::Changelog { scroll } => {
                 crate::changelog::render(f, area, pal, *scroll);
             }
+            Overlay::Storage => {}
             Overlay::Picker {
                 title,
                 input,
@@ -2891,6 +2905,7 @@ esac
                                 installed: "1.0".into(),
                             })
                             .to_vec();
+                    view.mine = false;
                     view.refresh();
                     view.boards = [
                         ("Arduino Uno", "uno"),
@@ -2998,6 +3013,164 @@ esac
             );
             snap(&mut a, "memory");
             a.ws.close(a.ws.active_index());
+        }
+        // My Boards: the Boards Manager's default list.
+        {
+            use lowlvl_core::my_boards::{MyBoard, MyBoards};
+            let mut m = ManagerView::new(crate::views::manager::ManagerKind::Boards);
+            m.ports.push("/dev/cu.usbmodem1101".into());
+            m.ports.push("/dev/cu.usbmodem2101".into());
+            m.my = MyBoards {
+                boards: [
+                    (
+                        "XIAO-ESP32-S3",
+                        "esp32:esp32:XIAO_ESP32S3",
+                        "plugged",
+                        "303A:1001",
+                    ),
+                    (
+                        "XIAO-ESP32-C6",
+                        "esp32:esp32:XIAO_ESP32C6",
+                        "plugged",
+                        "303A:1001",
+                    ),
+                    (
+                        "Arduino UNO R4 WiFi",
+                        "arduino:renesas_uno:unor4wifi",
+                        "plugged",
+                        "2341:1002",
+                    ),
+                    ("Arduino UNO R3", "arduino:avr:uno", "pinned", ""),
+                ]
+                .map(|(n, f, s, u)| MyBoard {
+                    name: n.into(),
+                    fqbn: f.into(),
+                    source: s.into(),
+                    usb: u.into(),
+                })
+                .to_vec(),
+            };
+            m.installed_platforms = [
+                ("arduino:avr", "1.8.6"),
+                ("arduino:renesas_uno", "1.5.1"),
+                ("esp32:esp32", "3.3.5"),
+            ]
+            .map(|(id, v)| lowlvl_engine::arduino_cli::InstalledPlatform {
+                id: id.into(),
+                name: id.into(),
+                latest: v.into(),
+                installed: v.into(),
+            })
+            .to_vec();
+            m.connected = vec![
+                (
+                    "/dev/cu.usbmodem1101".into(),
+                    "esp32:esp32:XIAO_ESP32S3".into(),
+                ),
+                (
+                    "/dev/cu.usbmodem2101".into(),
+                    "arduino:renesas_uno:unor4wifi".into(),
+                ),
+            ];
+            m.footprint = [
+                ("esp32:esp32".to_string(), 2_480_000_000u64),
+                ("arduino:renesas_uno".to_string(), 560_000_000),
+                ("arduino:avr".to_string(), 245_000_000),
+            ]
+            .into();
+            m.busy = false;
+            m.message = "4 boards · 3 cores · 423 more boards hidden until you search".into();
+            m.show_installed();
+            m.sel = 0;
+            a.open_window(WindowKey::Manager("boards"), Content::Manager(Box::new(m)));
+            snap(&mut a, "my-boards");
+            a.ws.close(a.ws.active_index());
+        }
+        // Storage & Cleanup with the author's measured dry run (example).
+        {
+            use lowlvl_engine::storage::{Category, Entry, Report, Root, Usage};
+            let gb = |g: f64| (g * 1e9) as u64;
+            let roots = vec![
+                Root {
+                    path: "~/Developer/lowlvl-cli/arduino-data".into(),
+                    label: "lowlvl-cli data".into(),
+                    shared: false,
+                },
+                Root {
+                    path: "~/Library/Arduino15".into(),
+                    label: "Arduino IDE data (shared)".into(),
+                    shared: true,
+                },
+            ];
+            let usage = vec![
+                (
+                    gb(11.1),
+                    vec![
+                        Usage {
+                            label: "Installer archives".into(),
+                            path: "".into(),
+                            bytes: gb(2.3),
+                        },
+                        Usage {
+                            label: "Board cores & toolchains".into(),
+                            path: "".into(),
+                            bytes: gb(8.7),
+                        },
+                    ],
+                ),
+                (
+                    gb(20.3),
+                    vec![
+                        Usage {
+                            label: "Installer archives".into(),
+                            path: "".into(),
+                            bytes: gb(4.2),
+                        },
+                        Usage {
+                            label: "Board cores & toolchains".into(),
+                            path: "".into(),
+                            bytes: gb(16.1),
+                        },
+                    ],
+                ),
+            ];
+            let entry = |category, root, bytes, what: &str| Entry {
+                category,
+                root: Some(root),
+                path: "".into(),
+                bytes,
+                what: what.into(),
+                restore: None,
+            };
+            let entries = vec![
+                entry(Category::Staging, 0, gb(2.3), "staging/packages"),
+                entry(Category::Staging, 1, gb(4.2), "staging/packages"),
+                entry(Category::OldVersions, 1, gb(6.4), "esp32:esp32 3.3.12"),
+                entry(
+                    Category::UnusedPlatforms,
+                    1,
+                    gb(0.882),
+                    "arduino:esp32 2.0.18",
+                ),
+                entry(Category::UnusedChips, 0, gb(2.4), "esp32p4 SDK"),
+                entry(Category::UnusedChips, 1, gb(2.4), "esp32p4 SDK"),
+            ];
+            a.desk.storage = crate::storage_ui::StorageState {
+                report: Some(Report {
+                    roots,
+                    usage,
+                    entries,
+                    report_only: Vec::new(),
+                    caches: Vec::new(),
+                }),
+                picked: [true, true, false, true, true],
+                keep: vec!["esp32c6".into(), "esp32s3".into()],
+                message: "31.4 GB in 2 Arduino folders · nothing is deleted before [Y]".into(),
+                ..Default::default()
+            };
+            a.overlays.push(Overlay::Storage);
+            snap(&mut a, "storage");
+            a.overlays.clear();
         }
         // A board stays connected for the remaining frames, so Serial,
         // Plotter and Run show their normal styling.
@@ -3148,6 +3321,314 @@ esac
         // Each test step here is a separate gesture. Rapid pairs use handle_key directly.
         a.desk.last_escape = None;
         a.handle_key(KeyEvent::new(code, m));
+    }
+
+    /// A real left-button press at a cell, through the same event path the
+    /// terminal reader and the desktop window use.
+    fn left_down(a: &mut App, column: u16, row: u16) {
+        use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+        a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column,
+            row,
+            modifiers: KeyModifiers::NONE,
+        })));
+    }
+
+    /// Draw a frame (hitboxes are recorded while drawing) and return its text.
+    fn frame(a: &mut App) -> Vec<String> {
+        screen_text(a, 152, 42).lines().map(String::from).collect()
+    }
+
+    /// Cell of the first occurrence of `needle` on screen.
+    fn find(lines: &[String], needle: &str) -> (u16, u16) {
+        for (y, l) in lines.iter().enumerate() {
+            if let Some(b) = l.find(needle) {
+                return (l[..b].chars().count() as u16, y as u16);
+            }
+        }
+        panic!("{needle:?} not on screen:\n{}", lines.join("\n"));
+    }
+
+    fn click_text(a: &mut App, needle: &str) {
+        let lines = frame(a);
+        let (x, y) = find(&lines, needle);
+        left_down(a, x + 1, y);
+    }
+
+    #[test]
+    fn mouse_down_hits_tabs_home_preferences_and_storage() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
+        a.overlays.clear();
+        assert!(a.config.mouse_enabled, "mouse capture is on by default");
+        // Every workspace tab on the top bar.
+        for n in [6usize, 5, 1] {
+            frame(&mut a);
+            let r = a.desk.tabs.iter().find(|(_, i)| *i == n).unwrap().0;
+            left_down(&mut a, r.x + 1, r.y);
+            assert_eq!(a.tab_number() as usize, n, "tab {n}");
+            a.overlays.clear();
+        }
+        // Home card opens Preferences; Application rows toggle the mouse and
+        // open Storage & Cleanup.
+        frame(&mut a);
+        let card = a.desk.home.iter().find(|(_, i)| *i == 2).unwrap().0;
+        left_down(&mut a, card.x + 1, card.y + 1);
+        assert_eq!(a.tab_number(), 6);
+        a.desk.prefs.group = 5;
+        click_text(&mut a, "Mouse clicks");
+        assert!(!a.config.mouse_enabled, "a click on the row toggles it off");
+        assert!(!app(d.path()).config.mouse_enabled, "saved");
+        // With capture off the terminal keeps the clicks, so turn it back on
+        // with the keyboard, like a person would.
+        left_down(&mut a, 0, 0);
+        assert!(
+            !a.config.mouse_enabled && a.tab_number() == 6,
+            "clicks are ignored while off"
+        );
+        a.key_click(KeyCode::Enter);
+        assert!(a.config.mouse_enabled);
+        let staging = d
+            .path()
+            .join("arduino-data/staging/packages/esp32-core-4.0.0.zip");
+        std::fs::create_dir_all(staging.parent().unwrap()).unwrap();
+        std::fs::write(&staging, vec![1u8; 70_000]).unwrap();
+        click_text(&mut a, "Storage & Cleanup");
+        assert!(matches!(a.overlays.last(), Some(Overlay::Storage)));
+        assert!(matches!(a.overlays.first(), Some(Overlay::Prefs { .. })));
+        let text = frame(&mut a).join("\n");
+        for part in [
+            "lowlvl-cli data",
+            "Installer archives (staging/)",
+            "ESP32 chip SDKs & compilers not in My Boards",
+            "[Enter] Clean Selected",
+        ] {
+            assert!(text.contains(part), "{part}\n{text}");
+        }
+        // Untick and tick the archives row with the mouse, then clean.
+        click_text(&mut a, "Installer archives (staging/)");
+        assert!(!a.desk.storage.picked[0]);
+        click_text(&mut a, "Installer archives (staging/)");
+        assert!(a.desk.storage.picked[0] && a.desk.storage.selected_bytes() > 0);
+        click_text(&mut a, "[Enter] Clean Selected");
+        assert!(a.desk.storage.confirm);
+        assert!(staging.exists(), "nothing is deleted before [Y]");
+        click_text(&mut a, "[N] No, Cancel");
+        assert!(!a.desk.storage.confirm && staging.exists());
+        click_text(&mut a, "[Enter] Clean Selected");
+        click_text(&mut a, "[Y] Yes, Delete");
+        assert!(!staging.exists());
+        assert!(
+            a.desk.storage.message.starts_with("Freed"),
+            "{}",
+            a.desk.storage.message
+        );
+        click_text(&mut a, "[Esc] Close");
+        assert!(matches!(a.overlays.last(), Some(Overlay::Prefs { .. })));
+    }
+
+    #[test]
+    fn mouse_down_drives_my_boards_and_board_manager_buttons() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
+        a.overlays.clear();
+        std::fs::create_dir_all(d.path().join("config")).unwrap();
+        std::fs::write(
+            d.path().join("config/my-boards.toml"),
+            "[[board]]\nname = \"XIAO-ESP32-S3\"\nfqbn = \"esp32:esp32:XIAO_ESP32S3\"\nsource = \"plugged\"\n\n[[board]]\nname = \"Arduino UNO R3\"\nfqbn = \"arduino:avr:uno\"\nsource = \"added\"\n",
+        )
+        .unwrap();
+        a.dispatch(Action::BoardsManager);
+        let text = frame(&mut a).join("\n");
+        for part in [
+            "Boards Manager · My Boards",
+            "[A] Browse All Platform Boards",
+            "[/] Search Any Board",
+            "My Boards (2)",
+            "XIAO-ESP32-S3",
+            "○ Not connected",
+            "Board Details",
+            "esp32:esp32:XIAO_ESP32S3",
+            "[C] Clean Storage",
+        ] {
+            assert!(text.contains(part), "{part}\n{text}");
+        }
+        assert!(
+            !text.contains("Installed Platforms"),
+            "My Boards is the default view"
+        );
+        let manager = |a: &mut App| match &a.ws.active().content {
+            Content::Manager(m) => (m.sel, m.mine, m.my_view(), m.searching),
+            _ => panic!("Boards Manager is not active"),
+        };
+        click_text(&mut a, "Arduino UNO R3");
+        assert_eq!(manager(&mut a).0, 1, "list row click selects the board");
+        click_text(&mut a, "[A] Browse All Platform Boards");
+        assert!(!manager(&mut a).2);
+        assert!(
+            frame(&mut a)
+                .join("\n")
+                .contains("Boards Manager · All Platforms")
+        );
+        click_text(&mut a, "[A] My Boards");
+        assert!(manager(&mut a).2);
+        {
+            // Search loads the platform catalog in the background.
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let _guard = rt.enter();
+            click_text(&mut a, "[/] Search Any Board");
+            assert!(manager(&mut a).3, "search opens the full catalog");
+            click_text(&mut a, "[A] My Boards");
+        }
+        assert!(manager(&mut a).2, "[A] returns from search to My Boards");
+        frame(&mut a);
+        // [D] in the footer forgets the board; its core was never installed,
+        // so there is nothing to uninstall.
+        click_text(&mut a, "Arduino UNO R3");
+        click_text(&mut a, "[D] Remove Board");
+        assert!(a.overlays.is_empty());
+        let saved = lowlvl_core::my_boards::MyBoards::load(&d.path().join("config/my-boards.toml"));
+        assert_eq!(saved.boards.len(), 1);
+        assert!(frame(&mut a).join("\n").contains("My Boards (1)"));
+        // Enter on a board whose core is missing asks before installing it.
+        click_text(&mut a, "[Enter] Select / Install Core");
+        assert!(
+            matches!(a.overlays.last(), Some(Overlay::Install { title, .. }) if title.contains("esp32:esp32")),
+            "{:?}",
+            a.overlays.last().map(|_| ())
+        );
+        click_text(&mut a, "[N] No, Cancel");
+        assert!(a.overlays.is_empty());
+        click_text(&mut a, "[C] Clean Storage");
+        assert!(matches!(a.overlays.last(), Some(Overlay::Storage)));
+        assert_eq!(a.desk.storage.keep, ["esp32s3"]);
+    }
+
+    #[test]
+    fn plugging_a_board_installs_only_its_core_adds_or_restores() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
+        a.overlays.clear();
+        a.offline = false;
+        let mine =
+            || lowlvl_core::my_boards::MyBoards::load(&d.path().join("config/my-boards.toml"));
+        // Core missing: one prompt naming the single platform and the cache clean.
+        a.board_plugged(
+            Some("XIAO-ESP32-C6".into()),
+            "esp32:esp32:XIAO_ESP32C6",
+            "/dev/cu.usbmodem1",
+        );
+        match a.overlays.last() {
+            Some(Overlay::Install { title, body, .. }) => {
+                assert!(
+                    title.starts_with(
+                        "Detected XIAO-ESP32-C6. Install required core (esp32:esp32, "
+                    ) && title.ends_with("and auto-clean installer cache?"),
+                    "{title}"
+                );
+                assert!(
+                    body.iter()
+                        .any(|(_, v)| v.contains("arduino-cli cache clean"))
+                );
+            }
+            _ => panic!("no prompt"),
+        }
+        click_text(&mut a, "[N] No, Cancel");
+        assert!(a.overlays.is_empty() && mine().boards.is_empty());
+        a.board_plugged(
+            Some("XIAO-ESP32-C6".into()),
+            "esp32:esp32:XIAO_ESP32C6",
+            "/dev/cu.usbmodem1",
+        );
+        assert!(
+            a.overlays.is_empty(),
+            "a declined board is not asked again this session"
+        );
+        // Core installed: only asks to save it, with an Add button.
+        let tools = d.path().join("arduino-data/packages/esp32");
+        std::fs::create_dir_all(tools.join("hardware/esp32/4.0.0")).unwrap();
+        std::fs::create_dir_all(tools.join("tools/esp32s3-libs/4.0.0")).unwrap();
+        a.board_plugged(
+            Some("XIAO-ESP32-S3".into()),
+            "esp32:esp32:XIAO_ESP32S3",
+            "/dev/cu.usbmodem2",
+        );
+        assert!(frame(&mut a).join("\n").contains("[Y] Yes, Add"));
+        click_text(&mut a, "[Y] Yes, Add");
+        assert!(mine().contains("esp32:esp32:XIAO_ESP32S3"));
+        a.board_plugged(
+            Some("XIAO-ESP32-S3".into()),
+            "esp32:esp32:XIAO_ESP32S3",
+            "/dev/cu.usbmodem2",
+        );
+        assert!(a.overlays.is_empty(), "known boards are quiet");
+        // A chip whose SDK was pruned offers to restore it.
+        a.desk.declined.clear();
+        lowlvl_engine::storage::record_pruned(
+            &d.path().join("config/pruned.toml"),
+            &["esp32:esp32@4.0.0".to_string()].into(),
+        )
+        .unwrap();
+        a.board_plugged(
+            Some("XIAO-ESP32-C6".into()),
+            "esp32:esp32:XIAO_ESP32C6",
+            "/dev/cu.usbmodem1",
+        );
+        assert!(
+            matches!(a.overlays.last(), Some(Overlay::Install { title, .. }) if title.contains("Restore the pruned esp32c6 SDK (esp32:esp32@4.0.0")),
+        );
+    }
+
+    #[test]
+    fn mouse_down_on_plotter_legend_and_mode() {
+        use crate::views::serial::PlotView;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.config.plotter_mode = PlotModeT::Minimal;
+        let mut p = PlotView::new("/dev/cu.test");
+        for _ in 0..40 {
+            p.feed(b"sin:0.5 cos:0.25\n");
+        }
+        a.open_window(
+            WindowKey::Plot("/dev/cu.test".into()),
+            Content::Plot(Box::new(p)),
+        );
+        frame(&mut a);
+        let hit = match &a.ws.active().content {
+            Content::Plot(v) => v.channel_hits.first().copied(),
+            _ => None,
+        }
+        .expect("legend entries are clickable");
+        left_down(&mut a, hit.x, hit.y);
+        assert!(matches!(&a.ws.active().content, Content::Plot(v) if v.hidden & 1 == 1));
+        left_down(&mut a, hit.x, hit.y);
+        assert!(matches!(&a.ws.active().content, Content::Plot(v) if v.hidden == 0));
+        let body = match &a.ws.active().content {
+            Content::Plot(v) => v.body,
+            _ => unreachable!(),
+        };
+        left_down(&mut a, body.x + 1, body.y);
+        assert!(matches!(a.overlays.last(), Some(Overlay::Prefs { .. })));
+        assert_eq!(
+            a.desk.prefs.group, 2,
+            "plot header opens Braille Plotter settings"
+        );
+    }
+
+    #[test]
+    fn resize_and_focus_reassert_mouse_capture() {
+        use ratatui::crossterm::event::Event as E;
+        assert!(crate::resets_modes(&AppEvent::Term(E::Resize(80, 24))));
+        assert!(crate::resets_modes(&AppEvent::Term(E::FocusGained)));
+        assert!(!crate::resets_modes(&AppEvent::Term(E::FocusLost)));
     }
 
     fn screen_text(a: &mut App, w: u16, h: u16) -> String {

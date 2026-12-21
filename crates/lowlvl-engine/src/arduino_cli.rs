@@ -853,6 +853,26 @@ impl ArduinoCli {
             self.cmd().args(&inst).timeout(NETWORK),
         ])
     }
+    /// `arduino-cli cache clean`: deletes downloaded installer archives
+    /// (`staging/`). Run after every core or library install so archives
+    /// never pile up; arduino-cli keeps them forever otherwise.
+    pub fn cache_clean_command(&self) -> ToolCommand {
+        self.cmd().args(["cache", "clean"]).timeout(QUICK)
+    }
+    /// Reinstall a platform whose chip SDKs or compilers were pruned:
+    /// uninstall, then install the same version again.
+    pub fn restore_commands(&self, platform: &str) -> Result<Vec<ToolCommand>, CliError> {
+        let id = platform.split('@').next().unwrap_or(platform);
+        let mut v = vec![
+            self.cmd()
+                .args(["core", "uninstall", "--", id])
+                .timeout(QUICK),
+        ];
+        let url = crate::boards::index_url_for(id);
+        v.extend(self.platform_commands(platform, url)?);
+        v.push(self.cache_clean_command());
+        Ok(v)
+    }
     /// `arduino-cli board details` as readable text.
     pub async fn board_details(&self, fqbn: &str, programmers: bool) -> Result<String, CliError> {
         if !is_valid_fqbn(fqbn) {

@@ -208,7 +208,8 @@ async function verifyImages(browser, origin) {
       const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight];
     },src);
     assert.ok(w>0&&h>0,file);
-    if(png)assert.deepEqual([w,h],[3080,1552],file);
+    // lowlvl-desktop renders: 152×42 cells of its own 2× CPU font grid.
+    if(png)assert.deepEqual([w,h],/[\\/]desktop[\\/]/.test(file)?[2736,1470]:[3080,1552],file);
   }
   for(const route of ["/","/wiki/hardware/boards-drivers/"]){
     await page.goto(origin+route);
@@ -235,7 +236,22 @@ async function verifyModules(page) {
   assert.equal(await page.locator('[data-tile="8"]').innerText(),"Library & Pkg Mgr");
   assert.ok(await page.evaluate(()=>[2,8].every(i=>getComputedStyle(document.querySelector(`[data-tile="${i}"]`)).color===getComputedStyle(document.querySelector('[data-tile="0"]')).color)));
   await click('[data-tile="7"]');
-  assert.equal(await page.locator("#st-modal .catalog button").count(),2);
+  // The Boards Manager opens on My Boards; [A] browses every platform board.
+  assert.equal(await page.locator("#st-modal .mb-title").innerText(),"My Boards (4)");
+  assert.equal(await page.locator("#st-modal .catalog button").count(),4);
+  assert.match(await page.locator("#st-modal section").innerText(),/XIAO-ESP32-S3[\s\S]*Connected/);
+  await click("#mb-all");
+  assert.equal(await page.locator("#st-modal .catalog button").count(),12);
+  await click("#mb-all");
+  assert.equal(await page.locator("#st-modal .catalog button").count(),4);
+  // Storage & Cleanup: toggle a category, then Clean asks [Y] / [N] first.
+  await click("#mb-clean");
+  assert.match(await page.locator("#st-total").innerText(),/Selected: 8\.9 GB/);
+  await click('[data-cat="2"]');
+  await click("#st-clean");
+  assert.match(await page.locator("#st-total").innerText(),/This cannot be undone/);
+  await click("#st-no");
+  await click("#local-close");
   await page.fill("#st-modal input","ESP32");
   // 4 built-in boards plus the matching 3rd-party platforms (lookup only, from the shared catalog).
   const thirdParty=await page.locator("#st-modal .catalog button").allTextContents();

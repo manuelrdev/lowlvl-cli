@@ -30,7 +30,7 @@ VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(enc
 SRC = ROOT / "docs" / "wiki"
 OUT = ROOT / "website" / "wiki"
 REPO = "manuelrdev/lowlvl-cli"
-LAST_UPDATED = "2026-12-20"
+LAST_UPDATED = "2026-12-21"
 
 NAV = [
     ("getting-started", "Getting Started", [
@@ -47,7 +47,7 @@ NAV = [
         ("Guides", ["installation/macos", "installation/windows", "installation/linux"]),
         "installation/install", "installation/developer-folder", "installation/components"]),
     ("features", "lowlvl-cli Features", [
-        "hardware/boards-drivers", "reference/doctor", "using/sdk-errors", "using/serial",
+        "features/editions", "hardware/boards-drivers", "features/storage-cleanup", "reference/doctor", "using/sdk-errors", "using/serial",
         "using/themes", "features/updater-benchmarks", "using/home-screen", "using/keybindings",
         "hardware/updates", "hardware/platformio", "using/preferences",
         "packages/modules", "packages/creating-packages", "guides/embedded-examples",

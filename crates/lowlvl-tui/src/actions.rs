@@ -722,6 +722,9 @@ impl App {
             }
             m.refresh();
         }
+        if kind == ManagerKind::Boards {
+            self.refresh_my_boards();
+        }
         let index = (kind == ManagerKind::Libraries)
             .then(|| self.library_index())
             .flatten();
@@ -830,6 +833,43 @@ impl App {
             return;
         }
         m.typing = false;
+        if !lib {
+            let my = m.my_view();
+            match k.code {
+                KeyCode::Char('a' | 'A') if !alt => {
+                    if m.searching {
+                        m.exit_search();
+                        m.mine = true;
+                    } else {
+                        m.mine = !m.mine;
+                    }
+                    m.sel = 0;
+                    m.offset = 0;
+                    m.details = false;
+                    m.refresh();
+                    return;
+                }
+                KeyCode::Char('c' | 'C') if !alt => {
+                    self.open_storage(&[]);
+                    return;
+                }
+                KeyCode::Char('m' | 'M') if !alt && !my => {
+                    self.add_browsed_board();
+                    return;
+                }
+                KeyCode::Char('d' | 'D') if my && !m.busy => {
+                    let item = m.selected().cloned();
+                    self.remove_my_board(item);
+                    return;
+                }
+                KeyCode::Char('s' | 'S') | KeyCode::Enter if my => {
+                    let item = m.selected().cloned();
+                    self.select_my_board(item);
+                    return;
+                }
+                _ => {}
+            }
+        }
         if lib
             && (matches!(
                 k.code,
@@ -919,6 +959,7 @@ impl App {
                         if let Some(port) = self.selected_port.clone() {
                             self.choose_board(&port, &id, &label)
                         }
+                        self.pin_board(&label, &id, "pinned", String::new());
                     }
                     Err(e) => m.message = e,
                 }
@@ -1132,11 +1173,15 @@ impl App {
         let home = self.package_root();
         let verb = match &action {
             ItemAction::Remove(_) => "Remove",
+            ItemAction::Restore(_) => "Restore",
             ItemAction::Index(_, id) if id.is_empty() => "Index",
             _ => "Install",
         };
         let what = match &action {
-            ItemAction::Github(v) | ItemAction::Remove(v) | ItemAction::Index(v, _) => v.clone(),
+            ItemAction::Github(v)
+            | ItemAction::Remove(v)
+            | ItemAction::Index(v, _)
+            | ItemAction::Restore(v) => v.clone(),
             ItemAction::InstallPreset(i) => BOARD_PRESETS[*i].label.to_string(),
             ItemAction::InstallPlatform(p) => p.clone(),
             ItemAction::InstallLibrary(l) => l.clone(),
@@ -1157,9 +1202,23 @@ impl App {
             }
         }
         let tx = self.tx.clone();
+        // Installer archives are never needed again once a core or library is in.
+        let clean_after = match &action {
+            ItemAction::InstallPreset(_)
+            | ItemAction::InstallPlatform(_)
+            | ItemAction::InstallLibrary(_) => true,
+            ItemAction::Index(_, id) => !id.is_empty(),
+            _ => false,
+        };
+        let restored = match &action {
+            ItemAction::Restore(p) => Some((self.pruned_path(), p.clone())),
+            _ => None,
+        };
         let task = tokio::spawn(async move {
             let mut staged = None;
+            let clean = cli.cache_clean_command();
             let commands = match action {
+                ItemAction::Restore(p) => cli.restore_commands(&p),
                 ItemAction::Remove(name) => Ok(vec![cli.command().args([
                     if library { "lib" } else { "core" },
                     "uninstall",
@@ -1205,10 +1264,12 @@ impl App {
                 }
                 ItemAction::InstallPlatform(p) => {
                     // Third-party platforms need their index URL to resolve.
-                    let url = BOARD_PRESETS
-                        .iter()
-                        .find(|x| p.starts_with(x.platform.split(':').next().unwrap_or("")))
-                        .and_then(|x| x.index_url);
+                    let url = lowlvl_engine::boards::index_url_for(&p).or_else(|| {
+                        BOARD_PRESETS
+                            .iter()
+                            .find(|x| p.starts_with(x.platform.split(':').next().unwrap_or("")))
+                            .and_then(|x| x.index_url)
+                    });
                     cli.platform_commands(&p, url)
                 }
                 ItemAction::InstallLibrary(l) => match LibrarySpec::parse(&l) {
@@ -1232,6 +1293,16 @@ impl App {
                         return Err("Library destination already exists".into());
                     }
                     std::fs::rename(temp.path().join("src"), dest).map_err(|e| e.to_string())?;
+                }
+                if clean_after {
+                    // Not fatal: the install itself succeeded.
+                    let (send, recv) = tokio::sync::mpsc::channel(256);
+                    let forward = tokio::spawn(crate::jobs::forward(recv, job.clone()));
+                    let _ = clean.stream(send).await;
+                    let _ = forward.await;
+                }
+                if let Some((path, p)) = &restored {
+                    lowlvl_engine::storage::forget_pruned(path, p);
                 }
                 Ok::<(), String>(())
             }
@@ -2075,6 +2146,7 @@ impl App {
             Overlay::NoBoard { want, note } => self.no_board_key(want, note, k),
             Overlay::Install { title, body, then } => self.install_key(title, body, then, k),
             Overlay::Changelog { scroll } => self.changelog_key(scroll, k),
+            Overlay::Storage => self.storage_key(k),
             Overlay::Confirm { title, body, kind } => match k.code {
                 KeyCode::Char('y' | 'Y') => {
                     self.confirm(kind, true);
@@ -2386,6 +2458,11 @@ impl App {
 
     fn confirm(&mut self, kind: ConfirmKind, yes: bool) {
         match kind {
+            ConfirmKind::UninstallPlatform(p) => {
+                if yes {
+                    self.manager_install(ItemAction::Remove(p));
+                }
+            }
             ConfirmKind::CloseDirty(id) => {
                 if yes && let Some(e) = self.editor_by_id(id) {
                     if e.path.is_none() {
@@ -2532,6 +2609,7 @@ impl App {
                     self.lsp_restart();
                 }
             }
+            AppEvent::Storage(m) => self.storage_msg(m),
             AppEvent::Ports(p) => {
                 if !self.config.studio.detect {
                     return;
@@ -2751,6 +2829,9 @@ impl App {
                 }
                 self.pending_board_picker = None;
                 self.set_status(text, err);
+                if std::mem::take(&mut self.desk.prune_offer) && !err {
+                    self.open_storage(&[lowlvl_engine::storage::Category::UnusedChips]);
+                }
             }
             other => {
                 let (name, apply): (&'static str, ManagerUpdate) = match other {

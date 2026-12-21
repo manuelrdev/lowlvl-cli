@@ -1,0 +1,35 @@
+[package]
+name = "lowlvl-desktop"
+description = "lowlvl-cli in its own native window: CPU-only rendering with winit, softbuffer and fontdue"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "lowlvl-desktop"
+path = "src/main.rs"
+
+[dependencies]
+lowlvl-core.workspace = true
+lowlvl-engine.workspace = true
+lowlvl-tui.workspace = true
+ratatui.workspace = true
+tokio.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+flate2.workspace = true
+unicode-width.workspace = true
+fontdue = { version = "0.9", default-features = false, features = ["std"] }
+softbuffer = "0.4"
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle"] }
+arboard = { version = "3", default-features = false }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

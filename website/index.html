@@ -106,10 +106,35 @@
         <h3><a href="wiki/installation/requirements/">System Requirements</a></h3>
         <p translate="no">macOS 12+ (Apple Silicon / Intel) · Windows 10/11 x64 · Linux x86_64 / arm64 (glibc / musl)</p>
         <p>64-bit CPU and a standard terminal. No GPU required. Allow 64 MB free RAM, preferably 256 MB with clangd, and about 15 MB of disk space plus toolchains.</p>
-        <p>On Apple Silicon, the v1.1.0 app is 10.49 MB, or 70.46 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.</p>
+        <p>On Apple Silicon, the v1.2.0 app is 10.26 MB, or 70.46 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.</p>
       </aside>
     </div>
   </div>
+</section>
+
+<!-- ============================== editions ============================== -->
+<section id="editions" class="wrap editions" aria-labelledby="editions-title">
+  <h2 id="editions-title">Choose Your Edition</h2>
+  <p class="sub">Same IDE, same projects and settings. Pick where it runs.</p>
+  <div class="edition-grid">
+    <article class="edition">
+      <h3 translate="no">lowlvl-cli</h3>
+      <p class="ed-tag">Terminal edition</p>
+      <ul><li>Runs in any terminal: local, SSH, tmux, a Raspberry Pi console</li>
+        <li>About 9 MB of RAM at idle on macOS (measured)</li>
+        <li>Static Linux builds, no desktop session needed</li></ul>
+      <div class="ed-links"><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-cli-1.2.0-aarch64-apple-darwin.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-cli-1.2.0-aarch64-apple-darwin.tar.gz" translate="no">macOS Apple Silicon</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-cli-1.2.0-x86_64-apple-darwin.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-cli-1.2.0-x86_64-apple-darwin.tar.gz" translate="no">macOS Intel</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-cli-1.2.0-x86_64-pc-windows-msvc.zip" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-cli-1.2.0-x86_64-pc-windows-msvc.zip" translate="no">Windows x64</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-cli-1.2.0-x86_64-unknown-linux-musl.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-cli-1.2.0-x86_64-unknown-linux-musl.tar.gz" translate="no">Linux x86_64</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-cli-1.2.0-aarch64-unknown-linux-musl.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-cli-1.2.0-aarch64-unknown-linux-musl.tar.gz" translate="no">Linux arm64</a></div>
+    </article>
+    <article class="edition">
+      <h3 translate="no">lowlvl-desktop</h3>
+      <p class="ed-tag">Window edition · CPU-only</p>
+      <ul><li>Its own native window on macOS, Windows and Linux, no terminal needed</li>
+        <li>No GPU API used: cells are drawn on the CPU and only changes are repainted</li>
+        <li>Native shortcuts, clipboard, mouse cursors and font zoom</li></ul>
+      <div class="ed-links"><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-desktop-1.2.0-aarch64-apple-darwin.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-desktop-1.2.0-aarch64-apple-darwin.tar.gz" translate="no">macOS Apple Silicon</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-desktop-1.2.0-x86_64-apple-darwin.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-desktop-1.2.0-x86_64-apple-darwin.tar.gz" translate="no">macOS Intel</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-desktop-1.2.0-x86_64-pc-windows-msvc.zip" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-desktop-1.2.0-x86_64-pc-windows-msvc.zip" translate="no">Windows x64</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-desktop-1.2.0-x86_64-unknown-linux-gnu.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-desktop-1.2.0-x86_64-unknown-linux-gnu.tar.gz" translate="no">Linux x86_64</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.2.0/lowlvl-desktop-1.2.0-aarch64-unknown-linux-gnu.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.2.0/lowlvl-desktop-1.2.0-aarch64-unknown-linux-gnu.tar.gz" translate="no">Linux arm64</a></div>
+    </article>
+  </div>
+  <figure class="ed-shot"><img src="assets/desktop/home.png" alt="lowlvl-desktop window showing the Home dashboard" width="1368" height="735"><figcaption>lowlvl-desktop · drawn by its own CPU renderer</figcaption></figure>
 </section>
 
 <!-- ============================== studio ============================== -->
@@ -225,7 +250,7 @@
 <!-- Deploy website/ unchanged under a project path or domain root.
      GitHub Pages: configure DNS and website/CNAME. Cloudflare Pages: output website/. -->
 <section class="wrap showcase" aria-label="TUI screenshots">
-  <h2>Inside lowlvl-cli v1.1.0</h2>
+  <h2>Inside lowlvl-cli v1.2.0</h2>
   <p class="sub">Captured from the real lowlvl-cli terminal UI, including its workspace tabs and status bar.</p>
   <div class="showcase-grid">
     <figure><img src="assets/screenshots/home.png" alt="Home dashboard with environment status and three action cards"><figcaption>Home · environment, projects and tools</figcaption></figure>
@@ -233,6 +258,8 @@
     <figure><img src="assets/screenshots/studio.png" alt="Code Studio toolbar"><figcaption>Code Studio toolbar</figcaption></figure>
     <figure><img src="assets/screenshots/split-plotter.png" alt="Code Studio with live plotter"><figcaption>Code Studio with live plotter</figcaption></figure>
     <figure><img src="assets/screenshots/run-picker.png" alt="Select Tab to Compile / Upload"><figcaption>Select Tab to Compile / Upload</figcaption></figure>
+    <figure><img src="assets/screenshots/my-boards.png" alt="Boards Manager opened on My Boards, with connection and core status"><figcaption>My Boards · the boards you own, connected or not</figcaption></figure>
+    <figure><img src="assets/screenshots/storage.png" alt="Storage &amp; Cleanup with reclaimable space per category"><figcaption>Storage &amp; Cleanup · nothing is deleted before [Y]</figcaption></figure>
     <figure><img src="assets/screenshots/boards.png" alt="Boards Manager"><figcaption>Boards Manager</figcaption></figure>
     <figure><img src="assets/screenshots/boards-search.png" alt="Boards Manager search with the third-party board catalog"><figcaption>Board search with 41 third-party platforms (lookup only)</figcaption></figure>
     <figure><img src="assets/screenshots/examples.png" alt="Built-in Examples"><figcaption>Built-in Examples</figcaption></figure>
@@ -386,6 +413,34 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
         <li>A great mouse-first choice, especially when starting out</li></ul></div>
   </div>
   <p class="note">We only compare what each project publishes. We don't publish RAM or startup numbers for other tools: measure on your own machine if you need them.</p>
+
+  <h3 class="boards-h" id="v12-bench">v1.2.0 on a MacBook Pro (Apple M-series, macOS)</h3>
+  <p class="note">Measured on the author's machine with the v1.2.0 release builds, December 2026. Estimated rows are labelled.</p>
+  <div class="table-wrap"><table class="bench-table">
+    <thead><tr><th>What</th><th translate="no">lowlvl-cli</th><th translate="no">lowlvl-desktop</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Binary size</td><td translate="no">10.3 MB</td><td translate="no">11.3 MB</td><td>Measured</td></tr>
+      <tr><td>Idle memory (RSS)</td><td translate="no">9 MB</td><td>—</td><td>Measured</td></tr>
+      <tr><td>Idle memory footprint, 1280×720 window</td><td>—</td><td translate="no">61 MB</td><td>Measured</td></tr>
+      <tr><td>Idle memory footprint, 1920×1080 window</td><td>—</td><td translate="no">84 MB</td><td>Measured</td></tr>
+      <tr><td>Idle CPU</td><td translate="no">0.0 %</td><td translate="no">0.0–0.6 %</td><td>Measured</td></tr>
+      <tr><td>GPU APIs used</td><td>None (text)</td><td>None (CPU framebuffer)</td><td>By design</td></tr>
+      <tr><td>Startup to first painted frame</td><td>see chart above</td><td translate="no">195 ms (2560×1600)</td><td>Measured</td></tr>
+      <tr><td>Disk: Arduino data before cleanup</td><td colspan="2" translate="no">31.4 GB (11.1 + 20.3)</td><td>Measured</td></tr>
+      <tr><td>Disk: reclaimable with <code>lowlvl-cli clean --all --arduino-ide</code></td><td colspan="2" translate="no">18.6 GB</td><td>Measured (dry run)</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="boards-h">Hardware tiers</h3>
+  <div class="table-wrap"><table class="bench-table">
+    <thead><tr><th>Machine</th><th translate="no">lowlvl-cli</th><th translate="no">lowlvl-desktop</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Apple Silicon Mac</td><td>Instant</td><td>Smooth at 2560×1600</td><td>Measured</td></tr>
+      <tr><td>Raspberry Pi 4 / 5</td><td>Smooth</td><td>Usable at 1280×720</td><td>Estimated</td></tr>
+      <tr><td>2 GHz Pentium, no GPU</td><td>Smooth</td><td>Usable at 1280×720</td><td>Estimated</td></tr>
+      <tr><td>SSH session</td><td>Full IDE</td><td>Needs a local desktop</td><td>By design</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Stack: Rust · ratatui + crossterm (terminal) · winit + softbuffer + fontdue + arboard (window) · arduino-cli underneath. Memory differs by OS: on macOS the window system adds its own buffers.</p>
 
   <h3 class="boards-h">Boards people use it with</h3>
 <!-- boards:start -->

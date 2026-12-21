@@ -747,7 +747,34 @@ int main() {
   // Presets: [S] Student, [E] Firmware, [P] ARM/RISC-V Pro (same as the TUI).
   const presets=[[1,4],[0,1,2,3,5,6,9],[2,5,7,8]];
   // Library & Package Manager: tab 5 has a Libraries and a Packages section.
-  let libSection="libraries", lib=0, libQuery="", showChangelog=true;
+  let libSection="libraries", lib=0, libQuery="", showChangelog=true, mouseOn=true;
+  // My Boards: the boards you own; Boards Manager opens on them (persisted locally).
+  const MY_DEFAULT=[["XIAO-ESP32-S3","esp32:esp32:XIAO_ESP32S3",true],["XIAO-ESP32-C6","esp32:esp32:XIAO_ESP32C6",false],["Arduino UNO R4 WiFi","arduino:renesas_uno:unor4wifi",true],["Arduino UNO R3","arduino:avr:uno",false]];
+  let myBoards=MY_DEFAULT.map(b=>b.slice());
+  try{const saved=JSON.parse(localStorage.getItem("lowlvl:my-boards")||"null");if(Array.isArray(saved))myBoards=saved.filter(b=>Array.isArray(b)&&typeof b[0]==="string").slice(0,64);}catch{}
+  const saveMine=()=>{try{localStorage.setItem("lowlvl:my-boards",JSON.stringify(myBoards));}catch{}};
+  // Storage & Cleanup: the author's measured dry run (GB), shown as an example.
+  const STORAGE=[["Installer archives (staging/)",2.3,4.2,true],["Older core & tool versions",0,6.4,true],["Platforms none of My Boards use",0,0.9,false],["ESP32 chip SDKs & compilers not in My Boards",2.4,2.4,true],["Build caches, temp builds & old logs",0,0,true]];
+  function storageDialog(back){
+    const picked=STORAGE.map(c=>c[3]);let ide=false;
+    const total=()=>STORAGE.reduce((n,c,i)=>n+(picked[i]?c[1]+((ide||i===0)?c[2]:0):0),0);
+    const form=localDialog("Storage & Cleanup",`<pre class="storage-usage">lowlvl-cli data   ~/Developer/lowlvl-cli/arduino-data   11.1 GB\nArduino IDE data  ~/Library/Arduino15                 20.3 GB</pre><div class="storage-rows"></div><label class="storage-ide"><input type="checkbox" id="st-ide"> ${tr("Also clean the Arduino IDE folder")}</label><p class="nb-note" id="st-total"></p><div class="nb-actions"><button type="button" id="st-clean">[Enter] ${tr("Clean Selected")}</button></div>`);
+    const rows=form.querySelector(".storage-rows"),note=form.querySelector("#st-total");
+    const draw=()=>{rows.innerHTML=STORAGE.map((c,i)=>`<button type="button" data-cat="${i}" aria-pressed="${picked[i]}">${picked[i]?"[x]":"[ ]"} ${esc(tr(c[0]))}${i===3?" ("+t("keeps")+" esp32c6, esp32s3)":""}<span>${c[1].toFixed(1)} GB · ${c[2].toFixed(1)} GB</span></button>`).join("");
+      note.textContent=t("Selected")+": "+total().toFixed(1)+" GB · "+t("nothing is deleted before [Y]");};
+    rows.onclick=e=>{const b=e.target.closest("[data-cat]");if(b){picked[+b.dataset.cat]=!picked[+b.dataset.cat];draw();}};
+    form.querySelector("#st-ide").onchange=e=>{ide=e.target.checked;draw();};
+    form.querySelector("#st-clean").onclick=()=>{
+      const n=total().toFixed(1);
+      form.querySelector(".nb-actions").innerHTML=`<button type="button" id="st-yes">[Y] ${tr("Yes, Delete")}</button><button type="button" id="st-no">[N] ${tr("No, Cancel")}</button>`;
+      note.textContent=t("Delete")+" "+n+" GB? "+t("This cannot be undone.");
+      form.querySelector("#st-yes").onclick=()=>{note.textContent=t("Freed")+" "+n+" GB · "+t("Browser simulation");form.querySelector(".nb-actions").replaceChildren();};
+      form.querySelector("#st-no").onclick=()=>{form.querySelector(".nb-actions").innerHTML=`<button type="button" id="st-clean2">[Enter] ${tr("Clean Selected")}</button>`;form.querySelector("#st-clean2").onclick=()=>{const close=$("local-close");close.onclick=()=>{};storageDialog(back);};draw();};
+      form.querySelector("#st-yes").focus();
+    };
+    if(back){const close=form.querySelector("#local-close"),done=close.onclick;close.onclick=()=>{done();back();};}
+    draw();form.querySelector("[data-cat]").focus();
+  }
   const libInstalled=new Map([["ArduinoJson","7.0.4"],["Servo","1.2.2"]]);
   let optimization="-O0", tabSize=2;
 
@@ -1039,7 +1066,7 @@ int main() {
             item("board-interval",t("Board update check every")+" · "+intervals[intervalIndex]+" h")+
             item("board-now","Check for update")+`<p>${tr(boardState())}</p><b>${tr("Environment Doctor")}</b> ${item("packages","Library & Package Manager")}<div class="inspect"><div>${checks.map((v,i)=>action("check-"+i,(i===10?"⚠ ":"✓ ")+v,i===doctor)).join("")}</div><pre>${esc(name)}\n${missing?"⚠ brew install cppcheck\ncppcheck --version":doctor<3?["config/config.toml","9 TOML","TrueColor UTF-8"][doctor]:doctor<12||doctor===14?`✓ /usr/local/bin/${esc(name)}\n${esc(name)} --version`:doctor===12?"arduino:renesas_uno":"COM4 · UNO R4 WiFi"}\n${esc(model.packages.filter(p=>p.dependencies.join(" ").includes(name)).map(p=>p.label).join("\n"))}</pre></div>`;break;
         }
-        case 5:right=item("update","Check Update")+item("changelog-pref","Show update changelog on restart",showChangelog)+item("whats-new","What's New")+item("desktop-icon","Create Desktop Icon")+item("about","About")+item("meter","CPU / RAM")+`<pre>${esc(check)}</pre>`;break;
+        case 5:right=item("update","Check Update")+item("changelog-pref","Show update changelog on restart",showChangelog)+item("whats-new","What's New")+item("mouse","Mouse clicks",mouseOn)+item("storage","Storage & Cleanup")+item("desktop-icon","Create Desktop Icon")+item("about","About")+item("meter","CPU / RAM")+`<pre>${esc(check)}</pre>`;break;
       }
     } else if(S.win===7){
       left=tasks.map(([name],i)=>action("task-"+i,name,i===task)).join("");
@@ -1106,6 +1133,8 @@ int main() {
       case "board-install":{const r=pkgRows()[pkg];if(r?.kind==="board")askBoard(model.boards[r.i]);return;}
       case "changelog-pref":showChangelog=!showChangelog;try{localStorage.setItem("lowlvl:show-changelog",showChangelog?"1":"0");}catch{}break;
       case "whats-new":return whatsNew();
+      case "mouse":mouseOn=!mouseOn;check=t(mouseOn?"Clicks reach lowlvl-cli.":"Clicks select terminal text; turn this back on with the keyboard.");break;
+      case "storage":return storageDialog();
       case "desktop-icon":check=t("Run lowlvl-cli --install-desktop-icon, or use this button in the app, to add a launcher.");break;
       case "tab-size": tabSize=tabSize===2?4:2;code.style.tabSize=hl.style.tabSize=String(tabSize);break;
       case "opt": optimization=({"-O0":"-O2","-O2":"-Os","-Os":"-Oz","-Oz":"-O0"})[optimization];fileTabs();break;
@@ -1265,7 +1294,10 @@ int main() {
         const boards=true;
         const list=["Arduino UNO R4 WiFi","Arduino UNO R4 Minima","ESP32","XIAO-ESP32-S3","XIAO-ESP32-C6","XIAO-ESP32-C3","XIAO-RP2040","XIAO-SAMD21","XIAO-nRF52840","XIAO-nRF52840-Sense","STM32","Teensy"];
         const panel=$("back-home").parentElement;
-        panel.querySelector("pre").outerHTML=`<div class="manager-demo">${boards?tr("Installed Platforms"):""}<input placeholder="[/] ${tr("Search")}"><button class="add">+ ${tr(boards?"Import Custom Board":"Add GitHub Repo URL")}</button><div class="workspace"><aside class="catalog"></aside><section></section></div></div>`;
+        let browseAll=false;
+        panel.querySelector("pre").outerHTML=`<div class="manager-demo"><b class="mb-title">${tr("My Boards")}</b><button type="button" id="mb-all">[A] ${tr("Browse All Platform Boards")}</button><input placeholder="[/] ${tr("Search Any Board")}"><button class="add">+ ${tr("Import Custom Board")}</button><button type="button" id="mb-clean">[C] ${tr("Clean Storage")}</button><div class="workspace"><aside class="catalog"></aside><section></section></div></div>`;
+        panel.querySelector("#mb-clean").onclick=()=>storageDialog(()=>activate(7));
+        panel.querySelector("#mb-all").onclick=()=>{browseAll=!browseAll;field.value="";refresh();};
         const field=panel.querySelector("input"),catalog=panel.querySelector(".catalog"),detail=panel.querySelector("section");
         const add=()=>{
           detail.innerHTML=`<p>${tr("Browser simulation")}</p><input placeholder="${boards?"FQBN":"https://github.com/owner/repo"}"><button>${tr("Save")}</button>`;
@@ -1278,10 +1310,19 @@ int main() {
         };
         panel.querySelector(".add").onclick=()=>{add();detail.querySelector("input").focus();};
         function show(name){
+          const mine=myBoards.find(b=>b[0]===name);
+          if(mine&&!browseAll&&!field.value){
+            const core=mine[1].split(":").slice(0,2).join(":");
+            detail.innerHTML=`<div class="details"><b>${esc(name)}</b><dl><dt>FQBN</dt><dd>${esc(mine[1])}</dd><dt>${tr("Connection")}</dt><dd>${mine[2]?"● "+t("Connected"):"○ "+t("Not connected")}</dd><dt>${tr("Core")}</dt><dd>${esc(core)} ${t("installed")}</dd></dl></div><button type="button" id="mb-select">[S] ${tr("Select Board & Port")}</button> <button type="button" id="mb-remove">[D] ${tr("Remove")}</button>`;
+            detail.querySelector("#mb-remove").onclick=()=>{myBoards=myBoards.filter(b=>b[0]!==name);saveMine();refresh();};
+            detail.querySelector("#mb-select").onclick=()=>{$("back-home").click();S.ex.board=name;S.ex.fqbn=mine[1];$("st-board-name").textContent=name+" · "+t("Browser simulation");renderStatus();};
+            return;
+          }
           const third=model.boards.find(b=>b.name===name);
           if(third){detail.innerHTML=detailsHtml(boardMeta(third),cores.has(third.id)?third.version:null)+`<button>[Enter] ${tr("Install")}</button>`;detail.querySelector("button:last-child").onclick=()=>{$("back-home").click();askBoard(third);};return;}
-          detail.innerHTML=`<b>${esc(name)}</b><p>${boards?"Arduino · "+esc(S.ex.port):"GitHub · #include &lt;"+esc(name.split("/").pop())+".h&gt;"}</p><button>${tr(cores.has(name)?"Select":"Install")}</button> <button>${tr(boards?"Select":"Include in Sketch")}</button>`;
+          detail.innerHTML=`<b>${esc(name)}</b><p>${boards?"Arduino · "+esc(S.ex.port):"GitHub · #include &lt;"+esc(name.split("/").pop())+".h&gt;"}</p><button>${tr(cores.has(name)?"Select":"Install")}</button> <button>${tr(boards?"Select":"Include in Sketch")}</button> <button type="button" id="mb-add">[M] ${tr("Add to My Boards")}</button>`;
           const [install,use]=detail.querySelectorAll("button");
+          detail.querySelector("#mb-add").onclick=()=>{if(!myBoards.some(b=>b[0]===name)){myBoards.push([name,name.includes(":")?name:"lowlvl:board:"+name.replace(/\W+/g,"_"),false]);saveMine();}detail.querySelector("#mb-add").textContent="✓ "+t("Added to My Boards");};
           install.onclick=()=>{cores.add(name);show(name);};
           use.onclick=()=>{$("back-home").click();openFile("blink");
             if(boards){const chosen={"Arduino UNO R4 WiFi":R4.fqbn,"Arduino UNO R4 Minima":"arduino:renesas_uno:minima","XIAO-ESP32-S3":XIAO_B.fqbn,"XIAO-ESP32-C6":"esp32:esp32:XIAO_ESP32C6","XIAO-ESP32-C3":"esp32:esp32:XIAO_ESP32C3","XIAO-RP2040":"rp2040:rp2040:seeed_xiao_rp2040","XIAO-SAMD21":"Seeeduino:samd:seeed_XIAO_m0","XIAO-nRF52840":"Seeeduino:nrf52:xiaonRF52840","XIAO-nRF52840-Sense":"Seeeduino:nrf52:xiaonRF52840Sense","ESP32":"esp32:esp32:esp32"}[name];S.ex.board=name;S.ex.fqbn=chosen||name;$("st-board-name").textContent=name+" · "+t("Browser simulation");renderStatus();}
@@ -1289,7 +1330,11 @@ int main() {
           };
         }
         function refresh(){
-          const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");const rows=list.filter(v=>boards&&!field.value?cores.has(v):normalize(v).includes(normalize(field.value)));
+          const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+          const mine=!browseAll&&!field.value;
+          panel.querySelector(".mb-title").textContent=mine?t("My Boards")+" ("+myBoards.length+")":field.value?t("Search"):t("All Platforms");
+          panel.querySelector("#mb-all").textContent=mine?"[A] "+t("Browse All Platform Boards"):"[A] "+t("My Boards");
+          const rows=mine?myBoards.map(b=>b[0]):list.filter(v=>!field.value?cores.has(v)||browseAll:normalize(v).includes(normalize(field.value)));
           // 3rd-party board support (lookup only): matched by id, vendor and board names.
           if(field.value)rows.push(...model.boards.filter(b=>matches([b.id,b.name,b.maintainer,...b.boards].join(" "),field.value)).map(b=>b.name));
           catalog.replaceChildren();
@@ -1297,6 +1342,7 @@ int main() {
           if(rows.length)show(rows[0]);else add();
         }
         field.oninput=refresh;refresh();
+        panel.addEventListener("keydown",e=>{if(e.target===field||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==="a"){e.preventDefault();panel.querySelector("#mb-all").click();}else if(k==="c"){e.preventDefault();storageDialog(()=>activate(7));}else if(k==="/"){e.preventDefault();field.focus();}});
         field.focus();return;
       }
       $("back-home").focus();return;

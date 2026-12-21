@@ -23,6 +23,7 @@ pub enum AppEvent {
     Lsp(LspEvent),
     Doctor(Box<DoctorReport>),
     Manager(ManagerMsg),
+    Storage(crate::storage_ui::StorageMsg),
     ThemeFetched(Result<(String, String), String>),
     Formatted {
         window: u64,

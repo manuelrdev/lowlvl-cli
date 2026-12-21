@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# cargo audit configuration (CI runs `cargo audit --deny warnings`).
+
+[advisories]
+# RUSTSEC-2026-0192: ttf-parser is unmaintained (no vulnerability, no fixed
+# release). It is used only through fontdue in lowlvl-desktop, and only to
+# parse the DejaVu Sans Mono font compiled into the binary, never a font or
+# file from the user or the network. lowlvl-cli itself does not link it.
+ignore = ["RUSTSEC-2026-0192"]

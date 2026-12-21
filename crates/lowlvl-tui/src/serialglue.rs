@@ -1056,6 +1056,17 @@ impl App {
     }
 
     pub fn install_update(&mut self, rel: Release) {
+        // The release assets replace lowlvl-cli; lowlvl-desktop is a separate download.
+        if crate::is_desktop() {
+            self.set_status(
+                format!(
+                    "lowlvl-desktop v{} is out: download it from https://github.com/manuelrdev/lowlvl-cli/releases/latest",
+                    rel.version
+                ),
+                false,
+            );
+            return;
+        }
         let exe = match std::env::current_exe().and_then(|p| p.canonicalize()) {
             Ok(p) => p,
             Err(e) => {

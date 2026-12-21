@@ -74,6 +74,16 @@ pub struct BoardWatch {
     lines: std::collections::VecDeque<String>,
 }
 
+impl BoardWatch {
+    /// `(port, fqbn)` of every identified board that is plugged in now.
+    pub(crate) fn connected(&self) -> Vec<(String, String)> {
+        self.devices
+            .iter()
+            .filter_map(|(port, d)| Some((port.clone(), d.fqbn.clone()?)))
+            .collect()
+    }
+}
+
 fn useful_name<'a>(name: &'a str, manufacturer: Option<&str>) -> Option<&'a str> {
     let name = name.trim();
     (!name.is_empty()
@@ -486,12 +496,20 @@ impl App {
     }
     pub fn board_identified(&mut self, id: u64, name: Option<String>, fqbn: Option<String>) {
         self.boards.probing = false;
-        if let Some(d) = self.boards.devices.values_mut().find(|d| d.id == id) {
+        let mut plugged = None;
+        if let Some((port, d)) = self.boards.devices.iter_mut().find(|(_, d)| d.id == id) {
             if d.fqbn.is_none() || fqbn.is_some() {
                 d.name = name;
                 d.fqbn = fqbn;
             }
+            if let Some(f) = &d.fqbn {
+                plugged = Some((port.clone(), d.name.clone(), f.clone()));
+            }
             self.dirty = true;
+        }
+        // Add it to My Boards; install only the core it needs.
+        if let Some((port, name, fqbn)) = plugged {
+            self.desk.plugged = Some((name, fqbn, port));
         }
     }
 

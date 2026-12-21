@@ -10,7 +10,7 @@ Appearance → Live Theme Picker → ↑ ↓ preview → Enter apply / Esc rever
 Braille Plotter → Minimal / Advanced, Baud rate match (Auto / Manual), Plotter baud rate
 Embedded & Probes → serial baud, USB, SWD / JTAG, SVD, optimization
 Environment & Packages → Environment Doctor / Library & Package Manager
-Application → Check Update / Show update changelog on restart / Create Desktop Icon
+Application → Check Update / Show update changelog on restart / Mouse clicks / Storage & Cleanup / Create Desktop Icon
               CPU + RAM / Shortcuts / About
 ```
 
@@ -32,6 +32,8 @@ On Apple Silicon, R accepts Apple’s license, installs Rosetta 2 and retries th
 
 ## What's New after an update
 
+**Mouse clicks** switches mouse capture on or off. When it is off, your terminal selects text instead. **Storage & Cleanup** shows what board packages use on disk and removes what you select; see [My Boards & Storage Cleanup](wiki:features/storage-cleanup).
+
 The first time you start a new version, a **What's New** window lists what changed in that version. It appears once per version and never on a first install. Close it with [[Enter]] or [[Esc]], or press [[D]] to stop showing it. To turn it back on, use **Preferences → Application → Show update changelog on restart**.
 
 ![What's New summary shown once after an update](screenshots/changelog.png)
@@ -39,5 +41,5 @@ The first time you start a new version, a **What's New** window lists what chang
 ```toml
 [updates]
 show_update_changelog = true          # false: never show What's New
-last_seen_changelog_version = "1.1.0" # written for you
+last_seen_changelog_version = "1.2.0" # written for you
 ```

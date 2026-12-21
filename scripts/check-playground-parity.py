@@ -69,12 +69,13 @@ assert all(key in studio for key in ['model.quick', 'model.tools', 'model.versio
                                      'Live Theme Picker','Environment Doctor','Check Update','About',
                                      'Library & Package Manager','[Y] Yes, Install','[N] No, Cancel',
                                      'model.libraries','model.boards','model.changelog',
-                                     'Show update changelog on restart','Create Desktop Icon'])
+                                     'Show update changelog on restart','Create Desktop Icon',
+                                     'My Boards','Storage & Cleanup','Mouse clicks','Browse All Platform Boards'])
 assert len(quick) == 3 and quick[-1] == 'Preferences' and tools[1] == 'Library & Pkg Mgr'
 assert all(key in home.read_text() for key in quick + tools)
 assert all(key in home.with_name('preferences.rs').read_text() for key in groups)
 shots = assets / 'screenshots'
-expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress board-settings board-update rosetta custom-board bridge examples split-plotter run-picker no-board install-confirm boards-search changelog'.split())
+expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress board-settings board-update rosetta custom-board bridge examples split-plotter run-picker no-board install-confirm boards-search changelog my-boards storage'.split())
 assert {p.stem for p in shots.glob('*.png')} == expected
 capture = {'source': digest.hexdigest(), 'images': {}}
 for name in sorted(expected):

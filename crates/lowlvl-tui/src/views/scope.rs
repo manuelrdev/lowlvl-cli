@@ -185,6 +185,19 @@ impl PlotView {
             _ => {}
         }
     }
+    /// Whether a cell is on cursor A or B (the desktop shows a resize pointer).
+    pub fn near_cursor(&self, a: Rect, c: &StudioConfig, x: u16, y: u16) -> bool {
+        let r = chart(a, c);
+        c.cursors
+            && r.width > 1
+            && (r.y.saturating_sub(1)..r.bottom()).contains(&y)
+            && (r.x..r.right()).contains(&x)
+            && self
+                .scope
+                .cursors
+                .iter()
+                .any(|&t| cursors::column(r, t).abs_diff(x) <= 1)
+    }
     pub fn pointer(&mut self, a: Rect, m: MouseEvent, c: &StudioConfig) {
         if m.row == a.y && matches!(m.kind, M::Down(MouseButton::Left)) {
             let mut x = a.x;

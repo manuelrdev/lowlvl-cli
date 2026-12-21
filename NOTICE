@@ -42,3 +42,7 @@ lowlvl-cli is an independent project and is not affiliated with, endorsed by
 or sponsored by any of them. Theme names such as "Arduino Classic Dark",
 "Dracula", "Nord", "Gruvbox", "Catppuccin" and "Solarized" describe color
 palettes and imply no affiliation.
+
+lowlvl-desktop embeds the DejaVu Sans Mono font (Bitstream Vera derivative,
+DejaVu changes in the public domain). Its license is in
+crates/lowlvl-desktop/assets/fonts/LICENSE-DejaVu.txt and THIRD_PARTY_LICENSES.md.

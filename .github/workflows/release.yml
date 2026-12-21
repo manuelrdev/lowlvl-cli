@@ -79,7 +79,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build
         shell: bash
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        run: cargo build --release --locked -p lowlvl-cli --target ${{ matrix.target }}
       - name: Smoke test
         shell: bash
         run: |
@@ -107,9 +107,63 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  desktop:
+    name: Desktop ${{ matrix.target }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc,      os: windows-latest }
+          - { target: aarch64-apple-darwin,        os: macos-latest }
+          - { target: x86_64-apple-darwin,         os: macos-latest }
+          - { target: x86_64-unknown-linux-gnu,    os: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu,   os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked -p lowlvl-desktop --target ${{ matrix.target }}
+      - name: Smoke test (version and headless renderer)
+        shell: bash
+        run: |
+          exe=target/${{ matrix.target }}/release/lowlvl-desktop
+          [ -f "$exe.exe" ] && exe="$exe.exe"
+          grep -q "${{ matrix.target }}" <<<"$("$exe" --version)"
+          if [ "${{ matrix.target }}" != x86_64-apple-darwin ]; then
+            printf '[["#e2e8f0","#0c0e14","1","L"],["#00c878","#0c0e14","0","⣿"]]' > frame.json
+            "$exe" --render-frame frame.json --cols 2 --out frame.png
+            test -s frame.png
+          fi
+      - name: Package
+        id: pkg
+        shell: bash
+        run: |
+          exe=target/${{ matrix.target }}/release/lowlvl-desktop
+          [ -f "$exe.exe" ] && exe="$exe.exe"
+          archive=$(sh scripts/package-desktop.sh "${{ matrix.target }}" "${{ needs.version.outputs.version }}" "$exe" dist)
+          echo "archive=dist/$(basename "$archive")" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@v2
+        if: github.event_name == 'push'
+        with:
+          subject-path: ${{ steps.pkg.outputs.archive }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
   publish:
     name: Sign and publish
-    needs: [version, build]
+    needs: [version, build, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -117,13 +171,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: dist-*
+          pattern: "*-*"
           path: dist
           merge-multiple: true
       - name: checksums.txt
         working-directory: dist
         run: |
-          sha256sum lowlvl-cli-* | sort -k2 > checksums.txt
+          sha256sum lowlvl-cli-* lowlvl-desktop-* | sort -k2 > checksums.txt
           cat checksums.txt
       - name: Sign checksums.txt with minisign
         working-directory: dist
@@ -233,7 +287,7 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           tag="v$VERSION"
-          assets=(dist/lowlvl-cli-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
+          assets=(dist/lowlvl-cli-* dist/lowlvl-desktop-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
           release_ref="$(gh release view "$tag" --json tagName --jq .tagName 2>/dev/null || true)"
           if [[ "$release_ref" != "$tag" ]]; then
             # Deleting a release tag can leave its draft attached to an

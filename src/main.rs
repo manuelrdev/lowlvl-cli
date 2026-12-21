@@ -5,6 +5,8 @@
 //! Provided "AS IS", WITHOUT WARRANTY OF ANY KIND. See LICENSE and NOTICE.
 #![forbid(unsafe_code)]
 
+mod clean;
+
 use clap::Parser;
 use lowlvl_core::config::Config;
 use lowlvl_core::manifest::pio::{PioIni, translate};
@@ -115,10 +117,36 @@ struct Cli {
     /// Create a desktop / applications-menu launcher for lowlvl-cli and exit
     #[arg(long, conflicts_with_all = ["update", "doctor", "path"])]
     install_desktop_icon: bool,
+
+    /// Capture the mouse like the IDE and print every click (30 s, q quits)
+    #[arg(long, exclusive = true)]
+    debug_mouse: bool,
 }
 
 fn main() -> ExitCode {
+    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if clean::wanted(&args) {
+        return clean::run(args[1..].to_vec());
+    }
     let cli = Cli::parse();
+    if cli.debug_mouse {
+        return match lowlvl_tui::term::debug_mouse(30) {
+            Ok(0) => {
+                eprintln!(
+                    "No mouse reports arrived: this terminal kept the clicks for text selection.\nTry another terminal (Windows Terminal, iTerm2, Ghostty, WezTerm, Kitty) or check its mouse-reporting setting."
+                );
+                ExitCode::FAILURE
+            }
+            Ok(n) => {
+                println!("✔ {n} mouse reports received: clicks reach lowlvl-cli in this terminal.");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("lowlvl-cli --debug-mouse: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if cli.bench || cli.bench_worker || cli.bug_report {
         use lowlvl_tui::support;
         let result = if cli.bug_report {

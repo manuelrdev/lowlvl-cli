@@ -54,6 +54,12 @@ def frame(path, tmp):
         assert all(part in text for part in ["xiao", "Seeed", "[3RD-PARTY]"])
     if path.name == "changelog":
         assert all(part in text for part in ["What's New", "[Enter / Esc] Close", "[D] Don't show again"])
+    if path.name == "my-boards":
+        assert all(part in text for part in ["Boards Manager · My Boards", "My Boards (4)", "XIAO-ESP32-S3",
+                                             "● Connected", "[A] Browse All Platform Boards", "[C] Clean Storage"])
+    if path.name == "storage":
+        assert all(part in text for part in ["Storage & Cleanup", "Installer archives (staging/)",
+                                             "ESP32 chip SDKs", "keeps esp32c6, esp32s3", "[Enter] Clean Selected"])
     if path.name == "home":
         assert all(part in text for part in ["Library & Pkg Mgr", "Env Doctor"])
     if path.name == "doctor":
@@ -70,5 +76,13 @@ if __name__ == "__main__":
             frame(path, Path(tmp))
         renderer = ["swift", "scripts/render-studio-macos.swift"] if os.getenv("LOWLVL_RENDERER") == "coretext" else ["node", "scripts/render-studio.js"]
         subprocess.run([*renderer, tmp], cwd=ROOT, check=True)
+        # The same frames through lowlvl-desktop's own CPU renderer (fontdue +
+        # procedural Braille/box glyphs), exactly as its window draws them.
+        desktop = ROOT / "website/assets/desktop"
+        desktop.mkdir(exist_ok=True)
+        subprocess.run(["cargo", "build", "--locked", "--release", "-p", "lowlvl-desktop"], cwd=ROOT, check=True)
+        for name in ["home", "my-boards", "storage", "split-plotter"]:
+            subprocess.run([str(ROOT / "target/release/lowlvl-desktop"), "--render-frame", str(Path(tmp) / (name + ".json")),
+                            "--cols", "152", "--scale", "2", "--out", str(desktop / (name + ".png"))], cwd=ROOT, check=True)
         subprocess.run([sys.executable, "scripts/check-playground-parity.py", "--record-capture"],
                        cwd=ROOT, check=True)

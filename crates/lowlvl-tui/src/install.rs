@@ -22,6 +22,25 @@ pub enum InstallThen {
     Manager(ItemAction),
     /// Built-in lowlvl-cli package ids to download.
     Packages(Vec<String>),
+    /// A board was plugged in: save it to My Boards and install (or
+    /// restore) only the core it needs.
+    MyBoard {
+        board: Box<lowlvl_core::my_boards::MyBoard>,
+        install: Option<String>,
+        restore: Option<String>,
+    },
+}
+
+/// `[Y] Yes, Add` when nothing downloads.
+pub fn yes_label(then: &InstallThen) -> &'static str {
+    match then {
+        InstallThen::MyBoard {
+            install: None,
+            restore: None,
+            ..
+        } => "[Y] Yes, Add",
+        _ => YES,
+    }
 }
 
 pub const YES: &str = "[Y] Yes, Install";
@@ -38,7 +57,15 @@ fn area(screen: Rect, body: &[(String, String)]) -> Rect {
     crate::widgets::centered(screen, w, (rows as u16 + 5).min(screen.height))
 }
 
-pub fn render(f: &mut Frame, screen: Rect, p: &Palette, title: &str, body: &[(String, String)]) {
+pub fn render(
+    f: &mut Frame,
+    screen: Rect,
+    p: &Palette,
+    title: &str,
+    body: &[(String, String)],
+    then: &InstallThen,
+) {
+    let yes = yes_label(then);
     let r = area(screen, body);
     f.render_widget(Clear, r);
     let block = crate::widgets::popup_block(title, p);
@@ -74,21 +101,35 @@ pub fn render(f: &mut Frame, screen: Rect, p: &Palette, title: &str, body: &[(St
         Paragraph::new(Line::from(vec![
             Span::raw(" "),
             Span::styled(
-                YES,
+                yes,
                 p.bg(Slot::UiSelectionBg)
                     .patch(p.fg(Slot::UiOk))
                     .add_modifier(Modifier::BOLD),
             ),
             Span::raw("   "),
             Span::styled(NO, p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))),
-            Span::styled("   Nothing downloads before Y.", p.fg(Slot::UiMuted)),
+            Span::styled(
+                if yes == YES {
+                    "   Nothing downloads before Y."
+                } else {
+                    "   Nothing downloads."
+                },
+                p.fg(Slot::UiMuted),
+            ),
         ])),
         row,
     );
 }
 
 /// Which button (if any) is under a click.
-pub fn click(screen: Rect, body: &[(String, String)], x: u16, y: u16) -> Option<KeyCode> {
+pub fn click(
+    screen: Rect,
+    body: &[(String, String)],
+    then: &InstallThen,
+    x: u16,
+    y: u16,
+) -> Option<KeyCode> {
+    let yes_text = yes_label(then);
     let r = area(screen, body);
     if !r.contains((x, y).into()) {
         return None;
@@ -97,8 +138,8 @@ pub fn click(screen: Rect, body: &[(String, String)], x: u16, y: u16) -> Option<
         return None;
     }
     let yes = r.x + 2;
-    let no = yes + YES.len() as u16 + 3;
-    if (yes..yes + YES.len() as u16).contains(&x) {
+    let no = yes + yes_text.len() as u16 + 3;
+    if (yes..yes + yes_text.len() as u16).contains(&x) {
         Some(KeyCode::Char('y'))
     } else if (no..no + NO.len() as u16).contains(&x) {
         Some(KeyCode::Char('n'))
@@ -208,6 +249,13 @@ impl App {
                     ("Runs".into(), format!("arduino-cli core install {id}")),
                 ],
             ),
+            ItemAction::Restore(p) => (
+                format!("Restore {p}?"),
+                vec![(
+                    "Runs".into(),
+                    format!("arduino-cli core uninstall, core install {p}, cache clean"),
+                )],
+            ),
             ItemAction::Remove(_) | ItemAction::None => return,
         };
         if let Some(m) = &meta {
@@ -242,11 +290,20 @@ impl App {
                 match then {
                     InstallThen::Manager(action) => self.manager_install(action),
                     InstallThen::Packages(ids) => self.install_packages(ids),
+                    InstallThen::MyBoard {
+                        board,
+                        install,
+                        restore,
+                    } => self.my_board_confirmed(*board, install, restore),
                 }
                 None
             }
             KeyCode::Char('n' | 'N') | KeyCode::Esc => {
-                self.set_status("Install cancelled. Nothing was downloaded.", false);
+                if let InstallThen::MyBoard { board, .. } = &then {
+                    self.my_board_declined(&board.fqbn);
+                } else {
+                    self.set_status("Install cancelled. Nothing was downloaded.", false);
+                }
                 None
             }
             _ => Some(Overlay::Install { title, body, then }),

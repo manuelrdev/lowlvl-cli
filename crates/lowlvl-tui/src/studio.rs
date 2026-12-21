@@ -22,6 +22,13 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    /// Boards whose plug-in prompt was declined this session.
+    pub declined: std::collections::BTreeSet<String>,
+    /// Latest identified board `(name, fqbn, port)` waiting for its prompt.
+    pub plugged: Option<(Option<String>, String, String)>,
+    /// Open the chip pruner after the next successful core install.
+    pub prune_offer: bool,
+    pub storage: crate::storage_ui::StorageState,
     pub(crate) hub: Option<crate::companion::Hub>,
     pub(crate) peer: Option<crate::companion::Peer>,
     pub(crate) choice: Option<crate::sections::Choice>,
@@ -480,6 +487,42 @@ impl App {
         self.desk.panes.push((r, idx));
         r
     }
+    /// Which OS pointer suits a cell: a text caret over the editor, a
+    /// left-right resize arrow on Plotter cursors A/B (lowlvl-desktop).
+    pub fn pointer_shape(&self, x: u16, y: u16) -> crate::Pointer {
+        use crate::Pointer;
+        let pt = (x, y).into();
+        if !self.overlays.is_empty() || self.desk.dialog.is_some() {
+            return Pointer::Default;
+        }
+        let plot = |v: &crate::views::serial::PlotView, area: Rect| {
+            let area = if v.body.height > 0 { v.body } else { area };
+            if self.config.plotter_mode == PlotMode::Advanced
+                && v.near_cursor(area, &self.config.studio, x, y)
+            {
+                Pointer::ResizeHorizontal
+            } else {
+                Pointer::Default
+            }
+        };
+        if self.desk.plot_area.contains(pt)
+            && let Some(port) = &self.desk.inline
+            && let Some(i) = self
+                .ws
+                .index_of(&crate::workspace::WindowKey::Plot(port.clone()))
+            && let Content::Plot(v) = &self.ws.windows()[i].content
+        {
+            return plot(v, self.desk.plot_area);
+        }
+        match &self.ws.active().content {
+            Content::Plot(v) => plot(v, self.desk.main),
+            Content::Editor(_) if self.desk.panes.iter().any(|(r, _)| r.contains(pt)) => {
+                Pointer::Text
+            }
+            Content::Manager(m) if m.typing && y == self.desk.main.y => Pointer::Text,
+            _ => Pointer::Default,
+        }
+    }
     pub(crate) fn key_click(&mut self, code: K) {
         self.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
     }
@@ -608,6 +651,7 @@ impl App {
                     }
                 }
                 Overlay::Prefs { .. } => self.settings_click(x, y),
+                Overlay::Storage => self.storage_click(x, y),
                 Overlay::Packages => self.package_click(x, y),
                 Overlay::ThemePicker { sel, .. } => {
                     let r = crate::widgets::centered(
@@ -663,8 +707,8 @@ impl App {
                         self.key_click(key);
                     }
                 }
-                Overlay::Install { body, .. } => {
-                    if let Some(key) = crate::install::click(self.screen, body, x, y) {
+                Overlay::Install { body, then, .. } => {
+                    if let Some(key) = crate::install::click(self.screen, body, then, x, y) {
                         self.key_click(key);
                     }
                 }
@@ -939,9 +983,18 @@ impl App {
                     }
                     return;
                 }
-                if let Some(&(_, key)) = v.action_hits.iter().find(|(r, _)| r.contains(pt)) {
+                if let Some(&(_, key)) = v
+                    .action_hits
+                    .iter()
+                    .chain(&v.hits)
+                    .find(|(r, _)| r.contains(pt))
+                {
                     v.typing = false;
-                    self.key_click(if key == '\n' { K::Enter } else { K::Char(key) });
+                    self.key_click(match key {
+                        '\n' => K::Enter,
+                        '\x1b' => K::Esc,
+                        c => K::Char(c),
+                    });
                     return;
                 }
                 if row != 0 {
@@ -1014,6 +1067,8 @@ impl App {
                         } else {
                             K::Enter
                         }
+                    } else if v.my_view() {
+                        return;
                     } else if v.items.is_empty() {
                         K::Char('+')
                     } else if lib {

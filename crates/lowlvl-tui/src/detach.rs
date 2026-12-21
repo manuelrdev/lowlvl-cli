@@ -165,6 +165,10 @@ impl App {
             .into_iter()
             .collect::<io::Result<Vec<_>>>()
             .and_then(|args| {
+                // lowlvl-desktop: the plotter gets its own native window.
+                if crate::is_desktop() {
+                    return spawn(Command::new(&args[0]).args(&args[1..]));
+                }
                 if ["SSH_TTY", "SSH_CONNECTION"]
                     .iter()
                     .any(|k| std::env::var_os(k).is_some())
@@ -176,7 +180,14 @@ impl App {
         match result {
             Ok(()) => {
                 self.desk.inline = None;
-                self.set_status("Plotter launched in another terminal", false);
+                self.set_status(
+                    if crate::is_desktop() {
+                        "Plotter opened in a new window"
+                    } else {
+                        "Plotter launched in another terminal"
+                    },
+                    false,
+                );
             }
             Err(err) => self.set_status(
                 format!(
