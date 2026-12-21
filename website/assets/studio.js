@@ -1570,7 +1570,7 @@ int main() {
   const DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
   const plotEl=$("st-plot");$("studio-plot").onclick=plotEl.onclick;
   const triggers=["Rising","Falling","Single","Free-Run"];
-  function scopeAction(key, at=.5) {
+  function scopeAction(key, at=.5, step=1.35) {
     if(key==="detach"){detach();return;}
     if(key==="t"){scope.trigger=(scope.trigger+1)%4;paused=false;}
     if(key==="g")scope.grid=!scope.grid;
@@ -1579,7 +1579,9 @@ int main() {
     if(key==="baud"){cyclePlotBaud();renderPlot();return;}
     if(key==="mode"){scope.advanced=!scope.advanced;renderPlot();return;}
     if(key==="+"||key==="-") {
-      scope.zoom=Math.max(1,Math.min(40,old*(key==="+"?1.35:1/1.35)));
+      // Multiplicative and clamped, anchored at the pointer (same as the app).
+      if(!Number.isFinite(at))at=.5;
+      scope.zoom=Math.max(1,Math.min(40,old*(key==="+"?step:1/step)));
       scope.offset+=at*(1/old-1/scope.zoom);
     }
     if(key==="r")Object.assign(scope,{zoom:1,offset:0,a:.25,b:.75,active:null});
@@ -1589,19 +1591,38 @@ int main() {
       if(scope.active)scope[scope.active]=Math.min(1,Math.max(0,scope[scope.active]+dx));
       else scope.offset+=dx/scope.zoom;
     }
+    // Self-heal: zoom, pan and cursors are always finite and in range.
+    if(!Number.isFinite(scope.zoom))scope.zoom=1;
+    if(!Number.isFinite(scope.offset))scope.offset=0;
+    for(const k of ["a","b"])if(!Number.isFinite(scope[k]))scope[k]=.5;
     scope.offset=Math.max(0,Math.min(1-1/scope.zoom,scope.offset));
     renderPlot();
   }
   function bindScope(plotEl){
     function position(e){
       const r=plotEl.querySelector(".trace-area")?.getBoundingClientRect();
-      if(!r)return .5;
-      return Math.max(0,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*(Number(plotEl.dataset.cols)-1))));
+      const span=r?r.width*(Number(plotEl.dataset.cols)-1):0;
+      if(!r||!(span>0))return .5;
+      const at=(e.clientX-r.left-r.width/2)/span;
+      return Number.isFinite(at)?Math.max(0,Math.min(1,at)):.5;
     }
+    // Wheel notches and trackpad pixels add up to 1.15x steps; at most four
+    // steps per frame, so a flick zooms smoothly instead of jumping to 40x.
+    let wheelRest=0,wheelSteps=0,wheelFrame=false;
     plotEl.addEventListener("wheel",e=>{
       if(!scope.advanced)return;
       e.preventDefault();
-      scopeAction(e.deltaY<0?"+":"-",position(e));
+      const lines=e.deltaMode===1?e.deltaY:e.deltaMode===2?e.deltaY*10:e.deltaY/40;
+      if(!Number.isFinite(lines)||!lines)return;
+      if(wheelRest*lines<0)wheelRest=0;
+      wheelRest=Math.max(-10,Math.min(10,wheelRest+lines));
+      if(!wheelFrame){wheelFrame=true;requestAnimationFrame(()=>{wheelFrame=false;wheelSteps=0;});}
+      const at=position(e);
+      while(Math.abs(wheelRest)>=1&&wheelSteps<4){
+        const up=wheelRest<0;
+        wheelRest+=up?1:-1;wheelSteps++;
+        scopeAction(up?"+":"-",at,1.15);
+      }
     },{passive:false});
     plotEl.onpointerdown=e=>{
       if(!scope.advanced||e.target.closest("button")||!plotEl.querySelector(".trace-area"))return;

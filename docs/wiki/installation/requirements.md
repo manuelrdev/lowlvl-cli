@@ -8,4 +8,4 @@ macOS 12+ (Apple Silicon / Intel) · Windows 10/11 x64 · Linux x86_64 / arm64 (
 USB / serial · COM · /dev/cu.* · dialout / uucp
 ```
 
-On Apple Silicon, the v1.2.1 app is 10.29 MB, or 67.49 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.
+On Apple Silicon, the v1.2.2 app is 10.29 MB, or 67.49 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.

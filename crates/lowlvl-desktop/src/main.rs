@@ -158,6 +158,8 @@ struct App {
     mouse: (f64, f64),
     held: Option<input::MouseButtonT>,
     last_cell: (u16, u16),
+    /// Fractional wheel/trackpad motion not yet worth a scroll step.
+    wheel: input::Wheel,
     grid: (u16, u16),
     zoom: f32,
     scale: f64,
@@ -548,12 +550,18 @@ impl ApplicationHandler<UserEvent> for App {
                 self.send(Event::Mouse(input::mouse(kind, at, self.mods)));
             }
             WindowEvent::MouseWheel { delta, .. } => {
+                // macOS turns Shift + wheel into horizontal motion; Shift + wheel
+                // is the plotter's Y zoom, so read it back as vertical.
+                let shift = self.mods.shift;
+                let pick = |x: f64, y: f64| if y == 0. && shift { x } else { y };
                 let lines = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y as f64,
-                    MouseScrollDelta::PixelDelta(p) => p.y / self.renderer.cell().1.max(1) as f64,
+                    MouseScrollDelta::LineDelta(x, y) => pick(x as f64, y as f64),
+                    MouseScrollDelta::PixelDelta(p) => {
+                        pick(p.x, p.y) / self.renderer.cell().1.max(1) as f64
+                    }
                 };
                 let at = self.cell_at();
-                for kind in input::wheel(lines) {
+                for kind in self.wheel.steps(lines) {
                     self.send(Event::Mouse(input::mouse(kind, at, self.mods)));
                 }
             }
@@ -651,6 +659,7 @@ fn main() -> ExitCode {
         mouse: (0., 0.),
         held: None,
         last_cell: (u16::MAX, u16::MAX),
+        wheel: input::Wheel::default(),
         grid: (80, 24),
         zoom: 1.,
         scale: 1.,

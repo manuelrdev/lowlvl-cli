@@ -159,6 +159,32 @@ pub fn wheel(lines: f64) -> Vec<MouseEventKind> {
     vec![kind; n]
 }
 
+/// Turns wheel input into whole scroll steps for every platform:
+/// `LineDelta` (Windows / Linux wheels, 1.0 per notch) and `PixelDelta`
+/// (macOS and Wayland trackpads, divided by the cell height) both arrive as
+/// lines. Fractions are kept until they add up to a step, so slow trackpad
+/// motion is not lost; a reversal drops the leftover; at most 10 steps per
+/// event so one fling cannot flood the IDE.
+#[derive(Debug, Default)]
+pub struct Wheel {
+    rest: f64,
+}
+
+impl Wheel {
+    pub fn steps(&mut self, lines: f64) -> Vec<MouseEventKind> {
+        if !lines.is_finite() || lines == 0. {
+            return Vec::new();
+        }
+        if self.rest * lines < 0. {
+            self.rest = 0.;
+        }
+        self.rest = (self.rest + lines).clamp(-10., 10.);
+        let whole = self.rest.trunc();
+        self.rest -= whole;
+        wheel(whole)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +283,15 @@ mod tests {
         assert_eq!(wheel(2.).len(), 2);
         assert_eq!(wheel(-1.), vec![MouseEventKind::ScrollDown]);
         assert!(wheel(0.2).is_empty());
+        // Trackpad: small pixel deltas add up instead of being dropped.
+        let mut w = Wheel::default();
+        let got: usize = (0..10).map(|_| w.steps(0.25).len()).sum();
+        assert_eq!(got, 2);
+        // A reversal forgets the leftover; non-finite input is ignored.
+        w.steps(0.75);
+        assert_eq!(w.steps(-1.0), vec![MouseEventKind::ScrollDown]);
+        assert!(w.steps(f64::NAN).is_empty() && w.steps(f64::INFINITY).is_empty());
+        // A fling is capped per event.
+        assert_eq!(w.steps(500.).len(), 10);
     }
 }

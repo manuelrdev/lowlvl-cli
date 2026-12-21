@@ -358,7 +358,7 @@ async function verifyModules(page) {
   await act("group-5");
   assert.match(await page.locator("#panel-6 section").innerText(),/Show update changelog on restart[\s\S]*Create Desktop Icon/);
   await act("whats-new");
-  assert.match(await page.locator("#st-modal").innerText(),new RegExp("What's New[\\s\\S]*Mouse hover"));
+  assert.match(await page.locator("#st-modal").innerText(),/Updated to lowlvl-cli v\d+\.\d+\.\d+ — What's New\n\S[\s\S]*\n• /);
   await page.keyboard.press("d");
   assert.equal(await page.locator('[data-do="changelog-pref"]').getAttribute("aria-pressed"),"false");
   await act("changelog-pref");
@@ -550,13 +550,20 @@ async function verifyPlayground(browser, origin, viewport) {
   const cursor = plot.locator(".scope-cursor").first();
   await cursor.hover();
   await page.mouse.wheel(0,-120);
-  await page.waitForFunction(() => document.querySelector("#st-plot").textContent.includes("1.35×"));
+  // Three 1.15x steps (40 px each), the app's wheel step.
+  await page.waitForFunction(() => document.querySelector("#st-plot").textContent.includes("1.52×"));
   const box = await cursor.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + 55, box.y + box.height / 2, {steps:4});
   await page.mouse.up();
   assert.ok((await cursor.boundingBox()).x > box.x + 30);
+  // A wheel storm stays clamped at 40x and never blanks the trace.
+  for (let i = 0; i < 80; i++) await page.mouse.wheel(0, -400);
+  await page.waitForFunction(() => document.querySelector("#st-plot").textContent.includes("40.00×"));
+  assert.match(await plot.textContent(), /[\u2800-\u28ff]/u);
+  for (let i = 0; i < 80; i++) await page.mouse.wheel(0, 400);
+  await page.waitForFunction(() => document.querySelector("#st-plot").textContent.includes("1.00×"));
   await page.keyboard.press("r");
   await page.keyboard.press("Space");
   for (const win of [1, 2, 3, 4, 5]) {

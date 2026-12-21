@@ -7,6 +7,19 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.2.2]
+
+### Plotter: zooming with the mouse no longer blanks the chart
+
+- In Advanced mode, the chart, grid, axes, A/B cursors and stats line could vanish while zooming with the wheel or trackpad, leaving only the key row and the status bar. Channels that start later, or that are missing from some lines, are stored as empty (NaN) samples so all channels share one time axis. Zooming at the pointer can move the view into such a stretch, and when the first visible channel had no real sample in the zoomed range, the renderer stopped right after the key row.
+- The chart is now always drawn. An empty range keeps the last Y scale and shows "No samples in zoomed range · [R / Double-Click] Reset Zoom" in the middle of the grid; the stats line shows dashes.
+- Zoom is multiplicative and clamped: X 1×–40× in 1.15× wheel steps anchored at the pointer, Y (Shift + wheel) 0.25×–40×. The pointer column is clamped to the chart, a chart under 2 columns anchors at the middle, and pan is kept inside the history. Every frame first repairs any non-finite or out-of-range zoom, pan, gain, cursor or Y range.
+- A fast trackpad flick applies at most four wheel steps per frame, so it zooms smoothly instead of jumping to 40× at once.
+- Shift + wheel zooms Y in terminals that send it as horizontal scrolling (common on macOS) and in lowlvl-desktop, where macOS reports it as horizontal motion.
+- lowlvl-desktop adds up small trackpad movements into wheel steps instead of dropping them, for both line-based (Windows, Linux wheels) and pixel-based (macOS, Wayland trackpads) scrolling.
+- `R`, `Opt+R` / `Alt+R` and a double-click on the chart reset zoom, pan and Y gain and turn auto Y back on. The hover readout shows "—" for a channel with no value instead of "NaN".
+- The website playground's plotter uses the same zoom steps, limits and per-frame pacing.
+
 ## [1.2.1]
 
 ### Board updates no longer fail with "could not be verified"

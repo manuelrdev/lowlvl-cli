@@ -3695,6 +3695,86 @@ esac
     }
 
     #[test]
+    fn plotter_wheel_zoom_never_blanks_the_canvas() {
+        use crate::views::serial::PlotView;
+        use ratatui::crossterm::event::{MouseEvent, MouseEventKind};
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.config.plotter_mode = PlotModeT::Advanced;
+        a.config.studio.trigger = "Auto".into();
+        a.config.studio.wheel = true;
+        let mut p = PlotView::new("/dev/cu.test");
+        // `x` stops printing halfway: its newest samples are NaN padding.
+        for i in 0..400 {
+            p.feed(format!("x:{} y:2\n", i % 5).as_bytes());
+        }
+        for _ in 0..400 {
+            p.feed(b"y:2\n");
+        }
+        a.open_window(
+            WindowKey::Plot("/dev/cu.test".into()),
+            Content::Plot(Box::new(p)),
+        );
+        frame(&mut a);
+        let body = match &a.ws.active().content {
+            Content::Plot(v) => v.body,
+            _ => unreachable!(),
+        };
+        let scroll = |a: &mut App, kind, column, shift: bool| {
+            a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+                kind,
+                column,
+                row: body.y + body.height / 2,
+                modifiers: if shift {
+                    KeyModifiers::SHIFT
+                } else {
+                    KeyModifiers::NONE
+                },
+            })))
+        };
+        let right = body.right() - 3;
+        for i in 0..300 {
+            scroll(&mut a, MouseEventKind::ScrollUp, right, false);
+            if i % 4 == 3 {
+                frame(&mut a);
+            }
+        }
+        let text = frame(&mut a).join("\n");
+        for part in [
+            "[Reset]",
+            "40.00×",
+            "Min",
+            "No samples in zoomed range",
+            "lowlvl-cli v",
+        ] {
+            assert!(text.contains(part), "missing {part:?}:\n{text}");
+        }
+        // Shift + wheel (sent as horizontal scrolling by macOS terminals)
+        // zooms Y and locks it; the chart stays.
+        for _ in 0..3 {
+            scroll(&mut a, MouseEventKind::ScrollLeft, body.x + 20, true);
+        }
+        let text = frame(&mut a).join("\n");
+        assert!(text.contains("Lock Y") && text.contains("Min"), "{text}");
+        // Double-click resets zoom and brings the waveform back.
+        let r = (body.x + 20, body.y + body.height / 2);
+        for _ in 0..2 {
+            a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+                kind: MouseEventKind::Down(ratatui::crossterm::event::MouseButton::Left),
+                column: r.0,
+                row: r.1,
+                modifiers: KeyModifiers::NONE,
+            })));
+        }
+        let text = frame(&mut a).join("\n");
+        assert!(
+            text.contains("1.00×") && !text.contains("No samples in zoomed range"),
+            "{text}"
+        );
+    }
+
+    #[test]
     fn resize_and_focus_reassert_mouse_capture() {
         use ratatui::crossterm::event::Event as E;
         assert!(crate::resets_modes(&AppEvent::Term(E::Resize(80, 24))));

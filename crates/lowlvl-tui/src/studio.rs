@@ -545,7 +545,16 @@ impl App {
     pub(crate) fn key_click(&mut self, code: K) {
         self.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
     }
-    pub fn mouse(&mut self, m: MouseEvent) {
+    pub fn mouse(&mut self, mut m: MouseEvent) {
+        // Many macOS terminals send Shift + wheel as horizontal scrolling;
+        // Shift + wheel means vertical zoom in the plotter, so map it back.
+        if m.modifiers.contains(KeyModifiers::SHIFT) {
+            m.kind = match m.kind {
+                M::ScrollLeft => M::ScrollUp,
+                M::ScrollRight => M::ScrollDown,
+                k => k,
+            };
+        }
         let (x, y) = (m.column, m.row);
         let pt = (x, y).into();
         let click = matches!(m.kind, M::Down(MouseButton::Left));

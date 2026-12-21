@@ -42,6 +42,8 @@ pub struct Scope {
     hold: bool,
     envelope: Vec<(f64, f64)>,
     previous_click: Option<(u16, u16, std::time::Instant)>,
+    /// Wheel zoom steps applied since the last frame (trackpad momentum cap).
+    wheel_steps: i32,
 }
 impl Default for Scope {
     fn default() -> Self {
@@ -71,18 +73,90 @@ impl Default for Scope {
             hold: false,
             envelope: Vec::new(),
             previous_click: None,
+            wheel_steps: 0,
         }
     }
 }
+/// Horizontal zoom range (1× = the whole history).
+pub const ZOOM_X: (f64, f64) = (1., 40.);
+/// Vertical gain range for Shift + wheel.
+pub const ZOOM_Y: (f64, f64) = (0.25, 40.);
+/// One wheel notch.
+const WHEEL_STEP: f64 = 1.15;
+/// Wheel steps one frame may apply: a trackpad flick zooms smoothly
+/// (at most 1.15^4 ≈ 1.75× per frame) instead of jumping 1× → 40× at once.
+const WHEEL_STEPS_PER_FRAME: i32 = 4;
+
+fn clamp_finite(v: f64, lo: f64, hi: f64, default: f64) -> f64 {
+    if v.is_finite() {
+        v.clamp(lo, hi)
+    } else {
+        default
+    }
+}
+
 impl Scope {
+    /// Multiplicative, clamped zoom anchored at `at` (0 = left edge of the
+    /// chart, 1 = right edge): the sample under the pointer stays put.
     fn zoom(&mut self, factor: f64, at: f64) {
+        self.sanitize();
+        if !factor.is_finite() || factor <= 0. {
+            return;
+        }
+        let at = clamp_finite(at, 0., 1., 0.5);
         let old = self.zoom;
-        self.zoom = (old * factor).clamp(1., 40.);
+        self.zoom = (old * factor).clamp(ZOOM_X.0, ZOOM_X.1);
         self.offset =
             (self.offset + (1. - at) * (1. / old - 1. / self.zoom)).clamp(0., 1. - 1. / self.zoom);
+        self.sanitize();
     }
     fn pan(&mut self, dx: f64) {
-        self.offset = (self.offset + dx / self.zoom).clamp(0., 1. - 1. / self.zoom)
+        if dx.is_finite() {
+            self.offset = (self.offset + dx / self.zoom).clamp(0., 1. - 1. / self.zoom);
+        }
+        self.sanitize();
+    }
+    /// One wheel notch on the chart: X zoom at the pointer, or Y gain with
+    /// Shift. Returns `false` when this frame's step budget is spent.
+    fn wheel(&mut self, up: bool, shift: bool, at: f64) -> bool {
+        let dir = if up { 1 } else { -1 };
+        if self.wheel_steps * dir >= WHEEL_STEPS_PER_FRAME {
+            return false;
+        }
+        self.wheel_steps = if self.wheel_steps * dir < 0 {
+            dir
+        } else {
+            self.wheel_steps + dir
+        };
+        let factor = if up { WHEEL_STEP } else { 1. / WHEEL_STEP };
+        if shift {
+            self.locked = true;
+            self.gain = (self.gain * factor).clamp(ZOOM_Y.0, ZOOM_Y.1);
+        } else {
+            self.zoom(factor, at);
+        }
+        self.sanitize();
+        true
+    }
+    /// Self-heal: every value the renderer divides by or indexes with is
+    /// finite and inside its range, whatever input came before.
+    pub(crate) fn sanitize(&mut self) {
+        self.zoom = clamp_finite(self.zoom, ZOOM_X.0, ZOOM_X.1, 1.);
+        self.offset = clamp_finite(self.offset, 0., 1. - 1. / self.zoom, 0.);
+        self.gain = clamp_finite(self.gain, ZOOM_Y.0, ZOOM_Y.1, 1.);
+        self.vertical = clamp_finite(self.vertical, -20., 20., 0.);
+        self.threshold = clamp_finite(self.threshold, -1e12, 1e12, 0.);
+        for c in &mut self.cursors {
+            *c = clamp_finite(*c, 0., 1., 0.5);
+        }
+        if self.drag.is_some_and(|d| !d.is_finite()) {
+            self.drag = None;
+        }
+        if let Some((a, b, _)) = self.range
+            && !(a.is_finite() && b.is_finite() && a <= b)
+        {
+            self.range = None;
+        }
     }
     pub fn crossing(&self, x: f64, y: f64) -> bool {
         match self.trigger.as_str() {
@@ -91,6 +165,15 @@ impl Scope {
             _ => false,
         }
     }
+}
+/// Where a column sits across the chart, 0..=1. The column is clamped into
+/// the chart; a chart narrower than 2 cells anchors at the middle.
+pub(crate) fn anchor(r: Rect, col: u16) -> f64 {
+    if r.width < 2 {
+        return 0.5;
+    }
+    let col = col.clamp(r.x, r.x + r.width - 1);
+    f64::from(col - r.x) / f64::from(r.width - 1)
 }
 fn chart(a: Rect, c: &StudioConfig) -> Rect {
     let pad = if c.axes { 11 } else { 2 };
@@ -125,7 +208,12 @@ pub(crate) const KEYS: &[(char, &str)] = &[
 impl PlotView {
     pub fn scope_key(&mut self, key: K, c: &StudioConfig) {
         let key = if let K::Char(c) = key {
-            K::Char(c.to_ascii_lowercase())
+            // Opt+R in a macOS terminal without Option-as-Meta types ®.
+            K::Char(if c == '®' {
+                'r'
+            } else {
+                c.to_ascii_lowercase()
+            })
         } else {
             key
         };
@@ -134,7 +222,7 @@ impl PlotView {
             K::Char(n @ '1'..='4') => self.hidden ^= 1 << (n as u8 - b'1'),
             K::Char(' ') => self.paused = !self.paused,
             K::Char('+' | '=') => s.zoom(1.25, 0.5),
-            K::Char('-') => s.zoom(0.8, 0.5),
+            K::Char('-') => s.zoom(1. / 1.25, 0.5),
             K::Char('a' | 'b') => s.active = Some(usize::from(key == K::Char('b'))),
             K::Char('g') => s.grid = Some(!s.grid.unwrap_or(c.grid)),
             K::Char('d') => s.logic = !s.logic,
@@ -211,8 +299,7 @@ impl PlotView {
             return;
         }
         let r = chart(a, c);
-        let at =
-            (m.column.saturating_sub(r.x) as f64 / r.width.saturating_sub(1).max(1) as f64).min(1.);
+        let at = anchor(r, m.column);
         let hit = c.cursors
             && r.width > 1
             && (r.y.saturating_sub(1)..r.bottom()).contains(&m.row)
@@ -241,16 +328,13 @@ impl PlotView {
             && cursors::column(r, s.cursors[nearest]).abs_diff(m.column) <= 2)
             .then_some(nearest));
         match m.kind {
-            M::ScrollUp | M::ScrollDown
-                if c.wheel
-                    && m.modifiers
-                        .contains(ratatui::crossterm::event::KeyModifiers::SHIFT) =>
-            {
-                s.locked = true;
-                s.gain = (s.gain * if m.kind == M::ScrollUp { 1.25 } else { 0.8 }).clamp(0.1, 40.);
-            }
             M::ScrollUp | M::ScrollDown if c.wheel => {
-                s.zoom(if m.kind == M::ScrollUp { 1.25 } else { 0.8 }, at)
+                s.wheel(
+                    m.kind == M::ScrollUp,
+                    m.modifiers
+                        .contains(ratatui::crossterm::event::KeyModifiers::SHIFT),
+                    at,
+                );
             }
             M::Down(MouseButton::Middle) => self.paused = !self.paused,
             M::Down(b)
@@ -323,6 +407,8 @@ impl PlotView {
         }
         let chart = chart(a, c);
         let s = &mut self.scope;
+        s.sanitize();
+        s.wheel_steps = 0;
         if self.data.capacity != c.samples.clamp(16, 4096) {
             self.data.set_capacity(c.samples.clamp(16, 4096));
         }
@@ -349,10 +435,8 @@ impl PlotView {
             return;
         };
         let v = &first.values;
-        let n = v.len();
-        if n == 0 {
-            return;
-        }
+        // Never more samples than timestamps (the two rings move together).
+        let n = v.len().min(self.data.times.len());
         let scale = c.scale_mv.max(1) as f64 / 1000.;
         let current_scale = c.current_scale.max(1) as f64 / 1000.;
         let mut len = ((n as f64 / s.zoom).round() as usize).max(2).min(n);
@@ -419,9 +503,9 @@ impl PlotView {
                 pairs += 1;
             }
         }
-        if count == 0 {
-            return;
-        }
+        // An all-NaN slice (channels that started later or skip lines are
+        // padded with NaN) or no samples at all: keep drawing the whole chart.
+        let empty = count == 0;
         let (min, max) = (lo, hi);
         let mean = total / count as f64;
         let mut edges =
@@ -459,12 +543,9 @@ impl PlotView {
                 hi = hi.max(v * factor);
             }
         }
-        if !lo.is_finite() {
-            f.render_widget(
-                Paragraph::new("No visible samples · 1..4 toggle channels"),
-                row(a.y + 2),
-            );
-            return;
+        if !(lo.is_finite() && hi.is_finite()) {
+            // Keep the last good Y range so the grid stays where it was.
+            (lo, hi) = s.range.map_or((-1., 1.), |(a, b, _)| (a, b));
         }
         let now = std::time::Instant::now();
         if let Some((a, b, last)) = s.range {
@@ -494,8 +575,18 @@ impl PlotView {
             )
         };
         let times = &self.data.times;
-        let origin = times[start];
-        let width = (times[end - 1] - origin).max(0.000001);
+        let origin = times
+            .get(start)
+            .copied()
+            .filter(|t| t.is_finite())
+            .unwrap_or(0.);
+        let width = end
+            .checked_sub(1)
+            .and_then(|i| times.get(i))
+            .map(|t| t - origin)
+            .filter(|w| w.is_finite() && *w > 0.)
+            .unwrap_or(1.)
+            .max(0.000001);
         s.window = Some((origin, width));
         let dt = 1000.;
         let grid = s.grid.unwrap_or(c.grid);
@@ -701,7 +792,17 @@ impl PlotView {
             }
         }
 
-        if c.cursors {
+        if empty {
+            let hint = "No samples in zoomed range · [R / Double-Click] Reset Zoom";
+            let w = (hint.chars().count() as u16).min(chart.width);
+            let x = chart.x + (chart.width - w) / 2;
+            let y = chart.y + chart.height / 2;
+            if chart.height > 0 {
+                f.buffer_mut()
+                    .set_stringn(x, y, hint, w as usize, p.fg(Slot::UiMuted));
+            }
+        }
+        if c.cursors && end > start {
             cursors::paint(
                 self,
                 f,
@@ -717,12 +818,19 @@ impl PlotView {
                 },
             );
         }
-        let mut stats = format!(
-            " {} ({unit}) Min {min:.3} Max {max:.3} Avg {mean:.3} Pk-Pk {:.3} RMS {:.3} Est. {freq} · {len} samples",
-            first.name,
-            max - min,
-            (sum / count as f64).sqrt()
-        );
+        let mut stats = if empty {
+            format!(
+                " {} ({unit}) Min — Max — Avg — Pk-Pk — RMS — Est. — · 0 of {len} samples",
+                first.name
+            )
+        } else {
+            format!(
+                " {} ({unit}) Min {min:.3} Max {max:.3} Avg {mean:.3} Pk-Pk {:.3} RMS {:.3} Est. {freq} · {len} samples",
+                first.name,
+                max - min,
+                (sum / count as f64).sqrt()
+            )
+        };
         if focus == 0
             && pairs > 0
             && first.name == "V"
@@ -742,8 +850,8 @@ impl PlotView {
         f.render_widget(
             Paragraph::new(if fft {
                 let samples: Vec<_> = v.range(start..end).copied().collect();
-                analysis::spectrum(&samples, 1000. * (len - 1) as f64 / width)
-            } else if let Some((x, _)) = hover {
+                analysis::spectrum(&samples, 1000. * len.saturating_sub(1) as f64 / width)
+            } else if let Some((x, _)) = hover.filter(|_| n > 0) {
                 let ms = origin + width * (x - chart.x) as f64 / (chart.width - 1) as f64;
                 let at = cursors::sample_index(times, ms);
                 let mut text = format!(" {ms:.3}ms");
@@ -751,7 +859,11 @@ impl PlotView {
                     if self.hidden & (1 << i) == 0 {
                         let value = cursors::interpolate(&ch.values, at, self.scope.logic)
                             * if i == 1 { current_scale } else { scale };
-                        text += &format!("   {} {value:+.3}", ch.name);
+                        text += &if value.is_finite() {
+                            format!("   {} {value:+.3}", ch.name)
+                        } else {
+                            format!("   {} —", ch.name)
+                        };
                     }
                 }
                 text
@@ -820,6 +932,274 @@ mod tests {
         s.zoom(2., 0.2);
         assert!((1. - s.offset - 0.8 / s.zoom - 0.2).abs() < 1e-8);
     }
+    fn studio() -> StudioConfig {
+        let mut c = lowlvl_core::config::Config::default().studio;
+        c.cursors = true;
+        c.axes = true;
+        c.grid = true;
+        c.wheel = true;
+        c
+    }
+
+    fn draw(p: &mut PlotView, a: Rect, c: &StudioConfig) -> ratatui::buffer::Buffer {
+        let reg = lowlvl_core::theme::ThemeRegistry::load(None);
+        let pal = Palette::new(reg.resolve("Lowlvl Dark").0);
+        let mut t =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(a.width, a.height)).unwrap();
+        t.draw(|f| p.advanced(f, a, &pal, c)).unwrap();
+        t.backend().buffer().clone()
+    }
+
+    fn row_text(b: &ratatui::buffer::Buffer, y: u16) -> String {
+        (0..b.area.width).map(|x| b[(x, y)].symbol()).collect()
+    }
+
+    /// Everything the renderer divides by or indexes with is finite,
+    /// clamped and ordered.
+    fn assert_sane(p: &PlotView, what: &str) {
+        let s = &p.scope;
+        assert!(
+            s.zoom.is_finite() && (ZOOM_X.0..=ZOOM_X.1).contains(&s.zoom),
+            "{what}: zoom {}",
+            s.zoom
+        );
+        assert!(
+            s.gain.is_finite() && (ZOOM_Y.0..=ZOOM_Y.1).contains(&s.gain),
+            "{what}: gain {}",
+            s.gain
+        );
+        assert!(
+            s.offset.is_finite() && s.offset >= 0. && s.offset <= 1. - 1. / s.zoom + 1e-12,
+            "{what}: offset {}",
+            s.offset
+        );
+        assert!(
+            s.cursors
+                .iter()
+                .all(|c| c.is_finite() && (0. ..=1.).contains(c)),
+            "{what}: cursors {:?}",
+            s.cursors
+        );
+        if let Some((origin, width)) = s.window {
+            assert!(
+                origin.is_finite() && width.is_finite() && width > 0.,
+                "{what}: x bounds {origin} + {width}"
+            );
+        }
+        if let Some((lo, hi, _)) = s.range {
+            assert!(
+                lo.is_finite() && hi.is_finite() && lo <= hi,
+                "{what}: y bounds {lo}..{hi}"
+            );
+        }
+    }
+
+    /// The chart is drawn: info line, Y axis labels, grid dots, A/B handles
+    /// and the stats line, never a blank area between toolbar and status.
+    fn assert_chart_drawn(b: &ratatui::buffer::Buffer, a: Rect, c: &StudioConfig, what: &str) {
+        let r = chart(a, c);
+        assert!(
+            row_text(b, a.y + 1).contains('×'),
+            "{what}: info line missing"
+        );
+        assert!(
+            row_text(b, a.bottom() - 2).contains("Min"),
+            "{what}: stats line missing"
+        );
+        let inside = (r.y..r.bottom())
+            .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
+            .filter(|&(x, y)| b[(x, y)].symbol() != " ")
+            .count();
+        assert!(
+            inside > r.width as usize,
+            "{what}: chart area is blank ({inside} cells)"
+        );
+        let axis = (r.y..r.bottom())
+            .filter(|&y| (a.x..a.x + 10).any(|x| b[(x, y)].symbol() != " "))
+            .count();
+        assert!(axis >= 5, "{what}: Y axis labels missing");
+        let handles = row_text(b, r.y - 1);
+        assert!(
+            handles.contains('A') && handles.contains('B'),
+            "{what}: A/B cursors missing"
+        );
+    }
+
+    fn wheel(p: &mut PlotView, a: Rect, c: &StudioConfig, up: bool, shift: bool, column: u16) {
+        use ratatui::crossterm::event::KeyModifiers;
+        p.pointer(
+            a,
+            MouseEvent {
+                kind: if up { M::ScrollUp } else { M::ScrollDown },
+                column,
+                row: chart(a, c).y + 3,
+                modifiers: if shift {
+                    KeyModifiers::SHIFT
+                } else {
+                    KeyModifiers::NONE
+                },
+            },
+            c,
+        );
+    }
+
+    #[test]
+    fn wheel_stress_never_breaks_the_view() {
+        let c = studio();
+        let a = Rect::new(0, 0, 120, 34);
+        let r = chart(a, &c);
+        let live = || {
+            let mut p = PlotView::new("demo");
+            for i in 0..1500 {
+                p.feed(format!("{}\n", (f64::from(i) / 9.).sin() * 2.).as_bytes());
+            }
+            p
+        };
+        // A channel that stops printing: its newest samples are NaN padding.
+        let gappy = || {
+            let mut p = PlotView::new("demo");
+            for i in 0..600 {
+                p.feed(format!("x:{i} y:2\n").as_bytes());
+            }
+            for _ in 0..600 {
+                p.feed(b"y:2\n");
+            }
+            p
+        };
+        // Event i of a sequence → (wheel up, Shift held).
+        type Step = fn(usize) -> (bool, bool);
+        let sequences: [(&str, Step); 5] = [
+            ("500 up", |_| (true, false)),
+            ("500 down", |_| (false, false)),
+            ("alternating", |i| (i % 2 == 0, false)),
+            ("shift up", |_| (true, true)),
+            ("shift down", |_| (false, true)),
+        ];
+        let columns = [
+            0,
+            r.x,
+            r.x + r.width / 2,
+            r.right() - 1,
+            r.right() + 40,
+            u16::MAX,
+        ];
+        for (data, make) in [
+            ("live", &live as &dyn Fn() -> PlotView),
+            ("gappy", &gappy),
+            ("empty", &|| PlotView::new("demo")),
+        ] {
+            for (name, step) in sequences {
+                for &col in &columns {
+                    for first_frame in [false, true] {
+                        let mut p = make();
+                        let what =
+                            format!("{data} / {name} / column {col} / drawn first {first_frame}");
+                        if first_frame {
+                            draw(&mut p, a, &c);
+                        }
+                        for i in 0..500 {
+                            let (up, shift) = step(i);
+                            wheel(&mut p, a, &c, up, shift, col);
+                            assert_sane(&p, &what);
+                            // A frame every few events, like the real loop.
+                            if i % 25 == 24 {
+                                draw(&mut p, a, &c);
+                                assert_sane(&p, &what);
+                            }
+                        }
+                        let b = draw(&mut p, a, &c);
+                        assert_sane(&p, &what);
+                        if data != "empty" {
+                            assert_chart_drawn(&b, a, &c, &what);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zooming_into_nan_padding_keeps_the_chart_and_says_so() {
+        let mut c = studio();
+        // Free-run: a trigger would snap back to the last edge with data.
+        c.trigger = "Auto".into();
+        let a = Rect::new(0, 0, 120, 34);
+        let mut p = PlotView::new("demo");
+        // `x` stops printing: the newest slice of the focused channel is NaN.
+        for i in 0..600 {
+            p.feed(format!("x:{} y:2\n", i % 7).as_bytes());
+        }
+        for _ in 0..600 {
+            p.feed(b"y:2\n");
+        }
+        let right = chart(a, &c).right() - 1;
+        for i in 0..200 {
+            wheel(&mut p, a, &c, true, false, right);
+            if i % 4 == 3 {
+                draw(&mut p, a, &c);
+            }
+        }
+        assert_eq!(p.scope.zoom, ZOOM_X.1);
+        let b = draw(&mut p, a, &c);
+        assert_chart_drawn(&b, a, &c, "zoomed into NaN padding");
+        let text: String = (0..a.height).map(|y| row_text(&b, y)).collect();
+        assert!(text.contains("No samples in zoomed range"), "{text}");
+        // [R] resets zoom, gain and pan, and auto Y comes back.
+        p.scope_key(K::Char('r'), &c);
+        assert_eq!((p.scope.zoom, p.scope.gain, p.scope.offset), (1., 1., 0.));
+        assert!(!p.scope.locked);
+        let b = draw(&mut p, a, &c);
+        let text: String = (0..a.height).map(|y| row_text(&b, y)).collect();
+        assert!(!text.contains("No samples in zoomed range"));
+    }
+
+    #[test]
+    fn trackpad_burst_is_paced_per_frame() {
+        let c = studio();
+        let a = Rect::new(0, 0, 120, 34);
+        let mut p = PlotView::new("demo");
+        p.feed(b"1\n2\n3\n");
+        let mid = chart(a, &c).x + 40;
+        // A 50 ms flick: 60 notches before the next frame.
+        for _ in 0..60 {
+            wheel(&mut p, a, &c, true, false, mid);
+        }
+        assert!(p.scope.zoom < 2., "one frame zoomed to {}", p.scope.zoom);
+        draw(&mut p, a, &c);
+        // The opposite direction is never blocked by the budget.
+        wheel(&mut p, a, &c, false, false, mid);
+        for _ in 0..60 {
+            wheel(&mut p, a, &c, true, false, mid);
+        }
+        assert!(p.scope.zoom < 4.);
+    }
+
+    #[test]
+    fn sanitize_heals_poisoned_state() {
+        let mut s = Scope {
+            zoom: f64::NAN,
+            offset: f64::INFINITY,
+            gain: 0.,
+            vertical: f64::NEG_INFINITY,
+            cursors: [f64::NAN, 7.],
+            range: Some((2., 1., std::time::Instant::now())),
+            ..Default::default()
+        };
+        s.sanitize();
+        assert_eq!(
+            (s.zoom, s.offset, s.gain, s.vertical),
+            (1., 0., ZOOM_Y.0, 0.)
+        );
+        assert_eq!(s.cursors, [0.5, 1.]);
+        assert!(s.range.is_none());
+        s.zoom(f64::NAN, f64::NAN);
+        s.zoom(0., 0.5);
+        assert_eq!(s.zoom, 1.);
+        assert_eq!(anchor(Rect::new(5, 0, 1, 1), 99), 0.5);
+        assert_eq!(anchor(Rect::new(5, 0, 11, 1), 0), 0.);
+        assert_eq!(anchor(Rect::new(5, 0, 11, 1), 99), 1.);
+    }
+
     #[test]
     fn modes_persist() {
         let mut c = lowlvl_core::config::Config::default();
