@@ -5,7 +5,7 @@ use ratatui::{
     Frame,
     crossterm::event::{KeyCode as K, KeyEvent},
     layout::Rect,
-    widgets::{Block, Clear, Paragraph},
+    widgets::{Block, Paragraph},
 };
 const GROUPS: [&str; 6] = [
     "Text Editor",
@@ -423,7 +423,7 @@ impl App {
         let muted = p.fg(Slot::UiMuted);
         let selected = p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg));
         let box_for = |name: String, on| Block::bordered().border_style(p.border(on)).title(name);
-        f.render_widget(Clear, a);
+        crate::hover::modal(f, a);
         f.render_widget(Block::default().style(p.base()), a);
         let input = st.edit.as_ref().map(|(_, v)| v).unwrap_or(&st.query);
         let path = self
@@ -505,6 +505,9 @@ impl App {
             if y >= h - 4 {
                 break;
             }
+            if !name.is_empty() {
+                crate::hover::item(rect(1, y, w - 2, 1));
+            }
             f.render_widget(
                 Paragraph::new(format!("{icon} {name}")).style(if on && !name.is_empty() {
                     if child { accent } else { selected }
@@ -531,6 +534,7 @@ impl App {
             for (i, (id, title, value)) in rows.iter().enumerate().skip(start).take(count) {
                 let y = 5 + (i - start) as u16 * step;
                 let r = rect(w + 1, y, a.width - w - 2, step);
+                crate::hover::item(r);
                 let inner = if step > 1 {
                     let b = box_for(format!(" {title} "), i == sel);
                     let area = b.inner(r);

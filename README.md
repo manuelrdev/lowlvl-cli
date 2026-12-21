@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.2.0): try it and report feedback
+## Public test (v1.2.1): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 
@@ -50,11 +50,13 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 |---|---|---|
 | Runs in | any terminal, SSH, tmux, a Pi console | its own native window (macOS, Windows, Linux) |
 | Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX |
-| Binary (Apple Silicon, v1.2.0) | 10.3 MB | 11.3 MB |
+| Binary (Apple Silicon, v1.2.1) | 10.3 MB | 11.3 MB |
 | Idle memory on macOS (measured) | 9 MB RSS | 61 MB footprint at 1280×720, 84 MB at 1920×1080 |
 | Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` |
 
 Both are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings and Developer folder.
+
+> **Windows tip:** verify the zip with the release's `checksums.txt` (SHA-256, `Get-FileHash`). Until the `.exe` is code-signed, SmartScreen may warn: choose **More info → Run anyway**.
 
 ![lowlvl-desktop drawing the Home dashboard with its CPU renderer](website/assets/desktop/home.png)
 

@@ -66,6 +66,8 @@ jobs:
           - { target: x86_64-unknown-linux-musl,   os: ubuntu-latest, musl: true }
           - { target: aarch64-unknown-linux-musl,  os: ubuntu-24.04-arm, musl: true }
     runs-on: ${{ matrix.os }}
+    env:
+      AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
     permissions:
       contents: read
       id-token: write
@@ -87,6 +89,24 @@ jobs:
           [ -f "$exe.exe" ] && exe="$exe.exe"
           "$exe" --version
           grep -q "${{ matrix.target }}" <<<"$("$exe" --version)"
+      # Optional Azure Artifact Signing. Add the AZURE_* secrets in GitHub
+      # Settings → Secrets and this signs every Windows .exe with no workflow
+      # edits; without them the step is skipped. (Secrets cannot appear in
+      # `if:` directly, so the job exposes the endpoint as an env value.)
+      - name: Sign lowlvl-cli.exe (Azure Artifact Signing)
+        if: ${{ runner.os == 'Windows' && env.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files: ${{ github.workspace }}\target\${{ matrix.target }}\release\lowlvl-cli.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
       - name: Package
         id: pkg
         shell: bash
@@ -120,6 +140,8 @@ jobs:
           - { target: x86_64-unknown-linux-gnu,    os: ubuntu-22.04 }
           - { target: aarch64-unknown-linux-gnu,   os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
+    env:
+      AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
     permissions:
       contents: read
       id-token: write
@@ -143,6 +165,24 @@ jobs:
             "$exe" --render-frame frame.json --cols 2 --out frame.png
             test -s frame.png
           fi
+      # Optional Azure Artifact Signing. Add the AZURE_* secrets in GitHub
+      # Settings → Secrets and this signs every Windows .exe with no workflow
+      # edits; without them the step is skipped. (Secrets cannot appear in
+      # `if:` directly, so the job exposes the endpoint as an env value.)
+      - name: Sign lowlvl-desktop.exe (Azure Artifact Signing)
+        if: ${{ runner.os == 'Windows' && env.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files: ${{ github.workspace }}\target\${{ matrix.target }}\release\lowlvl-desktop.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
       - name: Package
         id: pkg
         shell: bash

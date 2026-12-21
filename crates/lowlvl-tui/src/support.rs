@@ -139,6 +139,7 @@ fn measure() -> io::Result<[Option<f64>; 4]> {
     cmd.arg("--bench-worker")
         .stdin(Stdio::null())
         .stdout(Stdio::piped());
+    lowlvl_engine::proc::configure_background_command(&mut cmd);
     let start = Instant::now();
     let mut child = cmd.spawn()?;
     let mut lines = io::BufReader::new(child.stdout.take().unwrap()).lines();
@@ -162,9 +163,11 @@ fn summarize(mut data: Vec<f64>) -> Value {
     json!({"median":mid,"p95":data[(95*n).div_ceil(100)-1],"samples":data})
 }
 fn query(program: &str, args: &[&str]) -> String {
-    Command::new(program)
-        .args(args)
+    let mut cmd = Command::new(program);
+    lowlvl_engine::proc::configure_background_command(&mut cmd);
+    cmd.args(args)
         .env("LC_ALL", "C")
+        .stdin(Stdio::null())
         .output()
         .ok()
         .filter(|o| o.status.success())

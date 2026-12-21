@@ -2109,14 +2109,24 @@ impl App {
                             {
                                 self.open_file(&path);
                             };
+                            self.reset_board_attempt();
                             return None;
                         }
-                        KeyCode::Esc | KeyCode::Char('n' | 'N') => return None,
+                        // Retry from the failed step with a clean slate.
+                        KeyCode::Char('r' | 'R') => {
+                            self.board_answer(&check, true);
+                            return Some(Overlay::BoardUpdate { check, sel });
+                        }
+                        KeyCode::Esc | KeyCode::Char('n' | 'N') => {
+                            self.reset_board_attempt();
+                            return None;
+                        }
                         _ => return Some(Overlay::BoardUpdate { check, sel }),
                     }
                 }
                 if self.boards.phase == Phase::Rosetta {
                     if matches!(k.code, KeyCode::Esc | KeyCode::Char('n' | 'N')) {
+                        self.reset_board_attempt();
                         return None;
                     }
                     if matches!(k.code, KeyCode::Char('r' | 'R'))

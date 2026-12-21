@@ -211,7 +211,9 @@ fn install_for_os(exe: &Path) -> Result<Created, String> {
             .map(Path::new)
             .find(|p| p.is_file())
         {
-            let _ = std::process::Command::new(gio)
+            let mut cmd = std::process::Command::new(gio);
+            lowlvl_engine::proc::configure_background_command(&mut cmd);
+            let _ = cmd
                 .args(["set"])
                 .arg(&file)
                 .args(["metadata::trusted", "true"])
@@ -257,7 +259,9 @@ foreach($dir in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFold
   $out+=$p
 }
 $out -join "`n""#;
-    let out = std::process::Command::new(shell)
+    let mut cmd = std::process::Command::new(shell);
+    lowlvl_engine::proc::configure_background_command(&mut cmd);
+    let out = cmd
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .env("LOWLVL_LNK_TARGET", &target)
         .env("LOWLVL_LNK_ARGS", &args)

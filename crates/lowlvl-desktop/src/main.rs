@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+// A GUI app on Windows: no console window behind it, and closing a console
+// can never take the IDE down with it.
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 //! `lowlvl-desktop`: lowlvl-cli in its own native window.
 //!
 //! winit owns the window and raw input on every OS; the IDE runs on its own
@@ -276,6 +279,7 @@ impl App {
         let icon = match shape {
             Pointer::Text => CursorIcon::Text,
             Pointer::ResizeHorizontal => CursorIcon::EwResize,
+            Pointer::Hand => CursorIcon::Pointer,
             Pointer::Default => CursorIcon::Default,
         };
         if icon != self.icon
@@ -445,6 +449,10 @@ impl ApplicationHandler<UserEvent> for App {
                 if let Some(g) = &self.gfx {
                     g.window.request_redraw();
                 }
+                // The layout under a still pointer may have changed.
+                if self.last_cell.0 != u16::MAX {
+                    self.set_cursor_icon(self.last_cell);
+                }
             }
             UserEvent::Copy(text) => {
                 if let Some(c) = self.clipboard() {
@@ -504,15 +512,23 @@ impl ApplicationHandler<UserEvent> for App {
                 let at = self.cell_at();
                 if at != self.last_cell {
                     self.last_cell = at;
-                    if let Some(b) = self.held {
-                        self.send(Event::Mouse(input::mouse(
-                            MouseEventKind::Drag(input::button(b)),
-                            at,
-                            self.mods,
-                        )));
-                    }
+                    // A held button drags; otherwise a bare move drives hover.
+                    let kind = match self.held {
+                        Some(b) => MouseEventKind::Drag(input::button(b)),
+                        None => MouseEventKind::Moved,
+                    };
+                    self.send(Event::Mouse(input::mouse(kind, at, self.mods)));
                     self.set_cursor_icon(at);
                 }
+            }
+            WindowEvent::CursorLeft { .. } => {
+                // Column u16::MAX tells the IDE the pointer left: clear hover.
+                self.last_cell = (u16::MAX, u16::MAX);
+                self.send(Event::Mouse(input::mouse(
+                    MouseEventKind::Moved,
+                    (u16::MAX, u16::MAX),
+                    self.mods,
+                )));
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let b = match button {

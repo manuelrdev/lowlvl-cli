@@ -9,7 +9,7 @@
 //! shown is the one lowlvl-cli last flashed (or "unknown"). Updating is a
 //! separate, user-confirmed step.
 
-use crate::arduino_cli::{ArduinoCli, BOARD_PRESETS, CliError, InstalledPlatform};
+use crate::arduino_cli::{ArduinoCli, BOARD_PRESETS, CliError, DetectedPort, InstalledPlatform};
 use crate::proc::ToolCommand;
 use crate::updater::{is_newer, now_secs};
 use lowlvl_core::manifest::is_valid_fqbn;
@@ -466,13 +466,16 @@ pub fn parse_firmware_list(bytes: &[u8]) -> Vec<FirmwareEntry> {
 
 /// Newest firmware for `fqbn`.
 pub fn latest_firmware<'a>(entries: &'a [FirmwareEntry], fqbn: &str) -> Option<&'a FirmwareEntry> {
-    entries.iter().filter(|e| e.fqbn == fqbn).reduce(|a, b| {
-        if is_newer(&a.version, &b.version) {
-            b
-        } else {
-            a
-        }
-    })
+    entries
+        .iter()
+        .filter(|e| same_id(&e.fqbn, fqbn))
+        .reduce(|a, b| {
+            if is_newer(&a.version, &b.version) {
+                b
+            } else {
+                a
+            }
+        })
 }
 
 /// What the app knows about the port being checked.
@@ -592,7 +595,7 @@ pub async fn check_detected(
         }
     }
     let installed = o.cli.core_list().await.map_err(|e| e.to_string())?;
-    let core = match installed.iter().find(|p| p.id == platform) {
+    let core = match installed.iter().find(|p| same_id(&p.id, &platform)) {
         Some(p) => core_update(p, true),
         None => {
             let found = o
@@ -602,7 +605,7 @@ pub async fn check_detected(
                 .map_err(|e| e.to_string())?;
             let p = found
                 .iter()
-                .find(|p| p.id == platform)
+                .find(|p| same_id(&p.id, &platform))
                 .ok_or_else(|| format!("platform {platform} not found"))?;
             core_update(p, false)
         }
@@ -731,6 +734,61 @@ fn valid_token(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '+'))
 }
 
+/// Platform ids and FQBNs compare case-insensitively: arduino-cli versions
+/// and index files disagree on case (`Arduino:renesas_uno`, `esp32:ESP32`).
+pub fn same_id(a: &str, b: &str) -> bool {
+    a.trim().eq_ignore_ascii_case(b.trim())
+}
+
+/// `installed` is `target` or newer (`v` prefixes and whitespace ignored).
+pub fn version_at_least(installed: &str, target: &str) -> bool {
+    let clean = |v: &str| v.trim().trim_start_matches(['v', 'V']).to_owned();
+    let (i, t) = (clean(installed), clean(target));
+    !i.is_empty() && (i == t || is_newer(&t, &i))
+}
+
+/// Whether arduino-cli lists every updated core at its target version or newer.
+/// `Err` says exactly which core is missing or behind.
+pub fn verify_cores(cores: &[InstalledPlatform], updates: &[BoardUpdate]) -> Result<(), String> {
+    for u in updates {
+        let UpdateKind::Core { platform, .. } = &u.kind else {
+            continue;
+        };
+        match cores.iter().find(|c| same_id(&c.id, platform)) {
+            None => return Err(format!("{platform} is not installed after the update")),
+            Some(c) if !version_at_least(&c.installed, &u.latest) => {
+                return Err(format!(
+                    "{platform} is {} after the update, expected {} or newer",
+                    if c.installed.is_empty() {
+                        "not installed"
+                    } else {
+                        c.installed.as_str()
+                    },
+                    u.latest
+                ));
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(())
+}
+
+/// The updated board is back: same port (case-insensitive, `COM5` == `com5`),
+/// or, after it re-enumerated on another port, the same USB serial number.
+pub fn board_is_back(ports: &[DetectedPort], port: &str, key: &str) -> bool {
+    let serial = key
+        .split_once('@')
+        .map_or_else(|| key.splitn(3, ':').nth(2), |_| None)
+        .filter(|s| !s.is_empty());
+    ports.iter().any(|p| {
+        same_id(&p.address, port)
+            || p.serial_number
+                .as_deref()
+                .zip(serial)
+                .is_some_and(|(a, b)| !a.is_empty() && same_id(a, b))
+    })
+}
+
 /// The command that applies one update (argument arrays only, validated).
 pub fn update_command(
     u: &BoardUpdate,
@@ -789,6 +847,80 @@ pub fn update_command(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn core(id: &str, installed: &str) -> InstalledPlatform {
+        InstalledPlatform {
+            id: id.into(),
+            installed: installed.into(),
+            latest: installed.into(),
+            name: id.into(),
+        }
+    }
+
+    fn upgrade(platform: &str, latest: &str) -> BoardUpdate {
+        BoardUpdate {
+            kind: UpdateKind::Core {
+                platform: platform.into(),
+                installed: true,
+            },
+            current: Some("1.5.0".into()),
+            latest: latest.into(),
+        }
+    }
+
+    #[test]
+    fn uno_r4_wifi_core_verifies_in_both_json_shapes() {
+        let wrapped = br#"{"platforms":[{"id":"Arduino:Renesas_UNO","installed_version":"1.6.0","latest_version":"1.6.0","releases":{"1.6.0":{"name":"Arduino UNO R4 Boards"}}}]}"#;
+        let bare = br#"[{"id":"arduino:renesas_uno","installed":"1.6.0","latest":"1.6.0"}]"#;
+        let update = [upgrade("arduino:renesas_uno", "1.6.0")];
+        for bytes in [&wrapped[..], &bare[..]] {
+            let cores = crate::arduino_cli::parse_core_list(bytes).unwrap();
+            assert_eq!(verify_cores(&cores, &update), Ok(()));
+        }
+        // Newer than the target (the index moved on) still verifies.
+        assert!(verify_cores(&[core("arduino:renesas_uno", "1.6.1")], &update).is_ok());
+        let behind = verify_cores(&[core("arduino:renesas_uno", "1.5.0")], &update).unwrap_err();
+        assert!(
+            behind.contains("1.5.0") && behind.contains("1.6.0"),
+            "{behind}"
+        );
+        assert!(
+            verify_cores(&[core("esp32:esp32", "4.0.0")], &update)
+                .unwrap_err()
+                .contains("not installed")
+        );
+        assert!(version_at_least("v4.0.0", "4.0.0"));
+        assert!(!version_at_least("", "1.0.0"));
+        assert!(same_id("ESP32:esp32", "esp32:esp32"));
+    }
+
+    #[test]
+    fn re_enumerated_board_is_found_by_serial() {
+        let port = |address: &str, sn: Option<&str>| DetectedPort {
+            address: address.into(),
+            label: address.into(),
+            protocol: "serial".into(),
+            vid: None,
+            pid: None,
+            serial_number: sn.map(Into::into),
+            boards: vec![],
+        };
+        let key = board_key(0x2341, 0x1002, Some("1CDBD4B8007C"), "COM5");
+        assert!(board_is_back(&[port("com5", None)], "COM5", &key));
+        assert!(board_is_back(
+            &[port("COM9", Some("1cdbd4b8007c"))],
+            "COM5",
+            &key
+        ));
+        assert!(!board_is_back(&[port("COM9", Some("other"))], "COM5", &key));
+        assert!(!board_is_back(&[], "COM5", &key));
+        let no_serial = board_key(0x2341, 0x1002, None, "COM5");
+        assert!(!board_is_back(
+            &[port("COM9", Some("x"))],
+            "COM5",
+            &no_serial
+        ));
+    }
 
     #[test]
     fn usb_table_and_platforms() {

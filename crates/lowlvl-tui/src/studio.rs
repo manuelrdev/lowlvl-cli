@@ -22,6 +22,12 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    /// Clickable areas of the last frame (see [`crate::hover`]).
+    pub(crate) hover: crate::hover::HitMap,
+    /// Last pointer position reported by a bare mouse move.
+    pub(crate) hover_pos: Option<(u16, u16)>,
+    /// What that position lands on; a redraw happens only when this changes.
+    pub(crate) hovered: Option<crate::hover::Hit>,
     /// Boards whose plug-in prompt was declined this session.
     pub declined: std::collections::BTreeSet<String>,
     /// Latest identified board `(name, fqbn, port)` waiting for its prompt.
@@ -292,11 +298,13 @@ impl App {
                     }),
                     b,
                 );
+                crate::hover::button(b);
                 self.desk.files.push((b, i));
                 x = b.right();
             }
         }
         let add = Rect::new(x, r.y, 3, 1);
+        crate::hover::button(add);
         self.desk.buttons.push((add, Action::NewSketch));
         f.render_widget(Paragraph::new("[+]").style(p.fg(Slot::UiAccent)), add);
         r.y += 1;
@@ -349,6 +357,7 @@ impl App {
                 p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))
             };
             f.render_widget(Paragraph::new(label).style(style), b);
+            crate::hover::button(b);
             match action {
                 Some(a) => self.desk.buttons.push((b, a)),
                 None if i == 4 => self.desk.split_button = b,
@@ -362,6 +371,7 @@ impl App {
         self.desk.toolbar_end = r.y;
         if self.code_split() && r.height >= 8 && r.width >= 56 {
             self.desk.bridge.button = Rect::new(r.x, r.y, r.width.min(22), 1);
+            crate::hover::button(self.desk.bridge.button);
             let label = crate::platform_hint("[Alt+L] Link A ↔ B");
             let title = self
                 .project
@@ -493,8 +503,17 @@ impl App {
         use crate::Pointer;
         let pt = (x, y).into();
         if !self.overlays.is_empty() || self.desk.dialog.is_some() {
-            return Pointer::Default;
+            return if self.desk.hover.at(x, y).is_some() {
+                Pointer::Hand
+            } else {
+                Pointer::Default
+            };
         }
+        let hand = if self.desk.hover.at(x, y).is_some() {
+            Pointer::Hand
+        } else {
+            Pointer::Default
+        };
         let plot = |v: &crate::views::serial::PlotView, area: Rect| {
             let area = if v.body.height > 0 { v.body } else { area };
             if self.config.plotter_mode == PlotMode::Advanced
@@ -502,7 +521,7 @@ impl App {
             {
                 Pointer::ResizeHorizontal
             } else {
-                Pointer::Default
+                hand
             }
         };
         if self.desk.plot_area.contains(pt)
@@ -520,7 +539,7 @@ impl App {
                 Pointer::Text
             }
             Content::Manager(m) if m.typing && y == self.desk.main.y => Pointer::Text,
-            _ => Pointer::Default,
+            _ => hand,
         }
     }
     pub(crate) fn key_click(&mut self, code: K) {
@@ -1160,6 +1179,7 @@ fn recovery_hit(
         | (Phase::Failed, true, 19..=29)
         | (Phase::Failed, false, 2..=12) => Some(K::Esc),
         (Phase::Failed, true, 2..=17) => Some(K::Enter),
+        (Phase::Failed, true, 33..=41) | (Phase::Failed, false, 15..=23) => Some(K::Char('r')),
         _ => None,
     }
 }
@@ -1176,6 +1196,8 @@ fn recovery_buttons_match_visible_actions() {
         assert_eq!(hit(Failed, true, 3), Some(K::Enter));
         assert_eq!(hit(Failed, true, 21), Some(K::Esc));
         assert_eq!(hit(Failed, false, 3), Some(K::Esc));
+        assert_eq!(hit(Failed, true, 35), Some(K::Char('r')));
+        assert_eq!(hit(Failed, false, 16), Some(K::Char('r')));
     }
 }
 

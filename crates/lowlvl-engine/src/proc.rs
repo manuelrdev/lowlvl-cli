@@ -20,6 +20,42 @@ use tokio::sync::mpsc;
 
 use crate::process_registry::{self, ProcGuard};
 
+/// `CREATE_NO_WINDOW`: a console child of a GUI process (lowlvl-desktop.exe)
+/// would otherwise open a console window of its own.
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Starts a program without a console window on Windows (a no-op elsewhere).
+/// Every background tool (arduino-cli, esptool, arduino-fwuploader, probe-rs,
+/// clangd, PowerShell probes, taskkill) goes through this; only launchers
+/// that are meant to open a terminal skip it.
+pub trait BackgroundCommand {
+    fn no_console(&mut self) -> &mut Self;
+}
+
+impl BackgroundCommand for std::process::Command {
+    fn no_console(&mut self) -> &mut Self {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            self.creation_flags(CREATE_NO_WINDOW);
+        }
+        self
+    }
+}
+
+impl BackgroundCommand for Command {
+    fn no_console(&mut self) -> &mut Self {
+        #[cfg(windows)]
+        self.creation_flags(CREATE_NO_WINDOW);
+        self
+    }
+}
+
+/// Free-function form of [`BackgroundCommand::no_console`].
+pub fn configure_background_command<C: BackgroundCommand>(cmd: &mut C) {
+    cmd.no_console();
+}
+
 /// Cap on captured output per stream to keep memory bounded.
 pub const MAX_CAPTURE_BYTES: usize = 32 * 1024 * 1024;
 
@@ -156,7 +192,8 @@ impl ToolCommand {
             .stdin(stdin)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true);
+            .kill_on_drop(true)
+            .no_console();
         process_registry::own_group(&mut cmd);
         if let Some(d) = &self.cwd {
             cmd.current_dir(d);

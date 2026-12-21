@@ -22,27 +22,45 @@ pub fn spawn_reader(tx: UnboundedSender<AppEvent>, ctl: InputControl) -> std::io
     std::thread::Builder::new()
         .name("lowlvl-input".into())
         .spawn(move || {
+            // Pointer motion is coalesced: only the latest position is sent,
+            // and only once the burst pauses or another event arrives, so a
+            // stream of moves never delays a click or forces extra frames.
+            let mut moved: Option<event::Event> = None;
+            let send = |ev| tx.send(AppEvent::Term(ev)).is_ok();
             while !ctl.stop.load(Ordering::Relaxed) {
                 if ctl.paused.load(Ordering::Relaxed) {
+                    moved = None;
                     std::thread::sleep(Duration::from_millis(30));
                     continue;
                 }
-                match event::poll(Duration::from_millis(50)) {
+                let wait = if moved.is_some() { 12 } else { 50 };
+                match event::poll(Duration::from_millis(wait)) {
                     Ok(true) => match event::read() {
                         Ok(event::Event::Key(key)) if !is_press(&key) => continue,
-                        // Bare pointer motion (any-event tracking) drives nothing, but a
-                        // stream of it forced a redraw per move and delayed real clicks.
-                        Ok(event::Event::Mouse(m)) if m.kind == event::MouseEventKind::Moved => {
-                            continue;
+                        Ok(ev @ event::Event::Mouse(m))
+                            if m.kind == event::MouseEventKind::Moved =>
+                        {
+                            moved = Some(ev);
                         }
                         Ok(ev) => {
-                            if tx.send(AppEvent::Term(ev)).is_err() {
+                            if let Some(m) = moved.take()
+                                && !send(m)
+                            {
+                                break;
+                            }
+                            if !send(ev) {
                                 break;
                             }
                         }
                         Err(_) => std::thread::sleep(Duration::from_millis(50)),
                     },
-                    Ok(false) => {}
+                    Ok(false) => {
+                        if let Some(m) = moved.take()
+                            && !send(m)
+                        {
+                            break;
+                        }
+                    }
                     Err(_) => std::thread::sleep(Duration::from_millis(50)),
                 }
             }

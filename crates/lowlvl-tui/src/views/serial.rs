@@ -487,6 +487,7 @@ impl SerialView {
                 break;
             }
             f.render_widget(Paragraph::new(label).style(pal.fg(Slot::UiAccent)), hit);
+            crate::hover::button(hit);
             self.controls.push((hit, key));
             x = hit.right() + 1;
         }
@@ -613,6 +614,7 @@ impl PlotView {
                 break;
             }
             spans.push(Span::raw(" "));
+            crate::hover::button(Rect::new(x + 1, area.y, w, 1));
             self.header_hits.push((Rect::new(x + 1, area.y, w, 1), key));
             spans.push(Span::styled(label, pal.fg(Slot::UiAccent)));
             x += 1 + w;

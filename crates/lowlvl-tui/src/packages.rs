@@ -6,7 +6,7 @@ use ratatui::{
     Frame,
     crossterm::event::{KeyCode as K, KeyEvent},
     layout::Rect,
-    widgets::{Block, Clear, Paragraph, Wrap},
+    widgets::{Block, Paragraph, Wrap},
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -290,6 +290,7 @@ async fn run(
         .env("LOWLVL_SWO", c.swo.to_string())
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true);
+    lowlvl_engine::proc::configure_background_command(&mut cmd);
     let mut child = cmd
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -948,7 +949,7 @@ impl App {
                 .border_style(p.border(active))
                 .style(p.base())
         };
-        f.render_widget(Clear, a);
+        crate::hover::modal(f, a);
         f.render_widget(Block::default().style(p.base()), a);
         let (hits, x) = crate::catalog::switcher(f, rect(0, 1, a.width, 1), false, &p);
         m.switch_hits = hits;
@@ -1002,6 +1003,7 @@ impl App {
         let w = split.saturating_sub(4);
         for j in (offset..total).take(((bottom - LIST_TOP) / step) as usize) {
             let y = LIST_TOP + (j - offset) as u16 * step;
+            crate::hover::item(rect(1, y, split.saturating_sub(2), step));
             let selected = j == if tool { m.command } else { m.sel };
             let st = if selected && !m.details {
                 p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg))

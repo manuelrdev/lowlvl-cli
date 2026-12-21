@@ -11,7 +11,7 @@ use ratatui::{
     Frame,
     crossterm::event::{KeyCode as K, KeyEvent, KeyModifiers as M},
     layout::Rect,
-    widgets::{Clear, Paragraph},
+    widgets::Paragraph,
 };
 
 pub const HELP: &str = "Ctrl+1..8 Workspaces · Esc Back · 2×Esc Home
@@ -288,7 +288,7 @@ impl App {
         let b = popup_block(title, &self.pal).title_bottom(" ↑↓ Enter select · Esc cancel ");
         let inner = b.inner(a);
         self.desk.choice_area = inner;
-        f.render_widget(Clear, a);
+        crate::hover::modal(f, a);
         f.render_widget(b, a);
         for (i, s) in rows.iter().take(inner.height as usize).enumerate() {
             let style = if i == sel {

@@ -12,14 +12,14 @@ use crate::widgets::{centered, popup_block};
 use lowlvl_core::theme::Slot;
 use lowlvl_engine::arduino_cli::ArduinoCli;
 use lowlvl_engine::boards::{
-    BOARD_STATE_FILE, BoardCheck, BoardState, CheckOptions, PortHint, UpdateKind, check_detected,
-    identify_usb, update_command,
+    BOARD_STATE_FILE, BoardCheck, BoardState, CheckOptions, PortHint, UpdateKind, board_is_back,
+    check_detected, identify_usb, update_command, verify_cores,
 };
 use lowlvl_engine::proc::ToolCommand;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -69,9 +69,9 @@ pub struct BoardWatch {
     pub probing: bool,
     pub phase: Phase,
     pub failure: Option<Failure>,
-    progress: Option<(u8, String)>,
+    pub(crate) progress: Option<(u8, String)>,
     pub scroll: usize,
-    lines: std::collections::VecDeque<String>,
+    pub(crate) lines: std::collections::VecDeque<String>,
 }
 
 impl BoardWatch {
@@ -531,11 +531,7 @@ impl App {
                         if let Some(info) = self.ports.iter().find(|p| p.name == port) {
                             c.board = self.board_name(info).to_owned();
                         }
-                        self.boards.phase = Phase::Ask;
-                        self.boards.failure = None;
-                        self.boards.lines.clear();
-                        self.boards.progress = None;
-                        self.boards.scroll = 0;
+                        self.reset_board_attempt();
                         self.overlays
                             .push(Overlay::BoardUpdate { check: c, sel: 0 });
                     }
@@ -567,12 +563,21 @@ impl App {
         self.maybe_check_boards();
     }
 
+    /// Forget everything about the previous attempt: an old error, log path
+    /// or progress line must never show up in a fresh one.
+    pub fn reset_board_attempt(&mut self) {
+        self.boards.phase = Phase::Ask;
+        self.boards.failure = None;
+        self.boards.lines.clear();
+        self.boards.progress = None;
+        self.boards.scroll = 0;
+    }
+
     pub fn board_answer(&mut self, check: &BoardCheck, yes: bool) -> bool {
         match self.boards.phase {
             Phase::Running => return true,
             Phase::Complete => return false,
-            Phase::Failed => return false,
-            Phase::Ask | Phase::Rosetta => {}
+            Phase::Ask | Phase::Rosetta | Phase::Failed => {}
         }
         if !yes {
             self.set_status(format!("{}: update available", check.board), false);
@@ -665,10 +670,9 @@ impl App {
         }
         let jt = self.register_job(crate::workspace::WindowKey::Output("Board update".into()));
         let retrying = self.boards.phase == Phase::Rosetta;
-        let start = self.boards.failure.take().map_or(0, |f| f.step);
-        self.boards.lines.clear();
-        self.boards.progress = None;
-        self.boards.scroll = 0;
+        // A retry resumes at the step that failed; nothing else carries over.
+        let start = self.boards.failure.as_ref().map_or(0, |f| f.step);
+        self.reset_board_attempt();
         let logs = self
             .paths
             .as_ref()
@@ -736,7 +740,16 @@ impl App {
                     fail(f);
                     return;
                 }
-
+                if firmware {
+                    // The flash tool's exit code 0 is the proof. Record it now so
+                    // a slow USB re-enumeration can never re-offer the same flash.
+                    if let Some(path) = &state {
+                        BoardState::record_firmware(path, &check.key, &u.latest);
+                    }
+                } else {
+                    // Installer archives are never needed again (best effort).
+                    let _ = cli.cache_clean_command().run().await;
+                }
                 done.push(format!("{} {}", u.subject(), u.latest));
             }
             jt.line("100% Verifying board...", false);
@@ -744,35 +757,57 @@ impl App {
                 .updates
                 .iter()
                 .any(|u| matches!(u.kind, UpdateKind::Firmware { .. }));
-            let mut verified = false;
-            for _ in 0..if firmware { 12 } else { 2 } {
-                tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-                let found = cli.board_list().await.is_ok_and(|ports| {
-                    ports.iter().any(|p| {
-                        p.address == check.port
-                            || p.serial_number.as_deref().is_some_and(|sn| {
-                                !sn.is_empty() && check.key.ends_with(&format!(":{sn}"))
-                            })
-                    })
-                });
-                if !found {
-                    continue;
+            // Cores live in arduino-cli's data folder: verify them there, never
+            // through the USB port (which may be re-enumerating right now).
+            if check
+                .updates
+                .iter()
+                .any(|u| matches!(u.kind, UpdateKind::Core { .. }))
+            {
+                let mut why = String::new();
+                let mut verified = false;
+                for attempt in 0..3 {
+                    if attempt > 0 {
+                        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                    }
+                    match cli.core_list().await {
+                        Ok(cores) => match verify_cores(&cores, &check.updates) {
+                            Ok(()) => {
+                                verified = true;
+                                break;
+                            }
+                            Err(e) => why = e,
+                        },
+                        Err(e) => why = format!("arduino-cli core list failed: {e}"),
+                    }
                 }
-                if let Ok(cores) = cli.core_list().await
-                    && check.updates.iter().all(|u| match &u.kind {
-                        UpdateKind::Core { platform, .. } => cores
-                            .iter()
-                            .any(|core| core.id == *platform && core.installed == u.latest),
-                        UpdateKind::Firmware { .. } => true,
-                    })
-                {
-                    verified = true;
-                    break;
+                if !verified {
+                    fail(runner.verification_failure(why).await);
+                    return;
                 }
             }
-            if !verified {
-                fail(runner.verification_failure().await);
-                return;
+            // After a flash, USB CDC boards reset and re-enumerate (sometimes on
+            // another port). Wait for it, but a slow board is a note, not a failure.
+            if firmware {
+                let until = std::time::Instant::now() + REENUMERATE;
+                let mut back = false;
+                while std::time::Instant::now() < until {
+                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                    if cli
+                        .board_list()
+                        .await
+                        .is_ok_and(|ports| board_is_back(&ports, &check.port, &check.key))
+                    {
+                        back = true;
+                        break;
+                    }
+                }
+                if !back {
+                    jt.line(
+                        "⚠ The board has not reappeared on USB yet. Unplug it and plug it back in if it does not show up.",
+                        true,
+                    );
+                }
             }
             if let Some(path) = state {
                 let mut saved = BoardState::load(&path);
@@ -865,6 +900,9 @@ impl App {
         }
     }
 }
+
+/// How long to wait for a USB board to come back after a firmware flash.
+const REENUMERATE: std::time::Duration = std::time::Duration::from_secs(8);
 
 fn stable(since: Option<Instant>) -> bool {
     since.is_none_or(|i| i.elapsed() >= std::time::Duration::from_millis(1500))
@@ -999,7 +1037,7 @@ pub fn render_board_prompt(
     }
     lines.push(Line::from(""));
     let area = board_area(screen);
-    f.render_widget(Clear, area);
+    crate::hover::modal(f, area);
     let block = popup_block("Board Update Available", pal);
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -1018,6 +1056,13 @@ pub fn render_board_prompt(
             Line::styled(error.reason.clone(), pal.fg(Slot::DiagWarning)),
             Line::from(error.fix.clone()),
         ];
+        if !error.detail.is_empty() {
+            detail.push(Line::from(""));
+            detail.push(Line::from(vec![
+                Span::styled("Cause: ", pal.fg(Slot::UiMuted)),
+                Span::styled(error.detail.clone(), pal.fg(Slot::DiagError)),
+            ]));
+        }
         if error.retry {
             detail.push(Line::from(
                 "R installs Rosetta 2 and accepts Apple's license. Esc cancels.",
@@ -1119,9 +1164,9 @@ pub fn render_board_prompt(
         ),
         Phase::Failed => Line::styled(
             if watch.failure.as_ref().is_some_and(|f| f.path.is_some()) {
-                " [Enter] Open Log  [Esc] Close"
+                " [Enter] Open Log  [Esc] Close  [R] Retry"
             } else {
-                " [Esc] Close"
+                " [Esc] Close  [R] Retry"
             },
             pal.fg(Slot::DiagError),
         ),

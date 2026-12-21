@@ -134,6 +134,7 @@ function renderDownload() {
   setCommand($("dl-cmd"), cmd);
   $("dl-label").textContent = os === "windows" ? "Install with one PowerShell command:" : os === "cargo" ? "Build and install with Cargo:" : "Install with one terminal command:";
   $("dl-where").textContent = WHERE[os];
+  $("dl-wintip").hidden = os !== "windows";
 
   // CPU switch for macOS and Linux
   const arch = $("dl-arch");
@@ -224,8 +225,8 @@ function paintBench() {
   const metric = (data, unit) => data ? data.median.toFixed(2) + unit : log ? "—" : pending;
   $("stat-frame").textContent = metric(log?.first_frame_ms, " ms");
   $("stat-ram").textContent = metric(log?.ram_monitor_open_mb, " MB");
-  // Uncompressed v1.2.0 release-profile executable measured on Apple Silicon.
-  const binary = key === "macos-arm64" ? 10755552 : asset?.binary_bytes || log?.binary_bytes;
+  // Uncompressed v1.2.1 release-profile executable measured on Apple Silicon.
+  const binary = key === "macos-arm64" ? 10789072 : asset?.binary_bytes || log?.binary_bytes;
   $("stat-binary").textContent = binary ? fmtSize(binary) : pending;
   $("stat-download").textContent = asset ? fmtSize(asset.size) : log?.download_bytes ? fmtSize(log.download_bytes) : "—";
   const script = "scripts/bench-" + os + (os === "windows" ? ".ps1" : ".sh");
@@ -295,6 +296,27 @@ async function setupBench() {
   } catch (_) { /* Direct release links still work offline or without metadata. */ }
 }
 
+/* ---------- screenshot lightbox ---------- */
+
+function setupLightbox() {
+  const box = $("lightbox");
+  if (!box || typeof box.showModal !== "function") return;
+  for (const shot of document.querySelectorAll(".showcase .shot")) {
+    shot.addEventListener("click", () => {
+      const small = shot.querySelector("img");
+      // Made on demand: an image without a source never sits in the page.
+      const img = document.createElement("img");
+      img.src = shot.dataset.full;
+      img.alt = small ? small.alt : "";
+      box.append(img);
+      box.showModal();
+    });
+  }
+  // Click anywhere (picture, backdrop or ×) or press Esc to close.
+  box.addEventListener("click", () => box.close());
+  box.addEventListener("close", () => box.querySelectorAll("img").forEach((img) => img.remove()));
+}
+
 /* ---------- boot ---------- */
 
 (async function main() {
@@ -302,6 +324,7 @@ async function setupBench() {
   setupCopy();
   setupNav();
   setupDownload();
+  setupLightbox();
   state.detected = await detectPlatform();
   state.os = state.detected.os;
   state.target = (TARGETS[state.os].find(([t]) => t.startsWith(state.detected.arch)) || TARGETS[state.os][0])[0];

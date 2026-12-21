@@ -11,7 +11,7 @@ use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
     text::{Line, Span},
-    widgets::{Clear, Paragraph, Wrap},
+    widgets::{Paragraph, Wrap},
 };
 
 use crate::app::App;
@@ -211,7 +211,7 @@ pub fn unavailable(pal: &Palette) -> Style {
 
 pub fn render(f: &mut Frame, screen: Rect, pal: &Palette, note: Option<&str>) {
     let r = area(screen, note.is_some());
-    f.render_widget(Clear, r);
+    crate::hover::modal(f, r);
     let block = crate::widgets::popup_block(TITLE, pal);
     let inner = block.inner(r);
     f.render_widget(block, r);

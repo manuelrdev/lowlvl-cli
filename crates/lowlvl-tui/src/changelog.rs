@@ -12,7 +12,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph};
+use ratatui::widgets::Paragraph;
 
 const CHANGELOG: &str = include_str!("../../../CHANGELOG.md");
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -113,7 +113,7 @@ pub fn title() -> String {
 
 pub fn render(f: &mut Frame, screen: Rect, p: &Palette, scroll: u16) -> u16 {
     let r = area(screen);
-    f.render_widget(Clear, r);
+    crate::hover::modal(f, r);
     let title = title();
     let block = crate::widgets::popup_block(&title, p);
     let inner = block.inner(r);

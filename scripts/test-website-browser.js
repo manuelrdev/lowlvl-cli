@@ -358,7 +358,7 @@ async function verifyModules(page) {
   await act("group-5");
   assert.match(await page.locator("#panel-6 section").innerText(),/Show update changelog on restart[\s\S]*Create Desktop Icon/);
   await act("whats-new");
-  assert.match(await page.locator("#st-modal").innerText(),new RegExp("What's New[\\s\\S]*Library & Package Manager"));
+  assert.match(await page.locator("#st-modal").innerText(),new RegExp("What's New[\\s\\S]*Mouse hover"));
   await page.keyboard.press("d");
   assert.equal(await page.locator('[data-do="changelog-pref"]').getAttribute("aria-pressed"),"false");
   await act("changelog-pref");
@@ -647,6 +647,41 @@ async function checkComparison(page, measurements) {
   await page.emulateMedia({reducedMotion:"no-preference"});
 }
 
+// The showcase: exactly four pictures in a 2x2 grid (one column below 640px),
+// none broken, each opening full size in the lightbox.
+async function verifyGallery(browser, origin) {
+  const page = await browser.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`${origin}/`);
+  const shots = page.locator(".showcase-grid > figure");
+  assert.equal(await shots.count(), 4, "the showcase has exactly four pictures");
+  assert.equal(await page.locator(".showcase-grid img").count(), 4);
+  for (const [width, columns] of [[1440, 2], [768, 2], [640, 2], [639, 1], [375, 1]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.locator(".showcase").scrollIntoViewIfNeeded();
+    await page.locator(".showcase-grid img").evaluateAll((imgs) => Promise.all(imgs.map((i) => (i.loading = "eager", i.decode()))));
+    const boxes = await shots.evaluateAll((figs) => figs.map((f) => { const r = f.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }));
+    const lefts = new Set(boxes.map(([x]) => x));
+    const tops = new Set(boxes.map(([, y]) => y));
+    assert.equal(lefts.size, columns, `${columns} column(s) at ${width}px: ${JSON.stringify(boxes)}`);
+    assert.equal(tops.size, 4 / columns, `${4 / columns} row(s) at ${width}px`);
+    assert.equal(new Set(boxes.map(([, , w]) => w)).size, 1, "uniform card width");
+    await checkWidth(page);
+  }
+  const broken = await page.locator(".showcase-grid img").evaluateAll((imgs) =>
+    imgs.filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src));
+  assert.deepEqual(broken, [], "showcase pictures must load");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator(".showcase .shot").nth(2).click();
+  await page.waitForFunction(() => document.getElementById("lightbox").open);
+  const full = await page.locator("#lightbox img").evaluate(async (i) => { await i.decode(); return [i.naturalWidth, i.getAttribute("src")]; });
+  assert.deepEqual(full, [3080, "assets/screenshots/plotter.png"]);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.getElementById("lightbox").open);
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
 async function main() {
   require("node:child_process").execFileSync("python3",[path.join(__dirname,"check-playground-parity.py")]);
   const { server, origin } = await startServer();
@@ -656,6 +691,7 @@ async function main() {
   });
   try {
     await verifyImages(browser,origin);
+    await verifyGallery(browser,origin);
     for (const prefix of ["", "/lowlvl-cli"]) {
       for (const viewport of [{width:1440,height:900},{width:3440,height:1440}]) {
         await verifyTranslationPage(browser, origin, prefix, "main", viewport);

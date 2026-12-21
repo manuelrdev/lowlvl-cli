@@ -12,7 +12,7 @@ use ratatui::{
     Frame,
     crossterm::event::{KeyCode as K, KeyEvent},
     layout::Rect,
-    widgets::{Block, Clear, Paragraph},
+    widgets::{Block, Paragraph},
 };
 use std::{
     collections::BTreeSet,
@@ -212,7 +212,7 @@ impl Dialog {
             if self.examples { 36 } else { 21 },
         );
         self.rect = a;
-        f.render_widget(Clear, a);
+        crate::hover::modal(f, a);
         let title = if self.examples {
             "Built-in Examples"
         } else if self.urls {
@@ -270,6 +270,12 @@ impl Dialog {
         let rows = self.visible();
         let n = body.height.saturating_sub(2) as usize;
         self.first = (self.sel + 1).saturating_sub(n);
+        crate::hover::rows(Rect::new(
+            x + 1,
+            y + 3,
+            width.saturating_sub(2),
+            body.height.saturating_sub(2),
+        ));
         for (i, (s, _)) in rows.iter().enumerate().skip(self.first).take(n) {
             let style = if i == self.sel {
                 p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))

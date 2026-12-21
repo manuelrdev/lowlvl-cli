@@ -15,7 +15,7 @@ use ratatui::style::Style;
 use ratatui::symbols::Marker;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::canvas::{Canvas, Points};
-use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
+use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PromptKind {
@@ -252,7 +252,7 @@ pub fn render_theme_picker(
         .bg(Slot::UiAccent)
         .fg(pal.bg_color(Slot::UiBg))
         .add_modifier(Modifier::BOLD);
-    f.render_widget(Clear, r);
+    crate::hover::modal(f, r);
     let block = Block::bordered().style(alt).border_style(pal.border(true));
     let a = block.inner(r);
     f.render_widget(block, r);
@@ -384,6 +384,7 @@ pub fn render_theme_picker(
             alt
         };
         let row = Rect::new(left.x, y, left.width - 1, step + u16::from(step == 3));
+        crate::hover::item(row);
         if active {
             let mut b = Block::default().style(fill);
             if step == 3 {
@@ -492,7 +493,7 @@ pub fn render_prompt(
     hint: &str,
 ) {
     let area = centered(screen, 70.min(screen.width.saturating_sub(4)).max(30), 5);
-    f.render_widget(Clear, area);
+    crate::hover::modal(f, area);
     let block = popup_block(title, pal).title_bottom(Span::styled(
         " Enter OK · Esc cancel ",
         pal.fg(Slot::UiMuted),
@@ -520,13 +521,18 @@ pub fn render_confirm(f: &mut Frame, screen: Rect, pal: &Palette, title: &str, b
     let lines: Vec<&str> = body.lines().collect();
     let h = (lines.len() as u16 + 4).min(screen.height);
     let area = centered(screen, 64.min(screen.width), h);
-    f.render_widget(Clear, area);
+    crate::hover::modal(f, area);
     let block = popup_block(title, pal).title_bottom(Span::styled(
         " y yes · n no · Esc cancel ",
         pal.fg(Slot::UiMuted),
     ));
     let inner = block.inner(area);
     f.render_widget(block, area);
+    // The footer's "y yes", "n no" and "Esc cancel" are the click targets.
+    let foot = area.bottom().saturating_sub(1);
+    for (dx, w) in [(2, 5), (10, 4), (17, 10)] {
+        crate::hover::button(Rect::new(area.x + dx, foot, w, 1).intersection(area));
+    }
     f.render_widget(
         Paragraph::new(body.to_string())
             .style(pal.fg(Slot::UiFg))
@@ -552,7 +558,7 @@ pub fn render_info(
         .sum();
     let height = (lines as u16 + 2).clamp(5, screen.height.saturating_sub(4));
     let area = centered(screen, width, height);
-    f.render_widget(Clear, area);
+    crate::hover::modal(f, area);
     let block = popup_block(title, pal).title_bottom(Span::styled(
         " ↑/↓ scroll · Esc close ",
         pal.fg(Slot::UiMuted),
@@ -635,7 +641,7 @@ pub fn render_completion(
 }
 
 pub fn render_creator(f: &mut Frame, screen: Rect, pal: &Palette, st: &CreatorState) {
-    f.render_widget(Clear, screen);
+    crate::hover::modal(f, screen);
     f.render_widget(Block::default().style(pal.base()), screen);
     let left_w = (screen.width / 2).max(40).min(screen.width);
     let left = Rect {

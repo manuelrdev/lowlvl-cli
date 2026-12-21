@@ -159,7 +159,9 @@ pub fn kill_tree(pid: u32) {
 }
 
 fn quiet(cmd: &mut Command) {
+    use crate::proc::BackgroundCommand;
     let _ = cmd
+        .no_console()
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

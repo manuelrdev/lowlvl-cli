@@ -659,6 +659,7 @@ fn dashboard(
         let mut button = |f: &mut Frame, b: Rect, i: usize, label: &str, hint: &str| {
             let hot = i < list.len() && i == sel;
             if i < list.len() {
+                crate::hover::button(b);
                 hits.push((b, i));
             }
             let base = if hot {

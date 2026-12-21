@@ -7,6 +7,31 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.2.1]
+
+### Board updates no longer fail with "could not be verified"
+
+- The check after an update asked for two things that often fail even when the update worked: the board back on its exact original port within about 5 seconds, and the installed core version equal, as text, to the expected one. USB boards such as the UNO R4 WiFi and XIAO ESP32-S3/C6 re-enumerate after a flash, sometimes on another port, so the check failed. The flashed firmware version was only saved after that check passed, so the same update was offered and failed again on every attempt.
+- Cores are now verified in arduino-cli's own list (`core list`, the installed version must be the target or newer, ids compared without case), never through the USB port. After a firmware flash the app waits up to 8 seconds for the board to come back, also on a new port with the same serial number; a slow board gets a note instead of a failure. The firmware version is saved as soon as the flash tool exits with code 0.
+- Core updates run `arduino-cli cache clean` afterwards. `arduino-fwuploader` only runs for a module firmware update.
+- A real failure shows its cause in the popup: the exit code and the last meaningful error line, next to the saved log. **[R] Retry** resumes at the failed step with a clean slate, and closing the popup clears the old error so it never shows up in a new attempt.
+
+### Mouse hover
+
+- Moving the mouse highlights the tab, button, card or list row under the pointer, in the terminal and in lowlvl-desktop: a light tint toward the theme's accent color, plus an underline on buttons. It is separate from the keyboard selection, which it never moves.
+- Only the topmost popup reacts; nothing behind it lights up. Moving within one control or over empty space draws no new frame.
+- lowlvl-desktop shows a hand pointer over clickable things, a text cursor over the editor and a resize cursor over the plotter's A/B cursors.
+
+### Windows
+
+- lowlvl-desktop.exe is a Windows GUI app: no console window opens behind it, and closing a console can no longer close the IDE.
+- Background tools (arduino-cli, esptool, arduino-fwuploader, clangd, PowerShell probes, taskkill) start without a console window, so nothing flashes on screen during board detection, builds, uploads or updates.
+- The release workflow can sign every Windows `.exe` with Azure Artifact Signing once the `AZURE_*` secrets are added in the repository settings. Until then the download card explains how to check `checksums.txt` and get past SmartScreen.
+
+### Website
+
+- The screenshot section shows four pictures in a 2×2 grid (one column on phones). Click a picture to see it at full size.
+
 ## [1.2.0]
 
 ### Mouse clicks: root cause fixed

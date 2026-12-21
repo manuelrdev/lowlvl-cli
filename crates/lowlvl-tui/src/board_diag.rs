@@ -16,10 +16,13 @@ pub const SILICON: bool = cfg!(all(target_os = "macos", target_arch = "aarch64")
 const INSTALL: &str = "softwareupdate --install-rosetta --agree-to-license";
 pub const INTEL: &str = "Arduino's bundled flashing tool (bossac) is Intel-only (x86_64) and requires Rosetta 2 on Apple Silicon.";
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Failure {
     pub reason: String,
     pub fix: String,
+    /// The real cause, shown in the popup: `exit code 1: <last stderr line>`,
+    /// or which core arduino-cli reports at which version.
+    pub detail: String,
     pub path: Option<PathBuf>,
     pub retry: bool,
     pub step: usize,
@@ -224,6 +227,31 @@ fn save(
     Ok(path)
 }
 
+/// A stderr line that says something: not blank, not a progress bar, not
+/// an "a new version is available" notice.
+fn meaningful(line: &str) -> bool {
+    let l = line.trim().to_ascii_lowercase();
+    !l.is_empty()
+        && l.chars().any(char::is_alphabetic)
+        && !l.contains("new version")
+        && (!l.starts_with('[') || l.contains("error"))
+}
+
+/// `exit code 1: Failed to open serial port COM5` — what the popup shows.
+pub fn root_cause(code: Option<i32>, last_error: &str, detail: &str) -> String {
+    let code = code.map_or_else(|| "did not finish".to_owned(), |c| format!("exit code {c}"));
+    let why = if last_error.is_empty() {
+        detail
+    } else {
+        last_error
+    };
+    if why.is_empty() {
+        code
+    } else {
+        format!("{code}: {why}")
+    }
+}
+
 pub struct Runner<'a> {
     pub check: &'a BoardCheck,
     pub jt: &'a JobTx,
@@ -232,10 +260,13 @@ pub struct Runner<'a> {
     pub retrying: bool,
 }
 impl Runner<'_> {
-    pub async fn verification_failure(&self) -> Failure {
+    /// Every update command succeeded but arduino-cli does not list the core
+    /// at the expected version. `detail` names the core and both versions.
+    pub async fn verification_failure(&self, detail: String) -> Failure {
         let mut f = Failure {
-            reason: "Board or installed core could not be verified".into(),
-            fix: "Reconnect the board and check installed versions before retrying.".into(),
+            reason: "Installed core could not be verified".into(),
+            fix: "The update commands finished, but arduino-cli reports a different version. Press R to retry; the log has the full output.".into(),
+            detail,
             path: None,
             retry: false,
             step: self.step,
@@ -245,7 +276,10 @@ impl Runner<'_> {
             self.logs,
             self.check,
             &stamp,
-            &format!("Local: {local}\nOS: {os}\nExit code: 0\nPort verification: {status}"),
+            &format!(
+                "Local: {local}\nOS: {os}\nAll update commands exited with code 0\nVerification: {}\nPort: {status}",
+                f.detail
+            ),
             &f,
             None,
         )
@@ -264,6 +298,7 @@ impl Runner<'_> {
         let mut detail = String::new();
         let mut diagnosis = String::new();
         let mut seen = std::collections::VecDeque::new();
+        let mut last_error = String::new();
         let result = if preflight {
             detail = "bad CPU type in executable (bossac preflight, command not run)".into();
             None
@@ -277,6 +312,9 @@ impl Runner<'_> {
                         _ => continue,
                     };
                     let lower = line.to_ascii_lowercase();
+                    if error && meaningful(&line) {
+                        last_error = line.trim().chars().take(240).collect();
+                    }
                     if diagnosis.is_empty()
                         || lower.contains("bad cpu type")
                         || (!diagnosis.contains("bad cpu type")
@@ -323,6 +361,7 @@ impl Runner<'_> {
         let mut failure = Failure {
             reason: reason.into(),
             fix: fix.into(),
+            detail: root_cause(result, &last_error, &detail),
             step: self.step,
             retry,
             path: None,
@@ -374,6 +413,25 @@ mod tests {
         assert!(diagnose("", true, true).1.contains(INSTALL));
     }
     #[test]
+    fn popup_shows_exit_code_and_last_real_error() {
+        assert!(!meaningful(
+            "[2026-12-20T17:06:18Z INFO ] A new version of espflash is available"
+        ));
+        assert!(!meaningful("   "));
+        assert!(meaningful(
+            "Error: reboot mode: upload commands sketch: opening port at 1200bps"
+        ));
+        assert_eq!(
+            root_cause(Some(1), "Device or resource busy", ""),
+            "exit code 1: Device or resource busy"
+        );
+        assert_eq!(
+            root_cause(None, "", "timed out"),
+            "did not finish: timed out"
+        );
+        assert_eq!(root_cause(Some(7), "", ""), "exit code 7");
+    }
+    #[test]
     fn diagnostic_path_and_bytes() {
         let dir = tempfile::tempdir().unwrap();
         let c = BoardCheck {
@@ -390,6 +448,7 @@ mod tests {
         let f = Failure {
             reason: "Port busy".into(),
             fix: "close monitor".into(),
+            detail: String::new(),
             path: None,
             retry: false,
             step: 0,

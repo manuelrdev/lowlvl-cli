@@ -14,7 +14,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph};
+use ratatui::widgets::Paragraph;
 
 /// What happens after `[Y]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,7 +67,7 @@ pub fn render(
 ) {
     let yes = yes_label(then);
     let r = area(screen, body);
-    f.render_widget(Clear, r);
+    crate::hover::modal(f, r);
     let block = crate::widgets::popup_block(title, p);
     let inner = block.inner(r);
     f.render_widget(block, r);

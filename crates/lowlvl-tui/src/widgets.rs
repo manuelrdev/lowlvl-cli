@@ -12,7 +12,7 @@ use ratatui::crossterm::event::KeyModifiers;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
+use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 
 /// Subsequence fuzzy match. Higher is better; `None` means no match.
 pub fn fuzzy_score(needle: &str, hay: &str) -> Option<i64> {
@@ -177,7 +177,7 @@ pub struct ListPopup<'a, S = String> {
 
 impl<S: AsRef<str>> ListPopup<'_, S> {
     pub fn render(&self, f: &mut Frame, area: Rect, pal: &Palette) {
-        f.render_widget(Clear, area);
+        crate::hover::modal(f, area);
         let block = popup_block(self.title, pal).title_bottom(Span::styled(
             format!(" {} ", self.footer),
             pal.fg(Slot::UiMuted),
@@ -212,6 +212,15 @@ impl<S: AsRef<str>> ListPopup<'_, S> {
                 pal.fg(Slot::UiFg)
             };
             lines.push(Line::from(Span::styled(text, st)));
+        }
+        if !self.items.is_empty() {
+            let top = inner.y + u16::from(self.input.is_some());
+            crate::hover::rows(Rect::new(
+                inner.x,
+                top,
+                inner.width,
+                inner.bottom().saturating_sub(top),
+            ));
         }
         if self.items.is_empty() {
             lines.push(Line::from(Span::styled(

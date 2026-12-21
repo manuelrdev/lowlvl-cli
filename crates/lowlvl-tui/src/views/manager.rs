@@ -662,6 +662,7 @@ impl ManagerView {
                 for (label, key) in row {
                     let w = label.chars().count() as u16;
                     if *key != '\0' {
+                        crate::hover::button(Rect::new(x, line.y, w, 1));
                         self.hits.push((Rect::new(x, line.y, w, 1), *key));
                     }
                     if *key == '/' {
@@ -693,6 +694,15 @@ impl ManagerView {
         let first = (self.sel + 1).saturating_sub(visible);
         let mut rows = Vec::new();
         for (n, i) in self.items.iter().enumerate().skip(first).take(visible) {
+            crate::hover::item(
+                Rect::new(
+                    left.x + 1,
+                    left.y + 1 + 2 * (n - first) as u16,
+                    left.width.saturating_sub(2),
+                    2,
+                )
+                .intersection(left),
+            );
             let st = if n == self.sel {
                 pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
             } else {
@@ -1014,6 +1024,7 @@ impl ManagerView {
             let mut spans = vec![ratatui::text::Span::raw(" ")];
             for (label, key) in buttons {
                 let w = label.chars().count() as u16;
+                crate::hover::button(Rect::new(x, foot.y, w, 1));
                 self.hits.push((Rect::new(x, foot.y, w, 1), *key));
                 spans.push(ratatui::text::Span::styled(*label, pal.fg(Slot::UiFg)));
                 spans.push(ratatui::text::Span::raw("   "));

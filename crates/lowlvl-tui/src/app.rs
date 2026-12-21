@@ -427,6 +427,14 @@ impl App {
     // ---- events ----------------------------------------------------------
 
     pub fn handle_event(&mut self, ev: AppEvent) {
+        if let AppEvent::Term(Event::Mouse(m)) = &ev
+            && m.kind == ratatui::crossterm::event::MouseEventKind::Moved
+        {
+            // u16::MAX = the pointer left the window (lowlvl-desktop).
+            let inside = m.column != u16::MAX && self.config.mouse_enabled;
+            self.hover_move(inside.then_some((m.column, m.row)));
+            return;
+        }
         self.dirty = true;
         if matches!(ev, AppEvent::Term(Event::Mouse(_) | Event::Paste(_))) {
             self.desk.last_escape = None;
@@ -1066,6 +1074,7 @@ impl App {
     // ---- rendering -------------------------------------------------------
 
     pub fn render(&mut self, f: &mut Frame) {
+        crate::hover::begin();
         if let Some(w) = &self.desk.standalone
             && let Content::Plot(v) = &mut self.ws.active_mut().content
         {
@@ -1117,6 +1126,60 @@ impl App {
                 crate::style::rgb(cell.bg, (12, 14, 20))
             };
             cell.fg = crate::style::rgb(cell.fg, (226, 232, 240));
+        }
+        self.settle_hover(f);
+    }
+
+    /// Resolve the frame's clickable areas, then tint whatever the pointer is on.
+    fn settle_hover(&mut self, f: &mut Frame) {
+        let mut map = crate::hover::finish();
+        if matches!(
+            self.overlays.last(),
+            Some(Overlay::Packages | Overlay::Prefs { .. })
+        ) && self.desk.dialog.is_none()
+            && self.desk.choice.is_none()
+        {
+            map.pinned = Some(Rect::new(0, 0, f.area().width, 1));
+        }
+        // The workspace's own click areas (tabs, Home cards and rows, tools),
+        // drawn before any popup.
+        let workspace: Vec<_> = (self.desk.tabs.iter().map(|t| t.0))
+            .chain(self.desk.home.iter().map(|h| h.0))
+            .chain(self.desk.modules.iter().map(|m| m.0))
+            .chain([self.desk.filter_hit])
+            .filter(|r| r.area() > 0)
+            .map(|rect| crate::hover::Hit {
+                rect,
+                kind: crate::hover::Kind::Button,
+                layer: 0,
+            })
+            .collect();
+        map.hits.splice(0..0, workspace);
+        map.settle(f.buffer_mut());
+        self.desk.hovered = self.desk.hover_pos.and_then(|(x, y)| map.at(x, y));
+        self.desk.hover = map;
+        if let Some(hit) = self.desk.hovered {
+            let tone = |slot, default| match crate::style::rgb(self.pal.bg_color(slot), default) {
+                ratatui::style::Color::Rgb(r, g, b) => (r, g, b),
+                _ => default,
+            };
+            crate::hover::paint(
+                f.buffer_mut(),
+                hit,
+                tone(Slot::UiAccent, (122, 162, 247)),
+                tone(Slot::UiFg, (226, 232, 240)),
+            );
+        }
+    }
+
+    /// A bare mouse move: redraw only if the hovered control changed, so
+    /// moving across empty space or within one button costs no frame.
+    pub fn hover_move(&mut self, pos: Option<(u16, u16)>) {
+        self.desk.hover_pos = pos;
+        let now = pos.and_then(|(x, y)| self.desk.hover.at(x, y));
+        if now != self.desk.hovered {
+            self.desk.hovered = now;
+            self.dirty = true;
         }
     }
 
@@ -2276,12 +2339,7 @@ esac
         std::fs::write(path.with_extension("new"), "").unwrap();
         a.pref_change(10, 1);
         std::fs::write(path.with_extension("fail"), "").unwrap();
-        for key in [
-            KeyCode::Char('N'),
-            KeyCode::Esc,
-            KeyCode::Char('y'),
-            KeyCode::Char('y'),
-        ] {
+        for key in [KeyCode::Char('N'), KeyCode::Esc, KeyCode::Char('y')] {
             a.check_connected_board();
             next!();
             next!();
@@ -2305,8 +2363,16 @@ esac
                     text.contains("Installing 80%") && text.contains("Some(7)"),
                     "{text}"
                 );
-                a.key_click(KeyCode::Esc);
+                // The popup names the real cause, not a vague "could not be verified".
+                assert_eq!(
+                    a.boards.failure.as_ref().unwrap().detail,
+                    "exit code 7: permission denied"
+                );
                 std::fs::remove_file(path.with_extension("fail")).unwrap();
+                // [R] retries in place; nothing from the failed attempt survives.
+                a.key_click(KeyCode::Char('r'));
+                assert!(a.boards.failure.is_none() && a.boards.lines.is_empty());
+                assert!(a.boards.progress.is_none());
             }
         }
         assert_eq!(a.boards.phase, Phase::Running);
@@ -2655,6 +2721,7 @@ esac
         let failure = crate::board_diag::Failure {
             reason: "Intel only".into(),
             fix: crate::board_diag::INTEL.into(),
+            detail: String::new(),
             step: 0,
             retry: true,
             path: None,
@@ -2677,6 +2744,9 @@ esac
         assert!(a.job.is_none());
         a.key_click(KeyCode::Esc);
         assert!(a.overlays.is_empty() && !a.restart_trigger.pending());
+        // Closing forgets the failure: it can never bleed into the next attempt.
+        assert!(a.boards.failure.is_none());
+        assert_eq!(a.boards.phase, Phase::Ask);
     }
 
     fn studio_files(a: &mut App, root: &std::path::Path) {
@@ -2873,6 +2943,7 @@ esac
         a.boards.failure = Some(crate::board_diag::Failure {
             reason: "Intel-only flashing tool".into(),
             fix: crate::board_diag::INTEL.into(),
+            detail: String::new(),
             path: None,
             retry: true,
             step: 0,
@@ -3629,6 +3700,70 @@ esac
         assert!(crate::resets_modes(&AppEvent::Term(E::Resize(80, 24))));
         assert!(crate::resets_modes(&AppEvent::Term(E::FocusGained)));
         assert!(!crate::resets_modes(&AppEvent::Term(E::FocusLost)));
+    }
+
+    #[test]
+    fn mouse_hover_follows_z_order_and_leaves_keyboard_focus_alone() {
+        use ratatui::crossterm::event::{MouseEvent, MouseEventKind};
+        use ratatui::style::Modifier;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(152, 42)).unwrap();
+        let mv = |a: &mut App, column, row| {
+            a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+                kind: MouseEventKind::Moved,
+                column,
+                row,
+                modifiers: KeyModifiers::NONE,
+            })))
+        };
+        term.draw(|f| a.render(f)).unwrap();
+        a.dirty = false;
+        let sel = a.home_sel;
+        // A workspace tab lights up; moving within it costs no redraw.
+        let tab = a.desk.tabs[1].0;
+        mv(&mut a, tab.x + 1, tab.y);
+        assert!(a.dirty);
+        assert_eq!(a.desk.hovered.map(|h| h.rect), Some(tab));
+        a.dirty = false;
+        mv(&mut a, tab.x + 2, tab.y);
+        assert!(!a.dirty, "same control must not redraw");
+        term.draw(|f| a.render(f)).unwrap();
+        let cell = &term.backend().buffer()[(tab.x + 1, tab.y)];
+        assert!(cell.modifier.contains(Modifier::UNDERLINED));
+        // A Home card: hover, not selection.
+        let card = a.desk.home.iter().find(|(_, i)| *i != sel).unwrap().0;
+        mv(&mut a, card.x + 1, card.y + 1);
+        assert_eq!(a.desk.hovered.map(|h| h.rect), Some(card));
+        assert_eq!(a.home_sel, sel, "hover must not move keyboard focus");
+        // Empty space clears it.
+        mv(&mut a, 151, 41);
+        assert!(a.desk.hovered.is_none());
+        // A popup: what is behind it is dead, its own buttons are live.
+        a.overlays.push(Overlay::Confirm {
+            title: "Quit".into(),
+            body: "Unsaved changes.".into(),
+            kind: crate::overlays::ConfirmKind::QuitDirty,
+        });
+        term.draw(|f| a.render(f)).unwrap();
+        let popup = *a.desk.hover.layers.last().unwrap();
+        mv(&mut a, tab.x + 1, tab.y);
+        assert!(a.desk.hovered.is_none(), "tabs behind a popup stay dark");
+        let yes = (popup.x + 3, popup.bottom() - 1);
+        mv(&mut a, yes.0, yes.1);
+        let hit = a.desk.hovered.expect("popup button");
+        assert_eq!(hit.layer, a.desk.hover.layers.len() as u16);
+        assert_eq!(a.pointer_shape(yes.0, yes.1), crate::Pointer::Hand);
+        // The desktop's pointer-left event clears hover.
+        mv(&mut a, u16::MAX, u16::MAX);
+        assert!(a.desk.hovered.is_none());
+        // Closing the popup brings the workspace back.
+        a.overlays.clear();
+        term.draw(|f| a.render(f)).unwrap();
+        mv(&mut a, tab.x + 1, tab.y);
+        assert_eq!(a.desk.hovered.map(|h| h.rect), Some(tab));
+        assert_eq!(a.pointer_shape(tab.x + 1, tab.y), crate::Pointer::Hand);
     }
 
     fn screen_text(a: &mut App, w: u16, h: u16) -> String {

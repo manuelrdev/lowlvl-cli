@@ -210,10 +210,21 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 
 /* ---------- features, examples ---------- */
 .showcase { padding: 3.2rem 0 1rem; }
-.showcase-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-.showcase figure { min-width: 0; margin: 0; padding: .6rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
-.showcase img { display: block; width: 100%; height: auto; border-radius: 6px; background: #16181d; }
-.showcase figcaption { padding: .55rem .35rem .15rem; color: var(--fg2); font-size: .88rem; }
+.dl-tip { margin: .7rem 0 0; color: var(--fg2); font-size: .82rem; line-height: 1.45; }
+.editions > .dl-tip { margin: 1rem 0 0; }
+/* Exactly four pictures in a 2x2 grid; one column below 640px. */
+.showcase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.showcase figure { min-width: 0; margin: 0; padding: .5rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); display: flex; flex-direction: column; }
+.showcase .shot { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 6px; }
+.showcase .shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.showcase img { display: block; width: 100%; height: auto; aspect-ratio: 3080 / 1552; object-fit: cover; border-radius: 6px; background: #16181d; transition: filter .15s; }
+.showcase .shot:hover img { filter: brightness(1.08); }
+.showcase figcaption { padding: .5rem .3rem .1rem; color: var(--fg2); font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lightbox { padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: #0c0e14; max-width: min(96vw, 1600px); max-height: 94vh; overflow: auto; }
+.lightbox::backdrop { background: rgba(4, 6, 10, .82); }
+.lightbox img { display: block; width: 100%; height: auto; cursor: zoom-out; }
+.lb-close { position: sticky; top: 0; float: right; margin: .4rem; width: 2rem; height: 2rem; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--fg); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+@media (max-width: 639px) { .showcase-grid { grid-template-columns: 1fr; } }
 .features { padding: 3.5rem 0 1rem; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .grid article { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1.1rem 1.2rem; }
@@ -280,7 +291,7 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stats li:nth-child(3) { border-right: 0; }
   .stats li:nth-child(n+4) { border-top: 1px solid var(--line); }
-  .showcase-grid, .grid, .ex-grid, .facts, .foot-grid { grid-template-columns: 1fr; }
+  .grid, .ex-grid, .facts, .foot-grid { grid-template-columns: 1fr; }
   .board { grid-template-columns: 1fr; }
   .term { font-size: 12px; }
   .t-body { height: 26em; }
@@ -527,3 +538,6 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .bench-table th, .bench-table td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
 .bench-table th { color: var(--fg2); font-weight: 600; }
 @media (max-width: 760px) { .edition-grid { grid-template-columns: 1fr; } }
+/* Hover in the playground mirrors the app: a light accent tint and an
+   underline, kept apart from the keyboard selection (aria-pressed/selected). */
+.studio-section :is(button,[role=button],[role=tab],[role=option]):hover:not([aria-pressed=true],[aria-selected=true],:disabled){background:color-mix(in srgb,var(--t-bg,#141622) 84%,var(--t-accent,#2ec4b6) 16%);text-decoration:underline;text-underline-offset:2px}

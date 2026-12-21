@@ -417,6 +417,7 @@ pub fn action_bar(
             }
             x += 3;
         }
+        crate::hover::button(Rect::new(x, y, w, 1));
         hits.push((Rect::new(x, y, w, 1), *key));
         if let Some(l) = lines.last_mut() {
             l.push(Span::styled(label.to_string(), p.fg(Slot::UiAccent)));
@@ -460,6 +461,7 @@ pub fn switcher(
             p.fg(Slot::UiTabInactiveFg)
         };
         let w = label.len() as u16;
+        crate::hover::button(Rect::new(x, row.y, w, 1).intersection(row));
         hits.push((Rect::new(x, row.y, w, 1).intersection(row), n));
         spans.push(Span::styled(label, st));
         spans.push(Span::raw(" "));

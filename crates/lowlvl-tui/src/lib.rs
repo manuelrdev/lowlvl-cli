@@ -17,6 +17,7 @@ mod detach;
 pub mod diag;
 mod dialog;
 pub mod editor;
+pub mod hover;
 mod identity;
 pub mod input;
 mod install;
@@ -196,6 +197,8 @@ pub enum Pointer {
     Default,
     Text,
     ResizeHorizontal,
+    /// Over a clickable tab, button, card or row.
+    Hand,
 }
 
 /// Latest frame's pointer shapes, read by the desktop window on mouse moves.

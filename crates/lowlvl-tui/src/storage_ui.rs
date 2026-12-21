@@ -14,7 +14,7 @@ use ratatui::crossterm::event::{KeyCode as K, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph};
+use ratatui::widgets::Paragraph;
 
 pub enum StorageMsg {
     Scanned(Box<Report>),
@@ -300,7 +300,7 @@ impl App {
         let st = &mut self.desk.storage;
         st.hits.clear();
         let r = crate::widgets::centered(screen, screen.width.saturating_sub(4).min(104), 30);
-        f.render_widget(Clear, r);
+        crate::hover::modal(f, r);
         let block = crate::widgets::popup_block(" Storage & Cleanup ", pal);
         let inner = block.inner(r);
         f.render_widget(block, r);
@@ -391,6 +391,7 @@ impl App {
                     fg
                 },
             ));
+            crate::hover::button(Rect::new(inner.x, top + i as u16, inner.width, 1));
             st.hits.push((
                 Rect::new(inner.x, top + i as u16, inner.width, 1),
                 K::Char((b'1' + i as u8) as char),
