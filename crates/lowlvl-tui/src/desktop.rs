@@ -147,6 +147,8 @@ fn write(path: &Path, bytes: &[u8], executable: bool) -> Result<(), String> {
     Ok(())
 }
 
+// Windows resolves the Desktop and Start-menu folders through the shell instead.
+#[cfg(unix)]
 fn home() -> Result<PathBuf, String> {
     std::env::home_dir().ok_or_else(|| "No home folder".to_string())
 }
