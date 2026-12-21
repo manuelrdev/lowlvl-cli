@@ -41,7 +41,8 @@ else
     base=https://github.com/manuelrdev/lowlvl-cli/releases/latest/download
     get() { curl -fsSL --proto '=https' --proto-redir '=https' "$base/$1" -o "$tmp/$1"; }
     get checksums.txt
-    name=$(awk -v s="-$cpu-$suffix.tar.gz" 'index($2,s){print $2}' "$tmp/checksums.txt")
+    # Only the CLI archive: since v1.2.0 lowlvl-desktop archives share the suffix.
+    name=$(awk -v s="-$cpu-$suffix.tar.gz" 'index($2,"lowlvl-cli-")==1 && index($2,s){print $2}' "$tmp/checksums.txt")
     printf '%s\n' "$name" | grep -Eq "^lowlvl-cli-[0-9]+[.][0-9]+[.][0-9]+-$cpu-${suffix}[.]tar[.]gz$"
     [ "$(printf '%s' "$name" | wc -l)" -eq 0 ]
     get "$name"
