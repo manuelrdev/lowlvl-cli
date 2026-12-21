@@ -34,7 +34,7 @@ Packages → lowlvl-mod-memhex → hexlify serial.log → 56 3a 31 2e ...
 
 ## Oscilloscope controls
 
-Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.
+Place cyan A and amber B on matching edges. The shaded span shows one period. Timing uses sample arrival times, which can include USB delays.
 
 ```text
 Ctrl+Shift+L → p → Braille Plotter

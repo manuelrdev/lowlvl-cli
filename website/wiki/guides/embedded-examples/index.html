@@ -144,7 +144,7 @@ void loop() {
 Ctrl+Shift+M → 115200 baud → V:1.640 mA:5.000
 Packages → lowlvl-mod-memhex → hexlify serial.log → 56 3a 31 2e ...</code></pre></div>
 <h2 id="oscilloscope-controls">Oscilloscope controls<a class="anchor" href="#oscilloscope-controls" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Measure one cycle between matching edges. Timing uses the configured interval and ignores serial jitter.</p>
+<p>Place cyan A and amber B on matching edges. The shaded span shows one period. Timing uses sample arrival times, which can include USB delays.</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Ctrl+Shift+L → p → Braille Plotter
 Minimal → Advanced → axes + grid + cursors → 10000 µs/sample
 Space → pause → wheel over glitch → drag to pan → R to reset
