@@ -41,6 +41,21 @@ def frame(path, tmp):
         assert "Select Tab to Compile / Upload" in text and "[2] sensor.cpp" in text
     if path.name == "no-board":
         assert all(part in text for part in ["No Board Connected", "[R] Rescan Ports", "[B] Boards Manager", "[Esc] Close"])
+    if path.name == "libraries":
+        assert all(part in text for part in ["Library & Package Manager", "[1: Libraries]", "[2: Packages]",
+                                             "ArduinoJson", "[ARDUINO INDEX]", "[Enter] Install / Update",
+                                             "[A] Insert #include", "Libs & Pkgs"])
+    if path.name == "packages":
+        assert all(part in text for part in ["[2: Packages]", "ESP32", "Logic",
+                                             "[LOWLVL PKG]", "[3RD-PARTY]"])
+    if path.name == "install-confirm":
+        assert all(part in text for part in ["Install FastLED", "[Y] Yes, Install", "[N] No, Cancel"])
+    if path.name == "boards-search":
+        assert all(part in text for part in ["xiao", "Seeed", "[3RD-PARTY]"])
+    if path.name == "changelog":
+        assert all(part in text for part in ["What's New", "[Enter / Esc] Close", "[D] Don't show again"])
+    if path.name == "home":
+        assert all(part in text for part in ["Library & Pkg Mgr", "Env Doctor"])
     if path.name == "doctor":
         assert all(tool in text for tool in ["clang-format", "cppcheck", "Arduino cores", "gdb"])
     data = [[color(f, "#e2e8f0"), color(b, "#0c0e14"), bold, ch] for f,b,bold,ch in rows]

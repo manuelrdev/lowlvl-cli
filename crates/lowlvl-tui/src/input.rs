@@ -30,6 +30,11 @@ pub fn spawn_reader(tx: UnboundedSender<AppEvent>, ctl: InputControl) -> std::io
                 match event::poll(Duration::from_millis(50)) {
                     Ok(true) => match event::read() {
                         Ok(event::Event::Key(key)) if !is_press(&key) => continue,
+                        // Bare pointer motion (any-event tracking) drives nothing, but a
+                        // stream of it forced a redraw per move and delayed real clicks.
+                        Ok(event::Event::Mouse(m)) if m.kind == event::MouseEventKind::Moved => {
+                            continue;
+                        }
                         Ok(ev) => {
                             if tx.send(AppEvent::Term(ev)).is_err() {
                                 break;

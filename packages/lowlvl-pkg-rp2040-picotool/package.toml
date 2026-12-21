@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-rp2040-picotool"
+name = "RP2040 Picotool Pack"
+category = "Boards"
+description = "Validate UF2 images offline, list UF2 family IDs, and read info or reboot a Pico with picotool."
+version = "1.1.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "RP2040, RP2350 (Pico, Pico W, Pico 2, XIAO RP2040)"
+dependencies = ["Python 3", "picotool (info and reboot only)"]
+entrypoint = "tool.py"
+commands = ["uf2-check", "families", "info", "reboot", "bootsel"]
+usage = "uf2-check FILE.uf2 · families · info · reboot · bootsel"
+sha256 = "e3119d191ca88177545cdbb1fc99ab796324cc084821b116a8b3a76f4d7b8cdb"
+disk_bytes = 1759
+ram_mb = 0

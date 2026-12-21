@@ -9,19 +9,23 @@ mod boardglue;
 mod brand;
 mod bridge;
 mod builtins;
+pub mod catalog;
+mod changelog;
 mod companion;
+pub mod desktop;
 mod detach;
 pub mod diag;
 mod dialog;
 pub mod editor;
 mod identity;
 pub mod input;
+mod install;
 mod jobs;
 mod lspglue;
 pub mod msg;
 mod noboard;
 pub mod overlays;
-mod packages;
+pub mod packages;
 mod sections;
 mod serialglue;
 mod studio;
@@ -155,6 +159,7 @@ pub fn run_with_plotter(
         let mut meter: Option<tokio::task::JoinHandle<()>> = None;
         let mut stop_signal = std::pin::pin!(stop_signal());
         let mut next_plot = std::time::Instant::now();
+        let mut had_job = false;
         loop {
             // Drain bursty input immediately but, while serial data or a live plot
             // streams in, draw at most one frame per FRAME (~30 FPS) so a flood
@@ -226,6 +231,12 @@ pub fn run_with_plotter(
                 }
             }
             app.on_tick();
+            // A finished tool may have touched terminal modes: claim the mouse again.
+            let busy = app.job.is_some();
+            if had_job && !busy && app.config.mouse_enabled {
+                let _ = term::enable_mouse();
+            }
+            had_job = busy;
             if let Some(cmd) = app.suspend.take() {
                 ctl.paused.store(true, Ordering::SeqCst);
                 // let the reader thread finish its current poll

@@ -224,8 +224,8 @@ function paintBench() {
   const metric = (data, unit) => data ? data.median.toFixed(2) + unit : log ? "—" : pending;
   $("stat-frame").textContent = metric(log?.first_frame_ms, " ms");
   $("stat-ram").textContent = metric(log?.ram_monitor_open_mb, " MB");
-  // Uncompressed v1.0.0 release-profile executable measured on Apple Silicon.
-  const binary = key === "macos-arm64" ? 10057088 : asset?.binary_bytes || log?.binary_bytes;
+  // Uncompressed v1.1.0 release-profile executable measured on Apple Silicon.
+  const binary = key === "macos-arm64" ? 10488576 : asset?.binary_bytes || log?.binary_bytes;
   $("stat-binary").textContent = binary ? fmtSize(binary) : pending;
   $("stat-download").textContent = asset ? fmtSize(asset.size) : log?.download_bytes ? fmtSize(log.download_bytes) : "—";
   const script = "scripts/bench-" + os + (os === "windows" ? ".ps1" : ".sh");

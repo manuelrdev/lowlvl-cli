@@ -7,6 +7,35 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Library & Package Manager
+
+- Tab 5 is now **Libs & Pkgs**: one Library & Package Manager with a `[1: Libraries]` / `[2: Packages]` switcher (Tab, ←/→, 1/2 or a click). Home has a single Library & Pkg Mgr card.
+- Library search covers the whole Arduino Library Registry (10,000+ libraries) from arduino-cli's cached index, with results as you type. 38 popular libraries are listed before you search.
+- The Boards Manager search and the Packages list include a catalog of 41 third-party board platforms (Espressif, Seeed XIAO, RP2040/RP2350, STM32duino, Teensy, Adafruit, SparkFun, MCUdude, Spence Konde, Heltec, M5Stack, WCH CH32V and more).
+- Browsing and searching never download anything. Every install asks first: **[Y] Yes, Install** or **[N] No, Cancel**, with the source, size and what it adds.
+- A new Details pane shows badges, a wrapped description, author, category, version, architectures, dependencies, size, source URL and a usage box, with clickable actions.
+- Four new optional packages: ESP32 Toolchain Helper, STM32 ST-Link / OpenOCD Pack, RP2040 Picotool Pack and Logic & Protocol Decoders (UART, I2C and SPI from logic-analyzer CSV).
+- `lowlvl-cli --list-packages` and `--install-package ID` (asks before downloading).
+
+### Input fixes
+
+- macOS terminals that send Option symbols (`¡`, `™`, `∞`, `∑`, `π`…) instead of Alt, such as Ghostty without `macos-option-as-alt`, now trigger the matching Opt shortcuts. Letters that other keyboard layouts type (`ß`, `ø`, `å`…) stay text while you type. Turn it off with `macos_option_symbols = false`.
+- Esc followed by a digit switches workspace tabs on any terminal.
+- Windows: the memory/CPU meter no longer shares the console, which could switch mouse input off.
+- External terminal launchers no longer read the IDE's keyboard input or draw over its screen.
+- Mouse capture is switched on again after every build, upload or install job. Bare pointer motion no longer forces a redraw on every move.
+
+### Updates and desktop
+
+- After an update, a one-time **What's New** summary appears. It never repeats for the same version. Turn it off in Preferences → Application → Show update changelog on restart, or press [D] in the summary.
+- Preferences → Application → **Create Desktop Icon**, `lowlvl-cli --install-desktop-icon` and an install-script option add a launcher: a `.app` on macOS (Ghostty, iTerm2 or Terminal), Desktop and Start Menu shortcuts on Windows (Windows Terminal) and a `.desktop` entry on Linux.
+
+### Wiki
+
+- New guides: STM32 & ARM Cortex-M programming, Learn embedded electronics, and the complete Arduino & embedded C/C++ language reference, in all eight languages.
+
 ## [1.0.0]
 
 First public test release.

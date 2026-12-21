@@ -88,7 +88,7 @@ with the warning *library 'ArduinoJson' version range '^7.0.4' pinned to exactly
 | `board_build.*`, `build_src_filter`, `extra_scripts` | not converted; listed as warnings |
 
 > [!WARNING] Libraries aren't installed automatically yet
-> The `libraries` list records what the project needs. Install each one once from the Library Manager ([[Alt+I]]), or with `arduino-cli lib install "ArduinoJson@7.0.4"`. Libraries from Git URLs or local folders are skipped with a warning; install them with `arduino-cli lib install --git-url` or `--zip-path`.
+> The `libraries` list records what the project needs. Install each one once from the Library & Package Manager ([[Alt+I]]), or with `arduino-cli lib install "ArduinoJson@7.0.4"`. Libraries from Git URLs or local folders are skipped with a warning; install them with `arduino-cli lib install --git-url` or `--zip-path`.
 
 > [!NOTE] Unknown boards are never guessed
 > If a PlatformIO board id isn't in lowlvl-cli's list, that environment stays `kind = "pio"`, with a warning, rather than getting a wrong board. Set `fqbn` yourself (the Boards Manager shows each board's FQBN) to switch it over.

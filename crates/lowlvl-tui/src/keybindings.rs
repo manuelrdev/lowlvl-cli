@@ -28,12 +28,118 @@ fn native(s: &str, mac: bool) -> String {
     }
     out
 }
+/// macOS terminals that do not treat Option as Alt (Ghostty without
+/// `macos-option-as-alt`, Terminal.app without "Use Option as Meta") send the
+/// US-layout Option symbol instead of `Alt+key`. Returns the key it stands for
+/// and whether the symbol is also an ordinary character on some keyboard
+/// layout (`ß`, `ø`, `å`...), in which case it stays text while typing.
+pub fn option_symbol(c: char) -> Option<(char, bool)> {
+    const SYMBOLS: &[(char, char)] = &[
+        ('™', '2'),
+        ('¢', '4'),
+        ('∞', '5'),
+        ('¶', '7'),
+        ('•', '8'),
+        ('∫', 'b'),
+        ('∂', 'd'),
+        ('´', 'e'),
+        ('˙', 'h'),
+        ('ˆ', 'i'),
+        ('∆', 'j'),
+        ('˚', 'k'),
+        ('¬', 'l'),
+        ('˜', 'n'),
+        ('π', 'p'),
+        ('®', 'r'),
+        ('†', 't'),
+        ('¨', 'u'),
+        ('√', 'v'),
+        ('∑', 'w'),
+        ('≈', 'x'),
+        ('Ω', 'z'),
+        ('≤', ','),
+        ('≥', '.'),
+        ('÷', '/'),
+        ('…', ';'),
+        ('¡', '1'),
+        ('£', '3'),
+        ('§', '6'),
+        ('ª', '9'),
+        ('º', '0'),
+    ];
+    const LETTERS: &[(char, char)] = &[
+        ('å', 'a'),
+        ('ç', 'c'),
+        ('ƒ', 'f'),
+        ('©', 'g'),
+        ('µ', 'm'),
+        ('ø', 'o'),
+        ('œ', 'q'),
+        ('ß', 's'),
+        ('¥', 'y'),
+        ('æ', '\''),
+    ];
+    SYMBOLS
+        .iter()
+        .map(|&(s, k)| (s, k, false))
+        .chain(LETTERS.iter().map(|&(s, k)| (s, k, true)))
+        .find(|&(s, _, _)| s == c)
+        .map(|(_, k, letter)| (k, letter))
+}
+/// Rewrite an Option symbol into the `Alt+key` the user meant. `typing`
+/// keeps symbols that are real letters on other layouts as text.
+pub fn option_as_alt(k: &mut ratatui::crossterm::event::KeyEvent, typing: bool) -> bool {
+    use ratatui::crossterm::event::{KeyCode, KeyModifiers};
+    let KeyCode::Char(c) = k.code else {
+        return false;
+    };
+    if k.modifiers
+        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER)
+    {
+        return false;
+    }
+    match option_symbol(c) {
+        Some((key, letter)) if !(typing && letter) => {
+            k.code = KeyCode::Char(key);
+            k.modifiers = KeyModifiers::ALT;
+            true
+        }
+        _ => false,
+    }
+}
 pub const fn mod_key() -> &'static str {
     "Ctrl"
 }
 pub const TABS: &str = "Ctrl+1..8  ";
 pub fn platform_hint(text: &'static str) -> Cow<'static, str> {
     native(text, cfg!(target_os = "macos")).into()
+}
+#[test]
+fn option_symbols() {
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    for (c, key) in [
+        ('¡', '1'),
+        ('™', '2'),
+        ('£', '3'),
+        ('∑', 'w'),
+        ('π', 'p'),
+        ('ß', 's'),
+    ] {
+        let mut k = KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE);
+        assert!(option_as_alt(&mut k, false), "{c}");
+        assert_eq!(
+            (k.code, k.modifiers),
+            (KeyCode::Char(key), KeyModifiers::ALT)
+        );
+    }
+    // Real letters on other layouts stay text while typing; symbols never do.
+    let mut k = KeyEvent::new(KeyCode::Char('ß'), KeyModifiers::NONE);
+    assert!(!option_as_alt(&mut k, true));
+    assert_eq!(k.code, KeyCode::Char('ß'));
+    let mut k = KeyEvent::new(KeyCode::Char('™'), KeyModifiers::NONE);
+    assert!(option_as_alt(&mut k, true));
+    let mut k = KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE);
+    assert!(!option_as_alt(&mut k, false));
 }
 #[test]
 fn bindings() {

@@ -1,0 +1,831 @@
+{
+ "source": "https://github.com/arduino/Arduino/wiki/Unofficial-list-of-3rd-party-boards-support-urls",
+ "note": "Lookup-only catalog. Nothing is downloaded until you confirm an install. Versions are the latest published when this catalog was generated.",
+ "generated": "2026-12-20",
+ "platforms": [
+  {
+   "id": "esp32:esp32",
+   "name": "Espressif ESP32 (esp32)",
+   "maintainer": "Espressif Systems",
+   "url": "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+   "version": "4.0.0",
+   "size": 62781672,
+   "website": "https://github.com/espressif/arduino-esp32",
+   "description": "Espressif ESP32, S2, S3, C3, C6, H2 and P4 (Wi-Fi/BLE). Includes Seeed XIAO ESP32C3/S3/C6.",
+   "boardCount": 9,
+   "boards": [
+    "ESP32 Dev Board",
+    "ESP32-C3 Dev Board",
+    "ESP32-C5 Dev Board",
+    "ESP32-C6 Dev Board",
+    "ESP32-H2 Dev Board",
+    "ESP32-P4 Dev Board",
+    "ESP32-S2 Dev Board",
+    "ESP32-S3 Dev Board",
+    "Arduino Nano ESP32"
+   ]
+  },
+  {
+   "id": "esp8266:esp8266",
+   "name": "ESP8266 Community (esp8266)",
+   "maintainer": "ESP8266 Community",
+   "url": "https://arduino.esp8266.com/stable/package_esp8266com_index.json",
+   "version": "3.1.2",
+   "size": 39269515,
+   "website": "https://github.com/esp8266/Arduino",
+   "description": "ESP8266 Wi-Fi boards: NodeMCU, Wemos D1 mini, generic ESP-01/12.",
+   "boardCount": 38,
+   "boards": [
+    "Generic ESP8266 Module",
+    "Generic ESP8285 Module",
+    "Lifely Agrumino Lemon v4",
+    "ESPDuino (ESP-13 Module)",
+    "Adafruit Feather HUZZAH ESP8266",
+    "WiFi Kit 8",
+    "Invent One",
+    "XinaBox CW01",
+    "ESPresso Lite 1.0",
+    "ESPresso Lite 2.0",
+    "Phoenix 1.0",
+    "Phoenix 2.0",
+    "NodeMCU 0.9 (ESP-12 Module)",
+    "NodeMCU 1.0 (ESP-12E Module)"
+   ]
+  },
+  {
+   "id": "Seeeduino:samd",
+   "name": "Seeed SAMD Boards",
+   "maintainer": "Seeed Studio",
+   "url": "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+   "version": "1.8.6",
+   "size": 3516211,
+   "website": "https://www.seeedstudio.com/",
+   "description": "Seeed SAMD21/SAMD51 boards, including the XIAO SAMD21 and Wio Terminal.",
+   "boardCount": 9,
+   "boards": [
+    "Seeeduino Wio Terminal",
+    "Seeeduino XIAO M0",
+    "Seeeduino XIAO M0 Plus",
+    "Seeeduino Femto M0",
+    "Seeeduino Zero",
+    "Seeeduino LoRaWAN",
+    "Wio GPS Board",
+    "Wio Lite MG126",
+    "Grove UI Wireless"
+   ]
+  },
+  {
+   "id": "Seeeduino:nrf52",
+   "name": "Seeed nRF52 Boards",
+   "maintainer": "Seeed Studio",
+   "url": "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+   "version": "1.1.13",
+   "size": 24232266,
+   "website": "https://www.seeedstudio.com/",
+   "description": "Seeed nRF52840 boards, including the XIAO nRF52840 (Sense).",
+   "boardCount": 6,
+   "boards": [
+    "Seeed XIAO nRF52840 Sense",
+    "Seeed XIAO nRF52840",
+    "Seeed Wio Tracker 1110",
+    "Seeed XIAO nRF52840 Sense Plus",
+    "Seeed XIAO nRF52840 Plus",
+    "Seeed T1000 E tracker"
+   ]
+  },
+  {
+   "id": "Seeeduino:mbed",
+   "name": "Seeed nRF52 mbed-enabled Boards",
+   "maintainer": "Seeed Studio",
+   "url": "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+   "version": "2.9.3",
+   "size": 34722259,
+   "website": "https://www.seeedstudio.com/",
+   "description": "Seeed XIAO nRF52840 on the mbed-enabled core (Bluetooth via ArduinoBLE).",
+   "boardCount": 1,
+   "boards": [
+    "Seeed XIAO nRF52840 Sense"
+   ]
+  },
+  {
+   "id": "Seeeduino:renesas_uno",
+   "name": "Seeed Renesas Board",
+   "maintainer": "Seeed Studio",
+   "url": "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+   "version": "1.2.0",
+   "size": 5885544,
+   "website": "https://www.seeedstudio.com/",
+   "description": "Seeed Renesas RA4M1 board (XIAO RA4M1).",
+   "boardCount": 1,
+   "boards": [
+    "XIAO RA4M1"
+   ]
+  },
+  {
+   "id": "Seeeduino:imxrt",
+   "name": "Seeed i.MX RT (NXP 32-bits ARM Cortex-M7) Boards",
+   "maintainer": "Seeed Studio",
+   "url": "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+   "version": "1.2.1",
+   "size": 27681451,
+   "website": "https://www.seeedstudio.com/",
+   "description": "Seeed i.MX RT1062 (Arch Mix).",
+   "boardCount": 1,
+   "boards": [
+    "Seeed Arch Mix"
+   ]
+  },
+  {
+   "id": "Seeeduino:stm32",
+   "name": "STM32 MCU based boards",
+   "maintainer": "Seeed Studio",
+   "url": "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+   "version": "2.0.0",
+   "size": 38370704,
+   "website": "https://www.seeedstudio.com/",
+   "description": "Seeed STM32 boards (Wio Lite / LoRa-E5).",
+   "boardCount": 1,
+   "boards": [
+    "Wio-Lite-AI"
+   ]
+  },
+  {
+   "id": "rp2040:rp2040",
+   "name": "Raspberry Pi Pico/RP2040/RP2350",
+   "maintainer": "Earle F. Philhower, III",
+   "url": "https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json",
+   "version": "6.5.0",
+   "size": 133847409,
+   "website": "https://github.com/earlephilhower/arduino-pico",
+   "description": "Earle Philhower core for RP2040/RP2350: Raspberry Pi Pico, Pico W, Pico 2, XIAO RP2040/RP2350 and 150+ boards.",
+   "boardCount": 158,
+   "boards": [
+    "Raspberry Pi Pico",
+    "Raspberry Pi Pico W",
+    "Raspberry Pi Pico 2",
+    "Raspberry Pi Pico 2W",
+    "0xCB Helios",
+    "Adafruit Feather RP2040",
+    "Adafruit Feather RP2040 SCORPIO",
+    "Adafruit Feather RP2040 DVI",
+    "Adafruit Feather RP2040 Adalogger",
+    "Adafruit Feather RP2040 RFM",
+    "Adafruit Feather RP2040 ThinkINK",
+    "Adafruit Feather RP2040 USB Host",
+    "Adafruit Feather RP2040 CAN",
+    "Adafruit Feather RP2040 Prop-Maker"
+   ]
+  },
+  {
+   "id": "STMicroelectronics:stm32",
+   "name": "STM32 MCU based boards",
+   "maintainer": "STMicroelectronics",
+   "url": "https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json",
+   "version": "3.1.0",
+   "size": 63230152,
+   "website": "https://github.com/stm32duino",
+   "description": "STM32duino: Nucleo, Discovery, Blue Pill (F103), Black Pill (F401/F411) and generic STM32 MCUs.",
+   "boardCount": 44,
+   "boards": [
+    "Nucleo-144",
+    "Nucleo-64",
+    "Nucleo-32",
+    "Discovery",
+    "Eval",
+    "STM32MP1 series coprocessor",
+    "Generic STM32C0 series",
+    "Generic STM32C5 series",
+    "Generic STM32F0 series",
+    "Generic STM32F1 series",
+    "Generic STM32F2 series",
+    "Generic STM32F3 series",
+    "Generic STM32F4 series",
+    "Generic STM32F7 series"
+   ]
+  },
+  {
+   "id": "STMicroelectronics:stm8",
+   "name": "STM8 MCU based boards",
+   "maintainer": "STMicroelectronics",
+   "url": "https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json",
+   "version": "1.0.0",
+   "size": 374456,
+   "website": "https://github.com/stm32duino",
+   "description": "STM8 boards from STMicroelectronics.",
+   "boardCount": 2,
+   "boards": [
+    "Nucleo_8S208RB",
+    "Nucleo_8L152R8"
+   ]
+  },
+  {
+   "id": "teensy:avr",
+   "name": "Teensy (for Arduino IDE 2.0.4 or later)",
+   "maintainer": "Paul Stoffregen",
+   "url": "https://www.pjrc.com/teensy/package_teensy_index.json",
+   "version": "1.62.0",
+   "size": 26982596,
+   "website": "https://www.pjrc.com/teensy/td_download.html",
+   "description": "PJRC Teensy 2.0, 3.x, 4.0, 4.1 and MicroMod Teensy.",
+   "boardCount": 10,
+   "boards": [
+    "Teensy 4.1",
+    "Teensy MicroMod",
+    "Teensy 4.0",
+    "Teensy 3.6",
+    "Teensy 3.5",
+    "Teensy 3.2",
+    "Teensy 3.0",
+    "Teensy LC",
+    "Teensy++ 2.0",
+    "Teensy 2.0"
+   ]
+  },
+  {
+   "id": "adafruit:samd",
+   "name": "Adafruit SAMD Boards",
+   "maintainer": "Adafruit",
+   "url": "https://adafruit.github.io/arduino-board-index/package_adafruit_index.json",
+   "version": "1.7.17",
+   "size": 4693268,
+   "website": "https://adafruit.com",
+   "description": "Adafruit SAMD21/SAMD51 boards: Feather M0/M4, ItsyBitsy, Metro M4, Circuit Playground Express.",
+   "boardCount": 29,
+   "boards": [
+    "Adafruit Feather M0",
+    "Adafruit Feather M0 Express",
+    "Adafruit Metro M0 Express",
+    "Adafruit Circuit Playground Express",
+    "Adafruit Gemma M0",
+    "Adafruit Trinket M0",
+    "Adafruit ItsyBitsy M0",
+    "Adafruit pIRkey M0",
+    "Adafruit Metro M4",
+    "Adafruit Grand Central M4",
+    "Adafruit ItsyBitsy M4",
+    "Adafruit Feather M4 Express",
+    "Adafruit Hallowing M0",
+    "Adafruit NeoTrellis M4"
+   ]
+  },
+  {
+   "id": "adafruit:nrf52",
+   "name": "Adafruit nRF52",
+   "maintainer": "Adafruit",
+   "url": "https://adafruit.github.io/arduino-board-index/package_adafruit_index.json",
+   "version": "1.7.0",
+   "size": 20955171,
+   "website": "https://adafruit.com",
+   "description": "Adafruit nRF52832/nRF52840 boards: Feather nRF52, ItsyBitsy nRF52840, CLUE.",
+   "boardCount": 8,
+   "boards": [
+    "Adafruit Feather nRF52832",
+    "Adafruit Feather nRF52840 Express",
+    "Adafruit Feather nRF52840 Sense",
+    "Adafruit Circuit Playground Bluefruit",
+    "Adafruit Metro nRF52840 Express",
+    "Adafruit ItsyBitsy nRF52840",
+    "Adafruit CLUE",
+    "Adafruit LED Glasses Driver nRF52840"
+   ]
+  },
+  {
+   "id": "adafruit:avr",
+   "name": "Adafruit AVR Boards",
+   "maintainer": "Adafruit",
+   "url": "https://adafruit.github.io/arduino-board-index/package_adafruit_index.json",
+   "version": "1.4.15",
+   "size": 108995,
+   "website": "https://adafruit.com",
+   "description": "Adafruit AVR boards: Feather 32u4, Trinket, Pro Trinket, Flora, Gemma.",
+   "boardCount": 11,
+   "boards": [
+    "Adafruit Flora",
+    "Adafruit Gemma 8MHz",
+    "Adafruit Bluefruit Micro",
+    "Adafruit Feather 32u4",
+    "Adafruit Metro",
+    "Adafruit Pro Trinket 5V/16MHz (USB)",
+    "Adafruit Pro Trinket 3V/12MHz (USB)",
+    "Adafruit Pro Trinket 5V/16MHz (FTDI)",
+    "Adafruit Pro Trinket 3V/12MHz (FTDI)",
+    "Adafruit Trinket 8MHz",
+    "Adafruit Trinket 16MHz"
+   ]
+  },
+  {
+   "id": "adafruit:wiced",
+   "name": "Adafruit WICED",
+   "maintainer": "Adafruit",
+   "url": "https://adafruit.github.io/arduino-board-index/package_adafruit_index.json",
+   "version": "0.6.6",
+   "size": 60215425,
+   "website": "https://adafruit.com",
+   "description": "Adafruit WICED Feather (STM32F205 + Broadcom Wi-Fi).",
+   "boardCount": 1,
+   "boards": [
+    "Adafruit WICED Feather"
+   ]
+  },
+  {
+   "id": "SparkFun:avr",
+   "name": "SparkFun AVR Boards",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+   "version": "1.1.13",
+   "size": 1257480,
+   "website": "https://SparkFun.com",
+   "description": "SparkFun AVR boards: RedBoard, Pro Micro, LilyPad USB, Qwiic Pro Micro.",
+   "boardCount": 12,
+   "boards": [
+    "RedBoard",
+    "MaKey MaKey",
+    "Pro Micro",
+    "Fio v3",
+    "Qduino Mini",
+    "Digital Sandbox",
+    "Mega Pro",
+    "RedBot",
+    "Serial 7-segment Display",
+    "ATmega128RFA1 Dev Board",
+    "LilyPad USB Plus",
+    "SerLCD"
+   ]
+  },
+  {
+   "id": "SparkFun:samd",
+   "name": "SparkFun SAMD Boards (dependency: Arduino SAMD Boards 1.8.1)",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+   "version": "1.8.13",
+   "size": 2950780,
+   "website": "https://SparkFun.com",
+   "description": "SparkFun SAMD21/SAMD51 boards: RedBoard Turbo, SAMD21 Mini, Thing Plus SAMD51. Needs Arduino SAMD Boards.",
+   "boardCount": 10,
+   "boards": [
+    "SparkFun SAMD21 Mini Breakout",
+    "SparkFun SAMD21 Dev Breakout",
+    "SparkFun 9DoF Razor IMU M0",
+    "LilyPad LilyMini",
+    "SparkFun SAMD21 Pro RF",
+    "SparkFun RedBoard Turbo",
+    "SparkFun SAMD51 Thing Plus",
+    "SparkFun Qwiic Micro",
+    "SparkFun Qwiic USB Bridge",
+    "SparkFun SAMD51 MicroMod"
+   ]
+  },
+  {
+   "id": "SparkFun:apollo3",
+   "name": "SparkFun Apollo3 Boards",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Apollo3/main/package_sparkfun_apollo3_index.json",
+   "version": "2.2.1",
+   "size": 103194820,
+   "website": "https://sparkfun.com",
+   "description": "SparkFun Artemis / Apollo3 boards: RedBoard Artemis, Artemis Nano, Edge.",
+   "boardCount": 10,
+   "boards": [
+    "Artemis Module",
+    "Artemis Dev Kit",
+    "Artemis Thing Plus",
+    "RedBoard Artemis",
+    "RedBoard Artemis ATP",
+    "RedBoard Artemis Nano",
+    "Edge",
+    "Edge2",
+    "MicroMod Artemis Processor",
+    "LoRa Thing Plus expLoRaBLE"
+   ]
+  },
+  {
+   "id": "SparkFun:esp32",
+   "name": "SparkFun ESP32 Boards",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+   "version": "1.0.1",
+   "size": 33167738,
+   "website": "https://SparkFun.com",
+   "description": "SparkFun ESP32 boards (Thing Plus, MicroMod ESP32).",
+   "boardCount": 4,
+   "boards": [
+    "SparkFun ESP32 Thing",
+    "SparkFun ESP32 Thing Plus",
+    "SparkFun ESP32 MicroMod",
+    "SparkFun Lora Gateway 1-Channel"
+   ]
+  },
+  {
+   "id": "SparkFun:esp8266",
+   "name": "SparkFun ESP8266 Boards",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+   "version": "2.1.2",
+   "size": 1905291,
+   "website": "https://github.com/sparkfun/Arduino_Boards",
+   "description": "SparkFun ESP8266 boards (Thing, Blynk Board).",
+   "boardCount": 4,
+   "boards": [
+    "SparkFun Blynk Board - ESP8266",
+    "SparkFun ESP8266 Thing",
+    "SparkFun ESP8266 Thing - Development Board",
+    "Generic ESP8266 Module"
+   ]
+  },
+  {
+   "id": "SparkFun:stm32",
+   "name": "SparkFun STM32 Boards",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+   "version": "2.1.0",
+   "size": 4955866,
+   "website": "https://SparkFun.com",
+   "description": "SparkFun STM32 boards (MicroMod STM32).",
+   "boardCount": 4,
+   "boards": [
+    "SparkFun STM32 Thing Plus",
+    "SparkFun STM32 MicroMod",
+    "SparkFun STM32 MicroMod DFU",
+    "Generic F405RG"
+   ]
+  },
+  {
+   "id": "SparkFun:nrf52",
+   "name": "SparkFun nRF52 boards using Adafruit nRF52 core",
+   "maintainer": "SparkFun Electronics",
+   "url": "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+   "version": "1.0.0",
+   "size": 16458697,
+   "website": "https://SparkFun.com",
+   "description": "SparkFun nRF52 boards using the Adafruit nRF52 core.",
+   "boardCount": 1,
+   "boards": [
+    "SparkFun Thing Plus NINA-B306"
+   ]
+  },
+  {
+   "id": "MiniCore:avr",
+   "name": "MiniCore",
+   "maintainer": "MCUdude",
+   "url": "https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json",
+   "version": "3.2.0",
+   "size": 3553737,
+   "website": "https://github.com/MCUdude/MiniCore",
+   "description": "MCUdude MiniCore: ATmega8/48/88/168/328(P/PB) with Urboot, custom clocks and fuses.",
+   "boardCount": 5,
+   "boards": [
+    "ATmega328/P/PA/A/PB",
+    "ATmega168/P/PA/A/PB",
+    "ATmega88/P/PA/A/PB",
+    "ATmega48/P/PA/A/PB",
+    "ATmega8"
+   ]
+  },
+  {
+   "id": "MegaCore:avr",
+   "name": "MegaCore",
+   "maintainer": "MCUdude",
+   "url": "https://mcudude.github.io/MegaCore/package_MCUdude_MegaCore_index.json",
+   "version": "3.1.0",
+   "size": 11662876,
+   "website": "https://github.com/MCUdude/MegaCore",
+   "description": "MCUdude MegaCore: ATmega64/128/1280/1281/2560/2561 and AT90CAN parts.",
+   "boardCount": 20,
+   "boards": [
+    "ATmega6490",
+    "ATmega6450",
+    "ATmega3290",
+    "ATmega3250",
+    "ATmega2561",
+    "ATmega2560",
+    "ATmega1281",
+    "ATmega1280",
+    "ATmega649",
+    "ATmega645",
+    "ATmega640",
+    "ATmega329",
+    "ATmega325",
+    "ATmega169"
+   ]
+  },
+  {
+   "id": "MegaCoreX:megaavr",
+   "name": "MegaCoreX",
+   "maintainer": "MCUdude",
+   "url": "https://mcudude.github.io/MegaCoreX/package_MCUdude_MegaCoreX_index.json",
+   "version": "1.2.0",
+   "size": 275163,
+   "website": "https://github.com/MCUdude/MegaCoreX",
+   "description": "MCUdude MegaCoreX: ATmega4809/4808/3209/3208/1609 (Nano Every, Curiosity Nano).",
+   "boardCount": 8,
+   "boards": [
+    "ATmega4809",
+    "ATmega4808",
+    "ATmega3209",
+    "ATmega3208",
+    "ATmega1609",
+    "ATmega1608",
+    "ATmega809",
+    "ATmega808"
+   ]
+  },
+  {
+   "id": "MightyCore:avr",
+   "name": "MightyCore",
+   "maintainer": "MCUdude",
+   "url": "https://mcudude.github.io/MightyCore/package_MCUdude_MightyCore_index.json",
+   "version": "3.1.0",
+   "size": 792962,
+   "website": "https://github.com/MCUdude/MightyCore",
+   "description": "MCUdude MightyCore: 40-pin ATmega8535/16/32/164/324/644/1284.",
+   "boardCount": 7,
+   "boards": [
+    "ATmega1284/P",
+    "ATmega644/P/PA/A",
+    "ATmega324P/PA/A/PB",
+    "ATmega164P/PA/A",
+    "ATmega32",
+    "ATmega16",
+    "ATmega8535"
+   ]
+  },
+  {
+   "id": "ATTinyCore:avr",
+   "name": "ATTinyCore",
+   "maintainer": "Spence Konde",
+   "url": "https://drazzy.com/package_drazzy.com_index.json",
+   "version": "1.5.2",
+   "size": 344758,
+   "website": "https://github.com/SpenceKonde/ATTinyCore",
+   "description": "Spence Konde ATTinyCore: classic ATtiny 25/45/85, 24/44/84, 841, 1634, 88, 167.",
+   "boardCount": 3,
+   "boards": [
+    "<b>Program via ISP or Serial:</b> ATtiny841/441, ATtiny85/45/25, ATtiny84/44/24, ATtiny1634, ATtiny861/461/261, ATtiny167/87, ATtiny43, ATtiny828, ATtiny88/48, ATtiny4313/2313",
+    "<br/><b>USB (Micronucleus) Support:</b> DigiSpark (t85), Digispark Pro (t167), MH-ET (t88), Wattuino/Nanite/etc (t841), CaliforniaSTEAM (t84)",
+    "<br/><b>Windows users:</b> If USB drivers are not already installed, run the post_install.bat manually or DL from <a href=https://azduino.com/bin/micronucleus>https://azduino.com/bin/micronucleus</a>"
+   ]
+  },
+  {
+   "id": "megaTinyCore:megaavr",
+   "name": "megaTinyCore",
+   "maintainer": "Spence Konde",
+   "url": "https://drazzy.com/package_drazzy.com_index.json",
+   "version": "2.6.11",
+   "size": 1396653,
+   "website": "https://github.com/SpenceKonde/megaTinyCore",
+   "description": "Spence Konde megaTinyCore: tinyAVR 0/1/2-series (ATtiny412, 1614, 3216, 3227...).",
+   "boardCount": 4,
+   "boards": [
+    "Full Arduino support for the tinyAVR 0-series, 1-series, and the new 2-series!<br/> 24-pin parts: ATtiny3227/3217/1627/1617/1607/827/817/807/427<br/> 20-pin parts: ATtiny3226/3216/1626/1616/1606/826/816/806/426/416/406<br/> 14-pin parts: ATtiny3224/1624/1614/1604/824/814/804/424/414/404/214/204<br/> 8-pin parts: ATtiny412/402/212/202<br/> Microchip Boards: Curiosity Nano 3217/1627/1607 and Xplained Pro (3217/817), Mini (817) Nano (416). Direct USB uploads may not work on linux, but you can export hex and <br/> upload through the mass storage projection.",
+    "2.6.10 is a critical bugfix to 2.6.9. This also pulls in the fix for missing constants for ADCPowerOptions(), and board manager installations no longer elide the text portions of the documentation.",
+    "2.6.9 was largely a bugfix release, fixing the bootloaders (reburn bootloader if using optiboot if having entry condition issues, older versions with the new entry condition options had bad bootloader binaries that ignored the requested entry conditions.</br> 2.6.8 and older should not be used.",
+    "Supported UPDI programmers: SerialUPDI (serial adapter w/diode or resistor), jtag2updi, nEDBG, mEDBG, EDBG, SNAP, Atmel-ICE and PICkit4 - or use one of those to load<br/> the Optiboot serial bootloader (included) for serial programming. Which programing method makes more sense depends on your application and requirements. <br/><br/> The full documentation is not included with board manager installations (it is hard to find and the images bloat the download); we recommend viewing it through github at the link above<br/> or if it must be read withouht an internet connection by downaloding the manual installation package"
+   ]
+  },
+  {
+   "id": "DxCore:megaavr",
+   "name": "DxCore",
+   "maintainer": "Spence Konde",
+   "url": "https://drazzy.com/package_drazzy.com_index.json",
+   "version": "1.6.2",
+   "size": 2947526,
+   "website": "https://github.com/SpenceKonde/DxCore",
+   "description": "Spence Konde DxCore: AVR DA, DB, DD and EA parts (AVR128DA48, AVR64DD32...).",
+   "boardCount": 4,
+   "boards": [
+    "<b>DxCore</b>: For all modern non-tinyAVR AVR devices: All AVRxxDAyy, AVRxxDByy, AVRxxDDyy, and now AVRxxDUyy (no USB support yet), AVRxxEAyy (now with uploads and burn bootloader fixed) as well as the AVR, and now the Ex-series p AVRxxEByy and AVRxxDUyy. <br/>These parts are available in flash sizes as small as 16k or as large as 128k, 1k to 16k of RAM, and run at up to 24 (Dx) or up to 20 (Ex) MHz. Each family is available in 2 or 3 flash sizes, and each combination of flash size and featureset is usually available on three or four different pincounts .",
+    "<b>Supported:</b> AVR128DA28/32/48/64, AVR128DB28/32/48/64, AVR64DA28/32/48/64, AVR64DB28/32/48/64, AVR64DD14/20/28/32, AVR64DU28/32<br/>AVR32DA28/32/48, AVR32DB28/32/48,  AVR32DD14/20/28/32, AVR16DD14/20/28/32<br/>AVR64EA28/32/48, AVR32EA28/32/48, AVR16EA28/32/48",
+    "<b>Release Notes:</b> 1.6.2 - Add avrdude 8.1 for non-serialupdi uploads, many critical fixes. Should be a lot closer.  1.6.1 - 1.6.0 omitted the new toolchain, and none of the new parts worked as a result. This should correct that. 1.6.0 - Experimental release so that automated testing can be run with new toolchain. Further information will be posted on github when more information about release plans is available. ",
+    "<b>Supported UPDI programmers:</b> SerialUPDI (serial adapter w/diode or resistor), jtag2updi, nEDBG, mEDBG, EDBG, SNAP, Atmel-ICE and PICkit4 - or use one of those to <br/>load Optiboot (included) for serial programming if you determine that it is appropriate for your application. <br/>SerialUPDI may not be functionally spectacular, but it supports the latest parts released, and it is fast as all hell, and the adapters cost practically nothing."
+   ]
+  },
+  {
+   "id": "Heltec-esp32:esp32",
+   "name": "Heltec ESP32 Series Arduino Develop Environment",
+   "maintainer": "Heltec Automation",
+   "url": "https://resource.heltec.cn/download/package_heltec_esp32_index.json",
+   "version": "3.3.8",
+   "size": 21287461,
+   "website": "https://github.com/Heltec-Aaron-Lee/WiFi_Kit_series",
+   "description": "Heltec ESP32 boards: WiFi LoRa 32 (V2/V3), Wireless Stick, Wireless Tracker.",
+   "boardCount": 22,
+   "boards": [
+    "Heltec WiFi Kit 32",
+    "Heltec WiFi Kit 32(V3)",
+    "Heltec WiFi LoRa 32",
+    "Heltec WiFi LoRa 32(V2)",
+    "Heltec WiFi LoRa 32(V3)",
+    "Heltec WiFi LoRa 32(V4)",
+    "WiFi LoRa 32(V4 R8)",
+    "Heltec Wireless Stick",
+    "Heltec Wireless Stick(V3)",
+    "Heltec Wireless Stick Lite / Wireless Shell",
+    "Heltec Wireless Stick Lite(V3)",
+    "Heltec Wireless Shell (V3)",
+    "Heltec Wireless Paper",
+    "Heltec Wireless Tracker"
+   ]
+  },
+  {
+   "id": "CubeCell:CubeCell",
+   "name": "CubeCell Development Framework",
+   "maintainer": "Heltec Automation(TM)",
+   "url": "https://resource.heltec.cn/download/package_CubeCell_index.json",
+   "version": "1.4.0",
+   "size": 3457589,
+   "website": "https://github.com/HelTecAutomation/ASR650x-Arduino",
+   "description": "Heltec CubeCell ASR650x LoRaWAN boards.",
+   "boardCount": 7,
+   "boards": [
+    "CubeCell-Board",
+    "CubeCell-Cupsule",
+    "CubeCell-Module",
+    "CubeCell-Board plus",
+    "CubeCell-Module plus",
+    "CubeCell-GPS",
+    "CubeCell-1/2AA Node"
+   ]
+  },
+  {
+   "id": "m5stack:esp32",
+   "name": "M5Stack",
+   "maintainer": "M5Stack official",
+   "url": "https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json",
+   "version": "3.3.10-a",
+   "size": 39855930,
+   "website": "https://github.com/m5stack",
+   "description": "M5Stack ESP32 devices: Core, Core2, CoreS3, StickC Plus, Atom, Stamp, Cardputer.",
+   "boardCount": 52,
+   "boards": [
+    "M5Tab5",
+    "M5Tab5X",
+    "M5Core",
+    "M5Fire",
+    "M5Core2",
+    "M5CoreS3",
+    "M5CoreMatrix",
+    "M5CoreP4X",
+    "M5Tough",
+    "M5ToughC5",
+    "M5Station",
+    "M5StickC",
+    "M5StickCPlus",
+    "M5StickCPlus2"
+   ]
+  },
+  {
+   "id": "WCH:ch32v",
+   "name": "CH32 MCU EVT Boards",
+   "maintainer": "WCH",
+   "url": "https://github.com/openwch/board_manager_files/raw/main/package_ch32v_index.json",
+   "version": "1.0.7",
+   "size": 2344968,
+   "website": "https://www.wch.cn/",
+   "description": "WCH CH32V RISC-V MCUs (CH32V003, CH32V103, CH32V20x, CH32V30x, CH32X035).",
+   "boardCount": 8,
+   "boards": [
+    "CH32V00x EVT Board",
+    "CH32VM00X EVT Board",
+    "CH32X035 EVT Board",
+    "CH32V10x EVT Board",
+    "CH32V20x EVT Board",
+    "CH32V30x EVT Board",
+    "CH32L10x EVT Board",
+    "CH32V4x7 EVT Board"
+   ]
+  },
+  {
+   "id": "pololu-a-star:avr",
+   "name": "Pololu A-Star Boards",
+   "maintainer": "Pololu",
+   "url": "https://files.pololu.com/arduino/package_pololu_index.json",
+   "version": "5.1.0",
+   "size": 128446,
+   "website": "http://www.pololu.com/",
+   "description": "Pololu A-Star 32U4 boards (Micro, Mini, Prime, Robot Controller).",
+   "boardCount": 5,
+   "boards": [
+    "A-Star 32U4",
+    "A-Star 328PB",
+    "Zumo 32U4",
+    "Balboa 32U4",
+    "Romi 32U4 Control Board"
+   ]
+  },
+  {
+   "id": "digistump:avr",
+   "name": "Digistump AVR Boards",
+   "maintainer": "Digistump",
+   "url": "https://raw.githubusercontent.com/digistump/arduino-boards-index/master/package_digistump_index.json",
+   "version": "1.6.7",
+   "size": 2491070,
+   "website": "http://digistump.com",
+   "description": "Digistump Digispark (ATtiny85) and Digispark Pro.",
+   "boardCount": 7,
+   "boards": [
+    "Digispark (Default - 16.5mhz)",
+    "Digispark Pro (Default 16 Mhz)",
+    "Digispark Pro (16 Mhz) (32 byte buffer)",
+    "Digispark Pro (16 Mhz) (64 byte buffer)",
+    "Digispark (16mhz - No USB)",
+    "Digispark (8mhz - No USB)",
+    "Digispark (1mhz - No USB)"
+   ]
+  },
+  {
+   "id": "digistump:sam",
+   "name": "Digistump SAM Boards (32-bits ARM Cortex-M3)",
+   "maintainer": "Digistump",
+   "url": "https://raw.githubusercontent.com/digistump/arduino-boards-index/master/package_digistump_index.json",
+   "version": "1.6.7",
+   "size": 21937559,
+   "website": "http://digistump.com",
+   "description": "Digistump DigiX (SAM3X8E).",
+   "boardCount": 1,
+   "boards": [
+    "Digistump DigiX"
+   ]
+  },
+  {
+   "id": "digistump:oak",
+   "name": "Oak by Digistump",
+   "maintainer": "Digistump",
+   "url": "https://raw.githubusercontent.com/digistump/arduino-boards-index/master/package_digistump_index.json",
+   "version": "1.0.6",
+   "size": 6861729,
+   "website": "http://digistump.com",
+   "description": "Digistump Oak (ESP8266).",
+   "boardCount": 3,
+   "boards": [
+    "Oak by Digistump (Pin 1 Safe Mode - Default)",
+    "Oak by Digistump (Pin 1 Safe Mode - Manual Config Only)",
+    "Oak by Digistump (No Safe Mode - ADVANCED ONLY)"
+   ]
+  },
+  {
+   "id": "Sanguino:avr",
+   "name": "Sanguino",
+   "maintainer": "Kristian Sloth Lauszus",
+   "url": "https://raw.githubusercontent.com/Lauszus/Sanguino/master/package_lauszus_sanguino_index.json",
+   "version": "1.0.3",
+   "size": 91841,
+   "website": "http://lauszus.github.io/Sanguino/",
+   "description": "Sanguino ATmega644P/1284P boards (common in 3D printer controllers).",
+   "boardCount": 1,
+   "boards": [
+    "Sanguino"
+   ]
+  },
+  {
+   "id": "sandeepmistry:nRF5",
+   "name": "Nordic Semiconductor nRF5 Boards",
+   "maintainer": "Sandeep Mistry",
+   "url": "https://sandeepmistry.github.io/arduino-nRF5/package_nRF5_boards_index.json",
+   "version": "0.8.0",
+   "size": 1488561,
+   "website": "https://github.com/sandeepmistry/arduino-nRF5",
+   "description": "Sandeep Mistry Arduino core for Nordic nRF51/nRF52 (micro:bit, BBC, RedBear, generic).",
+   "boardCount": 27,
+   "boards": [
+    "BBC micro:bit",
+    "BBC micro:bit v2",
+    "Bluz DK",
+    "Calliope mini",
+    "Calliope mini V3",
+    "decaWave DWM1001 Module Development Board",
+    "Electronut labs bluey",
+    "Electronut labs hackaBLE",
+    "Electronut labs hackaBLE v2",
+    "Generic nRF51822",
+    "Generic nRF52823",
+    "Generic nRF52833",
+    "OSHChip",
+    "ng-beacon"
+   ]
+  },
+  {
+   "id": "realtek:AmebaD",
+   "name": "Realtek Ameba Boards (32-bits ARM Cortex-M33 @200MHz)",
+   "maintainer": "Realtek",
+   "url": "https://github.com/ambiot/ambd_arduino/raw/master/Arduino_package/package_realtek_amebad_index.json",
+   "version": "3.1.9",
+   "size": 15559989,
+   "website": "https://www.amebaiot.com/",
+   "description": "Realtek AmebaD RTL8722/RTL8720 dual-band Wi-Fi + BLE boards (BW16).",
+   "boardCount": 11,
+   "boards": [
+    "AMB21 (RTL8722DM)",
+    "AMB22 (RTL8722CSM)",
+    "AMB23 (RTL8722DM)",
+    "BW16 (RTL8720DN)",
+    "BW16-TypeC (RTL8720DN)",
+    "AW-CU488 SparkFun Thing Plus (RTL8721DM)",
+    "AMB25 (RTL8720DF)",
+    "AMB26 (RTL8720DF)",
+    "NORA-W30 (RTL8720DF)",
+    "NORA-W306 SparkFun Thing Plus (RTL8720DF)",
+    "Datalogger Kevin’s Lab (RTL8720DF)"
+   ]
+  }
+ ]
+}

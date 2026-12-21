@@ -21,7 +21,7 @@ const IDS: [&[usize]; 6] = [
     &[17, 43, 44, 18, 19, 20, 21, 22, 23, 39, 40, 24, 25, 26, 27],
     &[42, 12, 28, 29, 30, 31, 32, 33, 34, 35],
     &[36, 37, 10, 11, 41],
-    &[9, 13, 14, 38],
+    &[9, 45, 46, 13, 14, 38],
 ];
 #[derive(Default)]
 pub struct Settings {
@@ -102,6 +102,11 @@ impl App {
                     "Plotter baud rate",
                     self.config.plotter.baud_rate.to_string(),
                 ),
+                (
+                    "Show update changelog on restart",
+                    self.config.updates.show_update_changelog.to_string(),
+                ),
+                ("Create Desktop Icon", "Enter ›".into()),
             ]
             .map(|(k, v)| (k.into(), v)),
         );
@@ -299,6 +304,16 @@ impl App {
                     }
                     42 => {
                         self.saving(true);
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    45 => {
+                        let u = &mut self.config.updates;
+                        u.show_update_changelog = !u.show_update_changelog;
+                        self.save_config();
+                        return Some(Overlay::Prefs { sel });
+                    }
+                    46 => {
+                        self.create_desktop_icon();
                         return Some(Overlay::Prefs { sel });
                     }
                     38 => {
@@ -533,6 +548,12 @@ impl App {
                     36 => "Inspect dependencies, paths and repair actions.",
                     37 => "Manage optional tools and modules.",
                     38 => "Show license, version and privacy information.",
+                    13 => "Show CPU and RAM use in the tab bar (bar, text or off).",
+                    14 => "List every shortcut for this keyboard and terminal.",
+                    45 => {
+                        "Display a one-time summary of changes after lowlvl-cli updates and restarts."
+                    }
+                    46 => "Add a lowlvl-cli launcher to the desktop and applications menu.",
                     _ => title.as_str(),
                 };
                 let value = match value.as_str() {

@@ -34,6 +34,36 @@ pub struct Item {
     pub detail: String,
     pub installed: Option<String>,
     pub action: ItemAction,
+    /// Structured Details (libraries, 3rd-party platforms).
+    pub meta: Option<Box<crate::catalog::Meta>>,
+}
+
+impl Item {
+    fn new(label: String, detail: String, installed: Option<String>, action: ItemAction) -> Self {
+        Self {
+            label,
+            detail,
+            installed,
+            action,
+            meta: None,
+        }
+    }
+    /// The library or platform name without the version suffix.
+    pub fn name(&self) -> &str {
+        self.meta.as_ref().map_or_else(
+            || self.label.split("  ").next().unwrap_or(""),
+            |m| m.name.as_str(),
+        )
+    }
+    pub fn source(&self) -> crate::catalog::Source {
+        use crate::catalog::Source;
+        match (&self.action, &self.meta) {
+            (ItemAction::Github(_), _) => Source::Github,
+            (_, Some(m)) => m.source,
+            (ItemAction::Index(..), _) => Source::ThirdParty,
+            _ => Source::ArduinoIndex,
+        }
+    }
 }
 
 pub struct ManagerView {
@@ -59,6 +89,13 @@ pub struct ManagerView {
     pub message: String,
     pub installed_platforms: Vec<InstalledPlatform>,
     pub installed_libs: Vec<LibraryInfo>,
+    /// Registry metadata for installed and starter libraries (by name).
+    pub known: std::collections::HashMap<String, lowlvl_engine::library_index::LibraryMeta>,
+    /// When typing stops, the registry search runs (debounced).
+    pub search_due: Option<std::time::Instant>,
+    /// Clickable areas from the last frame: section switcher and Details actions.
+    pub switch_hits: Vec<(Rect, u8)>,
+    pub action_hits: Vec<(Rect, char)>,
 }
 
 impl ManagerView {
@@ -86,6 +123,10 @@ impl ManagerView {
             message: "loading…".into(),
             installed_platforms: Vec::new(),
             installed_libs: Vec::new(),
+            known: Default::default(),
+            search_due: None,
+            switch_hits: Vec::new(),
+            action_hits: Vec::new(),
         };
         m.refresh();
         m
@@ -94,12 +135,13 @@ impl ManagerView {
     pub fn title(&self) -> &'static str {
         match self.kind {
             ManagerKind::Boards => "Boards Manager",
-            ManagerKind::Libraries => "Library Manager",
+            ManagerKind::Libraries => "Library & Package Manager",
         }
     }
 
     /// Default listing: presets + installed platforms, or installed libraries.
     pub fn show_installed(&mut self) {
+        use crate::catalog::{STARTER, Source, library_meta};
         self.items.clear();
         match self.kind {
             ManagerKind::Boards => {
@@ -109,23 +151,23 @@ impl ManagerView {
                         .iter()
                         .find(|x| x.id == p.platform)
                         .map(|x| x.installed.clone());
-                    self.items.push(Item {
-                        label: format!("★ {}", p.label),
-                        detail: p.platform.to_string(),
-                        installed: inst,
-                        action: ItemAction::InstallPreset(i),
-                    });
+                    self.items.push(Item::new(
+                        format!("★ {}", p.label),
+                        p.platform.to_string(),
+                        inst,
+                        ItemAction::InstallPreset(i),
+                    ));
                 }
                 for p in &self.catalog {
                     if !BOARD_PRESETS.iter().any(|x| x.platform == p.id)
                         && !self.installed_platforms.iter().any(|x| x.id == p.id)
                     {
-                        self.items.push(Item {
-                            label: format!("{}  {}", p.name, p.version),
-                            detail: p.id.clone(),
-                            installed: None,
-                            action: ItemAction::InstallPlatform(p.id.clone()),
-                        });
+                        self.items.push(Item::new(
+                            format!("{}  {}", p.name, p.version),
+                            p.id.clone(),
+                            None,
+                            ItemAction::InstallPlatform(p.id.clone()),
+                        ));
                     }
                 }
                 for b in &self.boards {
@@ -135,34 +177,71 @@ impl ManagerView {
                     if !self.items.iter().any(|i| i.detail == id)
                         && !self.installed_platforms.iter().any(|i| i.id == id)
                     {
-                        self.items.push(Item {
-                            label: id.into(),
-                            detail: id.into(),
-                            installed: None,
-                            action: ItemAction::InstallPlatform(id.into()),
-                        });
+                        self.items.push(Item::new(
+                            id.into(),
+                            id.into(),
+                            None,
+                            ItemAction::InstallPlatform(id.into()),
+                        ));
                     }
                 }
                 for p in &self.installed_platforms {
                     if BOARD_PRESETS.iter().any(|x| x.platform == p.id) {
                         continue;
                     }
-                    self.items.push(Item {
-                        label: p.name.clone(),
-                        detail: p.id.clone(),
-                        installed: Some(p.installed.clone()),
-                        action: ItemAction::InstallPlatform(p.id.clone()),
-                    });
+                    self.items.push(Item::new(
+                        p.name.clone(),
+                        p.id.clone(),
+                        Some(p.installed.clone()),
+                        ItemAction::InstallPlatform(p.id.clone()),
+                    ));
+                }
+                // 3rd-party board support: lookup only, installed after [Y].
+                if self.searching {
+                    for t in crate::catalog::third_party() {
+                        let installed = self
+                            .installed_platforms
+                            .iter()
+                            .find(|x| x.id == t.id)
+                            .map(|x| x.installed.clone());
+                        if let Some(item) = self.items.iter_mut().find(|i| i.detail == t.id) {
+                            item.meta = Some(Box::new(t.meta()));
+                            continue;
+                        }
+                        let mut item = Item::new(
+                            t.name.clone(),
+                            t.id.clone(),
+                            installed,
+                            ItemAction::Index(t.url.clone(), t.id.clone()),
+                        );
+                        item.meta = Some(Box::new(t.meta()));
+                        self.items.push(item);
+                    }
                 }
             }
             ManagerKind::Libraries => {
                 for l in &self.installed_libs {
-                    self.items.push(Item {
-                        label: l.name.clone(),
-                        detail: l.sentence.clone(),
-                        installed: Some(l.version.clone()),
-                        action: ItemAction::None,
-                    });
+                    let mut item = Item::new(
+                        l.name.clone(),
+                        l.sentence.clone(),
+                        Some(l.version.clone()),
+                        ItemAction::InstallLibrary(l.name.clone()),
+                    );
+                    item.meta = Some(Box::new(match self.known.get(&l.name) {
+                        Some(k) => library_meta(k),
+                        None => match STARTER.iter().find(|s| s.name == l.name) {
+                            Some(s) => s.meta(),
+                            None => crate::catalog::Meta {
+                                name: l.name.clone(),
+                                summary: l.sentence.clone(),
+                                version: l.version.clone(),
+                                usage_title: "Usage",
+                                usage: vec![format!("#include <{}.h>", l.name.replace(' ', "_"))],
+                                ..Default::default()
+                            },
+                        },
+                    }));
+                    self.items.push(item);
                 }
             }
         }
@@ -171,11 +250,7 @@ impl ManagerView {
                 for entry in entries.flatten().take(128) {
                     let path = entry.path();
                     let name = entry.file_name().to_string_lossy().into_owned();
-                    if REPOS
-                        .iter()
-                        .any(|(repo, _, _)| repo.split('/').next_back() == Some(name.as_str()))
-                        || path.is_symlink()
-                    {
+                    if path.is_symlink() {
                         continue;
                     }
                     let file = path.join(".git/config");
@@ -185,29 +260,46 @@ impl ManagerView {
                             config.lines().find_map(|l| l.trim().strip_prefix("url = "))
                         && github(url).ok() == Some(name.as_str())
                     {
-                        self.items.push(Item {
-                            label: name.clone(),
-                            installed: Some("local".into()),
-                            detail: format!("{url}\n#include <{name}.h>"),
-                            action: ItemAction::Github(url.into()),
-                        });
+                        let url = url.trim_end_matches(".git");
+                        let mut item = Item::new(
+                            name.clone(),
+                            format!("{url}\n#include <{name}.h>"),
+                            Some("local".into()),
+                            ItemAction::Github(url.into()),
+                        );
+                        item.meta = Some(Box::new(crate::catalog::Meta {
+                            name: name.clone(),
+                            source: Source::Github,
+                            summary: "Cloned from GitHub into your lowlvl-cli libraries folder."
+                                .into(),
+                            author: url.split('/').nth(3).unwrap_or("").into(),
+                            category: "Local Git clone".into(),
+                            version: "default branch".into(),
+                            footprint: "On-demand · 0 MB idle RAM".into(),
+                            url: url.into(),
+                            usage_title: "Usage",
+                            usage: vec![format!("#include <{name}.h>")],
+                            ..Default::default()
+                        }));
+                        self.items.push(item);
                     }
                 }
             }
-            for &(repo, header, desc) in REPOS {
-                let name = repo.split('/').next_back().unwrap_or(repo);
-                let installed = self
-                    .home
-                    .join("libraries")
-                    .join(name)
-                    .is_dir()
-                    .then(|| "local".to_owned());
-                self.items.push(Item {
-                    label: name.into(),
-                    detail: format!("https://github.com/{repo}\n{desc}\n#include <{header}>"),
-                    installed,
-                    action: ItemAction::Github(format!("https://github.com/{repo}")),
-                });
+            for s in STARTER {
+                if self.items.iter().any(|i| i.name() == s.name) {
+                    continue;
+                }
+                let mut item = Item::new(
+                    s.name.into(),
+                    s.summary.into(),
+                    None,
+                    ItemAction::InstallLibrary(s.name.into()),
+                );
+                item.meta = Some(Box::new(match self.known.get(s.name) {
+                    Some(k) => library_meta(k),
+                    None => s.meta(),
+                }));
+                self.items.push(item);
             }
         }
         if self.kind == ManagerKind::Boards && !self.searching && self.query.text.is_empty() {
@@ -228,38 +320,75 @@ impl ManagerView {
                     .iter()
                     .find(|x| x.id == p.id)
                     .map(|x| x.installed.clone());
-                Item {
-                    label: format!("{}  {}", p.name, p.latest),
-                    detail: p.id.clone(),
-                    installed: inst,
-                    action: ItemAction::InstallPlatform(p.id),
-                }
+                let mut item = Item::new(
+                    format!("{}  {}", p.name, p.latest),
+                    p.id.clone(),
+                    inst,
+                    ItemAction::InstallPlatform(p.id.clone()),
+                );
+                item.meta = crate::catalog::third_party()
+                    .iter()
+                    .find(|t| t.id == p.id)
+                    .map(|t| Box::new(t.meta()));
+                item
             })
             .collect();
+        let q = self.query.text.clone();
+        for t in crate::catalog::third_party() {
+            if t.matches(&q) && !self.items.iter().any(|i| i.detail == t.id) {
+                let mut item = Item::new(
+                    t.name.clone(),
+                    t.id.clone(),
+                    None,
+                    ItemAction::Index(t.url.clone(), t.id.clone()),
+                );
+                item.meta = Some(Box::new(t.meta()));
+                self.items.push(item);
+            }
+        }
         self.sel = 0;
     }
 
-    pub fn set_library_results(&mut self, list: Vec<LibraryInfo>) {
+    /// Full-registry matches (best first, at most 100) below the local list.
+    pub fn set_library_results(&mut self, list: Vec<lowlvl_engine::library_index::LibraryMeta>) {
+        let q = self.query.text.clone();
         self.show_installed();
-        self.items.extend(list.into_iter().take(100).map(|l| {
+        self.filter();
+        for l in list.into_iter().take(100) {
+            if let Some(item) = self.items.iter_mut().find(|i| i.name() == l.name) {
+                item.meta = Some(Box::new(crate::catalog::library_meta(&l)));
+                continue;
+            }
             let inst = self
                 .installed_libs
                 .iter()
                 .find(|x| x.name == l.name)
                 .map(|x| x.version.clone());
-            Item {
-                label: format!("{}  {}", l.name, l.version),
-                detail: l.sentence,
-                installed: inst,
-                action: ItemAction::InstallLibrary(if l.version.is_empty() {
-                    l.name
+            let mut item = Item::new(
+                format!("{}  {}", l.name, l.version),
+                l.sentence.clone(),
+                inst,
+                ItemAction::InstallLibrary(if l.version.is_empty() {
+                    l.name.clone()
                 } else {
                     format!("{}@{}", l.name, l.version)
                 }),
-            }
-        }));
-        self.filter();
+            );
+            item.meta = Some(Box::new(crate::catalog::library_meta(&l)));
+            self.items.push(item);
+        }
+        self.query.set(&q);
         self.sel = 0;
+        self.offset = 0;
+    }
+
+    /// Search the full registry once typing pauses (lookup only).
+    pub fn schedule_search(&mut self) {
+        self.search_due = (self.query.text.trim().chars().count() >= 2)
+            .then(|| std::time::Instant::now() + std::time::Duration::from_millis(350));
+        if self.query.text.trim().is_empty() {
+            self.last_query.clear();
+        }
     }
 
     pub fn selected(&self) -> Option<&Item> {
@@ -303,6 +432,17 @@ impl ManagerView {
                     })
                     || i.label.to_lowercase().contains(&q)
                     || i.detail.to_lowercase().contains(&q)
+                    || i.meta.as_ref().is_some_and(|m| {
+                        format!(
+                            "{} {} {} {}",
+                            m.summary,
+                            m.author,
+                            m.category,
+                            m.usage.join(" ")
+                        )
+                        .to_lowercase()
+                        .contains(&q)
+                    })
                     || self.catalog.iter().any(|p| {
                         p.id == i.detail
                             && p.boards.iter().any(|b| b.name.to_lowercase().contains(&q))
@@ -374,38 +514,64 @@ impl ManagerView {
         .areas(area);
         let [left, right] =
             Layout::horizontal([Constraint::Percentage(43), Constraint::Fill(1)]).areas(body);
-        let add = if lib {
-            "[+ Add GitHub Repo URL]"
-        } else {
-            "[+ Import Custom Board]"
+        self.switch_hits.clear();
+        self.action_hits.clear();
+        let row0 = Rect { height: 1, ..top };
+        let row1 = Rect {
+            y: top.y + 1,
+            height: 1,
+            ..top
         };
-        let filter = if lib {
-            format!(
-                "[F] Source  {}",
-                ["All", "Installed", "Arduino Index", "GitHub"][self.source]
-            )
-        } else {
-            format!(
-                "[P] {}   [T] Show all ports [{}]",
-                self.ports.get(self.port).map_or("auto", String::as_str),
-                if self.all_ports { "x" } else { " " }
-            )
-        };
-        f.render_widget(
-            Paragraph::new(format!(
-                " {}    [/] Search  {}\n {add}    {filter}",
-                self.title(),
-                if !lib && !self.searching {
-                    "& install more boards"
+        let mut cursor_x = None;
+        if lib {
+            let (hits, x) = crate::catalog::switcher(f, row0, true, pal);
+            self.switch_hits = hits;
+            let searching = self.busy && self.search_due.is_none() && !self.last_query.is_empty();
+            let search = format!(
+                "  [/] Search {}{}",
+                self.query.text,
+                if searching {
+                    "   Searching registry…"
                 } else {
-                    self.query.text.as_str()
+                    ""
                 }
-            ))
-            .style(pal.fg(Slot::UiAccent)),
-            top,
-        );
+            );
+            cursor_x = Some(x + 13 + self.query.cursor_col() as u16);
+            f.render_widget(
+                Paragraph::new(search).style(pal.fg(Slot::UiAccent)),
+                Rect {
+                    x,
+                    width: row0.right().saturating_sub(x),
+                    ..row0
+                },
+            );
+            f.render_widget(
+                Paragraph::new(format!(
+                    " [F] Source  {}    [G] Install From GitHub URL    Tab / ←→ / 1 · 2 switch section",
+                    ["All", "Installed", "Arduino Index", "GitHub"][self.source]
+                ))
+                .style(pal.fg(Slot::UiMuted)),
+                row1,
+            );
+        } else {
+            f.render_widget(
+                Paragraph::new(format!(
+                    " {}    [/] Search  {}\n [+ Import Custom Board]    [P] {}   [T] Show all ports [{}]",
+                    self.title(),
+                    if !self.searching {
+                        "& install more boards (incl. 3rd-party catalog)"
+                    } else {
+                        self.query.text.as_str()
+                    },
+                    self.ports.get(self.port).map_or("auto", String::as_str),
+                    if self.all_ports { "x" } else { " " }
+                ))
+                .style(pal.fg(Slot::UiAccent)),
+                top,
+            );
+        }
         let installed = format!(" Installed Platforms ({}) ", self.installed_platforms.len());
-        let block = |title, active| {
+        let block = |title: String, active| {
             Block::bordered()
                 .title(title)
                 .border_style(pal.border(active))
@@ -428,48 +594,31 @@ impl ManagerView {
                 ),
                 st,
             ));
-            let badge = if matches!(i.action, ItemAction::Github(_)) {
-                "GITHUB"
-            } else {
-                "ARDUINO"
-            };
             rows.push(Line::styled(
                 format!(
-                    "   [{badge}] {}",
+                    "   {} {}",
+                    i.source().badge(),
                     i.installed
                         .as_ref()
-                        .map_or("[AVAILABLE]".to_owned(), |v| format!("[INSTALLED] {v}"))
+                        .map_or("[AVAILABLE]".to_owned(), |v| { format!("[INSTALLED {v}]") })
                 ),
                 pal.fg(Slot::UiMuted),
             ));
         }
+        let list_title = if lib {
+            format!(" Libraries ({}) ", self.items.len())
+        } else if self.searching {
+            " Board Packages & Platforms ".into()
+        } else {
+            installed
+        };
         f.render_widget(
-            Paragraph::new(rows).block(block(
-                if lib {
-                    " Libraries "
-                } else {
-                    if self.searching {
-                        " Board Packages & Platforms "
-                    } else {
-                        installed.as_str()
-                    }
-                },
-                !self.details,
-            )),
+            Paragraph::new(rows).block(block(list_title, !self.details)),
             left,
         );
-        let mut lines = Vec::new();
-        let mut title = if lib {
-            " Library Details "
-        } else {
-            " Package Details & Included Boards "
-        };
+        let selected = self.selected().cloned();
         if let Some(n) = self.form {
-            title = if lib {
-                " Add GitHub Repo URL "
-            } else {
-                " Import Custom Board / Package "
-            };
+            let mut lines = Vec::new();
             for (j, field) in [
                 "URL or file",
                 "Board Name",
@@ -498,91 +647,122 @@ impl ManagerView {
                 ));
             }
             lines.push(Line::from(if lib {
-                " [Enter] Install   [Esc] Cancel"
+                " [Enter] Review install   [Esc] Cancel   (https://github.com/owner/repo)"
             } else {
                 " [Enter] Import URL / boards.txt / platformio.ini or save metadata   [Esc] Cancel"
             }));
-        } else if let Some(i) = self.selected() {
-            lines.push(Line::styled(
-                format!(" {}", i.label),
-                pal.fg(Slot::UiAccent),
-            ));
-            lines.push(Line::from(format!(" {}", i.detail)));
-            if lib {
-                let name = i.label.split("  ").next().unwrap_or("");
-                if !i.detail.contains("#include") {
-                    lines.push(Line::from(format!(
-                        " #include <{}.h>",
-                        name.replace(' ', "_")
-                    )));
-                }
-                if let ItemAction::Github(url) = &i.action {
-                    lines.push(Line::from(format!(
-                        " Author  {}   Version  default branch",
-                        url.split('/').nth(3).unwrap_or("")
-                    )));
-                }
-                lines.push(Line::from(" [A] Insert #include into active file"));
-            } else {
-                let names = self.names();
-                let version = self
-                    .catalog
-                    .iter()
-                    .find(|p| p.id == i.detail)
-                    .map_or("", |p| p.version.as_str());
-                lines.push(Line::from(format!(
-                    " {version} · {} boards   [S] Select Board & Port",
-                    names.len()
-                )));
-                for (j, b) in names
-                    .iter()
-                    .enumerate()
-                    .skip(self.offset)
-                    .take(right.height as usize)
-                {
-                    lines.push(Line::styled(
-                        format!(" {} {b}", if j == self.offset { "›" } else { " " }),
-                        if j == self.offset {
-                            pal.fg(Slot::UiAccent2)
+            f.render_widget(
+                Paragraph::new(lines)
+                    .wrap(Wrap { trim: false })
+                    .block(block(
+                        if lib {
+                            " Install From GitHub URL ".into()
                         } else {
-                            pal.base()
+                            " Import Custom Board / Package ".into()
                         },
-                    ));
-                }
-            }
-        } else {
+                        true,
+                    )),
+                right,
+            );
+        } else if let Some(i) = selected.as_ref().filter(|i| {
+            i.meta.is_some() && (lib || i.installed.is_none() || self.included().is_empty())
+        }) {
+            let meta = i.meta.as_deref().cloned().unwrap_or_default();
+            let outer = block(" Details ".into(), self.details);
+            let inner = outer.inner(right);
+            f.render_widget(outer, right);
+            let lines = crate::catalog::details(&meta, i.installed.as_deref(), inner.width, pal);
+            let room = inner.height.saturating_sub(3) as usize;
+            self.offset = self.offset.min(lines.len().saturating_sub(room));
+            f.render_widget(
+                Paragraph::new(lines).scroll((self.offset as u16, 0)),
+                Rect {
+                    height: room as u16,
+                    ..inner
+                },
+            );
+            let bar = Rect {
+                y: inner.bottom().saturating_sub(2),
+                height: 2,
+                ..inner
+            };
+            let actions: &[(&str, char)] = if lib {
+                &[
+                    ("[Enter] Install / Update", '\n'),
+                    ("[D] Uninstall", 'd'),
+                    ("[A] Insert #include", 'a'),
+                    ("[G] Install From GitHub URL", 'g'),
+                ]
+            } else {
+                &[("[Enter] Install", '\n'), ("[D] Uninstall", 'd')]
+            };
+            self.action_hits = crate::catalog::action_bar(f, bar, actions, pal);
+        } else if let Some(i) = selected {
+            let mut lines = vec![
+                Line::styled(format!(" {}", i.label), pal.fg(Slot::UiAccent)),
+                Line::from(format!(" {}", i.detail)),
+            ];
+            let names = self.names();
+            let version = self
+                .catalog
+                .iter()
+                .find(|p| p.id == i.detail)
+                .map_or("", |p| p.version.as_str());
             lines.push(Line::from(format!(
-                " No local match. Enter searches the index.\n {add}"
+                " {version} · {} boards   [S] Select Board & Port",
+                names.len()
             )));
-        }
-        f.render_widget(
-            Paragraph::new(lines)
-                .scroll((
-                    if lib && self.form.is_none() {
-                        self.offset as u16
+            for (j, b) in names
+                .iter()
+                .enumerate()
+                .skip(self.offset)
+                .take(right.height as usize)
+            {
+                lines.push(Line::styled(
+                    format!(" {} {b}", if j == self.offset { "›" } else { " " }),
+                    if j == self.offset {
+                        pal.fg(Slot::UiAccent2)
                     } else {
-                        0
+                        pal.base()
                     },
-                    0,
-                ))
+                ));
+            }
+            f.render_widget(
+                Paragraph::new(lines)
+                    .wrap(Wrap { trim: false })
+                    .block(block(
+                        " Package Details & Included Boards ".into(),
+                        self.details,
+                    )),
+                right,
+            );
+        } else {
+            f.render_widget(
+                Paragraph::new(if lib {
+                    " No local match. Keep typing to search the Arduino Library Registry,\n or press [G] to install from a GitHub URL."
+                } else {
+                    " No local match. Enter searches the index.\n [+ Import Custom Board]"
+                })
                 .wrap(Wrap { trim: false })
-                .block(block(title, self.details || self.form.is_some())),
-            right,
-        );
+                .block(block(" Details ".into(), self.details)),
+                right,
+            );
+        }
         let status = if self.busy { spinner } else { "" };
         if self.typing && self.form.is_none() {
-            let cursor = self.title().len() + 17 + self.query.cursor_col();
-            if cursor < top.width as usize {
-                f.set_cursor_position((top.x + cursor as u16, top.y));
+            let x = cursor_x
+                .unwrap_or(top.x + self.title().len() as u16 + 17 + self.query.cursor_col() as u16);
+            if x < top.right() {
+                f.set_cursor_position((x, top.y));
             }
         }
         f.render_widget(
             Paragraph::new(format!(
-                " [I / Enter] Install / Upgrade   [D] Remove   {}    [Esc] Back\n {status} {}",
+                " {}    [Esc] Back\n {status} {}",
                 if lib {
-                    "[A] Insert #include"
+                    "[Enter] Install / Update   [D] Uninstall   [A] Insert #include   [/] Search"
                 } else {
-                    "[S] Select Board & Port"
+                    "[I / Enter] Install / Upgrade   [D] Remove   [S] Select Board & Port"
                 },
                 self.message
             ))
@@ -591,29 +771,6 @@ impl ManagerView {
         );
     }
 }
-pub const REPOS: &[(&str, &str, &str)] = &[
-    ("FastLED/FastLED", "FastLED.h", "Addressable LEDs"),
-    (
-        "bblanchon/ArduinoJson",
-        "ArduinoJson.h",
-        "JSON for microcontrollers",
-    ),
-    ("knolleary/PubSubClient", "PubSubClient.h", "MQTT client"),
-    (
-        "adafruit/Adafruit_NeoPixel",
-        "Adafruit_NeoPixel.h",
-        "NeoPixel LED strips",
-    ),
-    ("lvgl/lvgl", "lvgl.h", "Embedded graphics"),
-    ("Bodmer/TFT_eSPI", "TFT_eSPI.h", "TFT display driver"),
-    ("jgromes/RadioLib", "RadioLib.h", "Wireless transceivers"),
-    (
-        "ESP32Async/AsyncTCP",
-        "AsyncTCP.h",
-        "Asynchronous ESP32 TCP",
-    ),
-];
-
 pub fn github(s: &str) -> Result<&str, String> {
     let bad = || "Use https://github.com/owner/repository".to_owned();
     let (owner, name) = s

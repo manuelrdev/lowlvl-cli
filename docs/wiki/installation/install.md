@@ -130,6 +130,7 @@ curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes -
 | `--no-extras` | skip the add-ons menu |
 | `--no-deps` | only lowlvl-cli and the folder layout (offline machines) |
 | `--no-profile` | don't edit your shell startup files |
+| `--desktop-icon` | add a lowlvl-cli icon to the Desktop and Applications |
 @@ Windows
 With the one-liner, set options as environment variables first:
 
@@ -154,6 +155,7 @@ irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 -OutFile install.ps1
 | `-NoDeps` | only lowlvl-cli and the folder layout |
 | `-WithToolchain` | install WinLibs even if compilers are already found |
 | `-NoPathUpdate` | don't change your user PATH or `LOWLVL_HOME` |
+| `-DesktopIcon` | add a lowlvl-cli shortcut to the Desktop and Start menu (`$env:LOWLVL_DESKTOP_ICON=1` with the one-liner) |
 
 If PowerShell refuses to run the saved script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. The one-liner doesn't need this.
 @@ Linux
@@ -171,7 +173,24 @@ curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --yes -
 | `--no-extras` | skip the add-ons menu |
 | `--no-deps` | only lowlvl-cli and the folder layout (offline machines) |
 | `--no-profile` | don't edit your shell startup files |
+| `--desktop-icon` | add a lowlvl-cli launcher to the Desktop and the application menu |
 :::
+
+## Desktop icon
+
+The interactive installer asks whether to add a desktop icon. You can also add one later from **Preferences → Application → Create Desktop Icon**, or from a shell:
+
+```sh
+lowlvl-cli --install-desktop-icon
+```
+
+| System | What it creates | Opens in |
+|---|---|---|
+| macOS | `lowlvl-cli.app` on the Desktop and in `~/Applications` | Ghostty, then iTerm2, then Terminal |
+| Windows | `lowlvl-cli.lnk` on the Desktop and in the Start menu | Windows Terminal, or a console window |
+| Linux | `lowlvl-cli.desktop` in the application menu and on the Desktop, with its icon | your default terminal |
+
+Running it again replaces the old icon. Delete the files above to remove it.
 
 > [!TIP]
 > Running the installer again is safe. It keeps what's already there and adds only what's missing, which makes it the easiest way to repair an install.

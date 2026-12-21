@@ -144,6 +144,10 @@ pub struct UpdatesConfig {
     /// Board updates the user skipped, as `core:<platform>@<version>` or
     /// `fw:<fqbn>@<version>`.
     pub skipped_board_updates: Vec<String>,
+    /// Show a one-time "What's New" summary after lowlvl-cli is updated.
+    pub show_update_changelog: bool,
+    /// The release whose "What's New" summary was last shown (or skipped).
+    pub last_seen_changelog_version: String,
 }
 
 impl Default for UpdatesConfig {
@@ -155,6 +159,8 @@ impl Default for UpdatesConfig {
             auto_check_board_updates: false,
             board_update_check_cooldown_hours: 12,
             skipped_board_updates: Vec::new(),
+            show_update_changelog: true,
+            last_seen_changelog_version: String::new(),
         }
     }
 }
@@ -283,6 +289,9 @@ pub struct Config {
     pub theme: String,
     pub telemetry_style: TelemetryStyle,
     pub mouse_enabled: bool,
+    /// macOS: treat Option symbols (`¡`, `™`, `∑`...) from terminals that do
+    /// not send Option as Alt as `Opt+key` shortcuts.
+    pub macos_option_symbols: bool,
     pub plotter_mode: PlotMode,
     pub plotter: PlotterConfig,
     pub studio: StudioConfig,
@@ -303,6 +312,7 @@ impl Default for Config {
             first_run_completed: false,
             telemetry_style: Default::default(),
             mouse_enabled: true,
+            macos_option_symbols: true,
             plotter_mode: PlotMode::Minimal,
             plotter: PlotterConfig::default(),
             studio: StudioConfig::default(),

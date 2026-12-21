@@ -14,7 +14,6 @@ use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 pub enum HomeAction {
     Act(Action),
     Recent(String),
-    Packages,
 }
 
 #[derive(Debug, Clone)]
@@ -44,7 +43,7 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
     ];
     v.extend([
         act("Tools", "Boards Manager", Action::BoardsManager),
-        act("Tools", "Library Manager", Action::LibraryManager),
+        act("Tools", "Library & Package Manager", Action::LibraryManager),
         act("Tools", "Serial Monitor", Action::SerialMonitor),
         act("Tools", "Serial Plotter", Action::SerialPlotter),
         act(
@@ -54,12 +53,7 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
         ),
         act("Tools", "Import platformio.ini", Action::ImportPio),
         act("Tools", "Shortcuts", Action::KeyHelp),
-        HomeItem {
-            section: "Tools",
-            label: "Packages".into(),
-            badge: String::new(),
-            action: HomeAction::Packages,
-        },
+        act("Tools", "Environment Doctor", Action::Doctor),
     ]);
     // last, so Down from HELP continues into the RECENT PROJECTS card
     for (path, badge) in recent.iter().take(8) {
@@ -690,16 +684,16 @@ fn dashboard(
                 clip(label, inner.width as usize),
                 if matches!(
                     list.get(i).map(|v| &v.action),
-                    Some(HomeAction::Packages | HomeAction::Act(Action::Preferences))
+                    Some(HomeAction::Act(
+                        Action::LibraryManager | Action::Preferences
+                    ))
                 ) {
                     p.fg(Slot::UiFg)
                 } else if hot {
                     accent
                 } else {
                     match list.get(i).map(|v| &v.action) {
-                        Some(HomeAction::Act(Action::BoardsManager | Action::LibraryManager)) => {
-                            accent
-                        }
+                        Some(HomeAction::Act(Action::BoardsManager)) => accent,
                         Some(HomeAction::Act(Action::SerialMonitor)) if !st.serial_ready => {
                             crate::noboard::unavailable(p)
                         }
@@ -752,13 +746,13 @@ fn dashboard(
                     *i,
                     [
                         "Boards Mgr",
-                        "Library Mgr",
+                        "Library & Pkg Mgr",
                         "Serial Monitor",
                         "Braille Plotter",
                         "Firmware Memory Inspector",
                         "Import .ini",
                         "Shortcuts",
-                        "Packages",
+                        "Env Doctor",
                     ][j],
                     &hint,
                 );
@@ -1311,7 +1305,7 @@ mod tests {
             list.iter().filter(|i| i.section == "Quick Actions").count(),
             3
         );
-        assert_eq!(list[10].action, HomeAction::Packages);
+        assert_eq!(list[10].action, HomeAction::Act(Action::Doctor));
         assert_eq!(list[2].action, HomeAction::Act(Action::Preferences));
         assert!(
             list.iter()

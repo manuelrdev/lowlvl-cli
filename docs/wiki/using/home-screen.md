@@ -10,7 +10,7 @@ Use the numbered tabs to switch workspaces.
 Esc goes back. Press Esc twice within 400 ms to return Home. Switching tabs closes transient managers.
 
 ```output title="Tabs"
- 1: Home   2: Code Studio   3: Serial   4: Plotter   5: Packages   6: Preferences
+ 1: Home   2: Code Studio   3: Serial   4: Plotter   5: Libs & Pkgs   6: Preferences
  7: RTOS/GDB   8: Hex/Mem/SVD
 ```
 
@@ -23,7 +23,7 @@ Think of the windows as one workspace: a sketch, its monitor and its plotter sid
 
 The board name and port take priority. On narrow screens the brand icon disappears to leave room for long port names.
 
-Use + to import a board. Use G in Library Manager to add a GitHub repository.
+Use + to import a board. Use G in the Library & Package Manager to add a GitHub repository.
 
 ![Import Custom Board](screenshots/custom-board.png)
 

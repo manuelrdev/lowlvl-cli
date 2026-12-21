@@ -5,8 +5,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Packages and optional modules · lowlvl-cli Wiki</title>
-<meta name="description" content="Install only what you need. Optional tools run in separate processes and require Python 3.">
+<title>Library &amp; Package Manager · lowlvl-cli Wiki</title>
+<meta name="description" content="One tab for Arduino libraries, lowlvl-cli packages and third-party board support. Every install asks first.">
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="wiki-root" content="../../">
@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.0.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.1.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -74,8 +74,11 @@
 <li><a href="../../guides/introduction/">Introduction</a></li>
 <li><a href="../../guides/programming-guide/">Programming guide</a></li>
 <li><a href="../../reference/arduino-language/">Arduino language</a></li>
+<li><a href="../../reference/language-reference/">Arduino &amp; C/C++ Language Reference</a></li>
 <li><a href="../../guides/programming-start/">Start programming</a></li>
+<li><a href="../../guides/learn-electronics/">Learn Embedded Electronics &amp; Tutorials</a></li>
 <li><a href="../../guides/board-hardware-essentials/">Hardware essentials</a></li>
+<li><a href="../../guides/stm32-arm-programming/">STM32 &amp; ARM Cortex-M Guide</a></li>
 <li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
 </ul></details>
@@ -105,7 +108,7 @@
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 <li><a href="../../using/preferences/">Workspace preferences</a></li>
-<li><a href="../../packages/modules/" aria-current="page" class="active">Packages and optional modules</a></li>
+<li><a href="../../packages/modules/" aria-current="page" class="active">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
@@ -125,16 +128,32 @@
 <main id="content" class="w-main" lang="en" translate="yes">
 <article class="doc">
 <p class="crumb">lowlvl-cli Features</p>
-<h1>Packages and optional modules</h1>
-<p class="lead">Install only what you need. Optional tools run in separate processes and require Python 3.</p>
-<figure class="screen"><img src="../../../assets/screenshots/packages.png" alt="Packages and optional modules"><figcaption>Packages and optional modules</figcaption></figure>
-<p>Select a command, type only its arguments and confirm twice. Use paths without spaces.</p>
-<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Home → Packages  /  Preferences → Environment &amp; Packages → Packages
-/ → search → Enter    ↑ ↓ → inspect    Space → mark multiple
-S → Student (Arduino + Hex)    E → Senior (debug + probes + analysis + ARM + Hex)
-I → Enter → download tool.py → SHA-256 → packages/installed.toml
+<h1>Library &amp; Package Manager</h1>
+<p class="lead">One tab for Arduino libraries, lowlvl-cli packages and third-party board support. Every install asks first.</p>
+<figure class="screen"><img src="../../../assets/screenshots/libraries.png" alt="Library &amp; Package Manager with the Libraries section and the Details pane"><figcaption>Library &amp; Package Manager with the Libraries section and the Details pane</figcaption></figure>
+<p>Tab <strong>5: Libs &amp; Pkgs</strong> has two sections that share one Details pane. Press <kbd>1</kbd> or <kbd>2</kbd>, <kbd>Tab</kbd>, or <kbd>←</kbd> / <kbd>→</kbd> to switch, or click <strong>[1: Libraries]</strong> or <strong>[2: Packages]</strong>. Home has one card for both: <strong>Library &amp; Pkg Mgr</strong>.</p>
+<div class="table"><table><thead><tr><th>Section</th><th>What it lists</th></tr></thead><tbody><tr><td><strong>1: Libraries</strong></td><td>Installed libraries, a starter list of 38 popular libraries, and the whole Arduino Library Registry (10,000+ libraries) as you type.</td></tr><tr><td><strong>2: Packages</strong></td><td>The 10 lowlvl-cli packages below, plus 41 third-party board platforms such as Espressif ESP32, Seeed XIAO, RP2040, STM32, Teensy, Adafruit and SparkFun.</td></tr></tbody></table></div>
+<h2 id="search">Search<a class="anchor" href="#search" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Press <kbd>/</kbd> and type. After a short pause, lowlvl-cli searches the registry index that arduino-cli keeps on disk, so search works offline and uses about 6 MB of memory for a moment. If there is no index yet, it asks arduino-cli instead. Search matches names, authors, descriptions and categories.</p>
+<h2 id="details-pane">Details pane<a class="anchor" href="#details-pane" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Every item shows the same Details pane: its source badge (<code translate="no">[ARDUINO INDEX]</code>, <code translate="no">[GITHUB]</code>, <code translate="no">[3RD-PARTY]</code> or <code translate="no">[LOWLVL PKG]</code>), whether it is installed, a description, and a grid with the author, category, version, architectures, dependencies, size and URL. A box at the bottom shows how to use it: the <code translate="no">#include</code> line and a short example for a library, the commands for a package, and the board list for a platform. Scroll it with <kbd>PgUp</kbd> / <kbd>PgDn</kbd> or the mouse wheel.</p>
+<p>The buttons under the Details pane work with the mouse or with their key: <strong>[Enter] Install / Update</strong>, <strong>[D] Uninstall</strong>, <strong>[A] Insert #include</strong> and <strong>[G] Install From GitHub URL</strong>.</p>
+<h2 id="every-install-asks-first">Every install asks first<a class="anchor" href="#every-install-asks-first" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Browsing and searching never download anything. Before any install, a dialog shows where the files come from, the exact command it runs, the size and the dependencies.</p>
+<figure class="screen"><img src="../../../assets/screenshots/install-confirm.png" alt="Install prompt with Yes, Install and No, Cancel buttons"><figcaption>Install prompt with Yes, Install and No, Cancel buttons</figcaption></figure>
+<p>Press <kbd>Y</kbd> or click <strong>[Y] Yes, Install</strong> to go ahead. Press <kbd>N</kbd>, <kbd>Esc</kbd> or click <strong>[N] No, Cancel</strong> to stop. Nothing is downloaded.</p>
+<h2 id="packages">Packages<a class="anchor" href="#packages" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Packages are small Python 3 tools that run in their own process only while you use them, so they add nothing to the app's idle memory.</p>
+<figure class="screen"><img src="../../../assets/screenshots/packages.png" alt="Library &amp; Package Manager with the Packages section"><figcaption>Library &amp; Package Manager with the Packages section</figcaption></figure>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Home → Library &amp; Pkg Mgr → 2  /  Preferences → Environment &amp; Packages → Packages
+/ → search    ↑ ↓ → inspect    Space → mark multiple
+S → Student    E → Firmware    P → ARM/RISC-V Pro
+Enter → [Y] → download tool.py → SHA-256 → packages/installed.toml
 Enter → open installed tool → ↑ ↓ command → arguments → Enter → Enter
-Esc → catalog    D → Enter → remove unchanged managed files only</code></pre></div>
+D → Enter → remove unchanged managed files only</code></pre></div>
+<p>The same packages install from a shell:</p>
+<div class="code" data-lang="bash"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-cli --list-packages
+lowlvl-cli --install-package lowlvl-pkg-esp32-helper</code></pre></div>
 <p>Review the code before running it. A checksum verifies file contents. Packages run with your permissions.</p>
 <h2 id="rtos-gdb">RTOS/GDB<a class="anchor" href="#rtos-gdb" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-mod-rtos   Alt+R
@@ -184,10 +203,37 @@ Arduino CLI → configure vendor indexes → core update-index
 arduino-cli core list
 arduino-cli lib list
 arduino-cli core uninstall arduino:avr    # only if unused by other projects</code></pre></div>
+<h2 id="esp32-helper">ESP32 Helper<a class="anchor" href="#esp32-helper" aria-label="Link to this section" translate="no">#</a></h2>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-pkg-esp32-helper   (uses esptool from the ESP32 core)
+chips               supported chips and their flash/USB features
+tools               where esptool and the ESP32 core are installed
+chip-id PORT        read the chip type and revision
+flash-id PORT       read the flash size and vendor
+read-mac PORT       read the factory MAC address
+boards              common ESP32 and XIAO FQBNs</code></pre></div>
+<h2 id="stm32-st-link-openocd">STM32 ST-Link / OpenOCD<a class="anchor" href="#stm32-st-link-openocd" aria-label="Link to this section" translate="no">#</a></h2>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-pkg-stm32-stlink   (uses st-info, st-flash and openocd when installed)
+probe               detect a connected ST-Link
+tools               which ST-Link and OpenOCD tools are on PATH
+targets             OpenOCD target configs per STM32 family
+openocd F4          print the openocd command line for a family
+reset               reset the target through the probe</code></pre></div>
+<h2 id="rp2040-picotool-uf2">RP2040 Picotool &amp; UF2<a class="anchor" href="#rp2040-picotool-uf2" aria-label="Link to this section" translate="no">#</a></h2>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-pkg-rp2040-picotool   (uses picotool when installed)
+uf2-check FILE.uf2  validate blocks, family ID and target address
+families            UF2 family IDs (RP2040, RP2350, ESP32-S2/S3, SAMD…)
+info / reboot       picotool info and reboot
+bootsel             how to enter BOOTSEL mode</code></pre></div>
+<h2 id="logic-protocol-decoders">Logic &amp; Protocol Decoders<a class="anchor" href="#logic-protocol-decoders" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Export a capture from a logic analyzer (for example PulseView or Saleae Logic) as CSV with a time column and one column per channel.</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-pkg-logic-decoders   (Python standard library only)
+uart FILE.csv 9600 [CH]                   → 48 69 | Hi
+i2c FILE.csv [SCL SDA]                    → S · addr 0x3C W ACK · 0xA5 ACK · P
+spi FILE.csv [CLK MOSI MISO CS]           → MOSI 9F · MISO EF</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../using/preferences/"><span>← Previous</span><b>Workspace preferences</b></a><a class="next" href="../../packages/creating-packages/"><span>Next →</span><b>Create a local package</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#rtos-gdb">RTOS/GDB</a></li><li class="l2"><a href="#hex-mem-svd">Hex/Mem/SVD</a></li><li class="l2"><a href="#swd-jtag">SWD / JTAG</a></li><li class="l2"><a href="#c-elf">C++ / ELF</a></li><li class="l2"><a href="#arduino-arm-risc-v">Arduino / ARM / RISC-V</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#search">Search</a></li><li class="l2"><a href="#details-pane">Details pane</a></li><li class="l2"><a href="#every-install-asks-first">Every install asks first</a></li><li class="l2"><a href="#packages">Packages</a></li><li class="l2"><a href="#rtos-gdb">RTOS/GDB</a></li><li class="l2"><a href="#hex-mem-svd">Hex/Mem/SVD</a></li><li class="l2"><a href="#swd-jtag">SWD / JTAG</a></li><li class="l2"><a href="#c-elf">C++ / ELF</a></li><li class="l2"><a href="#arduino-arm-risc-v">Arduino / ARM / RISC-V</a></li><li class="l2"><a href="#esp32-helper">ESP32 Helper</a></li><li class="l2"><a href="#stm32-st-link-openocd">STM32 ST-Link / OpenOCD</a></li><li class="l2"><a href="#rp2040-picotool-uf2">RP2040 Picotool &amp; UF2</a></li><li class="l2"><a href="#logic-protocol-decoders">Logic &amp; Protocol Decoders</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/packages/modules.md" rel="noopener">Edit page on GitHub</a>

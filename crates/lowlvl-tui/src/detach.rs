@@ -189,7 +189,12 @@ impl App {
     }
 }
 fn spawn(c: &mut Command) -> io::Result<()> {
-    let mut child = c.spawn()?;
+    // A launcher must never read our keys or draw over the TUI.
+    let mut child = c
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()?;
     std::thread::spawn(move || {
         let _ = child.wait();
     });

@@ -9,8 +9,9 @@ Text Editor → syntax, indentation, format, clangd, errors, split
 Appearance → Live Theme Picker → ↑ ↓ preview → Enter apply / Esc revert
 Braille Plotter → Minimal / Advanced, Baud rate match (Auto / Manual), Plotter baud rate
 Embedded & Probes → serial baud, USB, SWD / JTAG, SVD, optimization
-Environment & Packages → Environment Doctor / Packages
-Application → Check Update / CPU + RAM / Shortcuts / About
+Environment & Packages → Environment Doctor / Library & Package Manager
+Application → Check Update / Show update changelog on restart / Create Desktop Icon
+              CPU + RAM / Shortcuts / About
 ```
 
 ![Workspace preferences](screenshots/preferences.png)
@@ -28,3 +29,15 @@ On Apple Silicon, R accepts Apple’s license, installs Rosetta 2 and retries th
 ![Application and updates](screenshots/application.png)
 
 ![About this installation](screenshots/about.png)
+
+## What's New after an update
+
+The first time you start a new version, a **What's New** window lists what changed in that version. It appears once per version and never on a first install. Close it with [[Enter]] or [[Esc]], or press [[D]] to stop showing it. To turn it back on, use **Preferences → Application → Show update changelog on restart**.
+
+![What's New summary shown once after an update](screenshots/changelog.png)
+
+```toml
+[updates]
+show_update_changelog = true          # false: never show What's New
+last_seen_changelog_version = "1.1.0" # written for you
+```

@@ -30,12 +30,13 @@
 #   --no-extras             skip the optional add-ons (no menu)
 #   --no-deps               only lowlvl-cli and the folder layout (offline use)
 #   --no-profile            don't add LOWLVL_HOME/PATH to your shell profiles
+#   --desktop-icon          also create a desktop / app-menu launcher (asked otherwise)
 #
 # Environment overrides:
 #   LOWLVL_VERSION       version to install (default: latest release)
 #   LOWLVL_HOME          same as --install-dir
 #   LOWLVL_YES=1         same as --yes
-#   LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_NO_PROFILE=1
+#   LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_NO_PROFILE=1, LOWLVL_DESKTOP_ICON=1
 #   LOWLVL_INSTALL_DIR   legacy: put only the binary in this directory (no layout)
 #   LOWLVL_ARCHIVE_DIR   install offline from a folder holding the archive and
 #                        checksums.txt (air-gapped machines, testing)
@@ -60,6 +61,7 @@ deps=1
 [ -n "${LOWLVL_NO_DEPS:-}" ] && deps=
 profile=1
 [ -n "${LOWLVL_NO_PROFILE:-}" ] && profile=
+icon=${LOWLVL_DESKTOP_ICON:-}
 while [ $# -gt 0 ]; do
     case "$1" in
         -y | --yes) yes=1 ;;
@@ -73,9 +75,10 @@ while [ $# -gt 0 ]; do
         --no-extras) optional=none ;;
         --no-deps) deps='' ;;
         --no-profile) profile='' ;;
+        --desktop-icon) icon=1 ;;
         # arduino-cli and arduino-fwuploader are always installed now
         --with-arduino-cli | --with-fwuploader) ;;
-        -h | --help) sed -n '2,45p' "$0" 2>/dev/null || true; exit 0 ;;
+        -h | --help) sed -n '2,47p' "$0" 2>/dev/null || true; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
     shift
@@ -802,5 +805,13 @@ done
 [ -x "$root/tools/openocd/bin/openocd" ] && record_installed openocd "" "" tools/openocd
 
 finish
+# A launcher that opens lowlvl-cli in your terminal (macOS .app, Linux .desktop).
+if [ -z "$icon" ] && [ -n "$interactive" ]; then
+    ask "Create a desktop icon for lowlvl-cli? [y/N]" n
+    case $answer in [Yy]*) icon=1 ;; esac
+fi
+if [ -n "$icon" ]; then
+    "$root/bin/lowlvl-cli" --install-desktop-icon || say "desktop icon skipped (run: lowlvl-cli --install-desktop-icon)"
+fi
 say "-- environment doctor --"
 LOWLVL_HOME="$root" "$root/bin/lowlvl-cli" --doctor | tail -n 30 || true

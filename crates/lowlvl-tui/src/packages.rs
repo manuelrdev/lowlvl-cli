@@ -19,13 +19,17 @@ use std::{
 };
 use tokio::sync::oneshot;
 type Result<T> = std::result::Result<T, String>;
-const BUILTINS: [&str; 6] = [
+const BUILTINS: [&str; 10] = [
     include_str!("../../../packages/lowlvl-mod-rtos/package.toml"),
     include_str!("../../../packages/lowlvl-mod-memhex/package.toml"),
     include_str!("../../../packages/lowlvl-pkg-probes/package.toml"),
     include_str!("../../../packages/lowlvl-pkg-static-analysis/package.toml"),
     include_str!("../../../packages/lowlvl-pkg-arduino-student/package.toml"),
     include_str!("../../../packages/lowlvl-pkg-arm-riscv/package.toml"),
+    include_str!("../../../packages/lowlvl-pkg-esp32-helper/package.toml"),
+    include_str!("../../../packages/lowlvl-pkg-stm32-stlink/package.toml"),
+    include_str!("../../../packages/lowlvl-pkg-rp2040-picotool/package.toml"),
+    include_str!("../../../packages/lowlvl-pkg-logic-decoders/package.toml"),
 ];
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
@@ -44,6 +48,44 @@ struct Package {
     sha256: String,
     disk_bytes: u64,
     ram_mb: u32,
+}
+impl Package {
+    fn meta(&self) -> crate::catalog::Meta {
+        let usage = vec![
+            format!("Commands: {}", self.commands.join(" · ")),
+            format!("Usage: {}", self.usage),
+            format!("Supports: {}", self.architectures),
+            String::new(),
+            format!("CLI: lowlvl-cli --install-package {}", self.id),
+            format!("SHA-256: {}", self.sha256),
+        ];
+        crate::catalog::Meta {
+            name: self.name.clone(),
+            source: crate::catalog::Source::LowlvlPkg,
+            summary: self.description.clone(),
+            author: "lowlvl-cli project".into(),
+            category: self.category.clone(),
+            version: self.version.clone(),
+            architectures: self.architectures.clone(),
+            dependencies: self.dependencies.join(", "),
+            footprint: format!(
+                "{} on disk · {}",
+                crate::catalog::human(self.disk_bytes),
+                if self.ram_mb == 0 {
+                    "runs on demand · 0 MB idle RAM".into()
+                } else {
+                    format!("{} MB while running", self.ram_mb)
+                }
+            ),
+            url: format!(
+                "https://github.com/manuelrdev/lowlvl-cli/tree/main/packages/{}",
+                self.id
+            ),
+            usage_title: "Included components",
+            usage,
+            description: String::new(),
+        }
+    }
 }
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -290,11 +332,25 @@ pub struct Manager {
     pending: Option<oneshot::Receiver<Result<String>>>,
     pending_count: usize,
     confirmed: bool,
+    /// Tab 5 reopens the section used last (Libraries by default).
+    pub(crate) packages_last: bool,
+    pub(crate) switch_hits: Vec<(Rect, u8)>,
+    pub(crate) action_hits: Vec<(Rect, char)>,
 }
+/// A row in the Packages section: a lowlvl-cli package or a 3rd-party platform.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Row {
+    Pkg(usize),
+    Board(usize),
+}
+const LIST_TOP: u16 = 5;
 fn row_step(h: u16) -> u16 {
     if h >= 32 { 3 } else { 1 }
 }
 impl Manager {
+    pub(crate) fn typing(&self) -> bool {
+        self.search || self.tool.is_some()
+    }
     pub(crate) fn leave_search(&mut self) {
         self.search = false;
     }
@@ -310,7 +366,19 @@ impl Manager {
         } else {
             self.sel
         };
-        (active + 1).saturating_sub((h.saturating_sub(10) / row_step(h)).max(1) as usize)
+        (active + 1).saturating_sub((h.saturating_sub(LIST_TOP + 4) / row_step(h)).max(1) as usize)
+    }
+    pub(crate) fn rows(&self) -> Vec<Row> {
+        let q = self.query.to_lowercase();
+        let mut rows: Vec<_> = self.list().into_iter().map(Row::Pkg).collect();
+        rows.extend(
+            crate::catalog::third_party()
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| q.is_empty() || t.matches(&q))
+                .map(|(i, _)| Row::Board(i)),
+        );
+        rows
     }
     fn list(&self) -> Vec<usize> {
         self.catalog
@@ -367,25 +435,58 @@ impl Manager {
                 }
             }
         }
-        self.sel = self.sel.min(self.list().len().saturating_sub(1));
+        self.sel = self.sel.min(self.rows().len().saturating_sub(1));
         self.marked.clear();
     }
 }
+/// The lowlvl-cli home (`LOWLVL_HOME`, the portable root or ~/Developer/lowlvl-cli).
+pub fn root_for(paths: Option<&lowlvl_core::paths::AppPaths>) -> PathBuf {
+    paths
+        .and_then(|p| p.portable_root.clone())
+        .or_else(|| std::env::var_os("LOWLVL_HOME").map(PathBuf::from))
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                PathBuf::from(r"C:\Developer\lowlvl-cli")
+            } else {
+                std::env::home_dir()
+                    .unwrap_or_default()
+                    .join("Developer/lowlvl-cli")
+            }
+        })
+}
+
+/// Built-in packages as (id, name, version, description, disk bytes).
+pub fn builtin_packages() -> Vec<(String, String, String, String, u64)> {
+    BUILTINS
+        .iter()
+        .filter_map(|s| parse(s).ok())
+        .map(|p| (p.id, p.name, p.version, p.description, p.disk_bytes))
+        .collect()
+}
+
+/// `--install-package ID`: download and verify one built-in package.
+pub async fn install_by_id(root: &Path, id: &str) -> Result<String> {
+    let p = BUILTINS
+        .iter()
+        .filter_map(|s| parse(s).ok())
+        .find(|p| p.id == id)
+        .ok_or_else(|| format!("Unknown package '{id}'"))?;
+    let dir = root.join("packages");
+    if verify(&dir, &p).is_ok() {
+        return Ok(format!("{} v{} is already installed", p.name, p.version));
+    }
+    download(&dir, &p).await?;
+    Ok(format!(
+        "Installed {} v{} into {}",
+        p.name,
+        p.version,
+        dir.display()
+    ))
+}
+
 impl App {
     pub fn package_root(&self) -> PathBuf {
-        self.paths
-            .as_ref()
-            .and_then(|p| p.portable_root.clone())
-            .or_else(|| std::env::var_os("LOWLVL_HOME").map(PathBuf::from))
-            .unwrap_or_else(|| {
-                if cfg!(windows) {
-                    PathBuf::from(r"C:\Developer\lowlvl-cli")
-                } else {
-                    std::env::home_dir()
-                        .unwrap_or_default()
-                        .join("Developer/lowlvl-cli")
-                }
-            })
+        root_for(self.paths.as_ref())
     }
     pub fn init_modules(&mut self) {
         let root = self.package_root().join("packages");
@@ -414,7 +515,10 @@ impl App {
         m.refresh(&root);
         m.tool = None;
         m.confirmed = false;
-        self.overlays.push(Overlay::Packages);
+        m.packages_last = true;
+        if !matches!(self.overlays.last(), Some(Overlay::Packages)) {
+            self.overlays.push(Overlay::Packages);
+        }
     }
     pub fn package_busy(&self) -> bool {
         self.desk.packages.pending.is_some()
@@ -471,30 +575,21 @@ impl App {
                 _ => {}
             }
             m.sel = 0;
+            m.scroll = 0;
             return keep;
         }
-        let list = m.list();
-        let current = list.get(m.sel).copied();
-        if m.input.is_empty() {
-            match k.code {
-                K::Left | K::Right | K::Tab | K::BackTab => {
-                    m.details = match k.code {
-                        K::Left => false,
-                        K::Right => true,
-                        _ => !m.details,
-                    };
-                    return keep;
-                }
-                K::Up if m.details => {
-                    m.scroll = m.scroll.saturating_sub(1);
-                    return keep;
-                }
-                K::Down if m.details => {
-                    m.scroll = m.scroll.saturating_add(1);
-                    return keep;
-                }
-                _ => {}
-            }
+        let rows = m.rows();
+        let current = rows.get(m.sel).copied();
+        // Switch to the Libraries section (Tab, ←/→, 1, or a click on its header).
+        if m.tool.is_none()
+            && matches!(
+                k.code,
+                K::Tab | K::BackTab | K::Left | K::Right | K::Char('1')
+            )
+        {
+            m.packages_last = false;
+            self.show_libraries();
+            return None;
         }
         if k.code != K::Enter {
             m.confirmed = false;
@@ -574,33 +669,51 @@ impl App {
             K::PageUp => m.scroll = m.scroll.saturating_sub(5),
             K::PageDown => m.scroll = m.scroll.saturating_add(5),
             K::Char('/') => m.search = true,
-            K::Up => m.sel = m.sel.saturating_sub(1),
-            K::Down => m.sel = (m.sel + 1).min(list.len().saturating_sub(1)),
-            K::Char('3') => m.marked = [2, 5].into(),
-            K::Char('1' | 's') => m.marked = [1, 4].into(),
-            K::Char('2' | 'e') => m.marked = [0, 1, 2, 3, 5].into(),
+            K::Up => {
+                m.sel = m.sel.saturating_sub(1);
+                m.scroll = 0;
+            }
+            K::Down => {
+                m.sel = (m.sel + 1).min(rows.len().saturating_sub(1));
+                m.scroll = 0;
+            }
+            K::Char('p' | 'P') => m.marked = [2, 5, 7, 8].into(),
+            K::Char('s' | 'S') => m.marked = [1, 4].into(),
+            K::Char('e' | 'E') => m.marked = [0, 1, 2, 3, 5, 6, 9].into(),
             K::Char(' ') => {
-                if let Some(i) = current
+                if let Some(Row::Pkg(i)) = current
                     && !m.marked.remove(&i)
                 {
                     m.marked.insert(i);
                 }
             }
+            // Board support lives in the Boards Manager, which installs it after [Y].
+            K::Enter | K::Char('i' | 'I') if matches!(current, Some(Row::Board(_))) => {
+                if let Some(Row::Board(b)) = current {
+                    self.install_board_platform(b);
+                }
+                return None;
+            }
             K::Enter
                 if m.marked.is_empty()
-                    && current.is_some_and(|i| m.installed.contains(&i))
+                    && matches!(current, Some(Row::Pkg(i)) if m.installed.contains(&i))
                     && !m.confirmed =>
             {
-                m.tool = current;
+                if let Some(Row::Pkg(i)) = current {
+                    m.tool = Some(i);
+                }
                 m.command = 0;
                 m.message.clear();
                 m.input.clear();
             }
-            K::Char('d') | K::Enter | K::Char('i') => {
-                let deleting =
-                    k.code == K::Char('d') || m.confirmed && m.message.starts_with("Remove");
+            K::Char('d' | 'D') | K::Enter | K::Char('i' | 'I') => {
+                let deleting = matches!(k.code, K::Char('d' | 'D'))
+                    || m.confirmed && m.message.starts_with("Remove");
                 let selected: Vec<_> = if m.marked.is_empty() {
-                    current.into_iter().collect()
+                    match current {
+                        Some(Row::Pkg(i)) => vec![i],
+                        _ => Vec::new(),
+                    }
                 } else {
                     m.marked.iter().copied().collect()
                 };
@@ -618,10 +731,58 @@ impl App {
                     m.message = "Offline mode. No download attempted.".into();
                     return keep;
                 }
+                if !deleting {
+                    // Ask with the shared [Y]/[N] prompt; nothing downloads before Y.
+                    let names: Vec<_> = plans.iter().map(|p| p.name.as_str()).collect();
+                    let total: u64 = plans.iter().map(|p| p.disk_bytes).sum();
+                    let title = if plans.len() == 1 {
+                        format!(
+                            "Install {} (v{} · lowlvl-cli package)?",
+                            plans[0].name, plans[0].version
+                        )
+                    } else {
+                        format!("Install {} lowlvl-cli packages?", plans.len())
+                    };
+                    let body = vec![
+                        ("Packages".into(), names.join(", ")),
+                        (
+                            "Download from".into(),
+                            "github.com/manuelrdev/lowlvl-cli (checksum-pinned tool.py)".into(),
+                        ),
+                        (
+                            "Size".into(),
+                            format!("{} on disk · runs on demand", crate::catalog::human(total)),
+                        ),
+                        (
+                            "Dependencies".into(),
+                            plans
+                                .iter()
+                                .flat_map(|p| p.dependencies.iter().cloned())
+                                .collect::<BTreeSet<_>>()
+                                .into_iter()
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        ),
+                        (
+                            "Adds".into(),
+                            plans
+                                .iter()
+                                .map(|p| p.commands.join(" "))
+                                .collect::<Vec<_>>()
+                                .join(" · "),
+                        ),
+                    ];
+                    let ids = plans.into_iter().map(|p| p.id).collect();
+                    self.overlays.push(Overlay::Install {
+                        title,
+                        body,
+                        then: crate::install::InstallThen::Packages(ids),
+                    });
+                    return keep;
+                }
                 if !m.confirmed {
                     m.message = format!(
-                        "{} {}? Enter confirms.",
-                        if deleting { "Remove" } else { "Download" },
+                        "Remove {}? Enter confirms.",
                         plans
                             .iter()
                             .map(|p| p.name.as_str())
@@ -632,124 +793,188 @@ impl App {
                     return keep;
                 }
                 m.confirmed = false;
-                let (tx, rx) = oneshot::channel();
-                m.pending = Some(rx);
-                tokio::spawn(async move {
-                    let result = async {
-                        for p in plans {
-                            if deleting {
-                                remove(&root, &p)?
-                            } else {
-                                download(&root, &p).await?
-                            }
-                        }
-                        Ok("Package changes complete".to_owned())
-                    }
-                    .await;
-                    let _ = tx.send(result);
-                });
+                self.apply_packages(plans, true);
             }
             _ => {}
         }
         keep
     }
-    pub fn package_click(&mut self, x: u16, y: u16) {
+
+    /// Download built-in packages after the user confirmed with `[Y]`.
+    pub(crate) fn install_packages(&mut self, ids: Vec<String>) {
+        let plans: Vec<_> = self
+            .desk
+            .packages
+            .catalog
+            .iter()
+            .take(BUILTINS.len())
+            .filter(|p| ids.contains(&p.id))
+            .cloned()
+            .collect();
+        if !plans.is_empty() {
+            self.apply_packages(plans, false);
+        }
+    }
+
+    fn apply_packages(&mut self, plans: Vec<Package>, deleting: bool) {
+        let root = self.package_root().join("packages");
         let m = &mut self.desk.packages;
+        m.marked.clear();
+        m.message = format!(
+            "{} {}…",
+            if deleting { "Removing" } else { "Downloading" },
+            plans
+                .iter()
+                .map(|p| p.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let (tx, rx) = oneshot::channel();
+        m.pending = Some(rx);
+        tokio::spawn(async move {
+            let result = async {
+                for p in plans {
+                    if deleting {
+                        remove(&root, &p)?
+                    } else {
+                        download(&root, &p).await?
+                    }
+                }
+                Ok("Package changes complete".to_owned())
+            }
+            .await;
+            let _ = tx.send(result);
+        });
+    }
+
+    /// Open the Libraries section (the Library & Package Manager window).
+    pub(crate) fn show_libraries(&mut self) {
+        let lib = matches!(&self.ws.active().content, crate::workspace::Content::Manager(m) if m.kind == crate::views::manager::ManagerKind::Libraries);
+        self.overlays.retain(|o| !matches!(o, Overlay::Packages));
+        if !lib {
+            self.dispatch(lowlvl_core::keymap::Action::LibraryManager);
+        }
+    }
+
+    /// Show a 3rd-party platform in the Boards Manager and ask before installing it.
+    fn install_board_platform(&mut self, b: usize) {
+        let Some(t) = crate::catalog::third_party().get(b) else {
+            return;
+        };
+        let (id, url) = (t.id.clone(), t.url.clone());
+        self.overlays.clear();
+        self.dispatch(lowlvl_core::keymap::Action::BoardsManager);
+        if let Some(m) = self.manager_mut("boards") {
+            m.searching = true;
+            m.query.set(&id);
+            m.refresh();
+            if let Some(i) = m.items.iter().position(|i| i.detail == id) {
+                m.sel = i;
+            }
+        }
+        self.ask_install(crate::views::manager::ItemAction::Index(url, id));
+    }
+
+    pub fn package_click(&mut self, x: u16, y: u16) {
         let h = self.screen.height;
         if h < 12 {
             return;
         }
-        let split = self.screen.width * 5 / 12;
-        if y == 2 && m.tool.is_none() {
-            self.key_click(K::Char(if x < split {
-                '/'
-            } else if x < split + 18 {
-                '1'
-            } else if x < split + 39 {
-                '2'
-            } else {
-                '3'
-            }));
+        if let Some(&(_, n)) = self
+            .desk
+            .packages
+            .switch_hits
+            .iter()
+            .find(|(r, _)| r.contains((x, y).into()))
+        {
+            if n == 1 {
+                self.key_click(K::Char('1'));
+            }
             return;
         }
-        if y == h.saturating_sub(3) {
-            self.key_click(if x >= 70 {
-                K::Char('i')
-            } else if x < 15 {
-                K::Enter
-            } else if x < 28 {
-                K::Char('d')
-            } else if x < 45 {
-                K::Char(' ')
-            } else if x < 58 {
-                K::Char('/')
-            } else {
-                K::Esc
-            });
+        if let Some(&(_, key)) = self
+            .desk
+            .packages
+            .action_hits
+            .iter()
+            .find(|(r, _)| r.contains((x, y).into()))
+        {
+            self.key_click(if key == '\n' { K::Enter } else { K::Char(key) });
+            return;
+        }
+        let m = &mut self.desk.packages;
+        let split = self.screen.width * 43 / 100;
+        if y == 2 && x < split && m.tool.is_none() {
+            self.key_click(K::Char('/'));
             return;
         }
         m.details = x >= split;
-        if y < 6 || x >= split || y >= h.saturating_sub(4) {
+        if y < LIST_TOP || x >= split || y >= h.saturating_sub(4) {
             return;
         }
-        let row = ((y - 6) / row_step(h)) as usize + m.offset(h);
+        let row = ((y - LIST_TOP) / row_step(h)) as usize + m.offset(h);
         if let Some(i) = m.tool {
             if row < m.catalog[i].commands.len() {
                 m.command = row;
                 m.confirmed = false;
             }
-        } else if row < m.list().len() {
+        } else if row < m.rows().len() {
+            if m.sel == row && x >= 6 {
+                self.key_click(K::Enter);
+                return;
+            }
             m.sel = row;
+            m.scroll = 0;
             m.confirmed = false;
             if x < 6 {
                 self.key_click(K::Char(' '));
             }
         }
     }
-    pub fn render_packages(&self, f: &mut Frame, a: Rect) {
-        let m = &self.desk.packages;
-        let p = &self.pal;
+
+    pub fn render_packages(&mut self, f: &mut Frame, a: Rect) {
+        let p = self.pal.clone();
+        let m = &mut self.desk.packages;
         if a.height < 12 {
             return;
         }
         let rect = |x, y, w, h| Rect::new(x, y, w, h).intersection(a);
-        let split = a.width * 5 / 12;
+        let split = a.width * 43 / 100;
         let width = a.width - split;
         let accent = p.fg(Slot::UiAccent);
-        let block = |title: String| Block::bordered().title(title).border_style(p.border(false));
+        let block = |title: String, active: bool| {
+            Block::bordered()
+                .title(title)
+                .border_style(p.border(active))
+                .style(p.base())
+        };
         f.render_widget(Clear, a);
         f.render_widget(Block::default().style(p.base()), a);
-        f.render_widget(
-            Paragraph::new(" Optional Embedded Packages & CLI Modules").style(accent),
-            rect(0, 1, split, 1),
-        );
+        let (hits, x) = crate::catalog::switcher(f, rect(0, 1, a.width, 1), false, &p);
+        m.switch_hits = hits;
         f.render_widget(
             Paragraph::new(format!(
-                " [/] Search  {}{}",
+                "  [/] Search {}{}",
                 m.query,
                 if m.search { "▏" } else { "" }
             ))
-            .style(p.bg(Slot::UiBgElev)),
-            rect(0, 2, split, 1),
+            .style(accent),
+            rect(x, 1, a.width.saturating_sub(x), 1),
         );
         f.render_widget(
-            Paragraph::new(" Base core · ~10–15 MB target · optional tools run on demand")
-                .style(p.fg(Slot::UiMuted)),
-            rect(0, 3, split, 1),
+            Paragraph::new(
+                " Presets: [S] Student · [E] Firmware · [P] ARM/RISC-V Pro   [Space] Select   Tab / ←→ / 1 · 2 switch section",
+            )
+            .style(p.fg(Slot::UiMuted)),
+            rect(0, 2, a.width, 1),
         );
-        f.render_widget(
-            Paragraph::new("[1] Student Core  [2] Firmware Stack   [3] ARM/RISC-V Pro Probe Pack")
-                .style(accent)
-                .block(block(" Quick presets · select before installing ".into())),
-            rect(split, 1, width, 3),
-        );
-        let list = m.list();
+        let rows = m.rows();
         let tool = m.tool.is_some();
         let bottom = a.height - 3;
         let footer = if tool {
-            " [Enter] Run                                                [Esc] Back"
+            " [Enter] Run   [↑/↓] Command   [PgUp/PgDn] Scroll output                [Esc] Back"
         } else {
-            " [Enter] Act   [D] Remove  [Space] Select   [/] Search    [Esc] Back   [I] Install"
+            " [Enter] Install / Open   [D] Remove   [Space] Select   [/] Search   [Esc] Back"
         };
         f.render_widget(
             Paragraph::new(footer).style(accent),
@@ -759,114 +984,140 @@ impl App {
             Paragraph::new(&*m.message).style(p.fg(Slot::UiAccent2)),
             rect(0, bottom + 1, a.width, 1),
         );
-        let Some(&i) = m.tool.as_ref().or_else(|| list.get(m.sel)) else {
-            return;
-        };
-        let pack = &m.catalog[i];
         let label = if tool {
             " Commands ".into()
         } else {
-            format!(" Optional Packages ({}) ", list.len())
+            format!(" Packages ({}) ", rows.len())
         };
-        f.render_widget(block(label), rect(0, 4, split, bottom - 4));
+        f.render_widget(
+            block(label, !m.details),
+            rect(0, LIST_TOP - 1, split, bottom - LIST_TOP + 1),
+        );
         let offset = m.offset(a.height);
         let step = row_step(a.height);
-        let total = if tool {
-            pack.commands.len()
-        } else {
-            list.len()
+        let total = match m.tool {
+            Some(i) => m.catalog[i].commands.len(),
+            None => rows.len(),
         };
-        for j in (offset..total).take(((a.height - 10) / step) as usize) {
-            let y = 6 + (j - offset) as u16 * step;
+        let w = split.saturating_sub(4);
+        for j in (offset..total).take(((bottom - LIST_TOP) / step) as usize) {
+            let y = LIST_TOP + (j - offset) as u16 * step;
             let selected = j == if tool { m.command } else { m.sel };
             let st = if selected && !m.details {
                 p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg))
             } else {
                 p.base()
             };
-            let w = split.saturating_sub(4);
-            if tool {
+            if let Some(i) = m.tool {
                 f.render_widget(
-                    Paragraph::new(pack.commands[j].as_str()).style(st),
+                    Paragraph::new(m.catalog[i].commands[j].as_str()).style(st),
                     rect(2, y, w, 1),
                 );
                 continue;
             }
-            let idx = list[j];
-            let row = &m.catalog[idx];
-            let installed = m.installed.contains(&idx);
-            let badge = if installed {
-                "[INSTALLED]"
-            } else {
-                "[OPTIONAL] "
+            let (title, sub, badge, ok) = match rows[j] {
+                Row::Pkg(idx) => {
+                    let row = &m.catalog[idx];
+                    let installed = m.installed.contains(&idx);
+                    let mark = if m.marked.contains(&idx) { "x" } else { " " };
+                    (
+                        format!("[{mark}] {}", row.name),
+                        format!(
+                            "    [LOWLVL PKG] {} · {}",
+                            row.category,
+                            if row.ram_mb == 0 {
+                                "on demand".into()
+                            } else {
+                                format!("{} MB", row.ram_mb)
+                            }
+                        ),
+                        if installed {
+                            "[INSTALLED]"
+                        } else {
+                            "[AVAILABLE]"
+                        },
+                        installed,
+                    )
+                }
+                Row::Board(b) => {
+                    let t = &crate::catalog::third_party()[b];
+                    (
+                        format!("    {}", t.name),
+                        format!("    [3RD-PARTY] {} · {} boards", t.id, t.board_count),
+                        "[BOARDS]",
+                        false,
+                    )
+                }
             };
-            let mark = if m.marked.contains(&idx) { "x" } else { " " };
-            let mut title = format!("[{mark}] {}", row.name);
-            if step > 1 {
-                title.push_str(&format!(
-                    "\n    {} · {}",
-                    row.id,
-                    if row.ram_mb == 0 {
-                        "on demand".into()
-                    } else {
-                        format!("{} MB", row.ram_mb)
-                    }
-                ));
-            }
-            f.render_widget(Paragraph::new(title).style(st), rect(2, y, w, step.min(2)));
+            let text = if step > 1 {
+                format!("{title}\n{sub}")
+            } else {
+                title
+            };
+            f.render_widget(Paragraph::new(text).style(st), rect(2, y, w, step.min(2)));
             if w > 28 {
                 f.render_widget(
-                    Paragraph::new(badge).style(st.patch(p.fg(if installed {
+                    Paragraph::new(badge).style(st.patch(p.fg(if ok {
                         Slot::UiOk
                     } else {
-                        Slot::DiagWarning
+                        Slot::UiMuted
                     }))),
                     rect(split - 14, y, 11, 1),
                 );
             }
         }
-        let installed = m.installed.contains(&i);
-        let status = if installed { "INSTALLED" } else { "OPTIONAL" };
-        let info = if tool {
-            format!(
-                "\n {}\n\n > {} {}▏\n\n{}",
-                pack.usage, pack.commands[m.command], m.input, m.message
-            )
-        } else {
-            format!(
-                "\n Package ID      {}\n Category        {}\n Version         v{}\n Disk / RAM      {} B · {}\n Unlocks         {}\n Architectures   {}\n Dependencies    {}\n\n {}\n\n {}\n\n SHA-256\n {}",
-                pack.id,
-                pack.category,
-                pack.version,
-                pack.disk_bytes,
-                if pack.ram_mb == 0 {
-                    "on demand".into()
-                } else {
-                    format!("{} MB", pack.ram_mb)
-                },
-                pack.commands.join(" · "),
-                pack.architectures,
-                pack.dependencies.join(" · "),
-                pack.description,
-                pack.usage,
-                pack.sha256
-            )
-        };
-        let cmd = if !tool && bottom > 18 { 3 } else { 0 };
-        f.render_widget(
-            Paragraph::new(info)
-                .block(block(format!(" {} · {} ", pack.name, status)))
+        m.action_hits.clear();
+        let right = rect(split, LIST_TOP - 1, width, bottom - LIST_TOP + 1);
+        if let Some(i) = m.tool {
+            let pack = &m.catalog[i];
+            f.render_widget(
+                Paragraph::new(format!(
+                    "\n {}\n\n > {} {}▏\n\n{}",
+                    pack.usage, pack.commands[m.command], m.input, m.message
+                ))
+                .block(block(format!(" {} · Run ", pack.name), m.details))
                 .wrap(Wrap { trim: false })
                 .scroll((m.scroll, 0)),
-            rect(split, 4, width, bottom - 4 - cmd),
-        );
-        if cmd > 0 {
-            f.render_widget(
-                Paragraph::new(format!(" $ lowlvl-cli pkg install {}", pack.id))
-                    .style(accent)
-                    .block(block(" CLI ".into())),
-                rect(split, bottom - cmd, width, cmd),
+                right,
             );
+        } else if let Some(row) = rows.get(m.sel).copied() {
+            let (meta, installed, actions): (_, _, &[(&str, char)]) = match row {
+                Row::Pkg(i) => (
+                    m.catalog[i].meta(),
+                    m.installed
+                        .contains(&i)
+                        .then(|| m.catalog[i].version.clone()),
+                    if m.installed.contains(&i) {
+                        &[("[Enter] Open tool", '\n'), ("[D] Uninstall", 'd')]
+                    } else {
+                        &[("[Enter] Install", '\n'), ("[Space] Select", ' ')]
+                    },
+                ),
+                Row::Board(b) => (
+                    crate::catalog::third_party()[b].meta(),
+                    None,
+                    &[("[Enter] Install via Boards Manager", '\n')],
+                ),
+            };
+            let outer = block(" Details ".into(), m.details);
+            let inner = outer.inner(right);
+            f.render_widget(outer, right);
+            let lines = crate::catalog::details(&meta, installed.as_deref(), inner.width, &p);
+            let room = inner.height.saturating_sub(2);
+            m.scroll = m.scroll.min((lines.len() as u16).saturating_sub(room));
+            f.render_widget(
+                Paragraph::new(lines).scroll((m.scroll, 0)),
+                Rect {
+                    height: room,
+                    ..inner
+                },
+            );
+            let bar = Rect {
+                y: inner.bottom().saturating_sub(1),
+                height: 1,
+                ..inner
+            };
+            m.action_hits = crate::catalog::action_bar(f, bar, actions, &p);
         }
         if m.pending.is_some() {
             let j = m.pending_count % 12;
@@ -910,7 +1161,7 @@ impl App {
 #[cfg(test)]
 impl Manager {
     pub(crate) fn probe_preset(&self) -> bool {
-        self.marked == [2, 5].into()
+        self.marked == [2, 5, 7, 8].into()
     }
 }
 

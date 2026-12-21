@@ -343,6 +343,8 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .dash-grid section:last-child > div { grid-template-columns: repeat(6,minmax(0,1fr)); }
 .dash-grid section:last-child button { grid-column: span 3; color: var(--t-accent); text-align: center; }
 .dash-grid section:last-child button:nth-child(n+6) { grid-column: span 2; color: var(--t-fg); }
+/* Library & Pkg Mgr uses the foreground color, like Preferences (same as the TUI). */
+.dash-grid section:last-child button:nth-child(2) { color: var(--t-fg); }
 .dash-grid section:last-child button:nth-child(3) { color: var(--ok); }
 .dash-grid section:last-child button:nth-child(4) { color: var(--acc2); }
 .dash-grid section:last-child button:nth-child(5) { grid-column: span 6; color: var(--kw); }
@@ -493,3 +495,18 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .nb-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
 .nb-note{color:var(--t-warn,#e5c07b)}
 #st-usb[aria-pressed=false]{border-style:dashed;opacity:.8}
+/* Library & Package Manager (tab 5): switcher, shared Details pane, [Y]/[N] prompt */
+.lpm-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;margin:0 0 .5em}
+.lpm-head b{color:var(--t-accent,var(--accent));margin-right:.3em}
+.workspace aside .lpm-head button{display:inline-block;width:auto;margin:0;padding:.3em .6em}
+.lpm-head button[aria-pressed="true"]{background:var(--t-sel,rgba(46,196,182,.18));color:var(--t-accent,var(--accent));font-weight:700}
+.details b{color:var(--t-accent,var(--accent))}
+.lpm-badges{margin:.2em 0 .5em;font-size:.86em;color:var(--t-accent2,var(--accent2))}
+.lpm-badges .ok{color:var(--t-green,#3fb950)}
+.details p{margin:.4em 0 .7em;white-space:normal}
+.details dl,.confirm{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.15em .8em;margin:0 0 .7em}
+.details dt,.confirm dt{color:var(--t-muted,var(--muted))}
+.details dd,.confirm dd{margin:0;overflow-wrap:anywhere}
+.details .usage{border-left:2px solid var(--t-border,var(--line2));padding:.3em .7em;white-space:pre-wrap;overflow-wrap:anywhere}
+.lpm-actions{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em}
+.changelog{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}

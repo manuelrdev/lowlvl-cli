@@ -103,6 +103,18 @@ struct Cli {
     /// With --import-pio: overwrite an existing lowlvl.toml
     #[arg(long, requires = "import_pio")]
     force: bool,
+
+    /// Download one optional lowlvl-cli package (asks first; see --list-packages)
+    #[arg(long, value_name = "ID", conflicts_with_all = ["update", "doctor", "path"])]
+    install_package: Option<String>,
+
+    /// List the optional lowlvl-cli packages and exit
+    #[arg(long, conflicts_with_all = ["update", "doctor", "path"])]
+    list_packages: bool,
+
+    /// Create a desktop / applications-menu launcher for lowlvl-cli and exit
+    #[arg(long, conflicts_with_all = ["update", "doctor", "path"])]
+    install_desktop_icon: bool,
 }
 
 fn main() -> ExitCode {
@@ -173,6 +185,62 @@ fn main() -> ExitCode {
     }
     if let Some(dir) = &cli.import_pio {
         return import_pio(dir, cli.force);
+    }
+    if cli.list_packages {
+        for (id, name, version, about, _) in lowlvl_tui::packages::builtin_packages() {
+            println!("{id:30} {name} v{version}\n{:30} {about}", "");
+        }
+        return ExitCode::SUCCESS;
+    }
+    if let Some(id) = &cli.install_package {
+        if cli.offline {
+            eprintln!("Package downloads require network access");
+            return ExitCode::FAILURE;
+        }
+        let Some((_, name, version, about, bytes)) = lowlvl_tui::packages::builtin_packages()
+            .into_iter()
+            .find(|p| &p.0 == id)
+        else {
+            eprintln!("lowlvl-cli: unknown package '{id}' (see --list-packages)");
+            return ExitCode::FAILURE;
+        };
+        println!("{name} v{version} · {bytes} bytes · checksum-pinned\n  {about}");
+        print!("Install it? [y/N] ");
+        let _ = std::io::stdout().flush();
+        let mut answer = String::new();
+        if std::io::stdin().read_line(&mut answer).is_err()
+            || !answer.trim().eq_ignore_ascii_case("y")
+        {
+            println!("Cancelled; nothing downloaded.");
+            return ExitCode::SUCCESS;
+        }
+        let root = lowlvl_tui::packages::root_for(paths.as_ref());
+        return match rt.block_on(lowlvl_tui::packages::install_by_id(&root, id)) {
+            Ok(msg) => {
+                println!("✔ {msg}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("lowlvl-cli: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    if cli.install_desktop_icon {
+        let exe = std::env::current_exe().and_then(|p| p.canonicalize());
+        return match exe
+            .map_err(|e| e.to_string())
+            .and_then(|exe| lowlvl_tui::desktop::install(&exe))
+        {
+            Ok(created) => {
+                println!("✔ {}", created.summary());
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("lowlvl-cli: desktop icon not created: {e}");
+                ExitCode::FAILURE
+            }
+        };
     }
     drop(rt);
     // Resolved now, before a self-update can rename the running file.

@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.0.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.1.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -74,8 +74,11 @@
 <li><a href="../../guides/introduction/">Introduction</a></li>
 <li><a href="../../guides/programming-guide/">Programming guide</a></li>
 <li><a href="../../reference/arduino-language/">Arduino language</a></li>
+<li><a href="../../reference/language-reference/">Arduino &amp; C/C++ Language Reference</a></li>
 <li><a href="../../guides/programming-start/">Start programming</a></li>
+<li><a href="../../guides/learn-electronics/">Learn Embedded Electronics &amp; Tutorials</a></li>
 <li><a href="../../guides/board-hardware-essentials/">Hardware essentials</a></li>
+<li><a href="../../guides/stm32-arm-programming/">STM32 &amp; ARM Cortex-M Guide</a></li>
 <li><a href="../../guides/braille-plotter/" aria-current="page" class="active">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
 </ul></details>
@@ -105,7 +108,7 @@
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 <li><a href="../../using/preferences/">Workspace preferences</a></li>
-<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
@@ -224,7 +227,7 @@ void loop() {
 <h2 id="diagnose-a-trace">Diagnose a trace<a class="anchor" href="#diagnose-a-trace" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>Observation</th><th>Next check</th></tr></thead><tbody><tr><td>Flat zero or full scale</td><td>Check the selected pin, ground, ADC range, saturation and resolution. A disconnected input can also wander.</td></tr><tr><td>50/60 Hz ripple or fuzz</td><td>Test a known stable input. Check grounding, lead length and local decoupling.</td></tr><tr><td>Dips during radio or motor activity</td><td>Compare against current demand and reset messages. Check the supply and return path.</td></tr><tr><td>Steps or a changing apparent frequency</td><td>Reduce record length, increase sampling within budget and compare with an independent timebase.</td></tr><tr><td>Several edges on one button press</td><td>Measure the bounce window, then try the Debounce example.</td></tr><tr><td>Busy port or garbage text</td><td>Close other readers and reconnect. For garbage, press <kbd>Alt</kbd>+<kbd>B</kbd> to switch to the suggested rate.</td></tr><tr><td>No trace or extra channels</td><td>Check pause and hidden traces. Replace the final print with println. Reject NaN, infinity and unrelated text before printing.</td></tr></tbody></table></div>
 <p>Read <a href="../../using/serial/">Serial Monitor and Plotter</a> for logging and <a href="../../reference/arduino-language/">the language reference</a> for timing functions.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/board-hardware-essentials/"><span>← Previous</span><b>Hardware essentials</b></a><a class="next" href="../../guides/updates-and-feedback/"><span>Next →</span><b>Updates &amp; bug reports</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/stm32-arm-programming/"><span>← Previous</span><b>STM32 &amp; ARM Cortex-M Guide</b></a><a class="next" href="../../guides/updates-and-feedback/"><span>Next →</span><b>Updates &amp; bug reports</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#first-trace-without-wiring">First trace without wiring</a></li><li class="l2"><a href="#what-baud-rate-means">What baud rate means</a></li><li class="l2"><a href="#mouse-and-keyboard-controls">Mouse and keyboard controls</a></li><li class="l2"><a href="#1-start-the-serial-connection">1. Start the serial connection</a></li><li class="l2"><a href="#2-send-a-complete-sample-on-every-line">2. Send a complete sample on every line</a></li><li class="l2"><a href="#3-set-a-sample-budget">3. Set a sample budget</a></li><li class="l2"><a href="#4-try-three-complete-experiments">4. Try three complete experiments</a></li><li class="l3"><a href="#potentiometer-voltage-and-angle">Potentiometer voltage and angle</a></li><li class="l3"><a href="#voltage-and-current">Voltage and current</a></li><li class="l3"><a href="#pwm-and-noisy-adc">PWM and noisy ADC</a></li><li class="l2"><a href="#5-measure-what-changed">5. Measure what changed</a></li><li class="l2"><a href="#diagnose-a-trace">Diagnose a trace</a></li></ul></aside>

@@ -722,10 +722,39 @@ impl App {
             }
             m.refresh();
         }
+        let index = (kind == ManagerKind::Libraries)
+            .then(|| self.library_index())
+            .flatten();
+        let known = |tx: tokio::sync::mpsc::UnboundedSender<AppEvent>,
+                     index: Option<std::path::PathBuf>,
+                     installed: Vec<String>| {
+            let Some(index) = index else { return };
+            tokio::task::spawn_blocking(move || {
+                use lowlvl_engine::library_index::{Query, search};
+                let names = crate::catalog::STARTER
+                    .iter()
+                    .map(|s| s.name.to_owned())
+                    .chain(installed)
+                    .collect();
+                if let Ok(list) = search(&index, Query::Names(names), 400) {
+                    let _ = tx.send(AppEvent::Manager(ManagerMsg::Known(list)));
+                }
+            });
+        };
         let Some(cli) = cli else {
             if let Some(m) = self.manager_mut(name) {
                 m.busy = false;
                 m.message = "Install arduino-cli for package operations".into();
+            }
+            if let Some(index) = index {
+                self.background(move || {
+                    use lowlvl_engine::library_index::{Query, search};
+                    let names = crate::catalog::STARTER
+                        .iter()
+                        .map(|s| s.name.to_owned())
+                        .collect();
+                    ManagerMsg::Known(search(&index, Query::Names(names), 400).unwrap_or_default())
+                });
             }
             return;
         };
@@ -738,7 +767,13 @@ impl App {
                     ManagerMsg::Platforms(cli.core_list().await.map_err(|e| e.to_string()))
                 }
                 ManagerKind::Libraries => {
-                    ManagerMsg::Libraries(cli.lib_list().await.map_err(|e| e.to_string()))
+                    let r = cli.lib_list().await.map_err(|e| e.to_string());
+                    let names = r
+                        .as_ref()
+                        .map(|l| l.iter().map(|l| l.name.clone()).collect())
+                        .unwrap_or_default();
+                    known(tx.clone(), index, names);
+                    ManagerMsg::Libraries(r)
                 }
             };
             let _ = tx.send(AppEvent::Manager(msg));
@@ -768,7 +803,7 @@ impl App {
                 KeyCode::Enter => match m.submit() {
                     Ok(Some(action)) => {
                         m.form = None;
-                        self.manager_install(action);
+                        self.ask_install(action);
                     }
                     Ok(None) => {}
                     Err(e) => m.message = e,
@@ -788,15 +823,38 @@ impl App {
             if m.query.handle(k) == InputResult::Changed {
                 m.refresh();
                 m.last_query.clear();
+                if lib {
+                    m.schedule_search();
+                }
             }
             return;
         }
         m.typing = false;
+        if lib
+            && (matches!(
+                k.code,
+                KeyCode::Tab | KeyCode::BackTab | KeyCode::Left | KeyCode::Right
+            ) || k.code == KeyCode::Char('2'))
+        {
+            self.show_packages();
+            return;
+        }
+        if lib && matches!(k.code, KeyCode::PageUp | KeyCode::PageDown) {
+            m.offset = if k.code == KeyCode::PageUp {
+                m.offset.saturating_sub(5)
+            } else {
+                m.offset + 5
+            };
+            return;
+        }
+        if lib && k.code == KeyCode::Char('1') {
+            return;
+        }
         if m.details && lib && matches!(k.code, KeyCode::Up | KeyCode::Down) {
             m.offset = if k.code == KeyCode::Up {
                 m.offset.saturating_sub(1)
             } else {
-                (m.offset + 1).min(m.selected().map_or(0, |i| i.detail.lines().count()))
+                (m.offset + 1).min(500)
             };
             return;
         }
@@ -868,7 +926,7 @@ impl App {
             KeyCode::Char('i' | 'I') if !m.busy => {
                 if let Some(i) = m.selected() {
                     let action = i.action.clone();
-                    self.manager_install(action);
+                    self.ask_install(action);
                 }
             }
             KeyCode::Char('d' | 'D') if !m.busy => {
@@ -924,13 +982,14 @@ impl App {
                 if m.busy {
                     return;
                 }
-                if !q.is_empty() && q != m.last_query {
+                if !q.is_empty() && q != m.last_query && (!lib || m.items.is_empty()) {
                     m.last_query = q.clone();
+                    m.search_due = None;
                     m.busy = true;
-                    m.message = format!("searching '{q}'…");
+                    m.message = format!("Searching registry for '{q}'…");
                     self.manager_search(kind, q);
                 } else if let Some(item) = m.selected().cloned() {
-                    self.manager_install(item.action);
+                    self.ask_install(item.action);
                 } else {
                     m.begin_import();
                 }
@@ -940,6 +999,9 @@ impl App {
                 if r == InputResult::Changed {
                     m.typing = true;
                     m.refresh();
+                    if lib {
+                        m.schedule_search();
+                    }
                 }
                 if r == InputResult::Changed && m.query.text.is_empty() {
                     m.last_query.clear();
@@ -949,8 +1011,78 @@ impl App {
         }
     }
 
+    /// arduino-cli's cached Arduino Library Registry index, if one exists.
+    pub(crate) fn library_index(&self) -> Option<std::path::PathBuf> {
+        use lowlvl_engine::library_index::index_path;
+        let home = std::env::home_dir().unwrap_or_default();
+        let standard = if cfg!(target_os = "macos") {
+            home.join("Library/Arduino15")
+        } else if cfg!(windows) {
+            std::env::var_os("LOCALAPPDATA")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default()
+                .join("Arduino15")
+        } else {
+            home.join(".arduino15")
+        };
+        let mut dirs = vec![self.package_root().join("arduino-data")];
+        if !cfg!(test) {
+            dirs.push(standard);
+        }
+        dirs.iter().find_map(|d| index_path(d))
+    }
+
+    /// Run blocking work off the UI thread (inline when there is no runtime, in tests).
+    pub(crate) fn background(&mut self, job: impl FnOnce() -> ManagerMsg + Send + 'static) {
+        if tokio::runtime::Handle::try_current().is_ok() {
+            let tx = self.tx.clone();
+            tokio::task::spawn_blocking(move || {
+                let _ = tx.send(AppEvent::Manager(job()));
+            });
+        } else {
+            let msg = job();
+            self.handle_event(AppEvent::Manager(msg));
+        }
+    }
+
+    /// Start a debounced registry search once typing pauses.
+    pub(crate) fn poll_library_search(&mut self) {
+        let Some(m) = self.manager_mut("libraries") else {
+            return;
+        };
+        if !m.search_due.is_some_and(|t| std::time::Instant::now() >= t) {
+            return;
+        }
+        m.search_due = None;
+        let q = m.query.text.trim().to_string();
+        if q.chars().count() < 2 || q == m.last_query {
+            return;
+        }
+        m.last_query = q.clone();
+        m.busy = true;
+        m.message = format!("Searching registry for '{q}'…");
+        self.dirty = true;
+        self.manager_search(ManagerKind::Libraries, q);
+    }
+
     fn manager_search(&mut self, kind: ManagerKind, q: String) {
-        let Some(cli) = self.cli() else { return };
+        if kind == ManagerKind::Libraries
+            && let Some(index) = self.library_index()
+        {
+            self.background(move || {
+                use lowlvl_engine::library_index::{Query, search};
+                let r = search(&index, Query::Text(q.clone()), 100);
+                ManagerMsg::LibrarySearch(q, r)
+            });
+            return;
+        }
+        let Some(cli) = self.cli() else {
+            if let Some(m) = self.manager_mut("libraries") {
+                m.busy = false;
+                m.message = "Install arduino-cli to search the Arduino Library Registry".into();
+            }
+            return;
+        };
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let msg = match kind {
@@ -962,14 +1094,28 @@ impl App {
                     )
                 }
                 ManagerKind::Libraries => {
-                    ManagerMsg::LibrarySearch(cli.lib_search(&q).await.map_err(|e| e.to_string()))
+                    let r = cli
+                        .lib_search(&q)
+                        .await
+                        .map_err(|e| e.to_string())
+                        .map(|l| {
+                            l.into_iter()
+                                .map(|l| lowlvl_engine::library_index::LibraryMeta {
+                                    name: l.name,
+                                    version: l.version,
+                                    sentence: l.sentence.lines().next().unwrap_or("").into(),
+                                    ..Default::default()
+                                })
+                                .collect()
+                        });
+                    ManagerMsg::LibrarySearch(q, r)
                 }
             };
             let _ = tx.send(AppEvent::Manager(msg));
         });
     }
 
-    fn manager_install(&mut self, action: ItemAction) {
+    pub(crate) fn manager_install(&mut self, action: ItemAction) {
         if self.boards.inflight.is_some() {
             self.set_status("Wait for board detection to finish", false);
             return;
@@ -1609,7 +1755,7 @@ impl App {
                 "CPU / RAM telemetry".into(),
                 format!("{:?}", c.telemetry_style).to_lowercase(),
             ),
-            ("Keyboard shortcuts…".into(), String::new()),
+            ("Keyboard shortcuts…".into(), "Enter ›".into()),
         ]
     }
 
@@ -1927,6 +2073,8 @@ impl App {
                 Some(Overlay::BoardUpdate { check, sel })
             }
             Overlay::NoBoard { want, note } => self.no_board_key(want, note, k),
+            Overlay::Install { title, body, then } => self.install_key(title, body, then, k),
+            Overlay::Changelog { scroll } => self.changelog_key(scroll, k),
             Overlay::Confirm { title, body, kind } => match k.code {
                 KeyCode::Char('y' | 'Y') => {
                     self.confirm(kind, true);
@@ -2653,17 +2801,30 @@ impl App {
                             Err(e) => m.message = e,
                         }),
                     ),
-                    ManagerMsg::LibrarySearch(r) => (
+                    ManagerMsg::LibrarySearch(q, r) => (
                         "libraries",
                         Box::new(move |m: &mut ManagerView| match r {
+                            // A newer query replaced this one while it ran.
+                            _ if m.last_query != q || m.query.text.trim() != q => {}
                             Ok(l) => {
-                                if m.last_query.is_empty() {
-                                    return;
-                                }
-                                m.message = format!("{} results", l.len());
+                                m.message = format!(
+                                    "{} registry matches for '{q}' · lookup only, nothing downloaded",
+                                    l.len()
+                                );
                                 m.set_library_results(l);
                             }
                             Err(e) => m.message = e,
+                        }),
+                    ),
+                    ManagerMsg::Known(list) => (
+                        "libraries",
+                        Box::new(move |m: &mut ManagerView| {
+                            m.known = list.into_iter().map(|l| (l.name.clone(), l)).collect();
+                            if m.last_query.is_empty() {
+                                let sel = m.sel;
+                                m.refresh();
+                                m.sel = sel.min(m.items.len().saturating_sub(1));
+                            }
                         }),
                     ),
                     _ => return,

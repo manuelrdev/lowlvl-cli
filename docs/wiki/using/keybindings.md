@@ -44,7 +44,7 @@ With several tabs, press Enter for the highlighted file or choose a number. Clic
 | Stop a running job | [[Ctrl+.]] or [[Alt+.]] |
 | Next / previous problem | [[F8]] / [[Shift+F8]] |
 | Serial Monitor / Plotter | [[Ctrl+Shift+M]] / [[Ctrl+Shift+L]], [[F1]] |
-| Boards / Library Manager | [[Ctrl+Shift+B]] / [[Ctrl+Shift+I]], or [[Alt+B]] / [[Alt+I]] |
+| Boards / Library & Package Manager | [[Ctrl+Shift+B]] / [[Ctrl+Shift+I]], or [[Alt+B]] / [[Alt+I]] |
 | Select board & port | [[F1]] |
 | Find / replace | [[Ctrl+F]] / [[Ctrl+H]] |
 | Auto format | [[Ctrl+T]] |
@@ -74,6 +74,10 @@ On a Mac, [[Alt]] is the **Option** key. For [[Alt]] shortcuts to work, the term
 | iTerm2 | *Settings → Profiles → Keys →* **Left Option key: Esc+** |
 | Ghostty | add `macos-option-as-alt = true` to its config |
 | WezTerm, kitty | work as-is |
+
+If you can't change the terminal setting, lowlvl-cli still understands the special characters Option types. For example, Option+5 types `∞` in Terminal.app, and lowlvl-cli reads it as [[Opt+5]]. Letters such as `å` or `ç` are still typed as text in the editor and in search fields. To turn this off, set `macos_option_symbols = false` in `config.toml`.
+
+On any system, pressing [[Esc]] and then a digit within one second also works as [[Alt]] + that digit, outside text fields.
 
 ### Ctrl works with zero setup
 

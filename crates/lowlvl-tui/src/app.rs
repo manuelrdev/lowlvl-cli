@@ -23,7 +23,7 @@ use lowlvl_engine::project::Project;
 use lowlvl_engine::serial::PortInfo;
 use lowlvl_engine::toolchain::Toolchains;
 use ratatui::Frame;
-use ratatui::crossterm::event::{Event, KeyCode, KeyEvent};
+use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
@@ -305,7 +305,7 @@ impl App {
             self.overlays.last(),
             Some(Overlay::ThemePicker { custom: None, .. })
         ) || matches!(&self.ws.active().content, Content::Output(o) if o.busy)
-            || matches!(&self.ws.active().content, Content::Manager(m) if m.busy)
+            || matches!(&self.ws.active().content, Content::Manager(m) if m.busy || m.search_due.is_some())
         {
             return Duration::from_millis(80);
         }
@@ -321,6 +321,7 @@ impl App {
     }
 
     pub fn on_tick(&mut self) {
+        self.poll_library_search();
         let mut detach = false;
         let mut export = None;
         for w in self.ws.windows_mut() {
@@ -495,9 +496,46 @@ impl App {
         }
     }
 
-    pub(crate) fn handle_key(&mut self, k: KeyEvent) {
+    /// Whether the focused place takes typed text (editor, inputs, dialogs).
+    pub(crate) fn accepts_text(&self) -> bool {
+        if self.desk.dialog.is_some() {
+            return true;
+        }
+        match self.overlays.last() {
+            Some(Overlay::Palette { .. } | Overlay::Prompt { .. } | Overlay::Picker { .. }) => {
+                return true;
+            }
+            Some(Overlay::Packages) => return self.desk.packages.typing(),
+            Some(_) => return false,
+            None => {}
+        }
+        match &self.ws.active().content {
+            Content::Editor(_) | Content::Serial(_) => true,
+            Content::Output(o) => o.accepts_input,
+            Content::Manager(m) => m.typing || m.form.is_some(),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn handle_key(&mut self, mut k: KeyEvent) {
         if !crate::keybindings::is_press(&k) {
             return;
+        }
+        if cfg!(target_os = "macos") && self.config.macos_option_symbols {
+            crate::keybindings::option_as_alt(&mut k, self.accepts_text());
+        }
+        // Esc, then a digit: a universal Alt+digit for terminals that send neither.
+        let plain = k.modifiers.difference(KeyModifiers::SHIFT).is_empty();
+        if let Some(at) = self.desk.esc_prefix.take()
+            && plain
+            && matches!(k.code, KeyCode::Char('1'..='9'))
+            && at.elapsed() <= std::time::Duration::from_millis(1000)
+            && !self.accepts_text()
+        {
+            k.modifiers = KeyModifiers::ALT;
+        }
+        if k.code == KeyCode::Esc && plain {
+            self.desk.esc_prefix = Some(Instant::now());
         }
         if self.desk.dialog.is_some() {
             if has_control(&k) && matches!(k.code, KeyCode::Char('1'..='9')) {
@@ -513,7 +551,6 @@ impl App {
         if self.section_key(&k) {
             return;
         }
-        let mut k = k;
         if cfg!(target_os = "macos") && has_alt(&k) {
             use ratatui::crossterm::event::KeyModifiers as M;
             match k.code {
@@ -786,7 +823,6 @@ impl App {
             KeyCode::Enter | KeyCode::Char(' ') => {
                 if let Some(it) = items.get(self.home_sel) {
                     match it.action.clone() {
-                        HomeAction::Packages => self.show_packages(),
                         HomeAction::Act(a) => self.dispatch(a),
                         HomeAction::Recent(p) => self.open_path(PathBuf::from(p)),
                     }
@@ -1169,7 +1205,7 @@ impl App {
             "Code Studio",
             "Serial",
             "Plotter",
-            "Packages",
+            "Libs & Pkgs",
             "Preferences",
             "RTOS/GDB",
             "Hex/Mem/SVD",
@@ -1634,7 +1670,16 @@ impl App {
         );
     }
 
-    fn render_overlay(&self, f: &mut Frame, area: Rect) {
+    fn render_overlay(&mut self, f: &mut Frame, area: Rect) {
+        let n = self.overlays.len();
+        // The Packages screen stays visible under its [Y]/[N] install prompt.
+        if matches!(self.overlays.last(), Some(Overlay::Packages))
+            || (n >= 2
+                && matches!(self.overlays[n - 1], Overlay::Install { .. })
+                && matches!(self.overlays[n - 2], Overlay::Packages))
+        {
+            self.render_packages(f, area);
+        }
         let Some(ov) = self.overlays.last() else {
             return;
         };
@@ -1667,6 +1712,12 @@ impl App {
                 overlays::render_confirm(f, area, pal, title, body)
             }
             Overlay::NoBoard { note, .. } => crate::noboard::render(f, area, pal, note.as_deref()),
+            Overlay::Install { title, body, .. } => {
+                crate::install::render(f, area, pal, title, body)
+            }
+            Overlay::Changelog { scroll } => {
+                crate::changelog::render(f, area, pal, *scroll);
+            }
             Overlay::Picker {
                 title,
                 input,
@@ -1690,7 +1741,7 @@ impl App {
                 );
             }
             Overlay::Prefs { sel } => self.render_preferences(f, area, *sel),
-            Overlay::Packages => self.render_packages(f, area),
+            Overlay::Packages => {}
             Overlay::Completion { items, sel, .. } => {
                 let at = self.cursor_screen.unwrap_or((area.x + 2, area.y + 2));
                 overlays::render_completion(f, area, at, pal, items, *sel);
@@ -1886,7 +1937,7 @@ mod window_tests {
         assert_eq!(a.desk.prefs.group, 2);
         a.overlays.clear();
         a.show_packages();
-        alt(&mut a, '3');
+        alt(&mut a, 'p');
         assert!(a.desk.packages.probe_preset());
         assert!(!crate::sections::HELP.contains("Fn"));
         assert_eq!(
@@ -2265,35 +2316,273 @@ esac
         use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
         let d = tempfile::tempdir().unwrap();
         let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
         a.overlays.clear();
         let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(152, 42)).unwrap();
-        let click = |a: &mut App, column, row| {
-            a.mouse(MouseEvent {
-                kind: MouseEventKind::Down(MouseButton::Left),
+        let mouse = |a: &mut App, kind, column, row| {
+            a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+                kind,
                 column,
                 row,
                 modifiers: KeyModifiers::NONE,
-            })
+            })))
         };
+        let click = |a: &mut App, column, row| {
+            mouse(a, MouseEventKind::Down(MouseButton::Left), column, row)
+        };
+        let center = |r: ratatui::layout::Rect| (r.x + r.width / 2, r.y + r.height / 2);
         term.draw(|f| a.render(f)).unwrap();
+        // Home card → Preferences, then a sidebar group.
         let card = a.desk.home.iter().find(|(_, i)| *i == 2).unwrap().0;
         click(&mut a, card.x + 1, card.y + 1);
         assert_eq!(a.tab_number(), 6);
         term.draw(|f| a.render(f)).unwrap();
         click(&mut a, 6, 12);
         assert_eq!(a.desk.prefs.group, 2);
+        // The renamed tab is on the bar and opens the Libraries section.
+        let text = screen_text(&mut a, 152, 42);
+        assert!(text.contains("[5: Libs & Pkgs]") && !text.contains("[5: Packages]"));
         let tab = a.desk.tabs.iter().find(|(_, i)| *i == 5).unwrap().0;
         click(&mut a, tab.x + 1, tab.y);
         assert_eq!(a.tab_number(), 5);
-        term.draw(|f| a.render(f)).unwrap();
-        click(&mut a, 104, 8);
-        assert!(a.desk.packages.details);
+        assert!(
+            matches!(&a.ws.active().content, Content::Manager(m) if m.kind == crate::views::manager::ManagerKind::Libraries)
+        );
+        let text = screen_text(&mut a, 152, 42);
+        for part in [
+            "Library & Package Manager",
+            "[1: Libraries]",
+            "[2: Packages]",
+            " Details ",
+            "Author / Maintainer",
+        ] {
+            assert!(text.contains(part), "{part}\n{text}");
+        }
+        // Click the [2: Packages] switcher, then [1: Libraries] back.
+        let hit = |a: &App, n: u8| match &a.ws.active().content {
+            Content::Manager(m) => m.switch_hits.iter().find(|(_, k)| *k == n).map(|(r, _)| *r),
+            _ => None,
+        };
+        let (x, y) = center(hit(&a, 2).unwrap());
+        click(&mut a, x, y);
+        assert!(matches!(a.overlays.last(), Some(Overlay::Packages)));
+        assert_eq!(a.tab_number(), 5);
+        let text = screen_text(&mut a, 152, 42);
+        assert!(
+            text.contains("Packages (")
+                && text.contains("[LOWLVL PKG]")
+                && text.contains("[3RD-PARTY]"),
+            "{text}"
+        );
+        let back = a
+            .desk
+            .packages
+            .switch_hits
+            .iter()
+            .find(|(_, n)| *n == 1)
+            .unwrap()
+            .0;
+        click(&mut a, back.x + 1, back.y);
+        assert!(a.overlays.is_empty());
+        assert_eq!(a.tab_number(), 5);
+        // Keyboard switching: Tab → Packages, ← → Libraries.
+        a.key_click(KeyCode::Tab);
+        assert!(matches!(a.overlays.last(), Some(Overlay::Packages)));
         a.key_click(KeyCode::Left);
-        assert!(!a.desk.packages.details);
-        a.key_click(KeyCode::Right);
-        assert!(a.desk.packages.details);
-        click(&mut a, 6, 7);
-        assert!(!a.desk.packages.details);
+        assert!(a.overlays.is_empty());
+        // The Details action bar opens the [Y]/[N] prompt; N, Esc and clicks cancel.
+        if let Content::Manager(m) = &mut a.ws.active_mut().content {
+            m.sel = m.items.iter().position(|i| i.name() == "FastLED").unwrap();
+        }
+        term.draw(|f| a.render(f)).unwrap();
+        let install = match &a.ws.active().content {
+            Content::Manager(m) => m.action_hits.iter().find(|(_, k)| *k == '\n').unwrap().0,
+            _ => unreachable!(),
+        };
+        click(&mut a, install.x + 1, install.y);
+        assert!(
+            matches!(a.overlays.last(), Some(Overlay::Install { title, .. }) if title.starts_with("Install FastLED"))
+        );
+        let text = screen_text(&mut a, 152, 42);
+        assert!(
+            text.contains("[Y] Yes, Install") && text.contains("[N] No, Cancel"),
+            "{text}"
+        );
+        assert!(text.contains("arduino-cli lib install"), "{text}");
+        // Find the [N] button on screen and click it.
+        let row = text
+            .lines()
+            .position(|l| l.contains("[N] No, Cancel"))
+            .unwrap();
+        let col = text.lines().nth(row).unwrap().find("[N] No").unwrap();
+        let col = text.lines().nth(row).unwrap()[..col].chars().count() as u16;
+        click(&mut a, col + 2, row as u16);
+        assert!(
+            a.overlays.is_empty() && a.job.is_none(),
+            "{:?}",
+            a.overlays.last().is_some()
+        );
+        for cancel in [KeyCode::Char('n'), KeyCode::Char('N'), KeyCode::Esc] {
+            a.key_click(KeyCode::Char('i'));
+            assert!(matches!(a.overlays.last(), Some(Overlay::Install { .. })));
+            a.key_click(cancel);
+            assert!(a.overlays.is_empty() && a.job.is_none());
+        }
+        // Y runs the install path (offline here, so nothing is downloaded).
+        a.key_click(KeyCode::Enter);
+        a.key_click(KeyCode::Char('y'));
+        assert!(a.overlays.is_empty() && a.job.is_none());
+        // The mouse wheel over Details scrolls it.
+        mouse(&mut a, MouseEventKind::ScrollDown, 120, 20);
+        assert!(
+            matches!(&a.ws.active().content, Content::Manager(m) if m.details && m.offset == 1)
+        );
+    }
+
+    #[test]
+    fn library_search_queries_the_cached_registry_and_never_installs() {
+        let d = tempfile::tempdir().unwrap();
+        let data = d.path().join("arduino-data");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(
+            data.join("library_index.json"),
+            r#"{"libraries":[
+              {"name":"Servo","version":"1.2.2","author":"Michael Margolis","sentence":"Control servo motors.","category":"Device Control","architectures":["avr","samd"],"providesIncludes":["Servo.h"],"repository":"https://github.com/arduino-libraries/Servo.git","size":64000},
+              {"name":"ESP32Servo","version":"3.0.6","author":"Kevin Harrington","sentence":"Servo for ESP32","category":"Device Control","architectures":["esp32"]},
+              {"name":"ZZZ Unrelated","version":"1.0.0","sentence":"Nothing to see"}
+            ]}"#,
+        )
+        .unwrap();
+        let mut a = app(d.path());
+        a.paths.as_mut().unwrap().portable_root = Some(d.path().into());
+        a.overlays.clear();
+        a.workspace_tab(5);
+        for c in "/servo".chars() {
+            a.key_click(KeyCode::Char(c));
+        }
+        let due = |a: &mut App| match &mut a.ws.active_mut().content {
+            Content::Manager(m) => m.search_due.take().map(|_| {
+                m.search_due = Some(Instant::now() - std::time::Duration::from_millis(1));
+            }),
+            _ => None,
+        };
+        assert!(due(&mut a).is_some(), "typing schedules a registry search");
+        a.on_tick();
+        let Content::Manager(m) = &a.ws.active().content else {
+            unreachable!()
+        };
+        let names: Vec<&str> = m.items.iter().map(|i| i.name()).collect();
+        assert!(
+            names.contains(&"Servo") && names.contains(&"ESP32Servo"),
+            "{names:?}"
+        );
+        assert!(!names.contains(&"ZZZ Unrelated"));
+        assert!(m.message.contains("lookup only"), "{}", m.message);
+        let servo = m.items.iter().find(|i| i.name() == "Servo").unwrap();
+        let meta = servo.meta.as_ref().unwrap();
+        assert_eq!(meta.version, "1.2.2");
+        assert_eq!(meta.url, "https://github.com/arduino-libraries/Servo");
+        assert!(
+            a.job.is_none() && a.overlays.is_empty(),
+            "searching never installs"
+        );
+        // Typing pauses, then Enter asks first.
+        a.key_click(KeyCode::Enter);
+        a.key_click(KeyCode::Enter);
+        assert!(matches!(a.overlays.last(), Some(Overlay::Install { .. })));
+    }
+
+    #[test]
+    fn keyboard_fallbacks_reach_tabs_on_every_terminal() {
+        use ratatui::crossterm::event::KeyEventKind;
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        let key = |a: &mut App, code, m| {
+            a.handle_event(AppEvent::Term(Event::Key(KeyEvent::new(code, m))))
+        };
+        // Alt+digit and Ctrl+digit.
+        key(&mut a, KeyCode::Char('5'), KeyModifiers::ALT);
+        assert_eq!(a.tab_number(), 5);
+        key(&mut a, KeyCode::Char('1'), KeyModifiers::CONTROL);
+        assert_eq!(a.tab_number(), 1);
+        // Esc, then a digit: the universal fallback.
+        key(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        key(&mut a, KeyCode::Char('6'), KeyModifiers::NONE);
+        assert_eq!(a.tab_number(), 6);
+        a.overlays.clear();
+        a.workspace_tab(1);
+        // Key releases (Windows reports them) never act.
+        let mut release = KeyEvent::new(KeyCode::Char('5'), KeyModifiers::ALT);
+        release.kind = KeyEventKind::Release;
+        a.handle_event(AppEvent::Term(Event::Key(release)));
+        assert_eq!(a.tab_number(), 1);
+        // macOS Option symbols (Ghostty without macos-option-as-alt): ∞ is Opt+5.
+        key(&mut a, KeyCode::Char('∞'), KeyModifiers::NONE);
+        assert_eq!(
+            a.tab_number(),
+            if cfg!(target_os = "macos") { 5 } else { 1 }
+        );
+        a.workspace_tab(1);
+        a.config.macos_option_symbols = false;
+        key(&mut a, KeyCode::Char('∞'), KeyModifiers::NONE);
+        assert_eq!(a.tab_number(), 1);
+        // Labels stay native: no Cmd anywhere, Opt only on macOS.
+        let help = crate::keybindings::labels("Alt+1 Cmd+S".into());
+        assert!(!help.contains("Cmd+"));
+        assert_eq!(help.contains("Opt+"), cfg!(target_os = "macos"));
+    }
+
+    #[test]
+    fn changelog_modal_buttons_and_wheel() {
+        use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.config.first_run_completed = true;
+        a.config.updates.last_seen_changelog_version = "0.0.1".into();
+        a.after_first_frame();
+        assert!(matches!(a.overlays.last(), Some(Overlay::Changelog { .. })));
+        assert_eq!(
+            a.config.updates.last_seen_changelog_version,
+            env!("CARGO_PKG_VERSION")
+        );
+        let text = screen_text(&mut a, 152, 42);
+        assert!(
+            text.contains("What's New") && text.contains("[D] Don't show again"),
+            "{text}"
+        );
+        let wheel = |a: &mut App, kind| {
+            a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+                kind,
+                column: 70,
+                row: 15,
+                modifiers: KeyModifiers::NONE,
+            })))
+        };
+        wheel(&mut a, MouseEventKind::ScrollDown);
+        assert!(matches!(
+            a.overlays.last(),
+            Some(Overlay::Changelog { scroll: 1 })
+        ));
+        let r = crate::changelog::area(a.screen);
+        wheel(&mut a, MouseEventKind::Down(MouseButton::Left));
+        assert!(
+            a.overlays.last().is_some(),
+            "a click on the text does nothing"
+        );
+        a.handle_event(AppEvent::Term(Event::Mouse(MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column: r.x + 2 + crate::changelog::CLOSE.chars().count() as u16 + 5,
+            row: r.bottom() - 2,
+            modifiers: KeyModifiers::NONE,
+        })));
+        assert!(a.overlays.is_empty());
+        assert!(!a.config.updates.show_update_changelog);
+        // Never again for this version.
+        a.config.updates.show_update_changelog = true;
+        a.after_first_frame();
+        assert!(a.overlays.is_empty());
     }
 
     #[test]
@@ -2488,7 +2777,7 @@ esac
         a.overlays.clear();
         let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(152, 42)).unwrap();
         term.draw(|f| a.render(f)).unwrap();
-        for label in ["Preferences", "Packages"] {
+        for label in ["Preferences", "Library & Pkg Mgr"] {
             let b = term.backend().buffer();
             assert!(
                 b.content.windows(label.len()).any(|cells| cells
@@ -2631,9 +2920,46 @@ esac
                     })
                     .to_vec();
                     view.show_installed();
+                    view.sel = view
+                        .items
+                        .iter()
+                        .position(|i| i.name() == "ArduinoJson")
+                        .unwrap();
+                    view.message = format!(
+                        "{} starter libraries · type to search 10,000+ in the Arduino Library Registry",
+                        crate::catalog::STARTER.len()
+                    );
                 }
                 a.open_window(WindowKey::Manager(name), Content::Manager(Box::new(view)));
                 snap(&mut a, name);
+                if kind == ManagerKind::Libraries {
+                    if let Some(m) = a.manager_mut("libraries") {
+                        m.sel = m.items.iter().position(|i| i.name() == "FastLED").unwrap();
+                    }
+                    a.key_click(KeyCode::Char('i'));
+                    snap(&mut a, "install-confirm");
+                    a.overlays.clear();
+                }
+                if kind == ManagerKind::Boards {
+                    if let Some(m) = a.manager_mut("boards") {
+                        m.searching = true;
+                        m.query.set("xiao");
+                        m.refresh();
+                        m.sel = m
+                            .items
+                            .iter()
+                            .position(|i| i.detail == "Seeeduino:nrf52")
+                            .unwrap_or(0);
+                        m.message =
+                            "3rd-party catalog · lookup only, nothing is downloaded until [Y]"
+                                .into();
+                    }
+                    snap(&mut a, "boards-search");
+                    if let Some(m) = a.manager_mut("boards") {
+                        m.exit_search();
+                        m.message = "↑ ↓ Browse · → Details · / Search".into();
+                    }
+                }
                 if kind == ManagerKind::Boards {
                     if let Some(m) = a.manager_mut("boards") {
                         m.begin_import();
@@ -2687,6 +3013,9 @@ esac
         a.overlays.clear();
         a.dispatch(Action::ThemePicker);
         snap(&mut a, "theme-picker");
+        a.overlays.clear();
+        a.overlays.push(Overlay::Changelog { scroll: 0 });
+        snap(&mut a, "changelog");
         a.overlays.clear();
         a.show_packages();
         snap(&mut a, "packages");

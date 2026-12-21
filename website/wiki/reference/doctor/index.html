@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.0.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.1.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -74,8 +74,11 @@
 <li><a href="../../guides/introduction/">Introduction</a></li>
 <li><a href="../../guides/programming-guide/">Programming guide</a></li>
 <li><a href="../../reference/arduino-language/">Arduino language</a></li>
+<li><a href="../../reference/language-reference/">Arduino &amp; C/C++ Language Reference</a></li>
 <li><a href="../../guides/programming-start/">Start programming</a></li>
+<li><a href="../../guides/learn-electronics/">Learn Embedded Electronics &amp; Tutorials</a></li>
 <li><a href="../../guides/board-hardware-essentials/">Hardware essentials</a></li>
+<li><a href="../../guides/stm32-arm-programming/">STM32 &amp; ARM Cortex-M Guide</a></li>
 <li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
 </ul></details>
@@ -105,7 +108,7 @@
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 <li><a href="../../using/preferences/">Workspace preferences</a></li>
-<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
@@ -159,7 +162,7 @@
 <h3 id="installing-and-starting">Installing and starting<a class="anchor" href="#installing-and-starting" aria-label="Link to this section" translate="no">#</a></h3>
 <dl><dt><strong><code translate="no">lowlvl-cli: command not found</code> right after installing</strong></dt><dd>The installer added it to your PATH for <strong>new</strong> terminals. Open a new terminal window. If it still isn't found, run <code translate="no">~/Developer/lowlvl-cli/bin/lowlvl-cli</code> (or your chosen folder) directly, and check that your shell's startup file has the <code translate="no"># &gt;&gt;&gt; lowlvl-cli &gt;&gt;&gt;</code> block.</dd><dt><strong>macOS says the app "cannot be opened"</strong></dt><dd>Only happens when the archive was downloaded with a browser. Run <code translate="no">xattr -d com.apple.quarantine ./lowlvl-cli</code> after checking the download. See <a href="../../installation/install/#manual-install">Step-by-Step Install</a>.</dd><dt><strong>Windows: "running scripts is disabled"</strong></dt><dd>Use the one-line command (<code translate="no">irm … | iex</code>), which doesn't need script permission, or run <code translate="no">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once.</dd></dl>
 <h3 id="boards-and-uploading">Boards and uploading<a class="anchor" href="#boards-and-uploading" aria-label="Link to this section" translate="no">#</a></h3>
-<dl><dt><strong>"Permission denied" opening the port (Linux)</strong></dt><dd>Log out and back in once after installing, so the new serial-port group applies. Check with <code translate="no">id -nG</code>. Details: <a href="../../hardware/boards-drivers/#getting-the-port-to-show-up">Boards &amp; USB Drivers</a>.</dd><dt><strong>No port appears</strong></dt><dd>Try another USB cable (many only charge) and a port without a hub. On Windows, look for a ⚠ in Device Manager. See <a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a>.</dd><dt><strong>"Port is busy" / "Access is denied"</strong></dt><dd>Another program has the port open: the Arduino IDE, a 3D-printer slicer, another terminal or a second lowlvl-cli. Close it. Inside lowlvl-cli, uploads release the monitor's port automatically.</dd><dt><strong>"Platform not installed" / unknown board</strong></dt><dd>Install the core in the Boards Manager (<kbd>Alt</kbd>+<kbd>B</kbd>), then run <strong>Reload Board Data</strong> from the Command Palette.</dd><dt><strong><code translate="no">fatal error: Foo.h: No such file or directory</code></strong></dt><dd>The library isn't installed. Open the Library Manager (<kbd>Alt</kbd>+<kbd>I</kbd>), search for it and press <kbd>Enter</kbd>.</dd><dt><strong>Upload works, but the board doesn't seem to run (ESP32-S3, RP2040)</strong></dt><dd>Some boards need a reset after upload, or to leave bootloader mode. Press the board's <strong>RESET</strong> button once.</dd></dl>
+<dl><dt><strong>"Permission denied" opening the port (Linux)</strong></dt><dd>Log out and back in once after installing, so the new serial-port group applies. Check with <code translate="no">id -nG</code>. Details: <a href="../../hardware/boards-drivers/#getting-the-port-to-show-up">Boards &amp; USB Drivers</a>.</dd><dt><strong>No port appears</strong></dt><dd>Try another USB cable (many only charge) and a port without a hub. On Windows, look for a ⚠ in Device Manager. See <a href="../../hardware/boards-drivers/">Boards &amp; USB Drivers</a>.</dd><dt><strong>"Port is busy" / "Access is denied"</strong></dt><dd>Another program has the port open: the Arduino IDE, a 3D-printer slicer, another terminal or a second lowlvl-cli. Close it. Inside lowlvl-cli, uploads release the monitor's port automatically.</dd><dt><strong>"Platform not installed" / unknown board</strong></dt><dd>Install the core in the Boards Manager (<kbd>Alt</kbd>+<kbd>B</kbd>), then run <strong>Reload Board Data</strong> from the Command Palette.</dd><dt><strong><code translate="no">fatal error: Foo.h: No such file or directory</code></strong></dt><dd>The library isn't installed. Open the Library &amp; Package Manager (<kbd>Alt</kbd>+<kbd>I</kbd>), search for it and press <kbd>Enter</kbd>.</dd><dt><strong>Upload works, but the board doesn't seem to run (ESP32-S3, RP2040)</strong></dt><dd>Some boards need a reset after upload, or to leave bootloader mode. Press the board's <strong>RESET</strong> button once.</dd></dl>
 <h3 id="the-editor">The editor<a class="anchor" href="#the-editor" aria-label="Link to this section" translate="no">#</a></h3>
 <dl><dt><strong>No live errors or completion while typing</strong></dt><dd>clangd is missing (run the Doctor), or this is an <code translate="no">.ino</code> sketch that hasn't been verified yet: press <kbd>Ctrl</kbd>+<kbd>R</kbd> once. See <a href="../../using/sdk-errors/#live-errors-while-you-type">C/C++ SDK &amp; Error Warnings</a>.</dd><dt><strong>Auto Format does nothing</strong></dt><dd>clang-format is missing. Re-run the installer, which adds it.</dd></dl>
 <h3 id="keys-and-display">Keys and display<a class="anchor" href="#keys-and-display" aria-label="Link to this section" translate="no">#</a></h3>

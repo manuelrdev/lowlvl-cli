@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-esp32-helper"
+name = "ESP32 Toolchain Helper"
+category = "Boards"
+description = "Compare ESP32 chip families, check esptool and compilers, and read chip ID, flash ID or MAC over serial."
+version = "1.1.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "ESP32, S2, S3, C3, C6, H2, P4, ESP8266"
+dependencies = ["Python 3", "esptool (pip install esptool)"]
+entrypoint = "tool.py"
+commands = ["chips", "tools", "chip-id", "flash-id", "read-mac", "boards"]
+usage = "chips · tools · chip-id PORT · flash-id PORT · read-mac PORT · boards"
+sha256 = "99ce3acb90fcae0eaa1e37caab9c2f72f1d11a16b71027af4a594e37798cca56"
+disk_bytes = 1285
+ram_mb = 0

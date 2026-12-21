@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-stm32-stlink"
+name = "STM32 ST-Link / OpenOCD Pack"
+category = "Debug"
+description = "Probe ST-Link adapters, print OpenOCD target configs per STM32 family, test a connection and reset the MCU."
+version = "1.1.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "STM32 F0-F7, G0, G4, H7, L0, L4, WB, WL"
+dependencies = ["Python 3", "stlink tools or OpenOCD"]
+entrypoint = "tool.py"
+commands = ["probe", "tools", "targets", "openocd", "reset"]
+usage = "probe · tools · targets · openocd FAMILY (e.g. F4) · reset"
+sha256 = "8b9518371ae5298ac0f2f33a2d486dc51c40da191550548ad4cc22e066a5d8c8"
+disk_bytes = 1197
+ram_mb = 0

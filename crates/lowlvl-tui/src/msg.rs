@@ -112,7 +112,13 @@ pub enum ManagerMsg {
     Platforms(Result<Vec<InstalledPlatform>, String>),
     PlatformSearch(Result<Vec<InstalledPlatform>, String>),
     Libraries(Result<Vec<LibraryInfo>, String>),
-    LibrarySearch(Result<Vec<LibraryInfo>, String>),
+    /// Registry matches for a query (from the cached index or arduino-cli).
+    LibrarySearch(
+        String,
+        Result<Vec<lowlvl_engine::library_index::LibraryMeta>, String>,
+    ),
+    /// Registry metadata for installed and starter libraries.
+    Known(Vec<lowlvl_engine::library_index::LibraryMeta>),
     Installed(Result<String, String>),
     Boards(u64, Result<Vec<BoardMatch>, String>),
     DetectedPorts(Result<Vec<DetectedPort>, String>),

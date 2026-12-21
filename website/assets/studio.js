@@ -618,8 +618,12 @@ int main() {
         else{scope.advanced=true;scopeAction(c);}renderPlot();return;
       }
       if([5,6].includes(S.win)&&c==="f"){e.preventDefault();root.querySelector(".t-win:not([hidden]) input")?.focus();return;}
-      if(S.win===5&&"id123".includes(c)){
-        e.preventDefault();if(+c)perform("preset-"+(+c-1));else if((c==="d")===installed.has(pkg))perform("install");return;
+      if(S.win===5&&"id12sep".includes(c)){
+        e.preventDefault();
+        if(c==="1"||c==="2")perform(c==="1"?"section-libraries":"section-packages");
+        else if("sep".includes(c))perform("preset-"+"sep".indexOf(c));
+        else perform(libSection==="libraries"?(c==="d"?"lib-remove":"lib-install"):"install");
+        return;
       }
       if(S.win===6&&"tdup".includes(c)){
         e.preventDefault();if(c==="t")return openPicker();
@@ -639,9 +643,21 @@ int main() {
     }
     if(!command && !e.altKey && [5,6].includes(S.win)){
       if(key==="/"){e.preventDefault();root.querySelector(".t-win:not([hidden]) input")?.focus();return;}
-      if(S.win===5){
-        const op=({"1":"preset-0","2":"preset-1","3":"preset-2",i:"install",d:"install"," ":"mark"})[key];
-        if(op){e.preventDefault();if((key==="d"&&!installed.has(pkg))||(key==="i"&&installed.has(pkg)&&!marked.size))return;perform(op);return;}
+      if(S.win===5&&e.target.tagName!=="INPUT"){
+        if(["Tab","ArrowLeft","ArrowRight","1","2"].includes(key)){e.preventDefault();perform(key==="1"?"section-libraries":key==="2"?"section-packages":libSection==="libraries"?"section-packages":"section-libraries");return;}
+        if(["ArrowUp","ArrowDown"].includes(key)){
+          e.preventDefault();const d=key==="ArrowUp"?-1:1;
+          if(libSection==="libraries")lib=Math.max(0,Math.min(libRows().length-1,lib+d));else pkg=Math.max(0,Math.min(pkgRows().length-1,pkg+d));
+          panels();return;
+        }
+        const ops=libSection==="libraries"?{Enter:"lib-install",i:"lib-install",d:"lib-remove",a:"lib-include",g:"lib-github"}:{Enter:"install",i:"install",d:"install"," ":"mark",s:"preset-0",e:"preset-1",p:"preset-2"};
+        const op=ops[key];
+        if(op){
+          e.preventDefault();
+          const r=pkgRows()[pkg],has=r?.kind==="pkg"&&installed.has(r.i);
+          if(libSection==="packages"&&((key==="d"&&!has)||(key==="i"&&has&&!marked.size)))return;
+          perform(op);return;
+        }
       }
     }
     if(S.win===4&&key==="F3"){e.preventDefault();scopeAction("baud");return;}
@@ -728,7 +744,11 @@ int main() {
     if (historyStack.length > 32) historyStack.shift();
   }
   const marked=new Set(), cores=new Set(["Arduino UNO R4 WiFi","ESP32"]),closed=new Set();
-  const presets=[[1,4],[0,1,2,3,5],[2,5]];
+  // Presets: [S] Student, [E] Firmware, [P] ARM/RISC-V Pro (same as the TUI).
+  const presets=[[1,4],[0,1,2,3,5,6,9],[2,5,7,8]];
+  // Library & Package Manager: tab 5 has a Libraries and a Packages section.
+  let libSection="libraries", lib=0, libQuery="", showChangelog=true;
+  const libInstalled=new Map([["ArduinoJson","7.0.4"],["Servo","1.2.2"]]);
   let optimization="-O0", tabSize=2;
 
   let meter = 0, selected = 0, preferred = 0;
@@ -913,20 +933,95 @@ int main() {
   function boardState(){
     return boardStates.get(S.ex.fqbn) || (boardAuto?"checking...":"automatic checks off");
   }
+  // ---- Library & Package Manager (same catalogs as the TUI) ----
+  const norm=v=>String(v).toLowerCase();
+  const matches=(text,q)=>norm(q).split(/\s+/).filter(Boolean).every(w=>norm(text).includes(w));
+  function libRows(){
+    return model.libraries.filter(l=>!libQuery||matches([l.name,l.summary,l.author,l.category,l.header].join(" "),libQuery))
+      .sort((a,b)=>(libInstalled.has(b.name)-libInstalled.has(a.name)));
+  }
+  function pkgRows(){
+    return [...model.packages.map((p,i)=>({kind:"pkg",i,text:[p.label,p.name,p.category,p.description].join(" ")})),
+      ...model.boards.map((b,i)=>({kind:"board",i,text:[b.id,b.name,b.maintainer,b.description,...b.boards].join(" ")}))]
+      .filter(r=>!libQuery||matches(r.text,libQuery));
+  }
+  const libMeta=l=>({name:l.name,badge:"[ARDUINO INDEX]",summary:l.summary,author:l.author,category:l.category,version:t("latest from the Arduino Library Registry"),
+    arch:l.architectures.replace("*",t("all (*)")),deps:t("Resolved by arduino-cli on install"),size:t("On-demand · 0 MB idle RAM"),url:l.url,
+    usageTitle:"Usage",usage:["#include <"+l.header+">",...l.usage.split("|")]});
+  const pkgMeta=p=>({name:p.name,badge:"[LOWLVL PKG]",summary:p.description,author:"lowlvl-cli project",category:p.category,version:p.version,
+    arch:p.architectures,deps:p.dependencies.join(", "),size:(p.disk_bytes/1024).toFixed(1)+" KB · "+t("runs on demand · 0 MB idle RAM"),
+    url:"https://github.com/manuelrdev/lowlvl-cli/tree/main/packages/"+p.id,usageTitle:"Included components",
+    usage:["Commands: "+p.commands.join(" · "),"Usage: "+p.usage,"CLI: lowlvl-cli --install-package "+p.id]});
+  const boardMeta=b=>({name:b.name,badge:"[3RD-PARTY]",summary:b.description,author:b.maintainer,category:t("Board support platform"),version:b.version+" (catalog)",
+    arch:b.id.split(":")[1],deps:t("Toolchains are fetched by arduino-cli on install"),size:t("On-demand · 0 MB idle RAM"),url:b.url,usageTitle:"Included boards",
+    usage:["Platform id: "+b.id,`Boards (${b.boardCount}): `+b.boards.join(", "),"arduino-cli core install "+b.id+" --additional-urls "+b.url]});
+  function detailsHtml(m,version){
+    const grid=[["Author / Maintainer",m.author],["Category",m.category],["Version",version&&version!==m.version?m.version+" ("+t("installed")+" v"+version+")":m.version],
+      ["Architectures",m.arch],["Dependencies",m.deps],["Size / Footprint",m.size],["Source / URL",m.url]];
+    return `<div class="details"><b>${esc(m.name)}</b><div class="lpm-badges"><span>${m.badge}</span> <span class="${version?"ok":""}">${version?"[INSTALLED v"+esc(version)+"]":"[AVAILABLE]"}</span></div>
+      <p>${esc(m.summary)}</p><dl>${grid.map(([k,v])=>`<dt>${tr(k)}</dt><dd>${esc(v||"—")}</dd>`).join("")}</dl>
+      <pre class="usage"><b>${tr(m.usageTitle)}</b>\n${m.usage.map(esc).join("\n")}</pre></div>`;
+  }
+  // [Y] Yes, Install | [N] No, Cancel — browsing never downloads anything.
+  function confirmInstall(title,rows,yes){
+    const form=localDialog(title,`<dl class="confirm">${rows.map(([k,v])=>`<dt>${tr(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><div class="nb-actions"><button type="button" id="yn-yes">[Y] ${tr("Yes, Install")}</button><button type="button" id="yn-no">[N] ${tr("No, Cancel")}</button></div><p class="nb-note">${tr("Nothing downloads before Y.")}</p>`);
+    const close=form.querySelector("#local-close");close.hidden=true;
+    const no=()=>{close.click();$("console").textContent=t("Install cancelled. Nothing was downloaded.");};
+    const ok=()=>{close.click();yes();panels();};
+    $("yn-yes").onclick=ok;$("yn-no").onclick=no;
+    form.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="y"){e.preventDefault();ok();}else if(k==="n"){e.preventDefault();no();}});
+    $("yn-yes").focus();
+  }
+  function askLibrary(name){
+    const l=model.libraries.find(v=>v.name===name);
+    if(!l)return;
+    confirmInstall(`Install ${l.name} (${t("latest")} · Arduino Library Registry)?`,[["Download from","Arduino Library Registry (downloads.arduino.cc)"],["Runs",`arduino-cli lib install "${l.name}"`],["Adds","#include <"+l.header+">"]],
+      ()=>{libInstalled.set(l.name,"latest");$("console").textContent="✓ "+l.name+" · "+t("Browser simulation");});
+  }
+  function askPackages(list){
+    const ps=list.map(i=>model.packages[i]);
+    confirmInstall(ps.length===1?`Install ${ps[0].name} (v${ps[0].version} · lowlvl-cli package)?`:`Install ${ps.length} lowlvl-cli packages?`,
+      [["Packages",ps.map(p=>p.name).join(", ")],["Download from","github.com/manuelrdev/lowlvl-cli (checksum-pinned tool.py)"],["Adds",ps.map(p=>p.commands.join(" ")).join(" · ")]],
+      ()=>{list.forEach(i=>installed.add(i));marked.clear();renderMeter();});
+  }
+  function askBoard(b){
+    confirmInstall(`Install ${b.name} (${b.version} · 3rd-party)?`,[["Board index URL",b.url],["Runs",`arduino-cli core install ${b.id} --additional-urls <url>`],["Adds",b.boards.slice(0,6).join(", ")]],
+      ()=>{cores.add(b.id);$("console").textContent="✓ "+b.id+" · "+t("Browser simulation");});
+  }
+  function whatsNew(){
+    const html=esc(model.changelog).split("\n").map(l=>l.startsWith("### ")?`<b>${l.slice(4)}</b>`:l.startsWith("- ")?"• "+l.slice(2).replace(/\*\*/g,"").replace(/`/g,""):l).join("\n");
+    const form=localDialog(`Updated to lowlvl-cli v${model.version} — What's New`,`<pre class="changelog">${html}</pre><div class="nb-actions"><button type="button" id="cl-never">[D] ${tr("Don't show again")}</button></div>`);
+    form.querySelector("#local-close").textContent="[Enter / Esc] "+t("Close");
+    const never=()=>{showChangelog=false;try{localStorage.setItem("lowlvl:show-changelog","0");}catch{} $("local-close").click();panels();};
+    $("cl-never").onclick=never;
+    form.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="d"){e.preventDefault();never();}else if(e.key==="Enter"){e.preventDefault();$("local-close").click();}});
+    $("local-close").focus();
+  }
   function panels() {
     $("st-tab-editor").textContent="2: "+t("Code Studio");
-    $("st-tools").textContent="5: "+t("Packages");
+    $("st-tools").textContent="5: "+t("Libs & Pkgs");
     tabs.find(el=>el.dataset.win==="6").textContent="6: "+t("Preferences");
     for (let i=0;i<2;i++) tabs.find(el=>+el.dataset.win===7+i).hidden=!installed.has(i);
     if(S.win<5) return;
     const host=S.win===5?$("tool-panel"):$("panel-"+S.win);
     let left="", right="";
     if(S.win===5){
-      const p=model.packages[pkg];
-      left=model.packages.map((v,i)=>action("pkg-"+i,(marked.has(i)?"[x] ":"[ ] ")+v.label+" · "+(installed.has(i)?"✓":t("Install")),i===pkg)).join("");
-      right=`<b>${esc(p.label)} · v${esc(p.version)}</b><p>${tr(["Inspect RTOS tasks and control a local debug session.", "Decode registers, memory dumps and faults.", "Inspect debug probes and capture RTT or SWO.", "Check C++ source, stack use and ELF symbols.", "Add Arduino cores and common sensor libraries.", "Find cross compilers and add ARM or RISC-V targets."][pkg])}</p>
-        <pre>${esc(p.architectures)}\n${esc(p.dependencies.join(" · "))}\n${p.disk_bytes} B · $LOWLVL_HOME/packages/${esc(p.id)}\n${esc(p.usage)}\nSHA-256  ${esc(p.sha256)}</pre>
-        ${action("install",installed.has(pkg)&&!marked.size?"[D] "+t("Remove"):"[I] "+t("Install"))} ${action("mark","[Space] "+t("Select"),marked.has(pkg))} ${installed.has(pkg)&&pkg<2?action("open",p.label):""}`;
+      const libs=libRows(), rows=pkgRows();
+      const head=`<div class="lpm-head"><b>${tr("Library & Package Manager")}</b> ${action("section-libraries","[1: "+t("Libraries")+"]",libSection==="libraries")}${action("section-packages","[2: "+t("Packages")+"]",libSection==="packages")}</div>`;
+      if(libSection==="libraries"){
+        lib=Math.min(lib,Math.max(0,libs.length-1));
+        const l=libs[lib];
+        left=head+`<small>${tr("Libraries")} (${libs.length})</small>`+libs.map((v,i)=>action("lib-"+i,v.name+" · "+(libInstalled.has(v.name)?"✓ "+libInstalled.get(v.name):"[ARDUINO INDEX]"),i===lib)).join("");
+        right=l?detailsHtml(libMeta(l),libInstalled.get(l.name))+`<div class="lpm-actions">${action("lib-install","[Enter] "+t("Install / Update"))}${action("lib-remove","[D] "+t("Uninstall"))}${action("lib-include","[A] "+t("Insert #include"))}${action("lib-github","[G] "+t("Install From GitHub URL"))}</div>`:`<p>${tr("No local match. Keep typing to search the Arduino Library Registry.")}</p>`;
+      } else {
+        pkg=Math.min(pkg,Math.max(0,rows.length-1));
+        const r=rows[pkg];
+        left=head+`<small>${tr("Packages")} (${rows.length})</small>`+rows.map((v,i)=>action("pkg-"+i,v.kind==="pkg"?(marked.has(v.i)?"[x] ":"[ ] ")+model.packages[v.i].label+" · "+(installed.has(v.i)?"✓":"[LOWLVL PKG]"):model.boards[v.i].name+" · [3RD-PARTY]",i===pkg)).join("");
+        if(r?.kind==="pkg"){
+          const p=model.packages[r.i];
+          right=detailsHtml(pkgMeta(p),installed.has(r.i)?p.version:null)+`<div class="lpm-actions">${action("install",installed.has(r.i)&&!marked.size?"[D] "+t("Uninstall"):"[Enter] "+t("Install"))}${action("mark","[Space] "+t("Select"),marked.has(r.i))}${installed.has(r.i)&&r.i<2?action("open",p.label):""}</div>`;
+        } else if(r) right=detailsHtml(boardMeta(model.boards[r.i]),cores.has(model.boards[r.i].id)?model.boards[r.i].version:null)+`<div class="lpm-actions">${action("board-install","[Enter] "+t("Install via Boards Manager"))}</div>`;
+      }
     } else if(S.win===6){
       left=model.groups.map((name,i)=>action("group-"+i,name,i===category&&!collapsed)).join("");
       const item=(id,label,v)=>action(id,label,v);
@@ -942,9 +1037,9 @@ int main() {
           const name=checks[doctor], missing=name==="cppcheck";
           right=item("board-auto","Board update",boardAuto)+
             item("board-interval",t("Board update check every")+" · "+intervals[intervalIndex]+" h")+
-            item("board-now","Check for update")+`<p>${tr(boardState())}</p><b>${tr("Environment Doctor")}</b> ${item("packages","Packages")}<div class="inspect"><div>${checks.map((v,i)=>action("check-"+i,(i===10?"⚠ ":"✓ ")+v,i===doctor)).join("")}</div><pre>${esc(name)}\n${missing?"⚠ brew install cppcheck\ncppcheck --version":doctor<3?["config/config.toml","9 TOML","TrueColor UTF-8"][doctor]:doctor<12||doctor===14?`✓ /usr/local/bin/${esc(name)}\n${esc(name)} --version`:doctor===12?"arduino:renesas_uno":"COM4 · UNO R4 WiFi"}\n${esc(model.packages.filter(p=>p.dependencies.join(" ").includes(name)).map(p=>p.label).join("\n"))}</pre></div>`;break;
+            item("board-now","Check for update")+`<p>${tr(boardState())}</p><b>${tr("Environment Doctor")}</b> ${item("packages","Library & Package Manager")}<div class="inspect"><div>${checks.map((v,i)=>action("check-"+i,(i===10?"⚠ ":"✓ ")+v,i===doctor)).join("")}</div><pre>${esc(name)}\n${missing?"⚠ brew install cppcheck\ncppcheck --version":doctor<3?["config/config.toml","9 TOML","TrueColor UTF-8"][doctor]:doctor<12||doctor===14?`✓ /usr/local/bin/${esc(name)}\n${esc(name)} --version`:doctor===12?"arduino:renesas_uno":"COM4 · UNO R4 WiFi"}\n${esc(model.packages.filter(p=>p.dependencies.join(" ").includes(name)).map(p=>p.label).join("\n"))}</pre></div>`;break;
         }
-        case 5:right=item("update","Check Update")+item("about","About")+item("meter","CPU / RAM")+`<pre>${esc(check)}</pre>`;break;
+        case 5:right=item("update","Check Update")+item("changelog-pref","Show update changelog on restart",showChangelog)+item("whats-new","What's New")+item("desktop-icon","Create Desktop Icon")+item("about","About")+item("meter","CPU / RAM")+`<pre>${esc(check)}</pre>`;break;
       }
     } else if(S.win===7){
       left=tasks.map(([name],i)=>action("task-"+i,name,i===task)).join("");
@@ -956,12 +1051,15 @@ int main() {
     }
     if(S.win<7){
       left=`<input class="workspace-search" aria-label="${tr("Search")}" placeholder="[/] ${tr("Search")}">`+left;
-      if(S.win===5)right=`<div class="presets">${["Student","Firmware","Pro Probe"].map((s,i)=>action("preset-"+i,"["+(i+1)+"] "+s)).join("")}</div>`+right;
+      if(S.win===5&&libSection==="packages")right=`<div class="presets">${[["S","Student"],["E","Firmware"],["P","ARM/RISC-V Pro"]].map(([k,s],i)=>action("preset-"+i,"["+k+"] "+s)).join("")}</div>`+right;
       else right+=`<pre>config.toml · ${esc(S.theme)} · syntax=${syntax} · ${scope.advanced?"advanced":"minimal"} · Esc ↩</pre>`;
     }
     host.innerHTML=`<aside>${left}</aside><section><small>${tr("Browser simulation")}</small><br>${right}</section>`;
     const field=host.querySelector("input");
-    if(field)field.oninput=()=>{for(const b of host.querySelectorAll("aside button"))b.hidden=!b.textContent.toLowerCase().includes(field.value.toLowerCase());};
+    if(field&&S.win===5){
+      field.value=libQuery;
+      field.oninput=()=>{libQuery=field.value;lib=pkg=0;panels();const f=host.querySelector("input");f.focus();f.setSelectionRange(f.value.length,f.value.length);};
+    } else if(field)field.oninput=()=>{for(const b of host.querySelectorAll("aside button"))b.hidden=!b.textContent.toLowerCase().includes(field.value.toLowerCase());};
   }
   function perform(id) {
     if(id==="select-board")return selectBoard();
@@ -970,6 +1068,7 @@ int main() {
     if(id.startsWith("file-"))return openFile(id.slice(5));
     if(id.startsWith("group-")) {if(i!==category)rememberView();collapsed=i===category&&!collapsed;category=i;}
     if(id.startsWith("pkg-")) pkg=i;
+    if(id.startsWith("lib-")&&Number.isInteger(i)) lib=i;
     if(id.startsWith("preset-")){marked.clear();presets[i].forEach(j=>marked.add(j));pkg=presets[i][0];}
     if(id.startsWith("check-")) doctor=i;
     if(id.startsWith("task-")) task=i;
@@ -985,14 +1084,29 @@ int main() {
       case "board-now": return checkBoard();
       case "theme":return openPicker();
       case "install": {
-        const remove=installed.has(pkg)&&!marked.size;
-        for(const index of marked.size?marked:[pkg]){
-          if(remove){installed.delete(index);historyStack.splice(0,historyStack.length,...historyStack.filter(n=>n.win!==7+index));}
-          else installed.add(index);
-        }
-        marked.clear();renderMeter();break;
+        const r=pkgRows()[pkg];
+        if(r?.kind==="board"){askBoard(model.boards[r.i]);return;}
+        const index=r?.i??0, remove=installed.has(index)&&!marked.size;
+        if(remove){installed.delete(index);historyStack.splice(0,historyStack.length,...historyStack.filter(n=>n.win!==7+index));renderMeter();break;}
+        const list=[...(marked.size?marked:[index])].filter(i=>!installed.has(i));
+        if(list.length)askPackages(list);
+        return;
       }
-      case "mark": if(marked.has(pkg))marked.delete(pkg);else marked.add(pkg);break;
+      case "mark": {const r=pkgRows()[pkg];if(r?.kind==="pkg"){if(marked.has(r.i))marked.delete(r.i);else marked.add(r.i);}break;}
+      case "section-libraries":case "section-packages":libSection=id.slice(8);break;
+      case "lib-install":{const l=libRows()[lib];if(l)askLibrary(l.name);return;}
+      case "lib-remove":{const l=libRows()[lib];if(l&&libInstalled.delete(l.name))$("console").textContent="✓ "+t("Uninstall")+" · "+l.name;break;}
+      case "lib-include":{const l=libRows()[lib];if(!l)break;const include="#include <"+l.header+">\n";setWin(2);if(!code.value.includes(include)){code.value=include+code.value;code.dispatchEvent(new Event("input"));}return;}
+      case "lib-github":{
+        const form=localDialog("Install From GitHub URL",`<input id="gh-url" placeholder="https://github.com/owner/repo"><button type="button" id="gh-go">[Enter] ${tr("Review install")}</button>`);
+        const go=()=>{const v=$("gh-url").value.trim();if(!/^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(v)){$("gh-url").setAttribute("aria-invalid","true");return;}
+          $("local-close").click();confirmInstall(`Install ${v.split("/").pop()} (default branch · GitHub)?`,[["Download from",v],["Runs","git clone --depth 1 into $LOWLVL_HOME/libraries"]],()=>libInstalled.set(v.split("/").pop(),"local"));};
+        $("gh-go").onclick=go;form.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go();}});$("gh-url").focus();return;
+      }
+      case "board-install":{const r=pkgRows()[pkg];if(r?.kind==="board")askBoard(model.boards[r.i]);return;}
+      case "changelog-pref":showChangelog=!showChangelog;try{localStorage.setItem("lowlvl:show-changelog",showChangelog?"1":"0");}catch{}break;
+      case "whats-new":return whatsNew();
+      case "desktop-icon":check=t("Run lowlvl-cli --install-desktop-icon, or use this button in the app, to add a launcher.");break;
       case "tab-size": tabSize=tabSize===2?4:2;code.style.tabSize=hl.style.tabSize=String(tabSize);break;
       case "opt": optimization=({"-O0":"-O2","-O2":"-Os","-Os":"-Oz","-Oz":"-O0"})[optimization];fileTabs();break;
       case "verify":return target(false);
@@ -1003,7 +1117,7 @@ int main() {
       case "examples":return examplesDialog();
       case "close-file":return closeFile(S.ex.id);
       case "plot-choice":return plotReady()||inlinePlot?plotChoice():noBoard(plotChoice);
-      case "open":setWin(7+pkg);$("st-term").focus({preventScroll:true});return;
+      case "open":{const r=pkgRows()[pkg];if(r?.kind==="pkg"&&r.i<2)setWin(7+r.i);$("st-term").focus({preventScroll:true});return;}
       case "save":return saveBuffer();
       case "link":linked=!linked;fileTabs();return;
       case "send-a":case "send-b":case "sync-proto":{
@@ -1019,7 +1133,7 @@ int main() {
       case "grid":case "axes":case "cursors":scope[id]=!scope[id];break;
       case "plot":setWin(4);$("st-term").focus({preventScroll:true});return;
       case "serial":setWin(3);$("st-term").focus({preventScroll:true});return;
-      case "packages":setWin(5);$("st-term").focus({preventScroll:true});return;
+      case "packages":libSection="packages";setWin(5);$("st-term").focus({preventScroll:true});return;
       case "probe":probe=(probe+1)%3;break;
       case "baud":S.baud=S.baud===115200?9600:115200;$("st-port").textContent=S.ex.port+" · "+S.baud+" baud";break;
       case "update":check=`v${model.version} → ${$("version-text").textContent}`;break;
@@ -1139,15 +1253,17 @@ int main() {
     if(i===0)return draft();
     if(i===2){category=0;collapsed=false;setWin(6);}
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
-    else if([9,10,14].includes(i))setWin(i===9?3:i===10?4:5);
+    else if([9,10].includes(i))setWin(i===9?3:4);
+    else if(i===8){libSection="libraries";setWin(5);}
+    else if(i===14){category=4;collapsed=false;setWin(6);}
     else {
       const details={7:"UNO R4 WiFi · ESP32 · XIAO · RP2040",8:"Arduino.h · Wire · SPI",11:"Flash "+$("st-flash-v").textContent+" · RAM "+$("st-ram-v").textContent,12:"[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi",13:`Ctrl+1…8    ${shortcut(",")} ${t("Preferences")}\n${altLabel()}+1…9    ${altLabel()}+W ${t("Close")}    ${altLabel()}+N [+]    ${altLabel()}+O ${t("Open")}\nCtrl+S ${t("Save")}    Ctrl+R ${t("Verify")}    Ctrl+U ${t("Upload / Run")}\n${altLabel()}+E ${t("Examples")}    ${altLabel()}+S ${t("Split View")}    ${altLabel()}+P ${t("Plotter")}    ${altLabel()}+F8 ${t("Problems")}    Esc`};
       $("st-modal").hidden=false;
       $("st-modal").innerHTML=`<div class="theme-card" translate="no"><b>${tr(labels[i])}</b><pre>${esc(details[i])}</pre><button id="back-home">Esc ↩</button></div>`;
       $("back-home").onclick=()=>{$("st-modal").hidden=true;$("st-modal").replaceChildren();focusTile();};
-      if(i===7||i===8){
-        const boards=i===7;
-        const list=boards?["Arduino UNO R4 WiFi","Arduino UNO R4 Minima","ESP32","XIAO-ESP32-S3","XIAO-ESP32-C6","XIAO-ESP32-C3","XIAO-RP2040","XIAO-SAMD21","XIAO-nRF52840","XIAO-nRF52840-Sense","STM32","Teensy"]:["Wire","SPI","Servo","ArduinoJson","FastLED","PubSubClient","Adafruit_NeoPixel","LVGL","TFT_eSPI","RadioLib","AsyncTCP"];
+      if(i===7){
+        const boards=true;
+        const list=["Arduino UNO R4 WiFi","Arduino UNO R4 Minima","ESP32","XIAO-ESP32-S3","XIAO-ESP32-C6","XIAO-ESP32-C3","XIAO-RP2040","XIAO-SAMD21","XIAO-nRF52840","XIAO-nRF52840-Sense","STM32","Teensy"];
         const panel=$("back-home").parentElement;
         panel.querySelector("pre").outerHTML=`<div class="manager-demo">${boards?tr("Installed Platforms"):""}<input placeholder="[/] ${tr("Search")}"><button class="add">+ ${tr(boards?"Import Custom Board":"Add GitHub Repo URL")}</button><div class="workspace"><aside class="catalog"></aside><section></section></div></div>`;
         const field=panel.querySelector("input"),catalog=panel.querySelector(".catalog"),detail=panel.querySelector("section");
@@ -1162,6 +1278,8 @@ int main() {
         };
         panel.querySelector(".add").onclick=()=>{add();detail.querySelector("input").focus();};
         function show(name){
+          const third=model.boards.find(b=>b.name===name);
+          if(third){detail.innerHTML=detailsHtml(boardMeta(third),cores.has(third.id)?third.version:null)+`<button>[Enter] ${tr("Install")}</button>`;detail.querySelector("button:last-child").onclick=()=>{$("back-home").click();askBoard(third);};return;}
           detail.innerHTML=`<b>${esc(name)}</b><p>${boards?"Arduino · "+esc(S.ex.port):"GitHub · #include &lt;"+esc(name.split("/").pop())+".h&gt;"}</p><button>${tr(cores.has(name)?"Select":"Install")}</button> <button>${tr(boards?"Select":"Include in Sketch")}</button>`;
           const [install,use]=detail.querySelectorAll("button");
           install.onclick=()=>{cores.add(name);show(name);};
@@ -1172,6 +1290,8 @@ int main() {
         }
         function refresh(){
           const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");const rows=list.filter(v=>boards&&!field.value?cores.has(v):normalize(v).includes(normalize(field.value)));
+          // 3rd-party board support (lookup only): matched by id, vendor and board names.
+          if(field.value)rows.push(...model.boards.filter(b=>matches([b.id,b.name,b.maintainer,...b.boards].join(" "),field.value)).map(b=>b.name));
           catalog.replaceChildren();
           for(const name of rows){const b=document.createElement("button");b.dataset.choice=name;b.textContent=name;b.onfocus=b.onclick=()=>show(name);catalog.append(b);}
           if(rows.length)show(rows[0]);else add();
@@ -1871,11 +1991,17 @@ int main() {
       try{const value=localStorage.getItem("lowlvl:file:"+ex.id);if(value!==null){buffers.set(ex.id,value);saved.set(ex.id,value);}}catch{}
     }
     loadExample("blink",true);
+    // Show-once "What's New": only for a returning visitor who saw an older version.
+    let seenVersion=null;
+    try{showChangelog=localStorage.getItem("lowlvl:show-changelog")!=="0";seenVersion=localStorage.getItem("lowlvl:changelog");localStorage.setItem("lowlvl:changelog",model.version);}catch{}
     setWin(1);
     loadThemes();
     // bring the board to life the first time the studio scrolls into view (stays on Home)
     const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
-      if (es.some((x) => x.isIntersecting)) { io.disconnect(); if (!runToken || (runToken === 1 && S.win === 1)) run({ quiet: true }); }
+      if (es.some((x) => x.isIntersecting)) {
+        io.disconnect(); if (!runToken || (runToken === 1 && S.win === 1)) run({ quiet: true });
+        if (seenVersion && seenVersion !== model.version && showChangelog && $("st-modal").hidden) whatsNew();
+      }
     }, { threshold: 0.25 }) : null;
     if (io) io.observe(root); else run({ quiet: true });
   })();

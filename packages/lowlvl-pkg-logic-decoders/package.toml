@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-logic-decoders"
+name = "Logic & Protocol Decoders"
+category = "Inspect"
+description = "Decode UART, I2C and SPI from logic-analyzer CSV exports (sigrok, Saleae, DSView): bytes in hex and ASCII."
+version = "1.1.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "Any MCU (UART 8N1, I2C 7-bit, SPI mode 0)"
+dependencies = ["Python 3", "A logic-analyzer CSV export"]
+entrypoint = "tool.py"
+commands = ["uart", "i2c", "spi"]
+usage = "uart FILE.csv BAUD [CH] · i2c FILE.csv [SCL SDA] · spi FILE.csv [CLK MOSI MISO CS]"
+sha256 = "d5570185e3fe1a225f1a692dfc72ee3ba570fa00581731efc0fde7617fe97781"
+disk_bytes = 2547
+ram_mb = 0

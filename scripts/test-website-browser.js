@@ -200,6 +200,8 @@ async function verifyImages(browser, origin) {
     files.add(path.resolve(WEB_ROOT,"..",match[1]||match[2]));
   for(const file of files){
     assert.ok(fs.existsSync(file),file);
+    // Screenshots are crisp 2× PNG captures: a stretched SVG or a broken image fails the build.
+    if(/[\\/]screenshots[\\/]/.test(file))assert.ok(file.endsWith(".png"),"screenshot must be a PNG: "+file);
     const png=file.endsWith(".png");
     const src=`data:image/${png?"png":"svg+xml"};base64,${fs.readFileSync(file).toString("base64")}`;
     const [w,h]=await page.evaluate(async url=>{
@@ -229,12 +231,18 @@ async function verifyModules(page) {
   const m=await page.evaluate(()=>window.lowlvlManifest);
   assert.ok((await page.locator("#st-home").innerText()).includes("v"+m.version));
   assert.deepEqual(await page.locator(".dash-grid section:first-child button").allTextContents(),m.quick);
-  assert.deepEqual((await page.locator(".dash-grid section:last-child button").allTextContents()).slice(-3),["Import .ini","Shortcuts","Packages"]);
-  assert.ok(await page.evaluate(()=>[2,14].every(i=>getComputedStyle(document.querySelector(`[data-tile="${i}"]`)).color===getComputedStyle(document.querySelector('[data-tile="0"]')).color)));
+  assert.deepEqual((await page.locator(".dash-grid section:last-child button").allTextContents()).slice(-3),["Import .ini","Shortcuts","Env Doctor"]);
+  assert.equal(await page.locator('[data-tile="8"]').innerText(),"Library & Pkg Mgr");
+  assert.ok(await page.evaluate(()=>[2,8].every(i=>getComputedStyle(document.querySelector(`[data-tile="${i}"]`)).color===getComputedStyle(document.querySelector('[data-tile="0"]')).color)));
   await click('[data-tile="7"]');
   assert.equal(await page.locator("#st-modal .catalog button").count(),2);
   await page.fill("#st-modal input","ESP32");
-  assert.equal(await page.locator("#st-modal .catalog button").count(),4);
+  // 4 built-in boards plus the matching 3rd-party platforms (lookup only, from the shared catalog).
+  const thirdParty=await page.locator("#st-modal .catalog button").allTextContents();
+  assert.ok(thirdParty.length>4&&thirdParty.includes("Espressif ESP32 (esp32)"),thirdParty.join());
+  await page.locator('#st-modal .catalog button',{hasText:"Espressif ESP32 (esp32)"}).click();
+  assert.match(await page.locator("#st-modal section").innerText(),/\[3RD-PARTY\][\s\S]*esp32:esp32/);
+  await page.locator("#st-modal input").focus();
   await page.keyboard.press("Escape");
   assert.ok(await page.locator("#st-modal").isVisible());
   await page.keyboard.press("Escape");
@@ -286,21 +294,58 @@ async function verifyModules(page) {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(`#st-tabs [data-win="${n}"]`).getAttribute("aria-selected"),"true");
   }
+  // Env Doctor card → Preferences › Environment; Library & Pkg Mgr card → tab 5.
   await click('[data-tile="14"]');
+  assert.equal(await page.locator('#st-tabs [data-win="6"]').getAttribute("aria-selected"),"true");
+  assert.match(await page.locator("#panel-6 section").innerText(),/Environment Doctor/);
+  await act("group-0");
+  await tab(1);await click('[data-tile="8"]');
+  assert.match(await page.locator("#st-tools").innerText(),/Libs & Pkgs/);
+  assert.match(await page.locator("#tool-panel").innerText(),/\[1: Libraries\][\s\S]*ArduinoJson[\s\S]*\[ARDUINO INDEX\]/);
+  // Search the starter catalog, inspect the Details grid, then cancel and confirm the [Y]/[N] prompt.
+  await page.fill("#tool-panel input","fastled");
+  assert.equal(await page.locator('#tool-panel aside [data-do^="lib-"]').count(),1);
+  assert.match(await page.locator("#tool-panel section").innerText(),/Daniel Garcia[\s\S]*#include <FastLED\.h>/);
+  await act("lib-install");await page.waitForSelector("#yn-no");
+  await page.keyboard.press("n");
+  assert.match(await page.locator("#console").textContent(),/Nothing was downloaded/);
+  assert.doesNotMatch(await page.locator("#tool-panel aside").innerText(),/✓/);
+  await act("lib-install");await click("#yn-yes");
+  assert.match(await page.locator("#tool-panel aside").innerText(),/FastLED · ✓/);
+  await page.fill("#tool-panel input","");
+  await page.locator("#st-term").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator('[data-do="section-packages"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await page.locator('#tool-panel aside [data-do^="pkg-"]').count(),m.packages.length+m.boards.length);
+  await act("section-libraries");await act("section-packages");
   for (let i=0;i<2;i++) {
     const unlocked=page.locator(`#st-tabs [data-win="${i+7}"]`);
     assert.ok(await unlocked.isHidden());
     await act("pkg-"+i);
     const ram=async()=> (await page.locator("#st-meter").innerText()).split("RAM").at(-1);
     const before=await ram();
-    await act("install");assert.ok(await unlocked.isVisible());assert.notEqual(await ram(),before);
+    await act("install");assert.ok(await unlocked.isHidden(),"nothing installs before [Y]");
+    await click("#yn-yes");assert.ok(await unlocked.isVisible());assert.notEqual(await ram(),before);
     await tab(i+7);await act(i?"bit-3":"step");await tab(5);
     await act("install");assert.ok(await unlocked.isHidden());
   }
+  // Third-party board platforms are listed after the packages and install through the same prompt.
+  await page.fill("#tool-panel input","xiao nrf52");
+  assert.match(await page.locator("#tool-panel aside").innerText(),/Seeed nRF52 Boards · \[3RD-PARTY\]/);
+  await act("pkg-0");assert.match(await page.locator("#tool-panel section").innerText(),/Seeeduino:nrf52/);
+  await act("board-install");await page.keyboard.press("Escape");
+  await page.fill("#tool-panel input","");
   await tab(6);
   for(const [i,label] of [[4,"Environment Doctor"],[5,"Check Update"],[2,"Braille Plotter"]]){
     await act("group-"+i);assert.ok((await page.locator("#panel-6 section").innerText()).includes(label));
   }
+  await act("group-5");
+  assert.match(await page.locator("#panel-6 section").innerText(),/Show update changelog on restart[\s\S]*Create Desktop Icon/);
+  await act("whats-new");
+  assert.match(await page.locator("#st-modal").innerText(),new RegExp("What's New[\\s\\S]*Library & Package Manager"));
+  await page.keyboard.press("d");
+  assert.equal(await page.locator('[data-do="changelog-pref"]').getAttribute("aria-pressed"),"false");
+  await act("changelog-pref");
   await act("group-4");
   await act("board-interval");
   assert.match(await page.locator('[data-do="board-interval"]').innerText(),/24 h/);

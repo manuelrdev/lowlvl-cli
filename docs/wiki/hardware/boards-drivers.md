@@ -24,7 +24,7 @@ The **Boards Manager** ([[Ctrl+Shift+B]] / [[Alt+B]]) has ★ presets that add t
 | STM32 | Nucleo, Blue Pill, Black Pill (STM32duino) |
 | Teensy | Teensy 3.x and 4.x (PJRC) |
 
-![Library Manager](screenshots/libraries.png)
+![Library & Package Manager with the Libraries section and the Details pane](screenshots/libraries.png)
 
 Boards Manager starts with installed platforms only. Press [[/]] to search the full local catalog, then Enter for online discovery. Press Esc to clear search. Use **+ Import Custom Board** for an unlisted definition.
 

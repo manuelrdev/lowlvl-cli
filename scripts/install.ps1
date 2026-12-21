@@ -26,8 +26,9 @@
 #   -NoDeps        only lowlvl-cli and the folder layout (offline use)
 #   -NoPathUpdate  leave your user PATH and LOWLVL_HOME alone
 #   -WithToolchain install WinLibs even if another C/C++ toolchain is found
+#   -DesktopIcon   also create Desktop and Start Menu shortcuts (asked otherwise)
 # With `irm | iex`, use environment variables instead: LOWLVL_YES=1,
-# LOWLVL_HOME=<root>, LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1.
+# LOWLVL_HOME=<root>, LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_DESKTOP_ICON=1.
 #
 # The zip's SHA-256 must match checksums.txt from the same release. If
 # minisign.exe is on PATH, checksums.txt.minisig is verified first. Every other
@@ -47,7 +48,8 @@ param(
     [switch]$WithArduinoCli,
     [switch]$WithFwUploader,
     [switch]$NoExtras,
-    [switch]$NoPathUpdate
+    [switch]$NoPathUpdate,
+    [switch]$DesktopIcon = [bool]$env:LOWLVL_DESKTOP_ICON
 )
 
 $ErrorActionPreference = 'Stop'
@@ -542,6 +544,14 @@ try {
     }
     if (Test-Path (Join-Path $Tools 'platformio\Scripts\pio.exe')) {
         Record-Installed -Id pio -Files @('tools/platformio')
+    }
+    # Desktop + Start Menu shortcuts that open lowlvl-cli in Windows Terminal.
+    if (-not $DesktopIcon -and (Ask 'Create a desktop icon for lowlvl-cli? [y/N]' 'n') -match '^[Yy]') {
+        $DesktopIcon = $true
+    }
+    if ($DesktopIcon) {
+        & $dest --install-desktop-icon
+        if ($LASTEXITCODE -ne 0) { Say 'desktop icon skipped (run: lowlvl-cli --install-desktop-icon)' }
     }
     Say '-- environment doctor --'
     $env:LOWLVL_HOME = $Root

@@ -106,6 +106,16 @@ pub enum Overlay {
         text: String,
         scroll: u16,
     },
+    /// One-time "What's New" after an update.
+    Changelog {
+        scroll: u16,
+    },
+    /// `[Y] Yes, Install | [N] No, Cancel` before any download.
+    Install {
+        title: String,
+        body: Vec<(String, String)>,
+        then: crate::install::InstallThen,
+    },
     /// Serial, Plotter or Upload was requested without a connected board.
     NoBoard {
         want: crate::noboard::BoardTool,

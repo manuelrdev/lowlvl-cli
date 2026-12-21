@@ -39,7 +39,8 @@ NAV = [
         "getting-started/faq", "getting-started/quick-start"]),
     ("guides", "Beginner Guides", [
         "guides/introduction", "guides/programming-guide", "reference/arduino-language",
-        "guides/programming-start", "guides/board-hardware-essentials", "guides/braille-plotter",
+        "reference/language-reference", "guides/programming-start", "guides/learn-electronics",
+        "guides/board-hardware-essentials", "guides/stm32-arm-programming", "guides/braille-plotter",
         "guides/updates-and-feedback"]),
     ("installation", "Installation", [
         "installation/requirements", "installation/offline",
@@ -64,6 +65,9 @@ LABELS = {
     "using/sdk-errors": "Editor, clangd LSP & Error UI",
     "using/serial": "Serial Monitor & Braille Plotter",
     "using/themes": "Themes, Custom TOML & Keybindings",
+    "reference/language-reference": "Arduino & C/C++ Language Reference",
+    "guides/learn-electronics": "Learn Embedded Electronics & Tutorials",
+    "guides/stm32-arm-programming": "STM32 & ARM Cortex-M Guide",
 }
 
 

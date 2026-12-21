@@ -52,6 +52,8 @@ pub struct Desk {
     problem: Rect,
     pub escape_from: Option<u64>,
     pub last_escape: Option<std::time::Instant>,
+    /// A plain Esc that may prefix a digit (Esc, 3 = Alt+3).
+    pub esc_prefix: Option<std::time::Instant>,
     pub filter: usize,
     pub prefs: crate::views::preferences::Settings,
     pub packages: crate::packages::Manager,
@@ -101,12 +103,23 @@ impl App {
                 Content::Serial(_) => 3,
                 Content::Plot(_) => 4,
                 Content::Doctor(_) => 6,
+                Content::Manager(ref m)
+                    if m.kind == crate::views::manager::ManagerKind::Libraries =>
+                {
+                    5
+                }
                 Content::Manager(_) | Content::Memory(_) => 1,
                 _ => 2,
             },
         }
     }
     pub(crate) fn workspace_tab(&mut self, n: u8) {
+        if n == 5
+            && self.tab_number() == 5
+            && !matches!(self.overlays.last(), Some(Overlay::Packages) if self.desk.packages.module_tab() != 5)
+        {
+            return;
+        }
         if matches!(self.ws.active().content, Content::Manager(_))
             && ((1..=6).contains(&n) || ((7..=8).contains(&n) && self.unlocked((n - 7) as usize)))
         {
@@ -127,7 +140,11 @@ impl App {
             return;
         }
         match n {
-            5 => self.show_packages(),
+            5 if self.desk.packages.packages_last => self.show_packages(),
+            5 => {
+                self.overlays.clear();
+                self.dispatch(Action::LibraryManager);
+            }
             6 => self.settings(0),
             7 | 8 if self.unlocked((n - 7) as usize) => self.open_module((n - 7) as usize),
             1..=4 => {
@@ -641,6 +658,16 @@ impl App {
                     }
                 }
                 Overlay::Info { .. } => self.key_click(K::Esc),
+                Overlay::Changelog { .. } => {
+                    if let Some(key) = crate::changelog::click(self.screen, x, y) {
+                        self.key_click(key);
+                    }
+                }
+                Overlay::Install { body, .. } => {
+                    if let Some(key) = crate::install::click(self.screen, body, x, y) {
+                        self.key_click(key);
+                    }
+                }
                 Overlay::NoBoard { .. } => {
                     if let Some(key) = self.no_board_click(x, y) {
                         self.key_click(key);
@@ -906,6 +933,17 @@ impl App {
             }
             Content::Manager(v) => {
                 let lib = v.kind == crate::views::manager::ManagerKind::Libraries;
+                if let Some(&(_, n)) = v.switch_hits.iter().find(|(r, _)| r.contains(pt)) {
+                    if n == 2 {
+                        self.show_packages();
+                    }
+                    return;
+                }
+                if let Some(&(_, key)) = v.action_hits.iter().find(|(r, _)| r.contains(pt)) {
+                    v.typing = false;
+                    self.key_click(if key == '\n' { K::Enter } else { K::Char(key) });
+                    return;
+                }
                 if row != 0 {
                     v.typing = false;
                 }
@@ -920,7 +958,27 @@ impl App {
                     v.query.click_col(x.saturating_sub(30) as usize);
                     return;
                 }
-                let code = if row == 1 {
+                let code = if row == 1 && lib {
+                    if x < 30 {
+                        K::Char('f')
+                    } else if x < 64 {
+                        K::Char('g')
+                    } else {
+                        return;
+                    }
+                } else if row == h.saturating_sub(2) && lib {
+                    if x < 26 {
+                        K::Enter
+                    } else if x < 42 {
+                        K::Char('d')
+                    } else if x < 64 {
+                        K::Char('a')
+                    } else if x < 78 {
+                        K::Char('/')
+                    } else {
+                        K::Esc
+                    }
+                } else if row == 1 {
                     if x < 26 {
                         K::Char('+')
                     } else if lib {

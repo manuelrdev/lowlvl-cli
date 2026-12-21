@@ -19,10 +19,10 @@ The top row lists numbered workspaces. Press [[Ctrl+1]] to [[Ctrl+8]] or click a
 | **2: Code Studio** | Edit files in tabs, verify with [[Ctrl+R]], run or upload with [[Ctrl+U]], open examples and split the view. |
 | **3: Serial** | Read what the board prints and send text back to it. |
 | **4: Plotter** | Draw numbers from the board as live graphs, with cursors, triggers and FFT. |
-| **5: Packages** | Add optional tools such as RTOS views, memory inspection, probes and static analysis. |
+| **5: Libs & Pkgs** | Find and install Arduino libraries, lowlvl-cli packages and third-party board support. Every install asks first. |
 | **6: Preferences** | Themes, editor options, plotter settings, boards, updates and folders. |
 
-**Boards Manager**, **Library Manager** and **Examples** open from Home, from Code Studio or from the command palette ([[F1]]). They close by themselves when you move to another workspace.
+**Boards Manager**, the **Library & Package Manager** and **Examples** open from Home, from Code Studio or from the command palette ([[F1]]). They close by themselves when you move to another workspace.
 
 ## Without a board
 

@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.0.0): try it and report feedback
+## Public test (v1.1.0): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 
@@ -28,9 +28,9 @@ Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](
 1. Open **Blink** from Examples (`Opt+E` / `Alt+E`), verify with `Ctrl+R` and upload with `Ctrl+U`.
 2. Watch the board in the Serial Monitor (`Ctrl+3`) and the Braille Plotter (`Ctrl+4`). Drag the A and B cursors.
 3. Unplug the board: Serial, Plotter and Run dim, and opening one shows **No Board Connected** with Rescan and Boards Manager.
-4. Install a core or library in Boards Manager or Library Manager, and open a second plotter with `Opt+P` / `Alt+P` → 2.
+4. Open **5: Libs & Pkgs**, search for a library such as `servo`, read its Details and install it (every install asks **[Y] / [N]** first). Then open a second plotter with `Opt+P` / `Alt+P` → 2.
 
-**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
+**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Learn electronics](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/learn-electronics/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [Language reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
 
 **Report what you find**
 
@@ -58,11 +58,15 @@ Preferences and F1 switch the local CPU and RAM meter between bar, numbers and o
 
 ### Boards, libraries and firmware memory
 
-Open Boards Manager with **Alt+B** and Library Manager with **Alt+I**. Search by name, then press Enter to inspect the results. In the memory inspector, compare Flash and RAM usage and look up the largest symbols in your ELF file.
+Open Boards Manager with **Alt+B** and the Library & Package Manager (tab **5: Libs & Pkgs**) with **Alt+I**. Library search covers the whole Arduino Library Registry (10,000+ libraries) from arduino-cli's cached index, and board search includes 41 third-party platforms. Every item has a Details pane, and nothing downloads until you press **Y**. In the memory inspector, compare Flash and RAM usage and look up the largest symbols in your ELF file.
 
 ![Board families and core installation](docs/assets/boards.png)
 
-![Library Manager with installed libraries](docs/assets/libraries.png)
+![Library & Package Manager with the Libraries section and the Details pane](docs/assets/libraries.png)
+
+![Install prompt with Yes, Install and No, Cancel buttons](docs/assets/install-confirm.png)
+
+![Boards Manager search with the third-party board catalog](docs/assets/boards-search.png)
 
 ![Flash, RAM and ELF symbols](docs/assets/memory.png)
 
@@ -88,7 +92,7 @@ Press `Opt+E` on macOS or `Alt+E` on Windows and Linux. Use `/` to find Blink or
 
 ![Import a custom board](docs/assets/custom-board.png)
 
-In Library Manager, `F` filters sources, `G` accepts an HTTPS GitHub repository and `A` inserts a header. Check the owner and source before building third-party code. A GitHub install needs Git and creates a shallow clone in `<LOWLVL_HOME>/libraries/`.
+In the Library & Package Manager, `F` filters sources, `G` accepts an HTTPS GitHub repository and `A` inserts a header. Check the owner and source before building third-party code. A GitHub install needs Git and creates a shallow clone in `<LOWLVL_HOME>/libraries/`.
 
 Open a source file from each of two projects and press `F4`. Click a pane to work in it. Set a distinct serial port for each project. Choose **Link A ↔ B** with `Opt+L` on Mac or `Alt+L` elsewhere. With the same modifier, `C` opens or stops both ports at 115200 baud, `X` toggles hex, and `A` or `B` sends a test packet on that port. The devices need a physical link or firmware that responds. Opening a port may reset the board.
 
@@ -100,7 +104,7 @@ Press `Esc` once for Back. Press it twice within 400 ms to return Home. Dirty ed
 
 ### Modular firmware workspace
 
-Use Ctrl+1 through Ctrl+6 for Home, Code Studio, Serial, Plotter, Packages and Preferences. Installed modules unlock Ctrl+7 and Ctrl+8. Esc retraces your steps. On macOS, Cmd works when the terminal forwards it.
+Use Ctrl+1 through Ctrl+6 for Home, Code Studio, Serial, Plotter, Libs & Pkgs and Preferences. Installed modules unlock Ctrl+7 and Ctrl+8. Esc retraces your steps. On macOS, Cmd works when the terminal forwards it.
 
 Open two files, press F4 for a split view and use Tab to switch between editors.
 Ctrl+S saves the active file. In the plotter, press P to switch modes in Preferences.
@@ -123,7 +127,7 @@ Use `Opt+P` or `Alt+P` and choose 1 to split the editor or 2 to open a second te
 <summary>Preferences, packages and module examples</summary>
 
 The captures use demonstration input and sample build and diagnostic results.
-The six optional packages run on demand with Python 3. Inspect local packages
+The ten optional packages run on demand with Python 3. Install them from **5: Libs & Pkgs → 2: Packages** or with `lowlvl-cli --install-package <id>`. Inspect local packages
 before execution. They run with your permissions.
 
 ![Workspace preferences](docs/assets/preferences.png)
@@ -132,7 +136,9 @@ before execution. They run with your permissions.
 
 ![About this installation](docs/assets/about.png)
 
-![Packages and optional modules](docs/assets/packages.png)
+![Library & Package Manager with the Packages section](docs/assets/packages.png)
+
+![What's New summary shown once after an update](docs/assets/changelog.png)
 
 ![Task and queue snapshot](docs/assets/rtos.png)
 
@@ -215,6 +221,9 @@ Installers put the CLI, configuration, themes, tools and sketches under
 `<Developer>/lowlvl-cli/`. For package managers, archive verification, driver
 setup and choosing a Developer folder, follow the
 [installation guide](https://manuelrdev.github.io/lowlvl-cli/wiki/installation/install/).
+
+To add a desktop icon (macOS app bundle, Windows shortcut or Linux `.desktop` launcher), run
+`lowlvl-cli --install-desktop-icon` or use **Preferences → Application → Create Desktop Icon**.
 
 ## Keybindings
 

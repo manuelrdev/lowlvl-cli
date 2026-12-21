@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.0.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.1.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -74,8 +74,11 @@
 <li><a href="../../guides/introduction/" aria-current="page" class="active">Introduction</a></li>
 <li><a href="../../guides/programming-guide/">Programming guide</a></li>
 <li><a href="../../reference/arduino-language/">Arduino language</a></li>
+<li><a href="../../reference/language-reference/">Arduino &amp; C/C++ Language Reference</a></li>
 <li><a href="../../guides/programming-start/">Start programming</a></li>
+<li><a href="../../guides/learn-electronics/">Learn Embedded Electronics &amp; Tutorials</a></li>
 <li><a href="../../guides/board-hardware-essentials/">Hardware essentials</a></li>
+<li><a href="../../guides/stm32-arm-programming/">STM32 &amp; ARM Cortex-M Guide</a></li>
 <li><a href="../../guides/braille-plotter/">Braille Plotter lab</a></li>
 <li><a href="../../guides/updates-and-feedback/">Updates &amp; bug reports</a></li>
 </ul></details>
@@ -105,7 +108,7 @@
 <li><a href="../../hardware/updates/">Auto Updates &amp; Board Firmware</a></li>
 <li><a href="../../hardware/platformio/">PlatformIO Migration</a></li>
 <li><a href="../../using/preferences/">Workspace preferences</a></li>
-<li><a href="../../packages/modules/">Packages and optional modules</a></li>
+<li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a local package</a></li>
 <li><a href="../../guides/embedded-examples/">Embedded firmware labs</a></li>
 <li><a href="../../reference/folder-structure/">Developer folder and source tree</a></li>
@@ -132,8 +135,8 @@
 <figure class="screen"><img src="../../../assets/screenshots/home.png" alt="Home dashboard with environment status and three action cards"><figcaption>Home dashboard with environment status and three action cards</figcaption></figure>
 <h2 id="the-workspaces">The workspaces<a class="anchor" href="#the-workspaces" aria-label="Link to this section" translate="no">#</a></h2>
 <p>The top row lists numbered workspaces. Press <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>Ctrl</kbd>+<kbd>8</kbd> or click a tab. On macOS, <kbd>Cmd</kbd> works too.</p>
-<div class="table"><table><thead><tr><th>Tab</th><th>What you do there</th></tr></thead><tbody><tr><td><strong>1: Home</strong></td><td>See what is installed, which board is plugged in, recent projects and quick actions.</td></tr><tr><td><strong>2: Code Studio</strong></td><td>Edit files in tabs, verify with <kbd>Ctrl</kbd>+<kbd>R</kbd>, run or upload with <kbd>Ctrl</kbd>+<kbd>U</kbd>, open examples and split the view.</td></tr><tr><td><strong>3: Serial</strong></td><td>Read what the board prints and send text back to it.</td></tr><tr><td><strong>4: Plotter</strong></td><td>Draw numbers from the board as live graphs, with cursors, triggers and FFT.</td></tr><tr><td><strong>5: Packages</strong></td><td>Add optional tools such as RTOS views, memory inspection, probes and static analysis.</td></tr><tr><td><strong>6: Preferences</strong></td><td>Themes, editor options, plotter settings, boards, updates and folders.</td></tr></tbody></table></div>
-<p><strong>Boards Manager</strong>, <strong>Library Manager</strong> and <strong>Examples</strong> open from Home, from Code Studio or from the command palette (<kbd>F1</kbd>). They close by themselves when you move to another workspace.</p>
+<div class="table"><table><thead><tr><th>Tab</th><th>What you do there</th></tr></thead><tbody><tr><td><strong>1: Home</strong></td><td>See what is installed, which board is plugged in, recent projects and quick actions.</td></tr><tr><td><strong>2: Code Studio</strong></td><td>Edit files in tabs, verify with <kbd>Ctrl</kbd>+<kbd>R</kbd>, run or upload with <kbd>Ctrl</kbd>+<kbd>U</kbd>, open examples and split the view.</td></tr><tr><td><strong>3: Serial</strong></td><td>Read what the board prints and send text back to it.</td></tr><tr><td><strong>4: Plotter</strong></td><td>Draw numbers from the board as live graphs, with cursors, triggers and FFT.</td></tr><tr><td><strong>5: Libs &amp; Pkgs</strong></td><td>Find and install Arduino libraries, lowlvl-cli packages and third-party board support. Every install asks first.</td></tr><tr><td><strong>6: Preferences</strong></td><td>Themes, editor options, plotter settings, boards, updates and folders.</td></tr></tbody></table></div>
+<p><strong>Boards Manager</strong>, the <strong>Library &amp; Package Manager</strong> and <strong>Examples</strong> open from Home, from Code Studio or from the command palette (<kbd>F1</kbd>). They close by themselves when you move to another workspace.</p>
 <h2 id="without-a-board">Without a board<a class="anchor" href="#without-a-board" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Code Studio and <strong>Verify</strong> work with nothing plugged in. <strong>Serial</strong>, <strong>Plotter</strong> and <strong>Run</strong> need a board, so they are dimmed until one is detected. If you open one of them anyway, a <strong>No Board Connected</strong> dialog explains what to do:</p>
 <figure class="screen"><img src="../../../assets/screenshots/no-board.png" alt="No Board Connected dialog with Rescan Ports, Boards Manager and Close"><figcaption>No Board Connected dialog with Rescan Ports, Boards Manager and Close</figcaption></figure>

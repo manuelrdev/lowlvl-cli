@@ -66,7 +66,9 @@ async fn windows_reader() -> Option<(
     // Fixed script. The PID is data, never interpolated into script text.
     let mut child=tokio::process::Command::new(shell).env("LOWLVL_METER_PID",std::process::id().to_string())
  .args(["-NoProfile","-NonInteractive","-Command",r#"$p=[Diagnostics.Process]::GetProcessById([int]$env:LOWLVL_METER_PID); while(!$p.HasExited){$p.Refresh(); [Console]::WriteLine("{0} {1}",$p.TotalProcessorTime.Ticks,$p.WorkingSet64); Start-Sleep -Milliseconds 1000}"#])
- .stdout(std::process::Stdio::piped()).kill_on_drop(true).spawn().ok()?;
+ .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null())
+ // CREATE_NO_WINDOW: never attach to (and reset the mouse mode of) our console.
+ .creation_flags(0x0800_0000).kill_on_drop(true).spawn().ok()?;
     let lines = tokio::io::BufReader::new(child.stdout.take()?).lines();
     Some((child, lines))
 }

@@ -7,6 +7,7 @@ pub mod arduino_cli;
 pub mod boards;
 pub mod doctor;
 pub mod ino_shadow;
+pub mod library_index;
 pub mod lsp;
 pub mod memory;
 pub mod net;

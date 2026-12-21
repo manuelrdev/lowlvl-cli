@@ -790,6 +790,9 @@ impl App {
     /// Only the persisted board opt-in allows background network checks.
     pub fn after_first_frame(&mut self) {
         self.started = true;
+        // The theme picker owns the very first launch; never stack both.
+        let existing = self.config.first_run_completed && self.overlays.is_empty();
+        self.maybe_show_changelog(existing);
         self.maybe_check_boards();
     }
 

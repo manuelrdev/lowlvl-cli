@@ -11,6 +11,8 @@ description: The three kinds of update, what happens on each system, and how to 
 | **Board core (platform)** | Compiler, libraries and upload tools for a board family, installed by `arduino-cli` | Prompt when you plug in a board, or **Boards Manager** |
 | **Board connectivity firmware** | Firmware on a board's Wi-Fi/Bluetooth module, such as the UNO R4 WiFi's ESP32-S3 | Same prompt, after the core |
 
+After lowlvl-cli updates itself, the next start shows a short **What's New** window for that version, once. Turn it off with [[D]] or in **Preferences → Application**.
+
 Automatic checks are off by default. Turn them on in **Preferences → Environment & Packages**. Every program update is signature-checked before it replaces anything. See [Auto Updates & Board Firmware](wiki:hardware/updates) for the details.
 
 > [!WARNING]

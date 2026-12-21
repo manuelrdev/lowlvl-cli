@@ -47,7 +47,7 @@ impl App {
             4 => {
                 "Alt+P Pause · Alt+M Mode · Alt+G Grid · Alt+R Reset · Alt+A/B Cursors · Alt+D Detach"
             }
-            5 => "Alt+I Install · Alt+D Remove · Alt+1/2/3 Presets · Alt+F Filter",
+            5 => "Tab Libraries ↔ Packages · Enter Install · D Remove · / Search · Y/N Confirm",
             6 => "Alt+T Themes · Alt+D Doctor · Alt+U Update · Alt+P Plot · Alt+F Search",
             _ => return None,
         })
@@ -129,7 +129,7 @@ impl App {
         };
         match self.overlays.last() {
             Some(Overlay::Packages) if self.tab_number() == 5 => {
-                if !"id123f".contains(key) {
+                if !"id12sepf".contains(key) {
                     return false;
                 }
                 self.desk.packages.leave_search();

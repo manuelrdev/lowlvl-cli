@@ -87,7 +87,7 @@ The line starting with `↳` under a problem is the fix. On a Developer-folder i
 : Install the core in the Boards Manager ([[Alt+B]]), then run **Reload Board Data** from the Command Palette.
 
 **`fatal error: Foo.h: No such file or directory`**
-: The library isn't installed. Open the Library Manager ([[Alt+I]]), search for it and press [[Enter]].
+: The library isn't installed. Open the Library & Package Manager ([[Alt+I]]), search for it and press [[Enter]].
 
 **Upload works, but the board doesn't seem to run (ESP32-S3, RP2040)**
 : Some boards need a reset after upload, or to leave bootloader mode. Press the board's **RESET** button once.
