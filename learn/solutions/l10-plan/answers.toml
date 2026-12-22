@@ -1,0 +1,6 @@
+i2c_us = "540"
+rx_bytes = "58"
+fifo = "64"
+ram = "1380"
+days = "5000"
+gate = "pull-down resistor"

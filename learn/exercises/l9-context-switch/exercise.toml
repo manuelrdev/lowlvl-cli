@@ -1,0 +1,68 @@
+id = "l9-context-switch"
+title = "Switch between two stacks"
+level = 9
+order = 50
+category = "firmware"
+mode = "firmware-sim"
+starter_files = ["switch.S", "stack.c"]
+problem = """
+An RTOS gives each task its own stack. To switch tasks, it saves the registers of
+the running task on that task's stack, stores its stack pointer, and does the
+reverse for the next task. You write this heart of an RTOS for RV32I.
+
+In switch.S:
+
+    void switch_context(uint32_t **save_sp, uint32_t *next_sp);
+
+It saves ra and s0 to s11 on the current stack, stores sp in *save_sp, loads sp
+from next_sp, restores the same registers from there and returns. This return
+goes to the place where the other task called switch_context.
+
+The other registers need no saving: for the compiler this is an ordinary call.
+
+In stack.c:
+
+    uint32_t *make_stack(uint32_t *top, void (*entry)(void));
+
+It prepares the stack of a new task so that the first switch to it starts entry.
+top is the first address after the stack and a multiple of 16. It returns the
+stack pointer to hand to switch_context. When entry starts, sp must be a multiple
+of 16.
+"""
+hints = [
+  "A new task has never called switch_context. So make_stack builds the same frame that switch_context would have saved, with entry in the place of ra.",
+  "13 registers take 52 bytes. The stack pointer stays a multiple of 16, so the frame has 64 bytes, or 16 words. Decide where ra goes and use the same place in both files.",
+  "switch.S: addi sp, sp, -64 / sw ra, 0(sp) / sw s0, 4(sp) ... sw s11, 48(sp) / sw sp, 0(a0) / mv sp, a1 / lw ra, 0(sp) ... / addi sp, sp, 64 / ret. stack.c: uint32_t *sp = top - 16; sp[0] = (uint32_t)entry; return sp;",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.7 Function Calls (preserved registers, the stack)"
+pages = "pp. 320-330"
+
+[test_harness]
+target = "rv32i"
+sources = ["switch.S", "stack.c"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "the tasks take turns"
+run_cycles = 50000
+serial_equals = "A0 B0 A1 B1 A2 B2 end\n"
+
+[[test_harness.step]]
+name = "the program returns normally"
+exit_code = 0
+
+[[test_harness.step]]
+name = "s0 to s11 survive every switch"
+memory = { at = "damaged", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "sp is a multiple of 16 when a task starts"
+memory = { at = "misaligned", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "no task writes outside its stack"
+memory = { at = "outside", size = 4, value = 0 }

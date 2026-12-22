@@ -1,0 +1,67 @@
+id = "l9-startup"
+title = "Write the code before main()"
+level = 9
+order = 20
+category = "firmware"
+mode = "firmware-sim"
+starter_files = ["start.S"]
+problem = """
+After a reset the processor jumps to _start. Nothing is ready for C yet: there is
+no stack, .data still lies in flash, and RAM holds whatever was there before.
+Write start.S in RV32I assembly:
+
+1. set sp to __stack
+2. copy .data from __data_load to __data_start up to __data_end
+3. fill the area from __bss_start up to __bss_end with zeros
+4. call main
+5. execute ecall, with the return value of main in a0
+
+The linker script supplies the symbols. All are multiples of 4, and an area may
+be empty. The checker also starts your code a second time, as after a reset
+without a power cut, when RAM is full of old values.
+"""
+hints = [
+  "la loads the address of a symbol. The copy loop needs three registers for addresses and one for the value.",
+  "Compare before you copy, or an empty area goes wrong. Addresses are unsigned, so use bgeu.",
+  "la t0, __data_load / la t1, __data_start / la t2, __data_end / copy: bgeu t1, t2, clear / lw t3, 0(t0) / sw t3, 0(t1) / addi t0, t0, 4 / addi t1, t1, 4 / j copy. main leaves its result in a0, so ecall can follow the call directly.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.5 Compiling, Assembling, and Loading"
+pages = "pp. 344-355"
+
+[test_harness]
+target = "rv32i"
+sources = ["start.S"]
+tests = ["main.c"]
+linker_script = "tests/link.ld"
+
+[[test_harness.step]]
+name = "main returns 42 and ecall ends the program"
+run_cycles = 20000
+exit_code = 42
+
+[[test_harness.step]]
+name = "first start: .data has its start values"
+memory = { at = "data_first", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = "first start: .bss is 0"
+memory = { at = "bss_first", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = "second start: .data is fresh again"
+memory = { at = "data_second", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = "second start: .bss is 0 again"
+memory = { at = "bss_second", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = "memory behind .bss is not touched"
+memory = { at = "guard", size = 4, value = 0x600DF00D }
+
+[[test_harness.step]]
+name = "the stack begins at the end of RAM"
+memory = { at = "stack_ok", size = 4, value = 1 }

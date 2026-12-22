@@ -1,0 +1,76 @@
+id = "l10-plan"
+title = "Plan the budget"
+level = 10
+order = 5
+category = "firmware"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+The capstone is a thermostat on an ATmega328P. Check first whether the plan works.
+
+1. A measurement transfers 6 bytes over I2C at 100 kHz: address, register, address
+   and 3 data bytes. Each byte takes 9 clocks. How many microseconds is that,
+   without START and STOP?
+2. The serial port runs at 115200 baud with 10 bits per byte. The main loop can be
+   busy for up to 5 ms. How many bytes can arrive in this time? Round up.
+3. A ring buffer holds one byte less than its size, and its size is a power of two.
+   What is the smallest size for the result of question 2?
+4. The chip has 2048 bytes of RAM. avr-size reports 28 bytes of data and 410 bytes
+   of bss. The deepest stack takes 230 bytes. How many bytes are still free?
+5. An EEPROM cell survives 100000 writes. The setting is written 40 times per day,
+   alternately into two slots. After how many days is the limit reached?
+6. After a reset every pin is an input, and the heater must be off. What do you
+   connect between the gate of the heater's N-channel transistor and GND: a
+   pull-up resistor, a pull-down resistor, or a capacitor?
+"""
+hints = [
+  "Microseconds: one clock at 100 kHz takes 10 us. Bytes: 115200 baud are 11520 bytes per second.",
+  "The size has to be at least the number of bytes plus one. Data and bss both lie in RAM. Each slot gets half of the writes.",
+  "1: 6 x 9 x 10. 2: 11520 x 0.005, rounded up. 3: the next power of two above that. 4: 2048 - 28 - 410 - 230. 5: 100000 / 20. 6: it has to pull the gate to 0 V.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O"
+pages = "pp. 542.e14-542.e29 (online chapter)"
+
+[[test_harness.question]]
+id = "i2c_us"
+name = "1. Time on the bus"
+accept = ["540", "540 us", "540us"]
+nudge = "6 x 9 clocks of 10 us each"
+
+[[test_harness.question]]
+id = "rx_bytes"
+name = "2. Bytes in 5 ms"
+accept = ["58"]
+nudge = "57.6, rounded up"
+
+[[test_harness.question]]
+id = "fifo"
+name = "3. Size of the ring buffer"
+accept = ["64"]
+nudge = "A power of two, larger than the number of bytes"
+
+[[test_harness.question]]
+id = "ram"
+name = "4. Free RAM"
+accept = ["1380"]
+nudge = "Data, bss and stack all lie in RAM"
+
+[[test_harness.question]]
+id = "days"
+name = "5. Days until the limit"
+accept = ["5000"]
+nudge = "20 writes per slot and day"
+
+[[test_harness.question]]
+id = "gate"
+name = "6. Part at the gate"
+accept = ["pull-down resistor", "pull-down", "pulldown", "pull down", "pulldown resistor", "pull down resistor"]
+nudge = "The gate must be at 0 V when no pin drives it"

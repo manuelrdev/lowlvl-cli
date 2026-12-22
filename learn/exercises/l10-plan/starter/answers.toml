@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+i2c_us = "TODO"               # question 1, us, digits only
+rx_bytes = "TODO"             # question 2, digits only
+fifo = "TODO"                 # question 3, digits only
+ram = "TODO"                  # question 4, bytes, digits only
+days = "TODO"                 # question 5, digits only
+gate = "TODO"                 # question 6

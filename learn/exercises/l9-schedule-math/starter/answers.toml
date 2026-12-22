@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+load = "TODO"                 # question 1, percent, digits only
+b_done = "TODO"               # question 2, ms, digits only
+c_done = "TODO"               # question 3, ms, digits only
+a_cooperative = "TODO"        # question 4, ms, digits only
+in_time = "TODO"              # question 5, yes or no
+problem = "TODO"              # question 6, two words

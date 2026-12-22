@@ -182,31 +182,84 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">What runs before main(), where the linker puts it, and how several tasks share one CPU.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Pass every required exercise of <a href="../../roadmap/level-8/">Level 8</a>.</p>
+<p>You need the RISC-V compiler from Level 8 and <code translate="no">avr-gcc</code> from Level 5.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>After a reset, startup code sets the stack pointer, copies <code translate="no">.data</code> from flash to RAM, clears <code translate="no">.bss</code> and then calls <code translate="no">main()</code>. The linker script decides every address. An RTOS switches between tasks by saving and restoring registers. A watchdog resets a system that has stopped making progress.</p>
-<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p>A task runs every 10 ms and needs 2 ms. Another runs every 50 ms and needs 15 ms. Together they use <code translate="no">2/10 + 15/50 = 50 %</code> of the CPU.</p>
-<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="where-a-program-lives">Where a program lives<a class="anchor" href="#where-a-program-lives" aria-label="Link to this section" translate="no">#</a></h3>
+<p>The compiler sorts everything into sections. The <strong>linker script</strong> gives each section an address:</p>
+<div class="table"><table><thead><tr><th>Section</th><th>Contents</th><th>In flash</th><th>In RAM</th></tr></thead><tbody><tr><td><code translate="no">.text</code></td><td>Instructions</td><td>Yes</td><td></td></tr><tr><td><code translate="no">.rodata</code></td><td>Constants</td><td>Yes</td><td></td></tr><tr><td><code translate="no">.data</code></td><td>Variables with a start value</td><td>The start values</td><td>The variables</td></tr><tr><td><code translate="no">.bss</code></td><td>Variables that start with 0</td><td></td><td>Yes</td></tr><tr><td>Stack</td><td>Local variables, return addresses</td><td></td><td>Yes, from the top down</td></tr></tbody></table></div>
+<p><code translate="no">.data</code> exists twice. The variables have to be in RAM, but RAM is empty after switching on, so the start values wait in flash. In the linker script, <code translate="no">&gt; RAM AT &gt; FLASH</code> says exactly that.</p>
+<p>A linker script consists of two parts. <code translate="no">MEMORY</code> lists the memories of the chip with address and size. <code translate="no">SECTIONS</code> says what goes where. A line such as <code translate="no">__bss_start = .;</code> creates a symbol with the current address, which the startup code can use. A symbol has only an address and no contents, so in C you write <code translate="no">&amp;__bss_start</code>.</p>
+<h3 id="before-main">Before main()<a class="anchor" href="#before-main" aria-label="Link to this section" translate="no">#</a></h3>
+<p>After a reset the processor starts at a fixed address. C cannot run yet. The <strong>startup code</strong> has to:</p>
+<ol>
+<li>set the stack pointer to the end of RAM</li>
+<li>copy <code translate="no">.data</code> from flash to RAM</li>
+<li>fill <code translate="no">.bss</code> with zeros</li>
+<li>call <code translate="no">main()</code></li>
+</ol>
+<p>With Arduino, avr-libc does this for you. On most ARM and RISC-V chips it is a short file in your project.</p>
+<h3 id="several-jobs-one-processor">Several jobs, one processor<a class="anchor" href="#several-jobs-one-processor" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Design</th><th>How it works</th><th>Suitable for</th></tr></thead><tbody><tr><td>Superloop</td><td>One loop does everything in order</td><td>Small programs</td></tr><tr><td>Cooperative scheduler</td><td>A table of tasks with periods, each runs to its end</td><td>Most small firmware</td></tr><tr><td>Preemptive RTOS</td><td>An important task interrupts a less important one</td><td>Hard deadlines, long calculations</td></tr></tbody></table></div>
+<p>In a cooperative system the longest task decides how long every other one may have to wait. In a preemptive one it does not, but now two tasks can touch the same data at the same time.</p>
+<h3 id="how-an-rtos-switches">How an RTOS switches<a class="anchor" href="#how-an-rtos-switches" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Each task has its own stack. To switch, the RTOS saves the registers of one task on its stack, remembers its stack pointer, loads the stack pointer of the next task and restores its registers. The <code translate="no">ret</code> at the end then returns into the other task.</p>
+<p>The <strong>scheduler</strong> decides who is next: usually the ready task with the highest priority. A task that sleeps or waits costs no time.</p>
+<h3 id="sharing-data">Sharing data<a class="anchor" href="#sharing-data" aria-label="Link to this section" translate="no">#</a></h3>
 <ul>
-<li>Two tasks that take two locks in different orders can wait for each other forever.</li>
-<li>Never feed the watchdog from a timer interrupt: it keeps running when the main program hangs.</li>
-<li>A stack that is too small overwrites other data without a message.</li>
+<li>A <strong>critical section</strong> switches interrupts off for a few instructions. Keep it short.</li>
+<li>A <strong>semaphore</strong> counts: give adds one, take waits until there is one. An interrupt uses it to wake a task.</li>
+<li>A <strong>mutex</strong> protects data. Only the task that locked it may unlock it.</li>
+<li>A <strong>queue</strong> copies data from one task to another. If you can use one, you often need no lock at all.</li>
+</ul>
+<p>Two well-known problems come with locks. In a <strong>deadlock</strong>, two tasks each hold what the other one needs. In a <strong>priority inversion</strong>, an important task waits for a lock that an unimportant one holds, while a third one keeps that from running. Many RTOS mutexes solve it with priority inheritance: the holder gets the priority of the waiting task.</p>
+<h3 id="watchdog">Watchdog<a class="anchor" href="#watchdog" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A watchdog is a timer that resets the chip unless the program feeds it in time. It helps only if feeding means "everything is well". Let each task report, and feed when all reports are there. After a reset, read the cause and store or send it. Otherwise nobody learns that the device has restarted.</p>
+<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
+<p><strong>Task A runs every 10 ms and needs 2 ms. Task B runs every 50 ms and needs 15 ms. A has the higher priority. Does it work?</strong></p>
+<ol>
+<li><strong>Load.</strong> 2/10 + 15/50 = 0.2 + 0.3 = 50 %. Below 100 %, so it is possible at all.</li>
+<li><strong>Cooperative.</strong> If B has just started, A waits for 15 ms and misses its period of 10 ms. It does not work.</li>
+<li><strong>Way out without an RTOS.</strong> Split B into parts of at most 8 ms. Then A waits for 8 ms, runs for 2 ms and is finished just in time. There is no reserve, so smaller parts are better.</li>
+<li><strong>Preemptive.</strong> A interrupts B every 10 ms. B gets 8 ms of each 10 ms: after 10 ms it has done 8 ms. It needs 7 ms more and is finished after 10 + 2 + 7 = 19 ms, well before 50 ms.</li>
+<li><strong>The price.</strong> Two stacks instead of one, time for the switches, and care with shared data.</li>
+</ol>
+<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>A watchdog is not a safety system</p><p>While the chip hangs and restarts, its outputs may stay as they are or float. Hardware has to bring motors and heaters into a safe state by itself, for example with a pull-down resistor at the transistor and a thermal fuse.</p></aside>
+<ul>
+<li>Never feed the watchdog from a timer interrupt. It keeps running when the main program hangs.</li>
+<li>On AVR chips the watchdog stays on after it has caused a reset, with about 16 ms. Switch it off first, or the chip resets forever.</li>
+<li>A stack that is too small overwrites other data without a message. Fill it with a pattern and look later how much is left.</li>
+<li>Take several locks always in the same order. Then no deadlock can occur.</li>
+<li>In an interrupt, never wait for a lock.</li>
+<li>If <code translate="no">*(COMMON)</code> or <code translate="no">.sbss</code> is missing in a linker script, some variables end up in an unexpected place. Look at the map file (<code translate="no">-Wl,-Map=out.map</code>).</li>
+<li>Compare times as <code translate="no">(int16_t)(uint16_t)(now - next) &gt;= 0</code>. The comparison <code translate="no">now &gt;= next</code> fails when the counter wraps around.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>No exercises have been published for this level yet.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl roadmap</code></pre></div>
+<ul>
+<li><code translate="no">l9-schedule-math</code>: Calculate a schedule</li>
+<li><code translate="no">l9-linker-script</code>: Write a linker script</li>
+<li><code translate="no">l9-startup</code>: Write the code before main()</li>
+<li><code translate="no">l9-scheduler</code>: Write a cooperative scheduler</li>
+<li><code translate="no">l9-watchdog</code>: Supervise three tasks with a watchdog</li>
+<li><code translate="no">l9-context-switch</code>: Switch between two stacks</li>
+<li><code translate="no">l9-rtos-core</code>: Decide which task runs</li>
+</ul>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l9-schedule-math
+lowlvl check l9-schedule-math</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): Chapter 6, memory map and linking pp. 350-354, exceptions pp. 356-359</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §6.5 compiling, assembling and loading, pp. 344-355; §6.6.2 exceptions, pp. 356-359; §9.3.6 timers and §9.3.8 interrupts, pp. 542.e29 and 542.e39-542.e43 (online chapter)</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.2 watchdog timer, pp. 844-850</li>
+<li><em>C: Como Programar</em>, 6th ed. (Deitel, Deitel): §7.11 pointers to functions, PDF from p. 338</li>
 </ul>
+<p>The books do not cover linker scripts in detail, RTOS scheduling or semaphores. Those parts were written for this roadmap. The wiki also has a page about <a href="../../guides/rtos-freertos/">FreeRTOS</a>.</p>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-8/"><span>← Previous</span><b>Level 8: Processor Internals &amp; RISC-V Assembly</b></a><a class="next" href="../../roadmap/level-10/"><span>Next →</span><b>Level 10: Custom Firmware Capstone</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#where-a-program-lives">Where a program lives</a></li><li class="l3"><a href="#before-main">Before main()</a></li><li class="l3"><a href="#several-jobs-one-processor">Several jobs, one processor</a></li><li class="l3"><a href="#how-an-rtos-switches">How an RTOS switches</a></li><li class="l3"><a href="#sharing-data">Sharing data</a></li><li class="l3"><a href="#watchdog">Watchdog</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-9.md" rel="noopener">Edit page on GitHub</a>

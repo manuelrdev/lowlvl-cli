@@ -1,0 +1,208 @@
+id = "l10-capstone"
+title = "Build the thermostat"
+level = 10
+order = 40
+category = "firmware"
+mode = "firmware-sim"
+starter_files = ["main.c", "bme280.h", "bme280.c", "protocol.h", "protocol.c", "settings.h", "settings.c", "control.h", "control.c", "crc8.h"]
+problem = """
+Build a complete thermostat for an ATmega328P with 16 MHz, without the Arduino
+library. Three modules are ready: copy protocol.c, settings.c and control.c from
+your folders of this level. You write bme280.c and main.c.
+
+    Pin 8 (PB0)     heater, high is on
+    A4, A5          I2C, BME280 at address 0x77
+    Pin 0, 1        serial port, 115200 baud, 8N1
+
+Start:
+- Send BOOT P, or BOOT W after a reset by the watchdog.
+- Load the setpoint from the EEPROM. If there is none, use 22.0 degrees.
+
+Operation:
+- Measure every 100 ms and call control_step(). The heater follows c.heater.
+- If the sensor does not answer, that is a bad measurement. When it is back, set it
+  up again and go on.
+- The watchdog resets the chip after at most 500 ms without progress.
+- Receive characters in an interrupt, so that none is lost while you send.
+
+Commands, each with a checksum as in l10-protocol. So have all your answers:
+
+    GET         answer T=200 S=220 H=1 E=0: last good temperature, setpoint,
+                heater, fault
+    SET 215     setpoint 5.0 to 30.0 degrees (50 to 300). Save it, answer OK
+    HANG        for testing: an endless loop that does not feed the watchdog
+    other       answer ERR, also to SET with a wrong number
+
+Lines with a wrong checksum get no answer. Build it step by step: first BOOT P,
+then GET with fixed values, then the sensor, the heater, SET, and the watchdog.
+"""
+references = [
+  "ATmega328P datasheet (Microchip): chapters USART0, 2-wire Serial Interface, System Control and Reset",
+  "Bosch BME280 datasheet: Trimming parameter readout, Compensation formulas",
+]
+hints = [
+  "Start with main.c: UBRR0 = 8 for 115200 baud, an ISR(USART_RX_vect) with a ring buffer, a timer interrupt every 1 ms, and a loop that only asks what is due. Each check that passes is one step.",
+  "bme280.c: take your driver from l7-bme280-temperature. After each step on the bus compare TWSR & 0xF8 with the expected status (0x08 START, 0x18 address, 0x28 data, 0x10 second START, 0x40 address for reading, 0x50 and 0x58 data) and limit the waiting. Always end with STOP.",
+  "Order in main(): read and clear MCUSR, wdt_disable(), pin, timer, serial port, settings_load(), sei(), wdt_enable(WDTO_250MS), BOOT. In the loop: characters to protocol_receive() and command(), every 100 ms: if (!ready) ready = bme280_init(); ready = ready && bme280_read(&t); control_step(&c, ready, t); output; wdt_reset(). storage_read() and storage_write() use eeprom_read_byte() and eeprom_update_byte().",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems"
+pages = "from p. 542.e3 (online chapter)"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers, §13.5 Interfacing"
+pages = "pp. 844-850, from p. 874"
+
+[[rules]]
+file = "main.c"
+require = ["USART_RX_vect"]
+why = "receive characters in the interrupt USART_RX_vect"
+
+[test_harness]
+target = "atmega328p"
+sources = ["main.c", "bme280.c", "protocol.c", "settings.c", "control.c"]
+circuit = "thermostat.lsim"
+
+[[test_harness.step]]
+name = "the first line is BOOT P"
+run_ms = 500
+serial_equals = "BOOT P*A5\n"
+
+[[test_harness.step]]
+name = "20.0 degrees, setpoint 22.0: the heater is on"
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "GET"
+clear = true
+send = "GET*1E\n"
+run_ms = 100
+serial_equals = "T=200 S=220 H=1 E=0*52\n"
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "temp_c", value = "22.4" }
+run_ms = 300
+
+[[test_harness.step]]
+name = "22.4 degrees: still on"
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "temp_c", value = "22.7" }
+run_ms = 300
+
+[[test_harness.step]]
+name = "22.7 degrees: off"
+level = { pin = 8, high = false }
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "temp_c", value = "21.6" }
+run_ms = 300
+
+[[test_harness.step]]
+name = "21.6 degrees: still off"
+level = { pin = 8, high = false }
+
+[[test_harness.step]]
+name = "SET 250 is accepted"
+clear = true
+send = "SET 250*74\n"
+run_ms = 300
+serial_equals = "OK*46\n"
+
+[[test_harness.step]]
+name = "and the heater goes on"
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "a damaged line gets no answer"
+clear = true
+send = "SET 190*FE\n"
+run_ms = 100
+serial_equals = ""
+
+[[test_harness.step]]
+name = "wrong commands get ERR"
+clear = true
+send = "SET 301*74\nSET 49*BE\nSET 2x0*BD\nSET*93\nRESET*14\n"
+run_ms = 200
+serial_equals = "ERR*F4\nERR*F4\nERR*F4\nERR*F4\nERR*F4\n"
+
+[[test_harness.step]]
+name = "three commands at once"
+clear = true
+send = "SET 180*FE\nGET*1E\nSET 185*0B\n"
+run_ms = 200
+serial_contains = "OK*46\nT=216 S=180 "
+
+[[test_harness.step]]
+run_ms = 300
+
+[[test_harness.step]]
+name = "SET 185 worked too, and the heater is off"
+clear = true
+send = "GET*1E\n"
+run_ms = 100
+serial_equals = "T=216 S=185 H=0 E=0*7C\n"
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "temp_c", value = "10" }
+run_ms = 300
+
+[[test_harness.step]]
+name = "10.0 degrees: on"
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "address", value = "0x76" }
+run_ms = 600
+
+[[test_harness.step]]
+name = "the sensor is gone: the heater goes off"
+level = { pin = 8, high = false }
+
+[[test_harness.step]]
+name = "GET reports the fault and the last temperature"
+clear = true
+send = "GET*1E\n"
+run_ms = 100
+serial_equals = "T=100 S=185 H=0 E=1*A8\n"
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "address", value = "0x77" }
+run_ms = 400
+
+[[test_harness.step]]
+name = "the sensor is back: the heater works again"
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "no reset by the watchdog so far"
+run_ms = 1500
+wdt_resets = 0
+
+[[test_harness.step]]
+name = "HANG: the watchdog resets the chip"
+clear = true
+send = "HANG*D1\n"
+run_ms = 700
+wdt_resets = 1
+
+[[test_harness.step]]
+name = "the first line is BOOT W"
+serial_equals = "BOOT W*32\n"
+
+[[test_harness.step]]
+name = "the setpoint has survived"
+clear = true
+send = "GET*1E\n"
+run_ms = 100
+serial_equals = "T=100 S=185 H=1 E=0*4A\n"
+
+[[test_harness.step]]
+name = "the firmware keeps running"
+run_ms = 1500
+wdt_resets = 1

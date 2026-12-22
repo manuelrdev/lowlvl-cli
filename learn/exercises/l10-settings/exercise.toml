@@ -1,0 +1,41 @@
+id = "l10-settings"
+title = "Save settings that survive a power cut"
+level = 10
+order = 20
+category = "firmware"
+mode = "host-c"
+starter_files = ["settings.h", "crc8.h", "settings.c"]
+problem = """
+The setpoint has to survive a power cut, even one in the middle of saving. So the
+EEPROM holds two slots, and a save never touches the newest valid one.
+
+A slot has 4 bytes: a number that grows by 1 with every save, the setpoint (low
+byte, high byte), and the CRC-8 of these three bytes. Slot 0 starts at address 0,
+slot 1 at address 4.
+
+- settings_load(&v): writes the setpoint from the newest valid slot to v and
+  returns true. If no slot is valid, it returns false and leaves v alone.
+- settings_save(v): writes the other slot. If v is already the saved value, it
+  writes nothing, because every write wears the EEPROM out.
+
+The number wraps around from 255 to 0. Of 255 and 0, the slot with 0 is newer.
+"""
+hints = [
+  "Write a helper that reads one slot and says whether its CRC is right, and a second one that finds the newest valid slot.",
+  "b is newer than a if (int8_t)(uint8_t)(b - a) > 0. That also works across the wrap-around.",
+  "settings_save: find the newest valid slot. The same value: return. Otherwise take the other slot (slot 0 if none is valid), number + 1, low byte, high byte, CRC, and write these four bytes.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.9 Operadores de Manipulação de Bits"
+pages = "PDF pp. 477-486"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers (EEPROM)"
+pages = "pp. 844-850"
+
+[test_harness]
+sources = ["settings.c"]
+tests = ["test_settings.c"]

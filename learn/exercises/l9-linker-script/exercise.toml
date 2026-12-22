@@ -1,0 +1,88 @@
+id = "l9-linker-script"
+title = "Write a linker script"
+level = 9
+order = 10
+category = "firmware"
+mode = "firmware-sim"
+starter_files = ["link.ld"]
+problem = """
+The compiler does not know where memory is. The linker script tells the linker.
+Complete link.ld for a RISC-V chip with this memory:
+
+    FLASH   0x80000000   64 KB   code, constants, start values of .data
+    RAM     0x80010000   16 KB   .data, .bss, stack
+
+The start-up code is given in start.S. It copies .data from flash to RAM, clears
+.bss, and needs these symbols from your script:
+
+    __data_load                 where the start values are in flash
+    __data_start, __data_end    where .data is in RAM
+    __bss_start, __bss_end      the area to clear
+    __stack                     the first address after the end of RAM
+
+It works in words of 4 bytes, so all of them have to be multiples of 4.
+"""
+references = [
+  "GNU ld manual: Linker Scripts, https://sourceware.org/binutils/docs/ld/Scripts.html",
+]
+hints = [
+  "Each output section says what it collects and in which memory it goes: .bss : { *(.bss*) } > RAM. A symbol gets the current address with name = .;",
+  ".data has two addresses: it runs in RAM and is stored in flash. That is written as > RAM AT > FLASH, and LOADADDR(.data) is the address in flash.",
+  ".data : { __data_start = .; *(.data*) . = ALIGN(4); __data_end = .; } > RAM AT > FLASH, then __data_load = LOADADDR(.data); the same for .bss (NOLOAD) without AT, with *(COMMON). At the end __stack = ORIGIN(RAM) + LENGTH(RAM);",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.5.1 The Memory Map, §6.5.5 Linking"
+pages = "pp. 344-346, 353-355"
+
+[test_harness]
+target = "rv32i"
+sources = []
+tests = ["start.S", "main.c", "tail.c"]
+linker_script = "link.ld"
+
+[[test_harness.step]]
+name = "the program starts and returns"
+run_cycles = 20000
+exit_code = 0
+
+[[test_harness.step]]
+name = "code is in flash"
+memory = { at = "code_at", size = 4, value = 0x80000000 }
+
+[[test_harness.step]]
+name = "constants are in flash"
+memory = { at = "constant_ok", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = ".data is in RAM"
+memory = { at = "data_ok", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = ".data has its start value"
+memory = { at = "data_value", size = 4, value = 1234 }
+
+[[test_harness.step]]
+name = "the start values are stored in flash"
+memory = { at = "load_ok", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = ".bss is in RAM"
+memory = { at = "bss_ok", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = ".bss is 0"
+memory = { at = "bss_value", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "COMMON variables are between __bss_start and __bss_end"
+memory = { at = "common_ok", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = "all symbols for start.S are multiples of 4"
+memory = { at = "aligned", size = 4, value = 1 }
+
+[[test_harness.step]]
+name = "the stack starts at the end of RAM"
+memory = { at = "stack_at", size = 4, value = 0x80014000 }

@@ -1,0 +1,43 @@
+id = "l10-protocol"
+title = "Receive commands safely"
+level = 10
+order = 10
+category = "firmware"
+mode = "host-c"
+starter_files = ["protocol.h", "crc8.h", "protocol.c"]
+problem = """
+The thermostat talks in lines of text. Each line ends with * and a checksum:
+
+    GET*1E
+    SET 215*02
+
+The checksum is the CRC-8 of all characters before the *, as two hexadecimal
+digits with capital letters. crc8.h is finished. Complete protocol.c:
+
+- protocol_receive(r, c) gets one character after the other. With the newline of a
+  valid line it returns true, and r->text holds the text without * and checksum,
+  ended by 0. In all other cases it returns false.
+- A text has at most TEXT_MAX characters. A longer line is dropped as a whole, up
+  to its newline. The next line works again.
+- protocol_seal(line) appends *, the checksum, a newline and the 0 to a text. The
+  array has LINE_SIZE bytes.
+"""
+hints = [
+  "Collect characters until the newline comes, and check then. Always reset the length, also after a bad line.",
+  "If the text array is full, remember that in too_long, but keep reading up to the newline. Otherwise the rest of a long line looks like a new command.",
+  "On newline: n = length; length = 0; too short or too_long: return false. Then n -= 3, compare text[n] with '*' and the next two with the digits of crc8(text, n), and set text[n] = 0.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[test_harness]
+sources = ["protocol.c"]
+tests = ["test_protocol.c"]

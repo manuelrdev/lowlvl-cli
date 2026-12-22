@@ -1,0 +1,85 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "UNO with a BME280, heater output on pin 8",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "arduino-uno-r3",
+   "x": 0,
+   "y": 0,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "adafruit-bme280",
+   "x": 40,
+   "y": 6,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "address": "0x77",
+    "temp_c": "20.0"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 3,
+   "a": {
+    "uid": 1,
+    "pin": "5V"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "VIN"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 4,
+   "a": {
+    "uid": 1,
+    "pin": "GND"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "GND"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 5,
+   "a": {
+    "uid": 1,
+    "pin": "A4"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "SDI"
+   },
+   "bends": [],
+   "color": "Blue"
+  },
+  {
+   "uid": 6,
+   "a": {
+    "uid": 1,
+    "pin": "A5"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "SCK"
+   },
+   "bends": [],
+   "color": "Yellow"
+  }
+ ],
+ "notes": [],
+ "next_uid": 7
+}

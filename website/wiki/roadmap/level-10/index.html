@@ -182,31 +182,81 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">One complete firmware from an empty file: startup, drivers, scheduling, protocol and tests.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Pass every required exercise of <a href="../../roadmap/level-9/">Level 9</a>.</p>
+<p>You need the C compiler from Level 3 and <code translate="no">avr-gcc</code> from Level 5.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>The capstone joins the other nine levels: a register-level driver, an interrupt-driven UART, a command protocol with a checksum, a scheduler and a watchdog. It is checked the way firmware is tested in practice, from the outside, on its pins and serial port.</p>
+<h3 id="the-product">The product<a class="anchor" href="#the-product" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You build a thermostat. It measures the temperature, switches a heater, takes commands over the serial port, remembers its setting without power, and comes back by itself after a crash. Small as it is, it has every part of a real product.</p>
+<h3 id="layers">Layers<a class="anchor" href="#layers" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">main.c        order of start, main loop, commands
+control.c     decides: heater on or off, fault or not
+protocol.c    lines with checksum
+settings.c    two slots in the EEPROM
+bme280.c      sensor and I2C</code></pre></div>
+<p>The upper three modules under <code translate="no">main.c</code> know nothing about the chip. They compile on your computer, and you test them there in milliseconds, including cases that hardly ever happen on the desk. Only <code translate="no">bme280.c</code> and <code translate="no">main.c</code> touch registers.</p>
+<p><code translate="no">settings.c</code> needs the EEPROM all the same. It calls <code translate="no">storage_read()</code> and <code translate="no">storage_write()</code>, and the program supplies them: an array in the test, the real EEPROM in the firmware. This is the most useful trick for testable firmware.</p>
+<h3 id="decide-what-happens-when-it-goes-wrong">Decide what happens when it goes wrong<a class="anchor" href="#decide-what-happens-when-it-goes-wrong" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Write this table before the code. Each line becomes a test:</p>
+<div class="table"><table><thead><tr><th>Event</th><th>Reaction</th></tr></thead><tbody><tr><td>Sensor does not answer once</td><td>Go on with the last value</td></tr><tr><td>Sensor does not answer three times in a row</td><td>Heater off, report a fault</td></tr><tr><td>Sensor is back</td><td>Set it up again, clear the fault</td></tr><tr><td>Line with a wrong checksum</td><td>No answer, the sender repeats it</td></tr><tr><td>Command with a wrong value</td><td>Answer ERR, change nothing</td></tr><tr><td>Power cut while saving</td><td>The old setting is still valid</td></tr><tr><td>Program hangs</td><td>Watchdog reset, report the cause</td></tr></tbody></table></div>
+<p>A <strong>fail-safe</strong> state is the state a device takes when it no longer knows what is right. For a heater it is off. For the fan of a power amplifier it is on.</p>
+<h3 id="order-of-the-start">Order of the start<a class="anchor" href="#order-of-the-start" aria-label="Link to this section" translate="no">#</a></h3>
+<ol>
+<li>Read and clear the cause of the reset, switch the watchdog off.</li>
+<li>Bring the outputs into the safe state.</li>
+<li>Set up timer and serial port.</li>
+<li>Load the settings and check them, use defaults if they are not valid.</li>
+<li>Allow interrupts, switch the watchdog on.</li>
+<li>Report the start.</li>
+</ol>
+<h3 id="the-main-loop">The main loop<a class="anchor" href="#the-main-loop" aria-label="Link to this section" translate="no">#</a></h3>
+<p>The loop never waits. It asks: Is there a character? Is it time to measure? Interrupts only put things aside: a character in the ring buffer, a tick in the counter. If each pass is short, the program needs no RTOS.</p>
+<h3 id="testing-from-the-outside">Testing from the outside<a class="anchor" href="#testing-from-the-outside" aria-label="Link to this section" translate="no">#</a></h3>
+<p>The checker runs your compiled program on a simulated ATmega328P. It sees only pins and the serial port, as a customer would. It changes the temperature, takes the sensor away, sends damaged lines and lets the program hang. On a real board you do the same with a warm finger, a loose wire and a terminal.</p>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Plan the interfaces first. For a frame of <code translate="no">length, command, data, checksum</code>, write down what happens on a wrong length, a wrong checksum and a frame that stops halfway. Each case becomes a test.</p>
+<p><strong>The main loop sends an answer of 24 characters and waits until all are out. Can it lose commands that arrive in the meantime?</strong></p>
+<ol>
+<li><strong>Time to send.</strong> 24 x 10 bits / 115200 baud = 2.1 ms.</li>
+<li><strong>Bytes that arrive.</strong> At most the same number, 24.</li>
+<li><strong>Without an interrupt.</strong> The receiver of the ATmega328P holds two bytes. The third is in the shift register, and when a fourth arrives, one is lost. Most of the command is gone.</li>
+<li><strong>With an interrupt.</strong> Each byte goes to the ring buffer at once. The buffer needs room for 24 bytes, and with a size of 32 it holds 31.</li>
+<li><strong>The measurement.</strong> Reading the sensor takes about 0.6 ms, plus the calculation in float. If both happen in one pass, about 3 ms or 35 bytes come together, so 32 is too small.</li>
+<li><strong>Decision.</strong> 64 bytes, about 3 % of the RAM.</li>
+</ol>
+<p>Do this calculation for every buffer. A buffer that is only just large enough fails at the customer's, not on your desk.</p>
 <h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>Do not control a real heater on mains voltage with this program</p><p>It is a learning project. A real heater needs a certified power stage, a thermal fuse that works without software, and insulation from the mains. For your own experiments use an LED, or a small load at 5 V or 12 V.</p></aside>
 <ul>
-<li>Add one module at a time, and keep a version that works.</li>
-<li>Check the size of the program and the free RAM after every step.</li>
-<li>An error that is ignored will come back somewhere else.</li>
+<li>Add one module at a time and keep a version that works. <code translate="no">git commit</code> after each step.</li>
+<li>If nothing appears at the serial port, first send a single character right after the start.</li>
+<li>Look at <code translate="no">avr-size</code> after each step. Data and bss together should leave a few hundred bytes for the stack.</li>
+<li><code translate="no">printf</code> and <code translate="no">float</code> are large. One <code translate="no">sprintf</code> adds about 1.5 KB of flash.</li>
+<li>An error that is ignored comes back somewhere else. Use the return value of every driver function.</li>
+<li>Test the watchdog on purpose. A watchdog that has never triggered may never have been switched on.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>No exercises have been published for this level yet.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl roadmap</code></pre></div>
+<ul>
+<li><code translate="no">l10-plan</code>: Plan the budget</li>
+<li><code translate="no">l10-protocol</code>: Receive commands safely</li>
+<li><code translate="no">l10-settings</code>: Save settings that survive a power cut</li>
+<li><code translate="no">l10-control</code>: Control a heater safely</li>
+<li><code translate="no">l10-capstone</code>: Build the thermostat</li>
+</ul>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l10-plan
+lowlvl check l10-plan</code></pre></div>
+<p>The first four exercises are the modules of the last one. In <code translate="no">l10-capstone</code> you copy them and add the sensor and the main program.</p>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): Chapter 9, embedded I/O systems, from p. 542.e1 (online chapter)</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §9.3 embedded I/O systems, from p. 542.e3 (online chapter); §3.4 finite state machines, pp. 121-137</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.2 microcontrollers, pp. 844-850; §13.5.3 thermostat with hysteresis, p. 879; §13.5.5 serial interfaces, pp. 884-892</li>
+<li>Microchip ATmega328P and Bosch BME280 datasheets</li>
 </ul>
+<p>The books do not cover saving settings safely or testing firmware on a computer. Those parts were written for this roadmap.</p>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-9/"><span>← Previous</span><b>Level 9: Startup Code, Linker Scripts &amp; Concurrency</b></a><a class="next" href="../../guides/cpp-ide-guide/"><span>Next →</span><b>C/C++ IDE (CMake, clangd, Debugger)</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#the-product">The product</a></li><li class="l3"><a href="#layers">Layers</a></li><li class="l3"><a href="#decide-what-happens-when-it-goes-wrong">Decide what happens when it goes wrong</a></li><li class="l3"><a href="#order-of-the-start">Order of the start</a></li><li class="l3"><a href="#the-main-loop">The main loop</a></li><li class="l3"><a href="#testing-from-the-outside">Testing from the outside</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-10.md" rel="noopener">Edit page on GitHub</a>

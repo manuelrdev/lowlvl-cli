@@ -1,0 +1,41 @@
+id = "l9-rtos-core"
+title = "Decide which task runs"
+level = 9
+order = 60
+category = "firmware"
+mode = "host-c"
+starter_files = ["rtos.h", "rtos.c"]
+problem = """
+The context switch does the work, but which task comes next? Complete the
+decisions of a small RTOS in rtos.c. It has four tasks. Task 0 has the highest
+priority, task 3 the lowest. A task is READY, SLEEPING or WAITING for a semaphore.
+
+- rtos_next(k): the ready task with the highest priority, or RTOS_IDLE
+- rtos_sleep(k, task, ticks): the task sleeps for that many ticks. 0 ticks leaves
+  it ready.
+- rtos_tick(k): one tick has passed. Tasks whose time is over become ready.
+- sem_take(k, s, task): if the count is above 0, reduce it and return true.
+  Otherwise the task waits for s, and the function returns false.
+- sem_give(k, s): if tasks wait for s, the one with the highest priority becomes
+  ready, and the count stays as it is: the token goes directly to that task.
+  Otherwise the count grows by 1.
+"""
+hints = [
+  "The lower number is the higher priority, so a loop from 0 upwards finds the right task first, both in rtos_next and in sem_give.",
+  "Several semaphores exist. A waiting task must remember which one it waits for, and sem_give has to compare it.",
+  "rtos_tick: for each task that is SLEEPING: if (--ticks == 0) state = READY. sem_give: for t from 0: if (state == WAITING && waits_for == s) { state = READY; waits_for = NULL; return; } after the loop s->count++.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines (task states)"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.2 Definições de Estruturas, §10.11 Constantes de Enumeração"
+pages = "PDF pp. 462-464, 491"
+
+[test_harness]
+sources = ["rtos.c"]
+tests = ["test_rtos.c"]

@@ -1,0 +1,74 @@
+id = "l9-watchdog"
+title = "Supervise three tasks with a watchdog"
+level = 9
+order = 40
+category = "firmware"
+mode = "firmware-sim"
+starter_files = ["health.h", "health.c"]
+problem = """
+A watchdog resets the chip if nobody feeds it in time. Feeding it anywhere in the
+loop is not enough, because then one dead task goes unnoticed. So every task
+reports, and the watchdog is fed only when all of them have.
+
+Complete health.c for an ATmega328P:
+
+- health_boot(): called first. Returns true if the watchdog caused this start.
+  Clears MCUSR and switches the watchdog off, because after such a reset it is
+  still running with its shortest time, about 16 ms.
+- health_start(): switches the watchdog on with 250 ms
+- health_report(task): task 0, 1 or 2 is alive
+- health_check(): feeds the watchdog if all three have reported since it was last
+  fed, and then forgets the reports
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapter System Control and Reset",
+  "avr-libc: <avr/wdt.h>, https://www.nongnu.org/avr-libc/user-manual/group__avr__watchdog.html",
+]
+hints = [
+  "One bit for each task: report sets it, check compares with 0x07.",
+  "avr/wdt.h has wdt_enable(WDTO_250MS), wdt_reset() and wdt_disable(). WDRF in MCUSR says that the watchdog caused the reset. The watchdog cannot be switched off while WDRF is set.",
+  "health_boot: bool by_watchdog = MCUSR & _BV(WDRF); MCUSR = 0; wdt_disable(); return by_watchdog; health_check: if (reports == 7) { reports = 0; wdt_reset(); }",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers (watchdog timer)"
+pages = "pp. 844-850"
+
+[test_harness]
+target = "atmega328p"
+sources = ["health.c"]
+tests = ["main.c"]
+
+[[test_harness.step]]
+name = "a normal start"
+run_ms = 150
+serial_equals = "start\n"
+
+[[test_harness.step]]
+name = "no reset while all tasks report"
+run_ms = 2000
+wdt_resets = 0
+
+[[test_harness.step]]
+name = "task 2 stops: the watchdog resets the chip"
+clear = true
+send = "x"
+run_ms = 390
+wdt_resets = 1
+
+[[test_harness.step]]
+name = "health_boot() sees the cause"
+run_ms = 100
+serial_equals = "watchdog\n"
+
+[[test_harness.step]]
+name = "the program runs on without more resets"
+run_ms = 1500
+wdt_resets = 1
+
+[[test_harness.step]]
+name = "the watchdog is on again"
+send = "x"
+run_ms = 390
+wdt_resets = 2

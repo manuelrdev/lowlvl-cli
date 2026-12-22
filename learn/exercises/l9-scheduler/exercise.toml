@@ -1,0 +1,37 @@
+id = "l9-scheduler"
+title = "Write a cooperative scheduler"
+level = 9
+order = 30
+category = "firmware"
+mode = "host-c"
+starter_files = ["sched.h", "sched.c"]
+problem = """
+The main loop of much firmware is a small scheduler: a table of tasks, each with a
+period. Complete sched_run(tasks, count, now) in sched.c. It is called again and
+again with the current time in milliseconds.
+
+- A task is due when now has reached its next time.
+- Each due task runs once per call, in the order of the table.
+- After that, its next time moves on by whole periods until it is in the future.
+  So a delay does not shift the rhythm, and missed runs are skipped.
+- The time is a uint16_t and wraps around from 65535 to 0. That must not matter.
+"""
+hints = [
+  "now >= next is wrong after the wrap-around. Look at the difference instead.",
+  "(int16_t)(uint16_t)(now - next) >= 0 means that next is now or in the past, as long as both are less than 32 seconds apart.",
+  "for each task t: if ((int16_t)(uint16_t)(now - t->next) >= 0) { t->run(); do { t->next += t->period; } while ((int16_t)(uint16_t)(now - t->next) >= 0); }",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§7.11 Ponteiros para Funções"
+pages = "PDF from p. 338"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.6 Timers"
+pages = "pp. 542.e29-542.e30 (online chapter)"
+
+[test_harness]
+sources = ["sched.c"]
+tests = ["test_sched.c"]

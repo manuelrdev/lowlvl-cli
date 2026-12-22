@@ -1,0 +1,6 @@
+load = "56.7"
+b_done = "4"
+c_done = "10"
+a_cooperative = "6"
+in_time = "no"
+problem = "priority inversion"

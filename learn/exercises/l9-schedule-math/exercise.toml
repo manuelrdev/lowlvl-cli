@@ -1,0 +1,75 @@
+id = "l9-schedule-math"
+title = "Calculate a schedule"
+level = 9
+order = 5
+category = "firmware"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Three tasks run on one processor. A has the highest priority, C the lowest. The
+scheduler is preemptive: a task with a higher priority interrupts a lower one at
+once. Ignore the time for switching.
+
+    Task   Period   Run time
+    A       5 ms     1 ms
+    B      15 ms     3 ms
+    C      30 ms     5 ms
+
+1. How much of the processor do they use together, in percent?
+2. All three become ready at the same moment. After how many milliseconds is B
+   finished?
+3. And C?
+4. Now the scheduler is cooperative: a task that has started runs to its end. C
+   has just started when A becomes ready. After how many milliseconds is A
+   finished?
+5. Is A then finished before its next period begins? Answer yes or no.
+6. Back to the preemptive scheduler. C holds a lock that A needs, and B keeps C
+   from running. So A waits for B, although A has the higher priority. What is
+   this problem called?
+"""
+hints = [
+  "The load of a task is its run time divided by its period. For the finishing times, draw a time line, millisecond by millisecond.",
+  "While B or C runs, A interrupts it every 5 ms for 1 ms. A task is finished only when its own run time is complete.",
+  "1: 1/5 + 3/15 + 5/30. 2: A 0-1, B 1-4. 3: C runs 4-5, A 5-6, C 6-10: count whether that makes 5 ms. 4: 5 ms of C, then 1 ms of A. 6: priority ...",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.6.2 Exceptions, §9.3.8 Interrupts (the mechanism behind preemption)"
+pages = "pp. 356-359, 542.e39-542.e43"
+
+[[test_harness.question]]
+id = "load"
+name = "1. Processor load in percent"
+accept = ["56.7", "56.67", "57", "56.7%", "56.7 %", "56.67%", "56.67 %", "56.6", "56.66"]
+nudge = "Add run time / period of all three"
+
+[[test_harness.question]]
+id = "b_done"
+name = "2. B is finished after"
+accept = ["4", "4 ms", "4ms"]
+nudge = "A comes first"
+
+[[test_harness.question]]
+id = "c_done"
+name = "3. C is finished after"
+accept = ["10", "10 ms", "10ms"]
+nudge = "A runs again at 5 ms"
+
+[[test_harness.question]]
+id = "a_cooperative"
+name = "4. A is finished after"
+accept = ["6", "6 ms", "6ms"]
+nudge = "It has to wait for all of C"
+
+[[test_harness.question]]
+id = "in_time"
+name = "5. A finishes in time"
+accept = ["no"]
+nudge = "Its period is 5 ms"
+
+[[test_harness.question]]
+id = "problem"
+name = "6. Name of the problem"
+accept = ["priority inversion", "inversion"]
+nudge = "The priorities work the wrong way round"

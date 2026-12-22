@@ -1,0 +1,34 @@
+id = "l10-control"
+title = "Control a heater safely"
+level = 10
+order = 30
+category = "firmware"
+mode = "host-c"
+starter_files = ["control.h", "control.c"]
+problem = """
+Complete control_step() in control.c. It is called 10 times per second with the
+result of a measurement. All temperatures are in tenths of a degree.
+
+- At 0.5 degrees below the setpoint or less, the heater goes on. At 0.5 degrees
+  above it or more, it goes off. In between it stays as it is. This is called
+  hysteresis, and it keeps the heater from switching all the time.
+- A measurement is bad if measured is false, or if the temperature is below -40.0
+  or above 85.0 degrees. The sensor cannot measure that.
+- One or two bad measurements in a row change nothing. With the third, fault
+  becomes true and the heater goes off. It stays that way until the next good one.
+- A good measurement is stored in temperature, clears fault, and is used at once.
+"""
+hints = [
+  "Deal with the bad measurement first and return. Then the rest of the function can rely on the value.",
+  "misses counts bad measurements in a row, so a good one sets it to 0. It must not run over from 255 to 0.",
+  "bad: if (misses < 3) misses++; if (misses == 3) { fault = true; heater = false; } return; good: misses = 0; fault = false; store the temperature; if (t <= setpoint - 5) heater = true; else if (t >= setpoint + 5) heater = false;",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.3 High-Power Digital Outputs (thermostat with hysteresis)"
+pages = "p. 879"
+
+[test_harness]
+sources = ["control.c"]
+tests = ["test_control.c"]
