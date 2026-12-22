@@ -145,6 +145,10 @@ pub fn run(ctx: &Context, h: &Harness, cpp: bool) -> Result<Vec<Check>, Error> {
     } else {
         cmd.arg("-std=c11");
     }
+    if cfg!(windows) {
+        // Microsoft's headers call standard functions such as strcpy deprecated
+        cmd.arg("-D_CRT_SECURE_NO_WARNINGS");
+    }
     cmd.args(&h.cflags).arg("-I").arg(".");
     for d in ["tests", "support", "support/mock"] {
         cmd.arg("-I").arg(ctx.scratch.join(d));

@@ -149,11 +149,13 @@ fn every_solution_passes_and_no_starter_does() {
     let cat = Catalog::from_checkout(&root).unwrap();
     assert!(!cat.exercises.is_empty());
     let tools = Toolbox::detect();
+    let mut broken = Vec::new();
     for e in &cat.exercises {
         if let Verdict::Broken(why) =
             verify_solution(&cat, &tools, e, &root.join("learn/solutions"))
         {
-            panic!("{}: {why}", e.id);
+            broken.push(format!("{}: {why}", e.id));
         }
     }
+    assert!(broken.is_empty(), "{}", broken.join("\n\n"));
 }
