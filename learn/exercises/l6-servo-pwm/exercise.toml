@@ -1,0 +1,67 @@
+id = "l6-servo-pwm"
+title = "Drive a servo with Timer 1"
+level = 6
+order = 30
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["servo.h", "servo.c"]
+problem = """
+A hobby servo expects a pulse every 20 ms. Its length sets the angle: 1000 to
+2000 microseconds.
+
+Let Timer 1 make the pulse on PB1 (OC1A, Arduino pin 9) without any help from the
+processor:
+
+- servo_init(): fast PWM with ICR1 as the top value (mode 14), prescaler 8, 50
+  Hz, pulse 1500 microseconds
+- servo_write_us(us): sets the pulse length. Values outside 1000 to 2000 are
+  limited to that range.
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapter 16-bit Timer/Counter1 with PWM, table of waveform generation modes",
+]
+hints = [
+  "At prescaler 8 the timer has 2 ticks per microsecond, so 20 ms are 40,000 ticks.",
+  "Mode 14 needs WGM11 in TCCR1A and WGM12 and WGM13 in TCCR1B. COM1A1 connects the pin to the timer, and the pin has to be an output. A period of N ticks needs N - 1.",
+  "DDRB |= _BV(PB1); ICR1 = 39999; TCCR1A = _BV(COM1A1) | _BV(WGM11); TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS11); and OCR1A = us * 2 - 1 after limiting us.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (pulse-width modulation)"
+pages = "pp. 542.e34-542.e37 (online chapter)"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.3 High-Power Digital Outputs"
+pages = "pp. 879-883"
+
+[[rules]]
+file = "servo.c"
+forbid = ["_delay", "ISR("]
+why = "the timer makes the pulse alone"
+
+[test_harness]
+target = "atmega328p"
+sources = ["servo.c"]
+tests = ["main.c"]
+
+[[test_harness.step]]
+name = "1500 us at 50 Hz after servo_init()"
+run_ms = 50
+pwm = { pin = 9, duty = 7.5, hz = 50, tolerance = 0.0005 }
+
+[[test_harness.step]]
+name = "servo_write_us(1200)"
+run_ms = 100
+pwm = { pin = 9, duty = 6, hz = 50, tolerance = 0.0005 }
+
+[[test_harness.step]]
+name = "servo_write_us(500) is limited to 1000"
+run_ms = 100
+pwm = { pin = 9, duty = 5, hz = 50, tolerance = 0.0005 }
+
+[[test_harness.step]]
+name = "servo_write_us(40000) is limited to 2000"
+run_ms = 100
+pwm = { pin = 9, duty = 10, hz = 50, tolerance = 0.0005 }

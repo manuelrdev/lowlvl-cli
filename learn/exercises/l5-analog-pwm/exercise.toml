@@ -1,0 +1,64 @@
+id = "l5-analog-pwm"
+title = "Dim an LED with a knob"
+level = 5
+order = 20
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["dimmer.ino"]
+problem = """
+A potentiometer on A0 sets the brightness of an LED on pin 9. At one end the LED
+is off, at the other end fully on, and in between the brightness follows the
+knob.
+
+analogRead() returns 0 to 1023, analogWrite() accepts 0 to 255.
+"""
+hints = [
+  "Four steps of the input make one step of the output.",
+  "Without scaling, analogWrite() gets numbers up to 1023 and the brightness wraps around four times.",
+  "int raw = analogRead(A0); analogWrite(9, raw / 4); in loop().",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.2 Analog Inputs"
+pages = "pp. 878-879"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.4.5 The Arduino C Library"
+pages = "pp. 868-870"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["dimmer.ino"]
+circuit = "knob.lsim"
+
+[[test_harness.step]]
+name = "knob in the middle: 50 %"
+run_ms = 50
+pwm = { pin = 9, duty = 50, tolerance = 0.02 }
+
+[[test_harness.step]]
+name = "knob at a quarter: 25 %"
+set = { part = "potentiometer", prop = "position", value = "0.25" }
+run_ms = 50
+pwm = { pin = 9, duty = 25, tolerance = 0.02 }
+
+[[test_harness.step]]
+name = "knob at 90 %"
+set = { part = "potentiometer", prop = "position", value = "0.9" }
+run_ms = 50
+pwm = { pin = 9, duty = 90, tolerance = 0.02 }
+
+[[test_harness.step]]
+name = "knob at the start: off"
+set = { part = "potentiometer", prop = "position", value = "0" }
+run_ms = 50
+level = { pin = 9, high = false }
+
+[[test_harness.step]]
+name = "knob at the end: fully on"
+set = { part = "potentiometer", prop = "position", value = "1" }
+run_ms = 50
+level = { pin = 9, high = true }

@@ -1,0 +1,39 @@
+id = "l6-ring-buffer"
+title = "Write a ring buffer"
+level = 6
+order = 50
+category = "microcontrollers"
+mode = "host-c"
+starter_files = ["ring.h", "ring.c"]
+problem = """
+An interrupt handler stores bytes, the main program takes them out later. A ring
+buffer lets both work without blocking each other: only the writer changes head,
+only the reader changes tail.
+
+Complete ring.c. The buffer has 8 places and holds up to 7 bytes: one place stays
+free so that full and empty look different.
+
+- ring_put(r, byte): false if the buffer is full. The stored bytes stay as they
+  are.
+- ring_get(r, byte): false if it is empty. *byte then stays unchanged.
+- ring_count(r): the number of stored bytes
+"""
+hints = [
+  "head is where the next byte goes, tail is where the oldest one is. Equal means empty.",
+  "The size is a power of two, so (i + 1) & (RING_SIZE - 1) moves an index on and wraps it around. Full means: the next head would be equal to tail.",
+  "put: next = (head + 1) & mask; if (next == tail) return false; data[head] = byte; head = next. Store the byte before you move head, or the reader may take it too early. count: (head - tail) & mask.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (interrupts)"
+pages = "pp. 542.e39-542.e43 (online chapter)"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "Chapter 12, queues as a data structure"
+pages = "PDF from p. 549"
+
+[test_harness]
+sources = ["ring.c"]
+tests = ["test_ring.c"]

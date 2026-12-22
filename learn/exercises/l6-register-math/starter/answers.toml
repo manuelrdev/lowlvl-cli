@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+tick = "TODO"                 # question 1
+ocr_1ms = "TODO"              # question 2, digits only
+ocr_500ms = "TODO"            # question 3, digits only
+overflow = "TODO"             # question 4
+ubrr = "TODO"                 # question 5, digits only
+load = "TODO"                 # question 6, percent, digits only

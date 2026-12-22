@@ -1,0 +1,104 @@
+id = "l5-serial-commands"
+title = "Obey commands from the serial port"
+level = 5
+order = 40
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["commands.ino"]
+problem = """
+Control the board from a computer at 9600 baud. A command is one line that ends
+with a newline character.
+
+    Command    Effect                             Answer
+    led on     pin 13 HIGH                        ok
+    led off    pin 13 LOW                         ok
+    pwm N      analogWrite(9, N), N is 0 to 255   ok
+    other      nothing                            error
+
+The answer is a line of its own. A line that is too long for your buffer gets one
+"error", and it must not write past the end of the buffer.
+"""
+hints = [
+  "Bytes arrive one by one, about one each millisecond. Collect them in a char array and act when the newline comes.",
+  "Leave room for the zero byte at the end. If a line is longer, keep counting or set a flag, but stop storing. strcmp() compares two strings, strncmp() only their start.",
+  "On newline: line[n] = 0; then if (tooLong) error; else if (!strcmp(line, \"led on\")) ...; for pwm check that line + 4 contains only digits, use atoi() and test for more than 255. At the end n = 0 and tooLong = false.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.4.5 The Arduino C Library, §13.5.5 Serial Interfaces"
+pages = "pp. 868-870, 884-892"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "Chapter 8, Caracteres e Strings"
+pages = "PDF from p. 366"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["commands.ino"]
+
+[[test_harness.step]]
+run_ms = 20
+
+[[test_harness.step]]
+name = "led on: answer"
+send = "led on\n"
+run_ms = 30
+serial_equals = "ok\n"
+
+[[test_harness.step]]
+name = "led on: pin 13"
+level = { pin = 13, high = true }
+
+[[test_harness.step]]
+name = "led off: pin 13"
+send = "led off\n"
+run_ms = 30
+level = { pin = 13, high = false }
+
+[[test_harness.step]]
+name = "half a command does nothing yet"
+clear = true
+send = "pwm 1"
+run_ms = 30
+serial_equals = ""
+
+[[test_harness.step]]
+name = "pwm 128: answer"
+send = "28\n"
+run_ms = 30
+serial_equals = "ok\n"
+
+[[test_harness.step]]
+name = "pwm 128: pin 9"
+pwm = { pin = 9, duty = 50.2, tolerance = 0.01 }
+
+[[test_harness.step]]
+name = "pwm 300 is refused"
+clear = true
+send = "pwm 300\n"
+run_ms = 30
+serial_equals = "error\n"
+
+[[test_harness.step]]
+name = "pwm without a number is refused"
+clear = true
+send = "pwm x\n"
+run_ms = 30
+serial_equals = "error\n"
+
+[[test_harness.step]]
+name = "a line of 45 characters gets one error"
+clear = true
+send = "led on led on led on led on led on led on led\n"
+run_ms = 100
+serial_equals = "error\n"
+
+[[test_harness.step]]
+name = "the next command works again"
+clear = true
+send = "led on\n"
+run_ms = 30
+serial_equals = "ok\n"

@@ -1,0 +1,68 @@
+id = "l5-flash-table"
+title = "Keep a table in flash"
+level = 5
+order = 50
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["segments.ino"]
+problem = """
+An ATmega328P has 32 KB of flash and only 2 KB of RAM. A const array still takes
+RAM, unless you mark it PROGMEM.
+
+The sketch receives digits at 9600 baud. For each digit it sends the pattern of
+a seven-segment display in hexadecimal, on its own line. Bit 0 is segment a, bit
+6 is segment g. For any other character it sends a question mark.
+
+    Digit    0  1  2  3  4  5  6  7  8  9
+    Pattern  3F 6  5B 4F 66 6D 7D 7  7F 6F
+
+Move the table to flash, and read it from there.
+"""
+hints = [
+  "PROGMEM only decides where the table is stored. Reading it needs a special instruction, because flash has addresses of its own.",
+  "const byte PATTERNS[] PROGMEM = {...}; and pgm_read_byte(&PATTERNS[i]). Without pgm_read_byte you read the RAM at the same address, which holds something else.",
+  "if (c >= '0' && c <= '9') Serial.println(pgm_read_byte(&PATTERNS[c - '0']), HEX); else Serial.println('?');",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.4.5 The Arduino C Library"
+pages = "pp. 868-870"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.7 LED Display Interfaces"
+pages = "from p. 892"
+
+[[rules]]
+file = "segments.ino"
+require = ["PROGMEM", "pgm_read_byte"]
+why = "the table stays out of RAM"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["segments.ino"]
+
+[[test_harness.step]]
+run_ms = 20
+
+[[test_harness.step]]
+name = "digit 0"
+send = "0"
+run_ms = 20
+serial_equals = "3F\n"
+
+[[test_harness.step]]
+name = "digits 1 to 9"
+clear = true
+send = "123456789"
+run_ms = 80
+serial_equals = "6\n5B\n4F\n66\n6D\n7D\n7\n7F\n6F\n"
+
+[[test_harness.step]]
+name = "other characters"
+clear = true
+send = "a:/"
+run_ms = 30
+serial_equals = "?\n?\n?\n"

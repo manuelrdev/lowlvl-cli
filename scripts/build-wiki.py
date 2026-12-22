@@ -413,6 +413,8 @@ class Renderer:
             if m.group(2):
                 label = m.group(2)
             body = body[1:]
+        elif first.startswith("[!"):
+            raise SystemExit(f"unknown callout: {first} (use {', '.join(CALLOUTS)})")
         inner = self.blocks(body)
         return (f'<aside class="callout {kind}"><p class="callout-title">'
                 f'<span class="ic" aria-hidden="true">{icon}</span>{self.il(label)}</p>{inner}</aside>')

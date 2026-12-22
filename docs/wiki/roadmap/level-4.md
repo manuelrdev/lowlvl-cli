@@ -98,7 +98,7 @@ Exceptions, run-time type information and containers that use the heap do have a
 
 ## Common Pitfalls & Safety Notes
 
-> [!DANGER] It seems to work
+> [!CAUTION] It seems to work
 > An access outside an array or through an old pointer is undefined. It may work for weeks and then damage another variable. Test on your computer with `-fsanitize=address,undefined`, as the checker does where the compiler supports it.
 
 - Never return the address of a local variable. It is gone when the function returns.

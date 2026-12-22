@@ -1,0 +1,124 @@
+id = "l5-crossing"
+title = "Build a pedestrian crossing"
+level = 5
+order = 60
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["crossing.ino"]
+problem = """
+Combine a state machine, a button and timing without delay(). The lamps for the
+pedestrians: red on pin 8, yellow on pin 9, green on pin 10. A button connects
+pin 2 to GND.
+
+- The sketch starts with red. Red lasts at least 300 ms, and then until somebody
+  has pressed the button.
+- Then green for 500 ms, then yellow for 200 ms, then red again.
+- A press during green or yellow is remembered for the next round.
+- Exactly one lamp is on at any time.
+
+A press can be as short as 30 ms. However long it is held, it counts once. The
+button in this circuit does not bounce.
+"""
+hints = [
+  "Three states, and the time when the current one began. Each pass of loop() asks: is it time to change?",
+  "Read the button in every pass, whatever the state, and store the wish in a bool. Clear it when green begins. Set it only at the moment the button goes from HIGH to LOW, or a held button asks twice.",
+  "switch (state) { case RED: if (wish && t >= 300) { wish = false; enter(GREEN); } break; ... } with t = millis() - since. enter() stores the state and the time and sets all three pins.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.4.5 The Arduino C Library, §13.5.1 Switches"
+pages = "pp. 868-870, 874-878"
+
+[[rules]]
+file = "crossing.ino"
+forbid = ["delay("]
+why = "the button is read all the time"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["crossing.ino"]
+circuit = "button.lsim"
+
+[[test_harness.step]]
+name = "red without a press"
+run_ms = 600
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "green is off meanwhile"
+level = { pin = 10, high = false }
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 30
+
+[[test_harness.step]]
+name = "a press brings green"
+release = "pushbutton"
+run_ms = 50
+level = { pin = 10, high = true }
+
+[[test_harness.step]]
+name = "red is off during green"
+level = { pin = 8, high = false }
+
+[[test_harness.step]]
+name = "green lasts 500 ms"
+run_ms = 390
+level = { pin = 10, high = true }
+
+[[test_harness.step]]
+name = "then yellow"
+run_ms = 80
+level = { pin = 9, high = true }
+
+[[test_harness.step]]
+name = "green is off during yellow"
+level = { pin = 10, high = false }
+
+[[test_harness.step]]
+name = "then red again"
+run_ms = 200
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "red stays without a new press"
+run_ms = 600
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 30
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 100
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 30
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 700
+
+[[test_harness.step]]
+name = "after a press during green: first red"
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "then green once more"
+run_ms = 250
+level = { pin = 10, high = true }
+
+[[test_harness.step]]
+name = "and only once"
+run_ms = 1500
+level = { pin = 8, high = true }

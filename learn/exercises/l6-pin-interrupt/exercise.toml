@@ -1,0 +1,105 @@
+id = "l6-pin-interrupt"
+title = "Count pulses with an interrupt"
+level = 6
+order = 40
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["pulses.h", "pulses.c"]
+problem = """
+A flow meter closes a contact for a moment each time its wheel turns. The main
+program is often busy for 50 ms, so it would miss pulses if it only looked now
+and then. Count them with the external interrupt INT0 (PD2).
+
+- pulses_init(): PD2 is an input with pull-up, INT0 reacts to the falling edge,
+  interrupts are enabled
+- pulses_take(): returns the number of pulses since the last call and starts
+  again at 0. No pulse may be lost or counted twice.
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapter External Interrupts",
+]
+hints = [
+  "EICRA selects the edge for INT0: ISC01 = 1 and ISC00 = 0 mean falling. EIMSK enables the interrupt.",
+  "pulses_take() reads the counter and clears it. If a pulse arrives between these two steps, it is lost. Both steps belong into one block without interrupts.",
+  "uint16_t n; ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { n = pulses; pulses = 0; } return n; The handler ISR(INT0_vect) only counts.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (timers, interrupts)"
+pages = "pp. 542.e29-542.e30, 542.e39-542.e43 (online chapter)"
+
+[[rules]]
+file = "pulses.c"
+require = ["ISR(INT0_vect)", "ATOMIC_BLOCK"]
+why = "no pulse gets lost between reading and clearing"
+
+[test_harness]
+target = "atmega328p"
+sources = ["pulses.c"]
+tests = ["main.c"]
+circuit = "button.lsim"
+
+[[test_harness.step]]
+name = "no pulse yet"
+run_ms = 120
+memory = { at = "total", size = 2, value = 0 }
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+name = "five short pulses while the program is busy"
+run_ms = 120
+memory = { at = "total", size = 2, value = 5 }
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 200
+
+[[test_harness.step]]
+name = "a long pulse counts once"
+release = "pushbutton"
+run_ms = 120
+memory = { at = "total", size = 2, value = 6 }
+
+[[test_harness.step]]
+name = "pulses_take() starts again at 0"
+memory = { at = "last", size = 2, value = 0 }

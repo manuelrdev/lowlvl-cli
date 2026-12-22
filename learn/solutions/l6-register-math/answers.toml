@@ -1,0 +1,6 @@
+tick = "4 us"
+ocr_1ms = "249"
+ocr_500ms = "31249"
+overflow = "16.384 ms"
+ubrr = "103"
+load = "2.5"

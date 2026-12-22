@@ -1,0 +1,74 @@
+id = "l6-gpio-registers"
+title = "Switch pins without Arduino"
+level = 6
+order = 10
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["main.c"]
+problem = """
+Write the button and LED program again, this time with registers only. The
+button connects PD2 to GND, the LED is on PB5. While the button is pressed, the
+LED is on.
+
+Three registers belong to each port x:
+
+    DDRx     direction: 1 is output, 0 is input
+    PORTx    output level, or the pull-up resistor of an input
+    PINx     the level on the pin, read only
+
+There is no setup() and no loop() here: main() starts the program and must never
+return.
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapter I/O-Ports",
+]
+hints = [
+  "Set up both pins first, then repeat forever: read PIND, change PORTB.",
+  "For an input, a 1 in PORTD switches the pull-up on. A pressed button reads 0.",
+  "DDRB |= _BV(PB5); PORTD |= _BV(PD2); for (;;) { if (PIND & _BV(PD2)) PORTB &= ~_BV(PB5); else PORTB |= _BV(PB5); }",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers"
+pages = "pp. 844-863"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (general-purpose I/O)"
+pages = "pp. 542.e5-542.e9 (online chapter)"
+
+[[rules]]
+file = "main.c"
+forbid = ["Arduino.h"]
+why = "registers only"
+
+[test_harness]
+target = "atmega328p"
+sources = ["main.c"]
+circuit = "button.lsim"
+
+[[test_harness.step]]
+name = "PB5 is an output, LED off"
+run_ms = 5
+level = { pin = 13, high = false }
+
+[[test_harness.step]]
+name = "PB5 is the only output of port B"
+memory = { at = "0x24", size = 1, value = 0x20 }
+
+[[test_harness.step]]
+name = "PD2 is an input with its pull-up on"
+memory = { at = "0x2B", size = 1, value = 0x04, mask = 0x04 }
+
+[[test_harness.step]]
+name = "pressed: LED on"
+press = "pushbutton"
+run_ms = 5
+level = { pin = 13, high = true }
+
+[[test_harness.step]]
+name = "released: LED off"
+release = "pushbutton"
+run_ms = 5
+level = { pin = 13, high = false }

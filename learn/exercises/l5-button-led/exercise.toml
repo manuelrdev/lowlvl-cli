@@ -1,0 +1,49 @@
+id = "l5-button-led"
+title = "Read a button"
+level = 5
+order = 5
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["button.ino"]
+problem = """
+A button connects pin 2 to GND. While it is pressed, the LED on pin 13 is on.
+There is no resistor in the circuit, so switch on the pull-up inside the chip.
+"""
+hints = [
+  "An open input floats: it reads anything. A pull-up resistor holds it HIGH until the button connects it to GND.",
+  "pinMode(BUTTON, INPUT_PULLUP) switches the internal resistor on. A pressed button then reads LOW.",
+  "In loop(): digitalWrite(LED, digitalRead(BUTTON) == LOW ? HIGH : LOW);",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.1 Switches"
+pages = "pp. 874-878"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.4.5 The Arduino C Library"
+pages = "pp. 868-870"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["button.ino"]
+circuit = "button.lsim"
+
+[[test_harness.step]]
+name = "the LED is off at first"
+run_ms = 20
+level = { pin = 13, high = false }
+
+[[test_harness.step]]
+name = "pressed: the LED is on"
+press = "pushbutton"
+run_ms = 20
+level = { pin = 13, high = true }
+
+[[test_harness.step]]
+name = "released: the LED is off"
+release = "pushbutton"
+run_ms = 20
+level = { pin = 13, high = false }

@@ -1,0 +1,72 @@
+id = "l6-register-math"
+title = "Calculate register values"
+level = 6
+order = 5
+category = "microcontrollers"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+An ATmega328P runs at 16 MHz. Calculate what the registers need.
+
+1. Timer 1 runs with a prescaler of 64. How long is one tick?
+2. The timer clears itself on compare match (CTC). Which value in OCR1A gives an
+   interrupt every 1 ms?
+3. With a prescaler of 256, which OCR1A gives an interrupt every 500 ms?
+4. How long does the 8-bit Timer 0 take from 0 to its overflow with a prescaler
+   of 1024?
+5. The serial port divides the clock by 16 x (UBRR0 + 1). Which UBRR0 comes
+   closest to 9600 baud?
+6. An interrupt handler takes 40 clock cycles in all and runs every 100
+   microseconds. How much of the processor's time does it use?
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapters Timer/Counter1 and USART0",
+]
+hints = [
+  "A prescaler divides the clock. The time for one tick is prescaler / 16 MHz.",
+  "The counter starts at 0, so a period of N ticks needs the compare value N - 1. An 8-bit timer overflows after 256 ticks.",
+  "1: 64 / 16 MHz. 2: 1 ms / 4 us - 1. 3: 0.5 s x 16 MHz / 256 - 1. 4: 256 x 1024 / 16 MHz. 5: 16 MHz / (16 x 9600) - 1, rounded. 6: 40 cycles of the 1600 in 100 us.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (timers, interrupts)"
+pages = "pp. 542.e29-542.e30, 542.e39-542.e43 (online chapter)"
+
+[[test_harness.question]]
+id = "tick"
+name = "1. One tick"
+value = 4e-6
+unit = "s"
+nudge = "Prescaler divided by the clock frequency"
+
+[[test_harness.question]]
+id = "ocr_1ms"
+name = "2. OCR1A for 1 ms"
+accept = ["249"]
+nudge = "The counter starts at 0"
+
+[[test_harness.question]]
+id = "ocr_500ms"
+name = "3. OCR1A for 500 ms"
+accept = ["31249"]
+nudge = "16 MHz / 256 is 62,500 ticks per second"
+
+[[test_harness.question]]
+id = "overflow"
+name = "4. Overflow time of Timer 0"
+value = 0.016384
+unit = "s"
+nudge = "256 ticks of 64 us"
+
+[[test_harness.question]]
+id = "ubrr"
+name = "5. UBRR0 for 9600 baud"
+accept = ["103"]
+nudge = "Round to the nearest"
+
+[[test_harness.question]]
+id = "load"
+name = "6. Processor time in percent"
+accept = ["2.5", "2.5%", "2.5 %"]
+nudge = "100 us are 1600 clock cycles"

@@ -1,0 +1,81 @@
+id = "l6-uart-interrupt"
+title = "A serial port that never waits"
+level = 6
+order = 60
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["uart.h", "ring.h", "uart.c"]
+problem = """
+At 9600 baud a byte takes about 1 ms. That is 16,000 clock cycles in which the
+processor could do something useful. Write a serial driver in uart.c that uses
+interrupts and two ring buffers. ring.h is given.
+
+- uart_init(): 9600 baud, 8 data bits, no parity, receiver and transmitter on,
+  receive interrupt on, interrupts enabled
+- uart_write(byte): puts the byte into the transmit buffer and returns at once.
+  Returns false if the buffer is full.
+- uart_read(byte): takes a received byte out of the receive buffer, false if
+  there is none
+- the handler USART_RX_vect stores each received byte
+- the handler USART_UDRE_vect sends the next byte, and switches itself off when
+  there is none left
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapter USART0",
+]
+hints = [
+  "USART_UDRE_vect runs as long as the transmit register is empty. If you leave it enabled with nothing to send, it runs forever and the main program stands still.",
+  "uart_write: put the byte into the buffer, then enable UDRIE0. The handler: if ring_get() gives a byte, write it to UDR0, otherwise clear UDRIE0. The change of UCSR0B in uart_write must not be interrupted.",
+  "uart_init: UBRR0 = 103; UCSR0C = _BV(UCSZ01) | _BV(UCSZ00); UCSR0B = _BV(RXEN0) | _BV(TXEN0) | _BV(RXCIE0); sei(); RX handler: ring_put(&rx, UDR0); reading UDR0 also clears the flag.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (UART, interrupts)"
+pages = "pp. 542.e22-542.e29, 542.e39-542.e43 (online chapter)"
+
+[[rules]]
+file = "uart.c"
+require = ["ISR(USART_RX_vect)", "ISR(USART_UDRE_vect)"]
+why = "both directions use interrupts"
+
+[test_harness]
+target = "atmega328p"
+sources = ["uart.c"]
+tests = ["main.c"]
+
+[[test_harness.step]]
+name = "UBRR0 is set for 9600 baud"
+run_ms = 2
+memory = { at = "0xC4", size = 2, value = 103 }
+
+[[test_harness.step]]
+name = "uart_write() returns before the text is sent"
+level = { pin = 13, high = true }
+
+[[test_harness.step]]
+name = "31 bytes fit, the next one is refused"
+memory = { at = "accepted", size = 1, value = 31 }
+
+[[test_harness.step]]
+name = "the whole text arrives"
+run_ms = 60
+serial_equals = "abcdefghijklmnopqrstuvwxyz01234\n"
+
+[[test_harness.step]]
+name = "the main program still runs afterwards"
+clear = true
+run_ms = 50
+toggles = { pin = 12, min = 40, max = 60 }
+
+[[test_harness.step]]
+name = "received bytes wait in the buffer"
+clear = true
+send = "hello"
+run_ms = 100
+serial_equals = "HELLO"

@@ -182,32 +182,94 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">Registers, timers, interrupts and a ring buffer, without the Arduino core.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Pass every required exercise of <a href="../../roadmap/level-5/">Level 5</a>.</p>
+<p>You need <code translate="no">avr-gcc</code>, which came with the board package of Level 5. Keep the <a href="https://www.microchip.com/en-us/product/atmega328p" rel="noopener" class="ext">ATmega328P datasheet</a> open: from now on it is your most important book.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Everything a library does ends as a write to a register. A timer counts clock ticks in the background. An interrupt stops the main program, runs a short handler and returns. The two sides share data through <code translate="no">volatile</code> variables and buffers with one writer and one reader.</p>
-<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p>With a 16 MHz clock and a prescaler of 64, a timer ticks every 4 µs. For an interrupt every 1 ms, it has to count 250 ticks, so the compare register is 249.</p>
-<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="registers-instead-of-functions">Registers instead of functions<a class="anchor" href="#registers-instead-of-functions" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Everything a library does ends as a write to a register. <code translate="no">#include &lt;avr/io.h&gt;</code> gives each register its name from the datasheet:</p>
+<div class="table"><table><thead><tr><th>Arduino</th><th>Register</th></tr></thead><tbody><tr><td><code translate="no">pinMode(13, OUTPUT)</code></td><td><code translate="no">DDRB |= _BV(PB5);</code></td></tr><tr><td><code translate="no">digitalWrite(13, HIGH)</code></td><td><code translate="no">PORTB |= _BV(PB5);</code></td></tr><tr><td><code translate="no">pinMode(2, INPUT_PULLUP)</code></td><td><code translate="no">DDRD &amp;= ~_BV(PD2); PORTD |= _BV(PD2);</code></td></tr><tr><td><code translate="no">digitalRead(2)</code></td><td><code translate="no">(PIND &amp; _BV(PD2)) != 0</code></td></tr></tbody></table></div>
+<p><code translate="no">_BV(n)</code> is <code translate="no">1 &lt;&lt; n</code>. A bare-metal program has a <code translate="no">main()</code> that sets everything up and then loops forever.</p>
+<h3 id="timers">Timers<a class="anchor" href="#timers" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A timer counts clock ticks in hardware while your program does something else. Three settings matter:</p>
 <ul>
-<li>An 8-bit CPU reads a 16-bit variable in two steps. Block interrupts while copying one that a handler changes.</li>
-<li>Keep handlers short. Never wait inside one.</li>
-<li>Read the datasheet for how a flag is cleared: often by writing a 1.</li>
+<li>The <strong>prescaler</strong> divides the clock: 1, 8, 64, 256 or 1024. Timer 2 also offers 32 and 128.</li>
+<li>The <strong>mode</strong> decides where the counter turns around. <strong>Normal</strong> counts to the maximum. <strong>CTC</strong> goes back to 0 after the compare value. <strong>Fast PWM</strong> does the same and also switches a pin.</li>
+<li>The <strong>compare value</strong> (OCR) sets the period or the pulse length.</li>
+</ul>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">ticks = time x 16 MHz / prescaler
+compare value = ticks - 1</code></pre></div>
+<p>The -1 is there because the counter starts at 0. Timers 0 and 2 have 8 bits, Timer 1 has 16. Choose the smallest prescaler whose tick count still fits.</p>
+<h3 id="interrupts">Interrupts<a class="anchor" href="#interrupts" aria-label="Link to this section" translate="no">#</a></h3>
+<p>An interrupt stops the main program, runs a short function and returns:</p>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">ISR(TIMER1_COMPA_vect) {
+    count++;
+}</code></pre></div>
+<p>Three conditions have to be met: the event has set its flag, the interrupt is enabled in the peripheral's own register, and <code translate="no">sei()</code> has enabled interrupts in general. While a handler runs, other interrupts wait. So keep handlers short: store the data, set a flag, leave.</p>
+<h3 id="sharing-data-with-a-handler">Sharing data with a handler<a class="anchor" href="#sharing-data-with-a-handler" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Two rules prevent almost every bug:</p>
+<ol>
+<li><strong><code translate="no">volatile</code></strong> for each variable that both sides use. Otherwise the compiler may keep an old copy in a register.</li>
+<li><strong>Atomic access</strong> for everything larger than one byte, and for every read-modify-write. An 8-bit processor copies a <code translate="no">uint32_t</code> in four steps, and an interrupt can come between any two of them.</li>
+</ol>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">uint32_t copy;
+ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {   // &lt;util/atomic.h&gt;
+    copy = count;
+}</code></pre></div>
+<p>The block switches interrupts off and afterwards back to the state they had before. Keep it as short as possible.</p>
+<h3 id="the-ring-buffer">The ring buffer<a class="anchor" href="#the-ring-buffer" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A handler produces bytes, the main program uses them later. A ring buffer decouples the two:</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">index    0   1   2   3   4   5   6   7
+data     .   .   A   B   C   .   .   .
+                 ^           ^
+                tail        head</code></pre></div>
+<p>The writer stores at <code translate="no">head</code> and moves it on. The reader takes from <code translate="no">tail</code> and moves it on. Each index has only one writer and fits into one byte, so no interrupt lock is needed. If <code translate="no">head</code> equals <code translate="no">tail</code>, the buffer is empty. One place stays free, so that full looks different.</p>
+<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
+<p><strong>Timer 1 has to call a handler exactly 200 times per second. Which registers, and which values?</strong></p>
+<ol>
+<li><strong>Period.</strong> 1 / 200 Hz = 5 ms.</li>
+<li><strong>Ticks</strong> at 16 MHz without a prescaler: 80,000. That does not fit into 16 bits (65,536).</li>
+<li><strong>Prescaler 8:</strong> 80,000 / 8 = 10,000 ticks. That fits, and there is no remainder.</li>
+<li><strong>Compare value:</strong> <code translate="no">OCR1A = 9999;</code></li>
+<li><strong>Mode CTC and prescaler 8:</strong> <code translate="no">TCCR1B = _BV(WGM12) | _BV(CS11);</code></li>
+<li><strong>Interrupt:</strong> <code translate="no">TIMSK1 = _BV(OCIE1A);</code> and then <code translate="no">sei();</code></li>
+<li><strong>Cross-check.</strong> 16 MHz / 8 / 10,000 = 200 Hz.</li>
+</ol>
+<p>If the handler takes 60 clock cycles, it uses 200 x 60 = 12,000 of 16,000,000 cycles per second, less than 0.1 %.</p>
+<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>An interrupt without a handler</p><p>If you enable an interrupt and forget its <code translate="no">ISR</code>, or misspell the vector name, the program starts again from the beginning each time the event occurs. A program that restarts for no visible reason often has this fault.</p></aside>
+<ul>
+<li>Never wait inside a handler. No <code translate="no">_delay_ms()</code>, no loop for a flag that another interrupt has to set.</li>
+<li>Interrupt flags are cleared by writing a <strong>1</strong>: <code translate="no">TIFR1 = _BV(OCF1A);</code>. With <code translate="no">|=</code> you would also clear every other flag that is set.</li>
+<li>An enabled <code translate="no">USART_UDRE_vect</code> fires as long as the transmit register is empty. Switch it off when there is nothing to send.</li>
+<li>Reading a counter and clearing it are two steps. Put both into one atomic block.</li>
+<li>The Arduino core uses Timer 0 for <code translate="no">millis()</code>. If you change it in a sketch, <code translate="no">delay()</code> and <code translate="no">millis()</code> are wrong.</li>
+<li><code translate="no">_delay_ms()</code> needs the right <code translate="no">F_CPU</code> and optimization switched on.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>No exercises have been published for this level yet.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl roadmap</code></pre></div>
+<ul>
+<li><code translate="no">l6-register-math</code>: Calculate register values</li>
+<li><code translate="no">l6-gpio-registers</code>: Switch pins without Arduino</li>
+<li><code translate="no">l6-timer-tick</code>: Build your own millis()</li>
+<li><code translate="no">l6-servo-pwm</code>: Drive a servo with Timer 1</li>
+<li><code translate="no">l6-pin-interrupt</code>: Count pulses with an interrupt</li>
+<li><code translate="no">l6-ring-buffer</code>: Write a ring buffer</li>
+<li><code translate="no">l6-uart-interrupt</code>: A serial port that never waits</li>
+</ul>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l6-register-math
+lowlvl check l6-register-math</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §9.3, interrupts, pp. 542.e39-542.e43 (online chapter)</li>
-<li><em>Practical Electronics for Inventors</em>, 4th ed.: Chapter 13</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris), online chapter: §9.3.3 digital I/O, pp. 542.e5-542.e9; UART, pp. 542.e22-542.e29; §9.3.6 timers, pp. 542.e29-542.e30; pulse-width modulation, pp. 542.e34-542.e37; §9.3.8 interrupts, pp. 542.e39-542.e43</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.2 microcontrollers, pp. 844-863; §13.5, pp. 874-892</li>
+<li>ATmega328P datasheet (Microchip): chapters I/O-Ports, External Interrupts, 16-bit Timer/Counter1, USART0</li>
 </ul>
+<p>The Harris book uses a RISC-V chip. The ideas are the same, but the registers have other names.</p>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-5/"><span>← Previous</span><b>Level 5: Arduino &amp; Rapid Prototyping</b></a><a class="next" href="../../roadmap/level-7/"><span>Next →</span><b>Level 7: Serial Buses &amp; Sensor Drivers</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#registers-instead-of-functions">Registers instead of functions</a></li><li class="l3"><a href="#timers">Timers</a></li><li class="l3"><a href="#interrupts">Interrupts</a></li><li class="l3"><a href="#sharing-data-with-a-handler">Sharing data with a handler</a></li><li class="l3"><a href="#the-ring-buffer">The ring buffer</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-6.md" rel="noopener">Edit page on GitHub</a>

@@ -230,7 +230,7 @@ uint16_t *p = &amp;value;   // &amp; takes the address
 <li><strong>Write once.</strong> <code translate="no">TCR = r;</code>. The timer never sees a half-finished value.</li>
 </ol>
 <h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>[!DANGER] It seems to work An access outside an array or through an old pointer is undefined. It may work for weeks and then damage another variable. Test on your computer with <code translate="no">-fsanitize=address,undefined</code>, as the checker does where the compiler supports it.</p></aside>
+<aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>It seems to work</p><p>An access outside an array or through an old pointer is undefined. It may work for weeks and then damage another variable. Test on your computer with <code translate="no">-fsanitize=address,undefined</code>, as the checker does where the compiler supports it.</p></aside>
 <ul>
 <li>Never return the address of a local variable. It is gone when the function returns.</li>
 <li><code translate="no">sizeof</code> of an array parameter is the size of a pointer.</li>

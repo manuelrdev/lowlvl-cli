@@ -500,7 +500,10 @@ fn memory_check(name: &str, m: &Memory, bytes: Option<&[u8]>) -> Check {
         );
     };
     let got = b.iter().rev().fold(0u32, |v, b| v << 8 | *b as u32);
-    let mut detail = format!("{} is {got:#x}, expected {:#x}", m.at, m.value);
+    let mut detail = format!(
+        "{} is {got} ({got:#x}), expected {} ({:#x})",
+        m.at, m.value, m.value
+    );
     if m.mask != u32::MAX {
         detail.push_str(&format!(" in the bits {:#x}", m.mask));
     }

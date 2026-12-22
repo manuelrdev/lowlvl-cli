@@ -1,0 +1,56 @@
+id = "l6-timer-tick"
+title = "Build your own millis()"
+level = 6
+order = 20
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["tick.h", "tick.c"]
+problem = """
+Complete tick.c with Timer 1:
+
+- tick_init(): an interrupt every 1 ms (CTC mode, OCR1A), then enable interrupts
+- the interrupt handler TIMER1_COMPA_vect counts the milliseconds
+- tick_now(): returns the count
+
+The processor has 8 bits and the counter has 32, so reading it takes several
+instructions. If the interrupt comes in between, the result is wrong by 256 or
+more. The checker calls tick_now() a great many times to find that.
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapter 16-bit Timer/Counter1 with PWM",
+  "avr-libc: <util/atomic.h>, https://www.nongnu.org/avr-libc/user-manual/group__util__atomic.html",
+]
+hints = [
+  "CTC mode is bit WGM12 in TCCR1B. The prescaler bits are in the same register: CS11 and CS10 together mean 64. TIMSK1 enables the interrupt.",
+  "The counter has to be volatile, because main() and the handler share it. To read it safely, block interrupts for the time of the copy.",
+  "tick_now: uint32_t t; ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { t = count; } return t; with #include <util/atomic.h>. tick_init: OCR1A = 249; TCCR1B = _BV(WGM12) | _BV(CS11) | _BV(CS10); TIMSK1 = _BV(OCIE1A); sei();",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (timers, interrupts)"
+pages = "pp. 542.e29-542.e30, 542.e39-542.e43 (online chapter)"
+
+[[rules]]
+file = "tick.c"
+require = ["ISR(TIMER1_COMPA_vect)"]
+why = "the timer interrupt counts"
+
+[test_harness]
+target = "atmega328p"
+sources = ["tick.c"]
+tests = ["main.c"]
+
+[[test_harness.step]]
+run_ms = 5
+
+[[test_harness.step]]
+name = "pin 13 toggles every 10 ms of your clock"
+clear = true
+run_ms = 1000
+period = { pin = 13, ms = 20, tolerance = 0.002 }
+
+[[test_harness.step]]
+name = "the clock never jumps"
+run_ms = 9000
+memory = { at = "jumps", size = 2, value = 0 }

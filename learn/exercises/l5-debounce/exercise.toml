@@ -1,0 +1,120 @@
+id = "l5-debounce"
+title = "Count button presses"
+level = 5
+order = 30
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["counter.ino"]
+problem = """
+The contacts of a button bounce: for a few milliseconds they open and close
+several times. Count each press once.
+
+The button connects pin 2 to GND. When it has been pressed for 20 ms without a
+change, send the number of presses so far on its own line (9600 baud): 1, then
+2, and so on. Releasing it sends nothing. A pulse shorter than 20 ms does not
+count.
+"""
+hints = [
+  "Do not react to a change. Remember when it happened, and react when nothing has changed for 20 ms.",
+  "Keep three things: the last raw reading, the time of the last change, and the stable state. When the raw reading changes, store the time.",
+  "if (raw != lastRaw) { lastRaw = raw; changed = millis(); } if (millis() - changed >= 20 && raw != stable) { stable = raw; if (stable == LOW) Serial.println(++count); }",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.1 Switches (debouncing)"
+pages = "pp. 874-878"
+
+[[rules]]
+file = "counter.ino"
+forbid = ["delay("]
+why = "the sketch stays responsive"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["counter.ino"]
+circuit = "button.lsim"
+
+[[test_harness.step]]
+run_ms = 50
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+name = "a press that bounces counts once"
+press = "pushbutton"
+run_ms = 100
+serial_equals = "1\n"
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+name = "releasing it counts nothing"
+release = "pushbutton"
+run_ms = 100
+serial_equals = "1\n"
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 5
+
+[[test_harness.step]]
+name = "a pulse of 5 ms is ignored"
+release = "pushbutton"
+run_ms = 100
+serial_equals = "1\n"
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 60
+
+[[test_harness.step]]
+name = "the next press is number 2"
+release = "pushbutton"
+run_ms = 100
+serial_equals = "1\n2\n"
