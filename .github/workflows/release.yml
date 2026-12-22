@@ -153,17 +153,21 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Build
         shell: bash
-        run: cargo build --release --locked -p lowlvl-desktop --target ${{ matrix.target }}
-      - name: Smoke test (version and headless renderer)
+        run: cargo build --release --locked -p lowlvl-desktop -p lowlvl-sim --target ${{ matrix.target }}
+      - name: Smoke test (version and headless renderers)
         shell: bash
         run: |
           exe=target/${{ matrix.target }}/release/lowlvl-desktop
-          [ -f "$exe.exe" ] && exe="$exe.exe"
+          sim=target/${{ matrix.target }}/release/lowlvl-sim
+          [ -f "$exe.exe" ] && exe="$exe.exe" && sim="$sim.exe"
           grep -q "${{ matrix.target }}" <<<"$("$exe" --version)"
+          grep -q "${{ matrix.target }}" <<<"$("$sim" --version)"
           if [ "${{ matrix.target }}" != x86_64-apple-darwin ]; then
             printf '[["#e2e8f0","#0c0e14","1","L"],["#00c878","#0c0e14","0","⣿"]]' > frame.json
             "$exe" --render-frame frame.json --cols 2 --out frame.png
             test -s frame.png
+            "$sim" --render sim.png --template 0 --run 0.5
+            test -s sim.png
           fi
       # Optional Azure Artifact Signing. Add the AZURE_* secrets in GitHub
       # Settings → Secrets and this signs every Windows .exe with no workflow
@@ -183,18 +187,36 @@ jobs:
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
+      - name: Sign lowlvl-sim.exe (Azure Artifact Signing)
+        if: ${{ runner.os == 'Windows' && env.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files: ${{ github.workspace }}\target\${{ matrix.target }}\release\lowlvl-sim.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
       - name: Package
         id: pkg
         shell: bash
         run: |
-          exe=target/${{ matrix.target }}/release/lowlvl-desktop
-          [ -f "$exe.exe" ] && exe="$exe.exe"
-          archive=$(sh scripts/package-desktop.sh "${{ matrix.target }}" "${{ needs.version.outputs.version }}" "$exe" dist)
+          v="${{ needs.version.outputs.version }}"
+          ext=""; [ -f "target/${{ matrix.target }}/release/lowlvl-desktop.exe" ] && ext=".exe"
+          archive=$(sh scripts/package-desktop.sh "${{ matrix.target }}" "$v" "target/${{ matrix.target }}/release/lowlvl-desktop$ext" dist)
+          sim=$(sh scripts/package-desktop.sh "${{ matrix.target }}" "$v" "target/${{ matrix.target }}/release/lowlvl-sim$ext" dist lowlvl-sim)
           echo "archive=dist/$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          echo "sim=dist/$(basename "$sim")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@v2
         if: github.event_name == 'push'
         with:
-          subject-path: ${{ steps.pkg.outputs.archive }}
+          subject-path: |
+            ${{ steps.pkg.outputs.archive }}
+            ${{ steps.pkg.outputs.sim }}
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.target }}
@@ -217,7 +239,7 @@ jobs:
       - name: checksums.txt
         working-directory: dist
         run: |
-          sha256sum lowlvl-cli-* lowlvl-desktop-* | sort -k2 > checksums.txt
+          sha256sum lowlvl-cli-* lowlvl-desktop-* lowlvl-sim-* | sort -k2 > checksums.txt
           cat checksums.txt
       - name: Sign checksums.txt with minisign
         working-directory: dist
@@ -327,7 +349,7 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           tag="v$VERSION"
-          assets=(dist/lowlvl-cli-* dist/lowlvl-desktop-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
+          assets=(dist/lowlvl-cli-* dist/lowlvl-desktop-* dist/lowlvl-sim-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
           release_ref="$(gh release view "$tag" --json tagName --jq .tagName 2>/dev/null || true)"
           if [[ "$release_ref" != "$tag" ]]; then
             # Deleting a release tag can leave its draft attached to an

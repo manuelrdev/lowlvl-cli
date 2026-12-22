@@ -36,6 +36,11 @@ pub enum SerialEvent {
         session: u64,
         bytes: u64,
     },
+    /// A plotter line from a simulated board's oscilloscope probes.
+    Plot {
+        session: u64,
+        line: String,
+    },
     /// The port failed (unplugged, permission revoked …); the session ended.
     Closed {
         session: u64,
@@ -50,12 +55,18 @@ enum Command {
     Rts(bool),
 }
 
+/// Where a session's commands go: a real port, or a simulated board.
+enum Commands {
+    Port(std_mpsc::Sender<Command>),
+    Sim(std_mpsc::Sender<crate::sim::SerialCmd>),
+}
+
 /// An open port. Dropping it stops the reader thread and closes the port.
 pub struct SerialSession {
     pub id: u64,
     pub port: String,
     pub baud: u32,
-    commands: std_mpsc::Sender<Command>,
+    commands: Commands,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
@@ -95,6 +106,19 @@ impl SerialSession {
         if port.is_empty() || port.starts_with('-') {
             return Err("invalid port name".into());
         }
+        if lowlvl_core::simlink::is_sim_port(port) {
+            let (ctx, crx) = std_mpsc::channel();
+            let stop = Arc::new(AtomicBool::new(false));
+            let thread = crate::sim::open_serial(id, port, baud, events, crx, stop.clone())?;
+            return Ok(Self {
+                id,
+                port: port.to_string(),
+                baud,
+                commands: Commands::Sim(ctx),
+                stop,
+                thread: Some(thread),
+            });
+        }
         // The macOS serial driver uses IOSSIOSPEED, unavailable on PTY slaves.
         #[cfg(target_os = "macos")]
         let driver_baud = if port
@@ -123,27 +147,43 @@ impl SerialSession {
             id,
             port: port.to_string(),
             baud,
-            commands: ctx,
+            commands: Commands::Port(ctx),
             stop,
             thread: Some(thread),
         })
     }
 
     pub fn write(&self, bytes: Vec<u8>) {
-        let _ = self.commands.send(Command::Write(bytes));
+        let _ = match &self.commands {
+            Commands::Port(c) => c.send(Command::Write(bytes)).is_ok(),
+            Commands::Sim(c) => c.send(crate::sim::SerialCmd::Write(bytes)).is_ok(),
+        };
     }
 
     pub fn set_baud(&mut self, baud: u32) {
         self.baud = baud;
-        let _ = self.commands.send(Command::Baud(baud));
+        let _ = match &self.commands {
+            Commands::Port(c) => c.send(Command::Baud(baud)).is_ok(),
+            Commands::Sim(c) => c.send(crate::sim::SerialCmd::Baud(baud)).is_ok(),
+        };
     }
 
+    /// DTR and RTS have no meaning for a simulated board.
     pub fn set_dtr(&self, on: bool) {
-        let _ = self.commands.send(Command::Dtr(on));
+        if let Commands::Port(c) = &self.commands {
+            let _ = c.send(Command::Dtr(on));
+        }
     }
 
     pub fn set_rts(&self, on: bool) {
-        let _ = self.commands.send(Command::Rts(on));
+        if let Commands::Port(c) = &self.commands {
+            let _ = c.send(Command::Rts(on));
+        }
+    }
+
+    /// Is this a `sim://` board in lowlvl-sim?
+    pub fn is_sim(&self) -> bool {
+        matches!(self.commands, Commands::Sim(_))
     }
 
     /// Stop the reader and release the port; returns once it is closed.
@@ -300,8 +340,21 @@ pub struct PortInfo {
 }
 
 impl PortInfo {
+    /// A board running in lowlvl-sim (`sim://127.0.0.1:<port>`).
+    pub fn is_sim(&self) -> bool {
+        self.kind == crate::sim::KIND
+    }
+
+    /// A USB board or a simulated one: something to upload to and monitor.
+    pub fn is_board(&self) -> bool {
+        self.usb.is_some() || self.is_sim()
+    }
+
     /// One-line description such as `COM3 — CH340 (1a86:7523)`.
     pub fn describe(&self) -> String {
+        if self.is_sim() {
+            return format!("{} — lowlvl-sim (Virtual USB)", self.name);
+        }
         match (&self.usb, self.chip) {
             (Some(u), Some(chip)) => {
                 format!("{} — {chip} ({:04x}:{:04x})", self.name, u.vid, u.pid)
@@ -351,8 +404,17 @@ fn is_noise(name: &str) -> bool {
     false
 }
 
-/// List serial ports without opening any of them.
+/// List serial ports without opening any of them. A board running in
+/// lowlvl-sim comes first, as `sim://127.0.0.1:<port>`.
 pub fn list_ports() -> Result<Vec<PortInfo>, String> {
+    let mut ports = list_hardware_ports()?;
+    if let Some(sim) = crate::sim::port_info() {
+        ports.insert(0, sim);
+    }
+    Ok(ports)
+}
+
+fn list_hardware_ports() -> Result<Vec<PortInfo>, String> {
     let ports = serialport::available_ports().map_err(|e| e.to_string())?;
     let mut out: Vec<PortInfo> = ports
         .into_iter()

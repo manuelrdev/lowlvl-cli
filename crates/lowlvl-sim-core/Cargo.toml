@@ -1,0 +1,24 @@
+[package]
+name = "lowlvl-sim-core"
+description = "Headless engine of lowlvl-sim: netlists, MNA circuit solver, part importer, ATmega328P core and the lowlvl-cli link"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+lowlvl-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zip.workspace = true
+flate2.workspace = true
+roxmltree = "0.21"
+getrandom = "0.4"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

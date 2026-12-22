@@ -49,10 +49,7 @@ impl App {
         {
             return Some(p);
         }
-        self.ports
-            .iter()
-            .find(|p| p.usb.is_some())
-            .map(|p| p.name.clone())
+        self.default_board_port()
     }
 
     /// Source of the sketch being worked on: the focused editor, else an open
@@ -436,6 +433,15 @@ impl App {
                 }
                 if !traces.is_empty() {
                     self.decode_traces(&port, traces);
+                }
+            }
+            SerialEvent::Plot { session, line } => {
+                // oscilloscope probes of a simulated board: plotter only
+                let Some(port) = session_port(self, session) else {
+                    return;
+                };
+                for p in self.plot_views(&port) {
+                    p.feed_line(&line);
                 }
             }
             SerialEvent::Dropped { session, bytes } => {

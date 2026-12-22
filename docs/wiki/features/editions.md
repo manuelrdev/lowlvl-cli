@@ -33,17 +33,27 @@ lowlvl-desktop --font-size 17
 
 Debuggers and other tools that need a terminal ask you to use lowlvl-cli instead. Updates are downloaded from the releases page.
 
+## lowlvl-sim (circuit simulator)
+
+lowlvl-sim is a separate download: a circuit and microcontroller simulator that either edition can flash with `Ctrl+U`. It is drawn on the CPU too. See the [Circuit Simulator guide](wiki:guides/circuit-simulator).
+
+```sh
+lowlvl-sim                 # open the simulator (Blink template)
+lowlvl-sim circuit.lsim    # open a saved circuit
+lowlvl-sim --legacy        # 1x, 30 FPS mode for older machines
+```
+
 ## Downloads
 
-Every release has both archives:
+Every release has the archives for both editions and the simulator:
 
-| System | lowlvl-cli | lowlvl-desktop |
-|---|---|---|
-| macOS Apple Silicon | `lowlvl-cli-<version>-aarch64-apple-darwin.tar.gz` | `lowlvl-desktop-<version>-aarch64-apple-darwin.tar.gz` (`.app`) |
-| macOS Intel | `lowlvl-cli-<version>-x86_64-apple-darwin.tar.gz` | `lowlvl-desktop-<version>-x86_64-apple-darwin.tar.gz` (`.app`) |
-| Windows x64 | `lowlvl-cli-<version>-x86_64-pc-windows-msvc.zip` | `lowlvl-desktop-<version>-x86_64-pc-windows-msvc.zip` |
-| Linux x86_64 | `lowlvl-cli-<version>-x86_64-unknown-linux-musl.tar.gz` | `lowlvl-desktop-<version>-x86_64-unknown-linux-gnu.tar.gz` |
-| Linux arm64 | `lowlvl-cli-<version>-aarch64-unknown-linux-musl.tar.gz` | `lowlvl-desktop-<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| System | lowlvl-cli | lowlvl-desktop | lowlvl-sim |
+|---|---|---|---|
+| macOS Apple Silicon | `lowlvl-cli-<version>-aarch64-apple-darwin.tar.gz` | `lowlvl-desktop-<version>-aarch64-apple-darwin.tar.gz` (`.app`) | `lowlvl-sim-<version>-aarch64-apple-darwin.tar.gz` (`.app`) |
+| macOS Intel | `lowlvl-cli-<version>-x86_64-apple-darwin.tar.gz` | `lowlvl-desktop-<version>-x86_64-apple-darwin.tar.gz` (`.app`) | `lowlvl-sim-<version>-x86_64-apple-darwin.tar.gz` (`.app`) |
+| Windows x64 | `lowlvl-cli-<version>-x86_64-pc-windows-msvc.zip` | `lowlvl-desktop-<version>-x86_64-pc-windows-msvc.zip` | `lowlvl-sim-<version>-x86_64-pc-windows-msvc.zip` |
+| Linux x86_64 | `lowlvl-cli-<version>-x86_64-unknown-linux-musl.tar.gz` | `lowlvl-desktop-<version>-x86_64-unknown-linux-gnu.tar.gz` | `lowlvl-sim-<version>-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux arm64 | `lowlvl-cli-<version>-aarch64-unknown-linux-musl.tar.gz` | `lowlvl-desktop-<version>-aarch64-unknown-linux-gnu.tar.gz` | `lowlvl-sim-<version>-aarch64-unknown-linux-gnu.tar.gz` |
 
 ## Measured on macOS (v1.2.0)
 

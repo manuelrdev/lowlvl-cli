@@ -526,7 +526,8 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 
 /* editions */
 .editions { padding: 3rem 0 1rem; }
-.edition-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.2rem; }
+.edition-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.2rem; }
+.ed-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
 .edition { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1.1rem 1.2rem; }
 .edition h3 { margin: 0; }
 .edition .ed-tag { margin: .2rem 0 .6rem; color: var(--fg2); font-size: .9rem; }
@@ -539,7 +540,8 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .bench-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .6rem 0 1rem; }
 .bench-table th, .bench-table td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
 .bench-table th { color: var(--fg2); font-weight: 600; }
-@media (max-width: 760px) { .edition-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .edition-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .edition-grid, .ed-shots { grid-template-columns: 1fr; } }
 /* Hover in the playground mirrors the app: a light accent tint and an
    underline, kept apart from the keyboard selection (aria-pressed/selected). */
 .studio-section :is(button,[role=button],[role=tab],[role=option]):hover:not([aria-pressed=true],[aria-selected=true],:disabled){background:color-mix(in srgb,var(--t-bg,#141622) 84%,var(--t-accent,#2ec4b6) 16%);text-decoration:underline;text-underline-offset:2px}

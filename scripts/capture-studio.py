@@ -67,7 +67,7 @@ def frame(path, tmp):
         assert all(part in text for part in ["[3: RTOS]", "[Board Catalog]", "XIAO ESP32-C6",
                                              "xiao_esp32c6/esp32c6/hpcore", "MMU"])
     if path.name == "home":
-        assert all(part in text for part in ["Library & Pkg Mgr", "Env Doctor", "RTOS Manager",
+        assert all(part in text for part in ["Library & Pkg Mgr", "Env Doctor", "RTOS Manager", "Circuit Sim",
                                              "New C/C++ or RTOS Project"])
     if path.name == "doctor":
         assert all(tool in text for tool in ["clang-format", "cppcheck", "Arduino cores", "gdb"])

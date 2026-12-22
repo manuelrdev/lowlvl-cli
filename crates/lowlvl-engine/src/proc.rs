@@ -20,9 +20,7 @@ use tokio::sync::mpsc;
 
 use crate::process_registry::{self, ProcGuard};
 
-/// `CREATE_NO_WINDOW`: a console child of a GUI process (lowlvl-desktop.exe)
-/// would otherwise open a console window of its own.
-pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub use lowlvl_core::process::CREATE_NO_WINDOW;
 
 /// Starts a program without a console window on Windows (a no-op elsewhere).
 /// Every background tool (arduino-cli, esptool, arduino-fwuploader, probe-rs,
@@ -34,12 +32,7 @@ pub trait BackgroundCommand {
 
 impl BackgroundCommand for std::process::Command {
     fn no_console(&mut self) -> &mut Self {
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            self.creation_flags(CREATE_NO_WINDOW);
-        }
-        self
+        lowlvl_core::process::no_console(self)
     }
 }
 

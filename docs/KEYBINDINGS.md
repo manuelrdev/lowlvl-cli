@@ -176,6 +176,7 @@ drifts).
 | Action | Keys | Config id |
 |---|---|---|
 | RTOS Manager (FreeRTOS / Zephyr / QNX / VxWorks) | `Alt+Shift+R` / `Ctrl+Shift+O` | `tools.rtos_manager` |
+| Circuit Simulator (lowlvl-sim) | palette (`F1`) | `tools.circuit_simulator` |
 | C/C++ Toolchain (compilers, CMake, debuggers) | palette (`F1`) | `tools.cpp_toolchain` |
 | Serial Monitor | `Ctrl+Shift+M` / `Alt+M` | `tools.serial_monitor` |
 | Serial Plotter | `Ctrl+Shift+L` / `Alt+L` | `tools.serial_plotter` |

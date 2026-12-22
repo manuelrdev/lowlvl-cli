@@ -124,6 +124,7 @@ impl App {
             NewProject => self.new_project_wizard(),
             ProjectMode => self.open_mode_picker(),
             RtosManager => self.open_rtos_manager(crate::rtos_ui::Panel::Catalog),
+            CircuitSimulator => self.open_simulator(),
             CppToolchain => self.open_cpp_toolchain(),
             ToggleBreakpoint => self.toggle_breakpoint_here(),
             DebugContinue => self.debug_command(lowlvl_engine::debug::Command::Continue),
@@ -719,7 +720,7 @@ impl App {
         let ports = self
             .ports
             .iter()
-            .filter(|p| p.usb.is_some())
+            .filter(|p| p.is_board())
             .map(|p| p.name.clone())
             .collect();
         if let Some(m) = self.manager_mut(name) {
@@ -945,7 +946,7 @@ impl App {
                 m.ports = self
                     .ports
                     .iter()
-                    .filter(|p| m.all_ports || p.usb.is_some())
+                    .filter(|p| m.all_ports || p.is_board())
                     .map(|p| p.name.clone())
                     .collect();
             }
@@ -1781,6 +1782,7 @@ impl App {
         self.config.theme = theme.name.clone();
         self.save_config();
         self.apply_theme_name(&theme.name);
+        self.sim_send_theme();
         Ok(path.display().to_string())
     }
 
@@ -2012,6 +2014,7 @@ impl App {
                                 self.config.theme = chosen;
                                 self.config.first_run_completed = true;
                                 self.save_config();
+                                self.sim_send_theme();
                                 return None;
                             }
                             Err(e) => {
@@ -2670,6 +2673,7 @@ impl App {
                 result,
             } => self.board_checked(id, manual, check, result),
             AppEvent::Serial(ev) => self.serial_event(ev),
+            AppEvent::Sim(ev) => self.sim_event(ev),
             AppEvent::Debug(ev) => self.debug_event(ev),
             AppEvent::Rtos(msg) => self.rtos_message(msg),
             AppEvent::PortBack { old, new } => self.port_back(&old, new),

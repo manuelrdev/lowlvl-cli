@@ -66,6 +66,14 @@ jobs:
           printf '[["#e2e8f0","#0c0e14","1","L"],["#00c878","#0c0e14","0","⣿"],["#e2e8f0","#0c0e14","0","─"],["#e2e8f0","#0c0e14","0","│"]]' > frame.json
           ./target/debug/lowlvl-desktop --render-frame frame.json --cols 2 --out frame.png
           test -s frame.png
+      - name: Smoke-test lowlvl-sim (headless render of the Blink template)
+        shell: bash
+        run: |
+          cargo build --locked -p lowlvl-sim
+          ./target/debug/lowlvl-sim --version
+          ./target/debug/lowlvl-sim --render sim.png --template 0 --run 0.5
+          ./target/debug/lowlvl-sim --render sim-legacy.png --template 3 --run 0.2 --legacy --tab 5
+          test -s sim.png && test -s sim-legacy.png
 
   msrv:
     name: MSRV (1.89)
@@ -109,6 +117,8 @@ jobs:
         run: for f in website/assets/*.js website/wiki/assets/*.js; do node --check "$f"; done
       - name: Published benchmark data matches reviewed logs
         run: python3 scripts/sync-benchmarks.py --check
+      - name: lowlvl-sim part artwork matches its generator
+        run: python3 scripts/gen-sim-parts.py --check
       - name: Wiki is built from docs/wiki
         run: python3 scripts/build-wiki.py --check
       - name: Website and Wiki links and assets resolve under any base path

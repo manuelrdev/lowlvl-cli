@@ -146,14 +146,28 @@ impl App {
         }
     }
 
+    /// The selected board, else the first USB board, else a simulated one.
     pub fn connected_board(&self) -> Option<&PortInfo> {
         self.ports
             .iter()
-            .find(|p| p.usb.is_some() && Some(&p.name) == self.selected_port.as_ref())
+            .find(|p| p.is_board() && Some(&p.name) == self.selected_port.as_ref())
             .or_else(|| self.ports.iter().find(|p| p.usb.is_some()))
+            .or_else(|| self.ports.iter().find(|p| p.is_sim()))
+    }
+
+    /// The port Ctrl+U and the monitor use when none was picked.
+    pub(crate) fn default_board_port(&self) -> Option<String> {
+        self.ports
+            .iter()
+            .find(|p| p.usb.is_some())
+            .or_else(|| self.ports.iter().find(|p| p.is_sim()))
+            .map(|p| p.name.clone())
     }
 
     pub fn board_name<'a>(&'a self, port: &'a PortInfo) -> &'a str {
+        if self.sim_for(&port.name).is_some() {
+            return &self.desk.sim.label;
+        }
         let Some(usb) = &port.usb else {
             return port.chip.unwrap_or("Serial device");
         };
@@ -175,6 +189,9 @@ impl App {
 
     pub fn board_status(&self) -> (String, Health) {
         let connected = self.connected_board();
+        if connected.is_some_and(PortInfo::is_sim) {
+            return ("simulated board (virtual)".into(), Health::Ok);
+        }
         let status = connected
             .and_then(|p| self.boards.devices.get(&p.name))
             .map(|d| d.status)
@@ -467,6 +484,9 @@ impl App {
     }
 
     pub fn board_target(&self, port: &str) -> Option<String> {
+        if let Some(live) = self.sim_for(port) {
+            return Some(live.fqbn()).filter(|f| !f.is_empty());
+        }
         self.boards.devices.get(port)?.fqbn.clone()
     }
     pub fn choose_board(&mut self, port: &str, fqbn: &str, label: &str) {

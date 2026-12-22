@@ -46,7 +46,10 @@ impl App {
     /// known, so nothing is blocked.
     pub(crate) fn board_present(&self) -> bool {
         !self.config.studio.detect
-            || self.ports.iter().any(|p| p.usb.is_some())
+            || self
+                .ports
+                .iter()
+                .any(lowlvl_engine::serial::PortInfo::is_board)
             || self
                 .selected_port
                 .as_ref()

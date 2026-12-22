@@ -86,6 +86,7 @@ impl Bridge {
         let id = match ev {
             SerialEvent::Closed { session, .. }
             | SerialEvent::Dropped { session, .. }
+            | SerialEvent::Plot { session, .. }
             | SerialEvent::Data { session, .. } => session,
         };
         let Some(n) = IDS.iter().position(|v| v == id) else {
@@ -93,6 +94,7 @@ impl Bridge {
         };
         match ev {
             SerialEvent::Data { bytes, .. } => self.note(n, "← RX", bytes),
+            SerialEvent::Plot { line, .. } => self.note(n, "← plot", line.as_bytes()),
             SerialEvent::Closed { .. } => {
                 self.sessions[n] = None;
                 self.note(n, "closed", &[]);

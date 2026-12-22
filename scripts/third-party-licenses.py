@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Print THIRD_PARTY_LICENSES.md for the lowlvl-cli and lowlvl-desktop binaries.
+"""Print THIRD_PARTY_LICENSES.md for the lowlvl-cli, lowlvl-desktop and lowlvl-sim binaries.
 
     python3 scripts/third-party-licenses.py > THIRD_PARTY_LICENSES.md
 
 Lists every crate linked into the binary on any release target (normal
-dependencies of `lowlvl-cli` and `lowlvl-desktop`, transitively; build-only and dev-only crates
+dependencies of `lowlvl-cli`, `lowlvl-desktop` and `lowlvl-sim`, transitively; build-only and dev-only crates
 are not shipped) and appends each distinct license text found in the crate
 sources. Output is deterministic so CI can diff it. Standard library only.
 """
@@ -58,7 +58,7 @@ def shipped(meta: dict) -> list:
     pkgs = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
     stack = [p["id"] for p in meta["packages"]
-             if p["name"] in ("lowlvl-cli", "lowlvl-desktop") and p["source"] is None]
+             if p["name"] in ("lowlvl-cli", "lowlvl-desktop", "lowlvl-sim") and p["source"] is None]
     seen = set()
     while stack:
         pid = stack.pop()
@@ -110,7 +110,7 @@ def main() -> int:
     w("")
     w(f"## 2. Rust crates compiled into the binary ({len(pkgs)})")
     w("")
-    w("Every crate below is linked into `lowlvl-cli` or `lowlvl-desktop` for at least one")
+    w("Every crate below is linked into `lowlvl-cli`, `lowlvl-desktop` or `lowlvl-sim` for at least one")
     w("release target. The")
     w("license policy (`deny.toml`, enforced by `cargo deny` in CI) admits only")
     w("permissive licenses; GPL, LGPL and AGPL crates are rejected.")
@@ -154,9 +154,9 @@ def main() -> int:
         w(", ".join(missing))
     font = ROOT / "crates/lowlvl-desktop/assets/fonts/LICENSE-DejaVu.txt"
     w("")
-    w("## 4. Bundled font (lowlvl-desktop)")
+    w("## 4. Bundled font (lowlvl-desktop, lowlvl-sim)")
     w("")
-    w("`lowlvl-desktop` embeds DejaVu Sans Mono (`crates/lowlvl-desktop/assets/fonts/`)")
+    w("`lowlvl-desktop` and `lowlvl-sim` embed DejaVu Sans Mono (`crates/lowlvl-desktop/assets/fonts/`)")
     w("to draw text. Its license:")
     w("")
     w("```text")

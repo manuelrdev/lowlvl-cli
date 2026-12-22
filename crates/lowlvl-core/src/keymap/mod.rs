@@ -94,6 +94,7 @@ actions! {
     AddWatch => "debug.add_watch", "Debug: Add Watch Expression";
     ProjectMode => "project.mode", "Switch Project Mode (Arduino / C/C++ / RTOS)";
     RtosManager => "tools.rtos_manager", "RTOS Manager (FreeRTOS / Zephyr / QNX / VxWorks)";
+    CircuitSimulator => "tools.circuit_simulator", "Circuit Simulator (lowlvl-sim)";
     CppToolchain => "tools.cpp_toolchain", "C/C++ Toolchain (compilers, CMake, debuggers)";
     SerialMonitor => "tools.serial_monitor", "Serial Monitor";
     SerialPlotter => "tools.serial_plotter", "Serial Plotter";

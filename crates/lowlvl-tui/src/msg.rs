@@ -38,6 +38,8 @@ pub enum AppEvent {
     },
     /// Bytes / status from an open serial port.
     Serial(SerialEvent),
+    /// The lowlvl-sim control link.
+    Sim(lowlvl_engine::sim::SimEvent),
     /// Integrated debugger session events.
     Debug(lowlvl_engine::debug::DebugEvent),
     /// RTOS Manager background results.

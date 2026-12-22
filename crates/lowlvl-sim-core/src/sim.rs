@@ -1,0 +1,1760 @@
+// SPDX-License-Identifier: Apache-2.0
+//! The simulation: one MCU (ATmega328P core or virtual-HAL program), the
+//! MNA circuit and every device model, advanced together in small slices.
+//!
+//! Each slice runs the MCU, replays its pin edges into the devices (servo
+//! pulse widths, WS2812 bits, HD44780 strobes, stepper coils, ultrasonic
+//! triggers), re-solves the circuit only when something changed, and feeds
+//! node voltages back into the MCU's inputs and ADC.
+
+use crate::avr::{self, Atmega328p, PinDrive};
+use crate::circuit::{Circuit, Element, Node, Solution};
+use crate::devices::{self, Hd44780, PulseMeter, Ssd1306, Stepper, Ws2812};
+use crate::hal::{self, HalMsg, HalProcess};
+use crate::part::{Kind, McuDef, PartDef};
+use crate::project::{NetId, Netlist, PinRef, Placed, Project, prop, prop_f32};
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+
+/// Slice length while devices need fine timing (ultrasonic echo, HAL replies).
+const SLICE: f64 = 100e-6;
+/// GPIO output resistance (ATmega328P datasheet: ~25 Ω at 5 V).
+const PIN_OHMS: f64 = 25.0;
+const PULLUP_OHMS: f64 = 35_000.0;
+pub const LED_MAX_AMPS: f64 = 0.030;
+const PIN_MAX_AMPS: f64 = 0.040;
+
+/// What the user sees on a part right now.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PartState {
+    /// LED / RGB channel brightness 0..=1.
+    pub glow: [f32; 3],
+    pub burnt: bool,
+    pub hot: bool,
+    /// Servo/stepper/motor shaft angle in degrees.
+    pub angle: f32,
+    pub rpm: f32,
+    pub hz: Option<f32>,
+    pub lcd: Option<[String; 2]>,
+    pub pixels: Vec<[u8; 3]>,
+    /// SSD1306 frame (1024 bytes, page-major) when the display is on.
+    pub oled: Option<Vec<u8>>,
+    pub pressed: bool,
+    /// Current through a two-terminal part, amps.
+    pub amps: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fault {
+    pub uid: Option<u32>,
+    pub message: String,
+    pub severe: bool,
+}
+
+/// Firmware the active board can run.
+#[derive(Debug, Clone)]
+pub enum Firmware {
+    /// A flash image for the ATmega328P core.
+    Image(Vec<u8>),
+    /// A built virtual-HAL executable.
+    Native(PathBuf),
+}
+
+struct HalRun {
+    proc: HalProcess,
+    drives: HashMap<u8, PinDrive>,
+    servo_us: HashMap<u8, u32>,
+    tone: HashMap<u8, u32>,
+    pixels: HashMap<u8, Vec<[u8; 3]>>,
+    waiting: Option<(f64, char)>,
+    sync_until: Option<f64>,
+    attach: HashMap<u8, u8>,
+    serial_pending: Vec<u8>,
+    epoch: f64,
+    exe: PathBuf,
+}
+
+enum Engine {
+    Idle,
+    Avr { cpu: Box<Atmega328p>, epoch: f64 },
+    Hal(Box<HalRun>),
+}
+
+/// Per-device runtime state that is not visible directly.
+#[derive(Default)]
+struct DeviceRt {
+    meter: PulseMeter,
+    stepper: Stepper,
+    lcd: Hd44780,
+    ws: Option<Ws2812>,
+    echo: bool,
+    trig_rise: Option<f64>,
+    motor_angle: f32,
+    /// Last known level of each MCU pin this device listens to.
+    levels: HashMap<u8, bool>,
+}
+
+pub struct Sim {
+    pub project: Project,
+    defs: HashMap<String, PartDef>,
+    pub netlist: Netlist,
+    pub time: f64,
+    pub running: bool,
+    pub speed: f32,
+    pub active: Option<u32>,
+    engine: Engine,
+    pub states: HashMap<u32, PartState>,
+    /// Everything wrong right now: runtime faults first, then the circuit's.
+    pub faults: Vec<Fault>,
+    runtime_faults: Vec<Fault>,
+    circuit_faults: Vec<Fault>,
+    hal_i2c: Vec<Box<dyn avr::I2cDevice>>,
+    pub net_volts: Vec<f32>,
+    pub pin_amps: HashMap<PinRef, f32>,
+    pub serial_out: Vec<u8>,
+    pub serial_log: Vec<u8>,
+    pub pressed: HashSet<u32>,
+    pub baud: u32,
+    circuit: Circuit,
+    dirty: bool,
+    devices: HashMap<u32, DeviceRt>,
+    /// Arduino pin number of every MCU pin's net.
+    pin_net: HashMap<u8, NetId>,
+    ground: Option<NetId>,
+    node_of: HashMap<NetId, usize>,
+    /// Element index → (uid, first pin, second pin).
+    element_pins: Vec<(u32, String, String)>,
+    scheduled: Vec<(f64, u32, bool)>,
+    burnt: HashSet<u32>,
+    last_inputs: HashMap<u8, bool>,
+    pub log: Vec<String>,
+    probe_buf: Vec<(f64, [Option<f32>; 4])>,
+    next_probe: f64,
+    has_probes: bool,
+}
+
+/// Scope sampling rate (samples per second of simulated time).
+pub const PROBE_HZ: f64 = 20_000.0;
+
+fn arduino_pin(name: &str, mcu: &McuDef) -> Option<u8> {
+    if let Some(n) = name.strip_prefix('D') {
+        return n.parse().ok();
+    }
+    if let Some(n) = name.strip_prefix('A') {
+        return n.parse::<u8>().ok().map(|k| mcu.a0 + k);
+    }
+    None
+}
+
+impl Sim {
+    pub fn new(defs: Vec<PartDef>) -> Self {
+        Self {
+            project: Project::default(),
+            defs: defs.into_iter().map(|d| (d.id.clone(), d)).collect(),
+            netlist: Netlist::default(),
+            time: 0.0,
+            running: false,
+            speed: 1.0,
+            active: None,
+            engine: Engine::Idle,
+            states: HashMap::new(),
+            faults: Vec::new(),
+            runtime_faults: Vec::new(),
+            circuit_faults: Vec::new(),
+            hal_i2c: Vec::new(),
+            net_volts: Vec::new(),
+            pin_amps: HashMap::new(),
+            serial_out: Vec::new(),
+            serial_log: Vec::new(),
+            pressed: HashSet::new(),
+            baud: 115_200,
+            circuit: Circuit::default(),
+            dirty: true,
+            devices: HashMap::new(),
+            pin_net: HashMap::new(),
+            ground: None,
+            node_of: HashMap::new(),
+            element_pins: Vec::new(),
+            scheduled: Vec::new(),
+            burnt: HashSet::new(),
+            last_inputs: HashMap::new(),
+            log: Vec::new(),
+            probe_buf: Vec::new(),
+            next_probe: 0.0,
+            has_probes: false,
+        }
+    }
+
+    pub fn def(&self, id: &str) -> Option<&PartDef> {
+        self.defs.get(id)
+    }
+
+    pub fn add_def(&mut self, d: PartDef) {
+        self.defs.insert(d.id.clone(), d);
+    }
+
+    /// The board firmware runs on: the chosen one, else the first MCU.
+    pub fn active_board(&self) -> Option<(&Placed, &PartDef)> {
+        let mcu = |p: &&Placed| self.defs.get(&p.part).is_some_and(|d| d.mcu.is_some());
+        let placed = self
+            .active
+            .and_then(|u| self.project.part(u))
+            .filter(|p| mcu(p))
+            .or_else(|| self.project.parts.iter().find(mcu))?;
+        Some((placed, self.defs.get(&placed.part)?))
+    }
+
+    /// Replace the circuit (after an edit). Keeps firmware and time.
+    pub fn set_project(&mut self, project: Project) {
+        for d in &project.embedded {
+            self.defs.entry(d.id.clone()).or_insert_with(|| d.clone());
+        }
+        let board_before = self.active_board().map(|(p, _)| p.uid);
+        self.project = project;
+        let defs = &self.defs;
+        self.netlist = Netlist::build(&self.project, &|id| defs.get(id).cloned());
+        let alive: HashSet<u32> = self.project.parts.iter().map(|p| p.uid).collect();
+        self.devices.retain(|u, _| alive.contains(u));
+        self.states.retain(|u, _| alive.contains(u));
+        self.burnt.retain(|u| alive.contains(u));
+        self.pressed.retain(|u| alive.contains(u));
+        if self.active_board().map(|(p, _)| p.uid) != board_before {
+            self.engine = Engine::Idle;
+        }
+        self.has_probes = self.project.parts.iter().any(|p| {
+            self.defs
+                .get(&p.part)
+                .is_some_and(|d| d.kind == Kind::Probe)
+        });
+        self.index_board();
+        self.dirty = true;
+        self.solve();
+    }
+
+    fn index_board(&mut self) {
+        self.pin_net.clear();
+        let Some((placed, def)) = self.active_board() else {
+            return;
+        };
+        let (uid, mcu) = (placed.uid, def.mcu.clone());
+        let pins: Vec<String> = def.pins.iter().map(|p| p.id.clone()).collect();
+        let Some(mcu) = mcu else { return };
+        for id in pins {
+            if let (Some(n), Some(net)) = (arduino_pin(&id, &mcu), self.netlist.net(uid, &id)) {
+                self.pin_net.insert(n, net);
+            }
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.time = 0.0;
+        self.next_probe = 0.0;
+        self.probe_buf.clear();
+        self.burnt.clear();
+        self.runtime_faults.clear();
+        self.scheduled.clear();
+        self.serial_log.clear();
+        for rt in self.devices.values_mut() {
+            *rt = DeviceRt::default();
+        }
+        self.states.clear();
+        self.last_inputs.clear();
+        match &mut self.engine {
+            Engine::Avr { cpu, epoch } => {
+                cpu.reset();
+                *epoch = 0.0;
+            }
+            Engine::Hal(run) => {
+                let exe = run.exe.clone();
+                self.engine = Engine::Idle;
+                if let Err(e) = self.load(Firmware::Native(exe)) {
+                    self.runtime_fault(e);
+                }
+            }
+            Engine::Idle => {}
+        }
+        self.dirty = true;
+        self.solve();
+    }
+
+    /// Load firmware onto the active board and reset it.
+    pub fn load(&mut self, fw: Firmware) -> Result<String, String> {
+        let (name, mcu) = match self.active_board() {
+            Some((_, d)) => (d.title.clone(), d.mcu.clone().ok_or("not a board")?),
+            None => return Err("place a microcontroller board first".into()),
+        };
+        match fw {
+            Firmware::Image(img) => {
+                if mcu.engine != "avr8" {
+                    return Err(format!(
+                        "{name} runs sketches through the virtual HAL; send the sketch folder instead of a .hex"
+                    ));
+                }
+                let mut cpu = Box::new(Atmega328p::new());
+                cpu.vcc = mcu.voltage;
+                cpu.aref = mcu.voltage;
+                cpu.load(&img)?;
+                let bytes = img.len();
+                self.engine = Engine::Avr {
+                    cpu,
+                    epoch: self.time,
+                };
+                self.after_load();
+                Ok(format!(
+                    "{name}: flashed {bytes} bytes, running on the ATmega328P core"
+                ))
+            }
+            Firmware::Native(exe) => {
+                let proc = HalProcess::spawn(&exe)?;
+                self.engine = Engine::Hal(Box::new(HalRun {
+                    proc,
+                    drives: HashMap::new(),
+                    servo_us: HashMap::new(),
+                    tone: HashMap::new(),
+                    pixels: HashMap::new(),
+                    waiting: None,
+                    sync_until: None,
+                    attach: HashMap::new(),
+                    serial_pending: Vec::new(),
+                    epoch: self.time,
+                    exe,
+                }));
+                self.after_load();
+                Ok(format!(
+                    "{name}: running the sketch through the virtual HAL"
+                ))
+            }
+        }
+    }
+
+    fn after_load(&mut self) {
+        self.runtime_faults.clear();
+        self.burnt.clear();
+        for rt in self.devices.values_mut() {
+            *rt = DeviceRt::default();
+        }
+        self.last_inputs.clear();
+        self.running = true;
+        self.dirty = true;
+        self.attach_i2c();
+        self.solve();
+    }
+
+    pub fn has_firmware(&self) -> bool {
+        !matches!(self.engine, Engine::Idle)
+    }
+
+    pub fn engine_name(&self) -> &'static str {
+        match self.engine {
+            Engine::Idle => "idle",
+            Engine::Avr { .. } => "avr8",
+            Engine::Hal(_) => "native-hal",
+        }
+    }
+
+    /// Bytes typed into the simulated board's serial port.
+    pub fn serial_input(&mut self, bytes: &[u8]) {
+        match &mut self.engine {
+            Engine::Avr { cpu, .. } => cpu.send_serial(bytes),
+            Engine::Hal(run) => {
+                run.serial_pending.extend_from_slice(bytes);
+                let line = format!("s {}", hal::hex(&run.serial_pending));
+                run.serial_pending.clear();
+                run.proc.reply(&line);
+            }
+            Engine::Idle => {}
+        }
+    }
+
+    pub fn press(&mut self, uid: u32, down: bool) {
+        let changed = if down {
+            self.pressed.insert(uid)
+        } else {
+            self.pressed.remove(&uid)
+        };
+        if changed {
+            self.dirty = true;
+            self.solve();
+        }
+    }
+
+    // ---------------------------------------------------------------- time
+
+    /// Advance simulated time by `dt` seconds.
+    pub fn advance(&mut self, dt: f64) {
+        if !self.running || dt <= 0.0 {
+            return;
+        }
+        let end = self.time + dt.min(0.25);
+        let reactive = self.circuit.has_reactive();
+        while self.time < end - 1e-12 {
+            let mut slice = (end - self.time).min(if self.needs_fine_slices() {
+                SLICE
+            } else {
+                1e-3
+            });
+            if let Some(&(t, _, _)) = self.scheduled.first()
+                && t > self.time
+            {
+                slice = slice.min(t - self.time);
+            }
+            let slice = slice.max(1e-7);
+            self.run_engine(slice);
+            self.time += slice;
+            self.fire_scheduled();
+            if reactive {
+                self.dirty = true;
+            }
+            if self.dirty {
+                self.solve_step(if reactive { Some(slice) } else { None });
+            }
+            if self.has_probes {
+                self.next_probe = self.next_probe.max(self.time - slice);
+                while self.next_probe <= self.time && self.probe_buf.len() < 200_000 {
+                    let v = self.probe_values_at(self.next_probe);
+                    self.probe_buf.push((self.next_probe, v));
+                    self.next_probe += 1.0 / PROBE_HZ;
+                }
+            }
+        }
+        self.update_visuals(dt);
+    }
+
+    fn needs_fine_slices(&self) -> bool {
+        matches!(self.engine, Engine::Hal(_))
+            || !self.scheduled.is_empty()
+            || self.project.parts.iter().any(|p| {
+                self.defs
+                    .get(&p.part)
+                    .is_some_and(|d| matches!(d.kind, Kind::Ultrasonic | Kind::Capacitor))
+            })
+    }
+
+    fn fire_scheduled(&mut self) {
+        while let Some(&(t, uid, level)) = self.scheduled.first() {
+            if t > self.time + 1e-12 {
+                break;
+            }
+            self.scheduled.remove(0);
+            if let Some(rt) = self.devices.get_mut(&uid) {
+                rt.echo = level;
+                self.dirty = true;
+            }
+        }
+    }
+
+    fn schedule(&mut self, t: f64, uid: u32, level: bool) {
+        let i = self.scheduled.partition_point(|e| e.0 <= t);
+        self.scheduled.insert(i, (t, uid, level));
+    }
+
+    fn run_engine(&mut self, slice: f64) {
+        let mut edges: Vec<(f64, u8, bool)> = Vec::new();
+        match &mut self.engine {
+            Engine::Idle => {}
+            Engine::Avr { cpu, epoch } => {
+                let target = ((self.time + slice - *epoch) * avr::CLOCK_HZ as f64) as u64;
+                if target > cpu.cycles {
+                    cpu.run(target - cpu.cycles);
+                }
+                let ep = *epoch;
+                edges.extend(
+                    cpu.take_edges()
+                        .into_iter()
+                        .map(|(c, p, l)| (ep + c as f64 / avr::CLOCK_HZ as f64, p, l)),
+                );
+                let out = cpu.take_serial();
+                if !out.is_empty() {
+                    self.serial_out.extend_from_slice(&out);
+                    self.serial_log.extend_from_slice(&out);
+                }
+                if let Some(f) = cpu.fault.take() {
+                    self.runtime_fault(f);
+                    self.running = false;
+                }
+                if !edges.is_empty() {
+                    self.dirty = true;
+                }
+            }
+            Engine::Hal(_) => self.run_hal(slice, &mut edges),
+        }
+        if !edges.is_empty() {
+            self.device_edges(&edges);
+        }
+    }
+
+    fn hal(&mut self) -> Option<&mut HalRun> {
+        match &mut self.engine {
+            Engine::Hal(run) => Some(run),
+            _ => None,
+        }
+    }
+
+    fn hal_reply(&mut self, line: &str) {
+        if let Some(run) = self.hal() {
+            run.proc.reply(line);
+        }
+    }
+
+    fn run_hal(&mut self, slice: f64, edges: &mut Vec<(f64, u8, bool)>) {
+        let now = self.time + slice;
+        let Some(run) = self.hal() else { return };
+        let us = ((now - run.epoch).max(0.0) * 1e6) as u64;
+        if let Some((wake, kind)) = run.waiting
+            && now >= wake
+        {
+            run.waiting = None;
+            run.proc.reply(&format!("{kind} {us}"));
+        }
+        if run.sync_until.is_some_and(|until| now >= until) {
+            run.sync_until = None;
+            run.proc.reply(&format!("y {us}"));
+        }
+        // a bounded number of messages per slice keeps the UI responsive
+        for _ in 0..4096 {
+            let Some(run) = self.hal() else { return };
+            if run.waiting.is_some() || run.sync_until.is_some() {
+                break;
+            }
+            let Ok(msg) = run.proc.rx.try_recv() else {
+                break;
+            };
+            if !self.hal_message(msg, now, us, edges) {
+                break;
+            }
+        }
+    }
+
+    /// Handle one message from the HAL program; `false` once it has exited.
+    fn hal_message(
+        &mut self,
+        msg: HalMsg,
+        now: f64,
+        us: u64,
+        edges: &mut Vec<(f64, u8, bool)>,
+    ) -> bool {
+        match msg {
+            HalMsg::Hello => self.hal_reply(&format!("h {us}")),
+            HalMsg::Mode { pin, mode } => {
+                let d = match mode {
+                    1 => PinDrive::Output(false),
+                    2 => PinDrive::Input { pullup: true },
+                    _ => PinDrive::Input { pullup: false },
+                };
+                if let Some(run) = self.hal() {
+                    run.drives.insert(pin, d);
+                }
+                self.dirty = true;
+            }
+            HalMsg::Write { pin, high, .. } => {
+                if let Some(run) = self.hal() {
+                    run.drives.insert(pin, PinDrive::Output(high));
+                }
+                edges.push((now, pin, high));
+                self.dirty = true;
+            }
+            HalMsg::Pwm { pin, duty, .. } => {
+                let d = match duty {
+                    0 => PinDrive::Output(false),
+                    255 => PinDrive::Output(true),
+                    d => PinDrive::Pwm {
+                        duty: d as f32 / 255.0,
+                        hz: 1000.0,
+                    },
+                };
+                if let Some(run) = self.hal() {
+                    run.drives.insert(pin, d);
+                }
+                self.dirty = true;
+            }
+            HalMsg::Serial(b) => {
+                self.serial_out.extend_from_slice(&b);
+                self.serial_log.extend_from_slice(&b);
+            }
+            HalMsg::Baud(b) => self.baud = b,
+            HalMsg::Servo { pin, us } => {
+                if let Some(run) = self.hal() {
+                    run.servo_us.insert(pin, us);
+                }
+            }
+            HalMsg::Tone { pin, hz } => {
+                if let Some(run) = self.hal() {
+                    run.tone.insert(pin, hz);
+                }
+            }
+            HalMsg::Pixels { pin, rgb } => {
+                if let Some(run) = self.hal() {
+                    run.pixels.insert(pin, rgb);
+                }
+            }
+            HalMsg::Spi(_) => {}
+            HalMsg::Attach { pin, mode } => {
+                if let Some(run) = self.hal() {
+                    if mode == 0 {
+                        run.attach.remove(&pin);
+                    } else {
+                        run.attach.insert(pin, mode);
+                    }
+                }
+            }
+            HalMsg::ReadDigital(pin) => {
+                let level = self.input_level(pin);
+                self.hal_reply(&format!("r {}", level as u8));
+            }
+            HalMsg::ReadAnalog(pin) => {
+                let raw =
+                    ((self.pin_volts(pin) / self.board_vcc()).clamp(0.0, 1.0) * 1023.0).round();
+                self.hal_reply(&format!("a {raw}"));
+            }
+            HalMsg::I2cWrite { addr, data } => {
+                let ack = self.i2c_write(addr, &data);
+                self.hal_reply(&format!("i {}", ack as u8));
+            }
+            HalMsg::I2cRead { addr, n } => {
+                let h = hal::hex(&self.i2c_read(addr, n));
+                self.hal_reply(&format!("i {}", if h.is_empty() { "-" } else { &h }));
+            }
+            HalMsg::PulseIn {
+                pin, timeout_us, ..
+            } => {
+                let width = self.pulse_width_us(pin).min(timeout_us as f64) as u64;
+                self.hal_reply(&format!("u {width}"));
+            }
+            HalMsg::Delay(d) => {
+                if let Some(run) = self.hal() {
+                    run.waiting = Some((now + d as f64 * 1e-6, 'd'));
+                }
+            }
+            HalMsg::Sync(prog_us) => {
+                if let Some(run) = self.hal() {
+                    if prog_us > us {
+                        run.sync_until = Some(run.epoch + prog_us as f64 * 1e-6);
+                    } else {
+                        run.proc.reply(&format!("y {us}"));
+                    }
+                }
+            }
+            HalMsg::Query => {
+                if let Some(run) = self.hal() {
+                    if !run.serial_pending.is_empty() {
+                        let line = format!("s {}", hal::hex(&run.serial_pending));
+                        run.serial_pending.clear();
+                        run.proc.reply(&line);
+                    }
+                    run.proc.reply("q");
+                }
+            }
+            HalMsg::Log(text) => {
+                if self.log.len() < 64 {
+                    self.log.push(text);
+                }
+            }
+            HalMsg::Exited => {
+                let detail = self
+                    .log
+                    .last()
+                    .map(|l| format!(": {}", l.trim()))
+                    .unwrap_or_default();
+                self.runtime_fault(format!("the sketch program exited{detail}"));
+                self.running = false;
+                return false;
+            }
+        }
+        true
+    }
+
+    fn runtime_fault(&mut self, message: String) {
+        let f = Fault {
+            uid: None,
+            message,
+            severe: true,
+        };
+        if !self.runtime_faults.contains(&f) {
+            self.runtime_faults.push(f);
+        }
+        self.merge_faults();
+    }
+
+    fn merge_faults(&mut self) {
+        self.faults = self.runtime_faults.clone();
+        for f in &self.circuit_faults {
+            if !self.faults.contains(f) {
+                self.faults.push(f.clone());
+            }
+        }
+    }
+
+    // --------------------------------------------------------------- pins
+
+    fn board_vcc(&self) -> f64 {
+        self.active_board()
+            .and_then(|(_, d)| d.mcu.as_ref())
+            .map(|m| m.voltage as f64)
+            .unwrap_or(5.0)
+    }
+
+    fn drive(&self, pin: u8) -> PinDrive {
+        match &self.engine {
+            Engine::Avr { cpu, .. } => cpu.pin_drive(pin as usize),
+            Engine::Hal(run) => run
+                .drives
+                .get(&pin)
+                .copied()
+                .unwrap_or(PinDrive::Input { pullup: false }),
+            _ => PinDrive::Input { pullup: false },
+        }
+    }
+
+    fn pin_volts(&self, pin: u8) -> f64 {
+        self.pin_net
+            .get(&pin)
+            .and_then(|n| self.net_volts.get(*n))
+            .map(|v| *v as f64)
+            .unwrap_or(0.0)
+    }
+
+    fn input_level(&self, pin: u8) -> bool {
+        match self.drive(pin) {
+            PinDrive::Output(l) => l,
+            PinDrive::Input { pullup } => {
+                if self.pin_net.contains_key(&pin) {
+                    self.pin_volts(pin) > self.board_vcc() * 0.5
+                } else {
+                    pullup
+                }
+            }
+            PinDrive::Pwm { duty, .. } => duty > 0.5,
+        }
+    }
+
+    /// The MCU pin driving `net`, if any.
+    fn pin_on_net(&self, net: Option<NetId>) -> Option<u8> {
+        let net = net?;
+        self.pin_net
+            .iter()
+            .find(|(_, n)| **n == net)
+            .map(|(p, _)| *p)
+    }
+
+    fn net_of(&self, uid: u32, pin: &str) -> Option<NetId> {
+        self.netlist.net(uid, pin)
+    }
+
+    fn pulse_width_us(&self, pin: u8) -> f64 {
+        let net = self.pin_net.get(&pin).copied();
+        for p in &self.project.parts {
+            let Some(def) = self.defs.get(&p.part) else {
+                continue;
+            };
+            if def.kind == Kind::Ultrasonic && self.net_of(p.uid, "ECHO") == net && net.is_some() {
+                return prop_f32(p, def, "distance_cm", 25.0) as f64 * 58.0;
+            }
+        }
+        0.0
+    }
+
+    // ------------------------------------------------------------- devices
+
+    fn device_edges(&mut self, edges: &[(f64, u8, bool)]) {
+        let parts: Vec<(u32, Kind, Placed)> = self
+            .project
+            .parts
+            .iter()
+            .filter_map(|p| Some((p.uid, self.defs.get(&p.part)?.kind, p.clone())))
+            .collect();
+        for (uid, kind, placed) in parts {
+            let pin_of = |sim: &Sim, name: &str| sim.pin_on_net(sim.net_of(uid, name));
+            match kind {
+                Kind::Servo | Kind::Buzzer => {
+                    let Some(pin) = pin_of(self, if kind == Kind::Servo { "SIG" } else { "+" })
+                    else {
+                        continue;
+                    };
+                    let rt = self.devices.entry(uid).or_default();
+                    for &(t, p, l) in edges {
+                        if p == pin {
+                            rt.meter.edge(t, l);
+                        }
+                    }
+                }
+                Kind::NeoPixel => {
+                    let Some(pin) = pin_of(self, "DIN") else {
+                        continue;
+                    };
+                    let count = self
+                        .defs
+                        .get(&placed.part)
+                        .map(|d| prop_f32(&placed, d, "count", 8.0) as usize)
+                        .unwrap_or(8)
+                        .clamp(1, 256);
+                    let rt = self.devices.entry(uid).or_default();
+                    let ws = rt.ws.get_or_insert_with(|| Ws2812::new(count));
+                    for &(t, p, l) in edges {
+                        if p == pin {
+                            ws.edge(t, l);
+                        }
+                    }
+                }
+                Kind::Ultrasonic => {
+                    let Some(pin) = pin_of(self, "TRIG") else {
+                        continue;
+                    };
+                    let cm = self
+                        .defs
+                        .get(&placed.part)
+                        .map(|d| prop_f32(&placed, d, "distance_cm", 25.0))
+                        .unwrap_or(25.0)
+                        .clamp(2.0, 400.0) as f64;
+                    let mut echoes = Vec::new();
+                    let rt = self.devices.entry(uid).or_default();
+                    for &(t, p, l) in edges {
+                        if p != pin {
+                            continue;
+                        }
+                        if l {
+                            rt.trig_rise = Some(t);
+                        } else if let Some(r) = rt.trig_rise.take()
+                            && t - r >= 8e-6
+                        {
+                            let start = t + 450e-6;
+                            echoes.push((start, start + cm * 58e-6));
+                        }
+                    }
+                    for (a, b) in echoes {
+                        self.schedule(a, uid, true);
+                        self.schedule(b, uid, false);
+                    }
+                }
+                Kind::Lcd1602 => {
+                    let names = ["RS", "E", "D4", "D5", "D6", "D7"];
+                    let pins: [Option<u8>; 6] = std::array::from_fn(|i| pin_of(self, names[i]));
+                    let Some(e_pin) = pins[1] else { continue };
+                    let rt = self.devices.entry(uid).or_default();
+                    for &(_, p, l) in edges {
+                        if !pins.contains(&Some(p)) {
+                            continue;
+                        }
+                        let prev = rt.levels.insert(p, l).unwrap_or(false);
+                        if p == e_pin && prev && !l {
+                            let lv = |i: usize| {
+                                pins[i]
+                                    .and_then(|p| rt.levels.get(&p).copied())
+                                    .unwrap_or(false)
+                            };
+                            let data = (lv(5) as u8) << 7
+                                | (lv(4) as u8) << 6
+                                | (lv(3) as u8) << 5
+                                | (lv(2) as u8) << 4;
+                            let rs = lv(0);
+                            rt.lcd.strobe(rs, data);
+                        }
+                    }
+                }
+                Kind::Stepper => {
+                    let names = ["IN1", "IN2", "IN3", "IN4"];
+                    let pins: [Option<u8>; 4] = std::array::from_fn(|i| pin_of(self, names[i]));
+                    if pins.iter().all(Option::is_none) {
+                        continue;
+                    }
+                    let rt = self.devices.entry(uid).or_default();
+                    for &(_, p, l) in edges {
+                        if !pins.contains(&Some(p)) {
+                            continue;
+                        }
+                        rt.levels.insert(p, l);
+                        let coils = std::array::from_fn(|i| {
+                            pins[i]
+                                .and_then(|p| rt.levels.get(&p).copied())
+                                .unwrap_or(false)
+                        });
+                        rt.stepper.update(coils);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn attach_i2c(&mut self) {
+        let Some(mcu) = self.active_board().and_then(|(_, d)| d.mcu.clone()) else {
+            return;
+        };
+        let sda = self.pin_net.get(&mcu.sda).copied();
+        let scl = self.pin_net.get(&mcu.scl).copied();
+        let mut devs: Vec<Box<dyn avr::I2cDevice>> = Vec::new();
+        for p in &self.project.parts {
+            let Some(d) = self.defs.get(&p.part) else {
+                continue;
+            };
+            let (sda_pin, scl_pin) = match d.kind {
+                Kind::Oled | Kind::Imu | Kind::QwiicUltrasonic => ("SDA", "SCL"),
+                Kind::Bme280 => ("SDI", "SCK"),
+                _ => continue,
+            };
+            if sda.is_none()
+                || self.net_of(p.uid, sda_pin) != sda
+                || self.net_of(p.uid, scl_pin) != scl
+            {
+                continue;
+            }
+            let addr = |default: f32| prop_f32(p, d, "address", default) as u8;
+            devs.push(match d.kind {
+                Kind::Oled => Box::new(Ssd1306::new(addr(60.0))),
+                Kind::Imu => Box::new(devices::mpu6050(
+                    0x68,
+                    [
+                        prop_f32(p, d, "ax", 0.0),
+                        prop_f32(p, d, "ay", 0.0),
+                        prop_f32(p, d, "az", 1.0),
+                    ],
+                    [
+                        prop_f32(p, d, "gx", 0.0),
+                        prop_f32(p, d, "gy", 0.0),
+                        prop_f32(p, d, "gz", 0.0),
+                    ],
+                    25.0,
+                )),
+                Kind::Bme280 => Box::new(devices::bme280(
+                    addr(119.0),
+                    prop_f32(p, d, "temp_c", 24.0),
+                    prop_f32(p, d, "humidity", 45.0),
+                    prop_f32(p, d, "pressure_hpa", 1013.25),
+                )),
+                _ => Box::new(devices::QwiicSonar::new(
+                    addr(47.0),
+                    prop_f32(p, d, "distance_cm", 40.0),
+                )),
+            });
+        }
+        match &mut self.engine {
+            Engine::Avr { cpu, .. } => cpu.i2c = devs,
+            Engine::Hal(_) | Engine::Idle => self.hal_i2c = devs,
+        }
+    }
+
+    fn i2c_bus(&mut self) -> &mut Vec<Box<dyn avr::I2cDevice>> {
+        match &mut self.engine {
+            Engine::Avr { cpu, .. } => &mut cpu.i2c,
+            _ => &mut self.hal_i2c,
+        }
+    }
+
+    fn i2c_write(&mut self, addr: u8, data: &[u8]) -> bool {
+        let bus = self.i2c_bus();
+        let Some(d) = bus.iter_mut().find(|d| d.address() == addr) else {
+            return false;
+        };
+        d.start(false);
+        for b in data {
+            d.write(*b);
+        }
+        d.stop();
+        true
+    }
+
+    fn i2c_read(&mut self, addr: u8, n: u8) -> Vec<u8> {
+        let bus = self.i2c_bus();
+        let Some(d) = bus.iter_mut().find(|d| d.address() == addr) else {
+            return Vec::new();
+        };
+        d.start(true);
+        let out = (0..n).map(|_| d.read()).collect();
+        d.stop();
+        out
+    }
+
+    // ------------------------------------------------------------- circuit
+
+    /// Solve now (DC), e.g. after an edit while paused.
+    pub fn solve(&mut self) {
+        self.solve_step(None);
+        self.update_visuals(0.0);
+    }
+
+    fn solve_step(&mut self, dt: Option<f64>) {
+        self.dirty = false;
+        let vcc = self.board_vcc();
+        let pwm_pins: Vec<(u8, f32)> = self
+            .pin_net
+            .keys()
+            .filter_map(|p| match self.drive(*p) {
+                PinDrive::Pwm { duty, .. } => Some((*p, duty)),
+                _ => None,
+            })
+            .collect();
+        // Average over hardware PWM by superposition: every PWM pin low,
+        // then each one high on its own, weighted by its duty cycle.
+        let (elements, nodes, faults) = self.build(vcc, None);
+        self.circuit.nodes = nodes;
+        self.circuit.update(elements);
+        let commit = dt.is_some();
+        let low = match self.circuit.solve(dt, commit && pwm_pins.is_empty()) {
+            Ok(s) => s,
+            Err(e) => {
+                let mut faults = faults;
+                faults.push(Fault {
+                    uid: None,
+                    message: e,
+                    severe: true,
+                });
+                self.circuit_faults = faults;
+                self.merge_faults();
+                return;
+            }
+        };
+        let mut sol = low.clone();
+        for &(pin, duty) in &pwm_pins {
+            let (els, n, _) = self.build(vcc, Some(pin));
+            let mut c = self.circuit.clone();
+            c.nodes = n;
+            c.update(els);
+            if let Ok(high) = c.solve(dt, false) {
+                let d = duty as f64;
+                for (a, (h, l)) in sol.volts.iter_mut().zip(high.volts.iter().zip(&low.volts)) {
+                    *a += d * (h - l);
+                }
+                for (a, (h, l)) in sol.amps.iter_mut().zip(high.amps.iter().zip(&low.amps)) {
+                    *a += d * (h - l);
+                }
+            }
+        }
+        if commit && !pwm_pins.is_empty() {
+            let _ = self.circuit.solve(dt, true);
+        }
+        self.apply_solution(&sol, faults);
+    }
+
+    /// Elements for the current state; `pwm_high` = the one PWM pin driven
+    /// high (all other PWM pins low). Returns elements, node count, faults.
+    fn build(&mut self, vcc: f64, pwm_high: Option<u8>) -> (Vec<Element>, usize, Vec<Fault>) {
+        let mut b = Build {
+            ground: None,
+            map: HashMap::new(),
+            elements: Vec::new(),
+            pins: Vec::new(),
+            faults: Vec::new(),
+            sources: Vec::new(),
+        };
+        let board = self.active_board().map(|(p, d)| (p.uid, d.clone()));
+        // ground: the board's GND, else the first supply's negative terminal
+        b.ground = board
+            .as_ref()
+            .and_then(|(u, d)| {
+                d.pins
+                    .iter()
+                    .find(|p| p.id.starts_with("GND"))
+                    .and_then(|p| self.netlist.net(*u, &p.id))
+            })
+            .or_else(|| {
+                self.project.parts.iter().find_map(|p| {
+                    (self.defs.get(&p.part)?.kind == Kind::Supply)
+                        .then(|| self.netlist.net(p.uid, "-"))
+                        .flatten()
+                })
+            });
+        if let Some((uid, def)) = &board
+            && let Some(mcu) = &def.mcu
+        {
+            for p in &def.pins {
+                let net = self.netlist.net(*uid, &p.id);
+                let rail = match p.id.as_str() {
+                    "5V" => Some(5.0),
+                    "3V3" => Some(3.3),
+                    _ => None,
+                };
+                if let Some(v) = rail {
+                    if b.source_ok(net, v, &p.id, *uid) {
+                        let e = Element::Source {
+                            p: b.node(net),
+                            n: None,
+                            volts: v,
+                        };
+                        b.push(e, *uid, &p.id, "");
+                    }
+                    continue;
+                }
+                let Some(ap) = arduino_pin(&p.id, mcu) else {
+                    continue;
+                };
+                let node = b.node(net);
+                if node.is_none() {
+                    continue;
+                }
+                let (volts, ohms) = match self.drive(ap) {
+                    PinDrive::Output(l) => (if l { vcc } else { 0.0 }, PIN_OHMS),
+                    PinDrive::Pwm { .. } => {
+                        (if pwm_high == Some(ap) { vcc } else { 0.0 }, PIN_OHMS)
+                    }
+                    PinDrive::Input { pullup: true } => (vcc, PULLUP_OHMS),
+                    PinDrive::Input { pullup: false } => continue,
+                };
+                b.push(Element::Driver { node, volts, ohms }, *uid, &p.id, "");
+            }
+        }
+        for placed in &self.project.parts {
+            let Some(def) = self.defs.get(&placed.part) else {
+                continue;
+            };
+            let uid = placed.uid;
+            let net = |pin: &str| self.netlist.net(uid, pin);
+            match def.kind {
+                Kind::Resistor => {
+                    let ohms = prop(placed, def, "ohms")
+                        .and_then(crate::color::parse_ohms)
+                        .unwrap_or(220.0);
+                    let (a, c) = (b.node(net("1")), b.node(net("2")));
+                    b.push(Element::Resistor { a, b: c, ohms }, uid, "1", "2");
+                }
+                Kind::Led if !self.burnt.contains(&uid) => {
+                    let color = prop(placed, def, "color").unwrap_or("red");
+                    let vf = prop_f32(placed, def, "vf", led_vf(color)) as f64;
+                    let (a, k) = (b.node(net("anode")), b.node(net("cathode")));
+                    b.push(
+                        Element::Diode { a, k, vf, rs: 10.0 },
+                        uid,
+                        "anode",
+                        "cathode",
+                    );
+                }
+                Kind::RgbLed if !self.burnt.contains(&uid) => {
+                    let anode = prop(placed, def, "common") == Some("anode");
+                    let com = b.node(net("COM"));
+                    for (ch, vf) in [("R", 2.0), ("G", 3.0), ("B", 3.0)] {
+                        let c = b.node(net(ch));
+                        if anode {
+                            b.push(
+                                Element::Diode {
+                                    a: com,
+                                    k: c,
+                                    vf,
+                                    rs: 15.0,
+                                },
+                                uid,
+                                "COM",
+                                ch,
+                            );
+                        } else {
+                            b.push(
+                                Element::Diode {
+                                    a: c,
+                                    k: com,
+                                    vf,
+                                    rs: 15.0,
+                                },
+                                uid,
+                                ch,
+                                "COM",
+                            );
+                        }
+                    }
+                }
+                Kind::Button if self.pressed.contains(&uid) => {
+                    let (a, c) = (b.node(net("1a")), b.node(net("2a")));
+                    b.push(
+                        Element::Resistor {
+                            a,
+                            b: c,
+                            ohms: 0.05,
+                        },
+                        uid,
+                        "1a",
+                        "2a",
+                    );
+                }
+                Kind::Switch => {
+                    let to = if prop(placed, def, "position") == Some("2") {
+                        "2"
+                    } else {
+                        "1"
+                    };
+                    let (a, c) = (b.node(net("C")), b.node(net(to)));
+                    b.push(
+                        Element::Resistor {
+                            a,
+                            b: c,
+                            ohms: 0.05,
+                        },
+                        uid,
+                        "C",
+                        to,
+                    );
+                }
+                Kind::Pot => {
+                    let r = prop_f32(placed, def, "ohms", 10_000.0).max(1.0) as f64;
+                    let pos = prop_f32(placed, def, "position", 0.5).clamp(0.0, 1.0) as f64;
+                    let (one, w, two) = (b.node(net("1")), b.node(net("W")), b.node(net("2")));
+                    b.push(
+                        Element::Resistor {
+                            a: one,
+                            b: w,
+                            ohms: (r * pos).max(1.0),
+                        },
+                        uid,
+                        "1",
+                        "W",
+                    );
+                    b.push(
+                        Element::Resistor {
+                            a: w,
+                            b: two,
+                            ohms: (r * (1.0 - pos)).max(1.0),
+                        },
+                        uid,
+                        "W",
+                        "2",
+                    );
+                }
+                Kind::Capacitor => {
+                    let farads = prop_f32(placed, def, "farads", 1e-4).max(1e-12) as f64;
+                    let (a, c) = (b.node(net("1")), b.node(net("2")));
+                    b.push(Element::Capacitor { a, b: c, farads }, uid, "1", "2");
+                }
+                Kind::DcMotor => {
+                    let ohms = prop_f32(placed, def, "ohms", 10.0).max(0.5) as f64;
+                    let (a, c) = (b.node(net("1")), b.node(net("2")));
+                    b.push(Element::Resistor { a, b: c, ohms }, uid, "1", "2");
+                }
+                Kind::Buzzer => {
+                    let (a, c) = (b.node(net("+")), b.node(net("-")));
+                    b.push(
+                        Element::Resistor {
+                            a,
+                            b: c,
+                            ohms: 1000.0,
+                        },
+                        uid,
+                        "+",
+                        "-",
+                    );
+                }
+                Kind::Ldr => {
+                    let lux = prop_f32(placed, def, "lux", 100.0).clamp(0.01, 100_000.0) as f64;
+                    let ohms = 10_000.0 * (10.0 / lux).powf(0.7);
+                    let (a, c) = (b.node(net("1")), b.node(net("2")));
+                    b.push(Element::Resistor { a, b: c, ohms }, uid, "1", "2");
+                }
+                Kind::Lcd1602 => {
+                    let (a, k) = (b.node(net("A")), b.node(net("K")));
+                    b.push(
+                        Element::Diode {
+                            a,
+                            k,
+                            vf: 3.0,
+                            rs: 30.0,
+                        },
+                        uid,
+                        "A",
+                        "K",
+                    );
+                }
+                Kind::Supply => {
+                    let v = prop_f32(placed, def, "volts", 5.0).clamp(0.0, 60.0) as f64;
+                    let (pos, neg) = (net("+"), net("-"));
+                    if pos.is_some() && pos == neg {
+                        b.faults.push(Fault {
+                            uid: Some(uid),
+                            message: "short circuit: the supply's + and − are wired together"
+                                .into(),
+                            severe: true,
+                        });
+                        continue;
+                    }
+                    if neg == b.ground && !b.source_ok(pos, v, &format!("the {v} V supply"), uid) {
+                        continue;
+                    }
+                    let (p, q) = (b.node(pos), b.node(neg));
+                    if p.is_some() || q.is_some() {
+                        b.push(Element::Source { p, n: q, volts: v }, uid, "+", "-");
+                    }
+                }
+                Kind::Ultrasonic => {
+                    let echo = self.devices.get(&uid).is_some_and(|d| d.echo);
+                    let node = b.node(net("ECHO"));
+                    if node.is_some() {
+                        let volts = if echo { vcc } else { 0.0 };
+                        b.push(
+                            Element::Driver {
+                                node,
+                                volts,
+                                ohms: 50.0,
+                            },
+                            uid,
+                            "ECHO",
+                            "",
+                        );
+                    }
+                }
+                Kind::MotorDriver => {
+                    let vm = net("VM")
+                        .and_then(|n| self.net_volts.get(n))
+                        .copied()
+                        .unwrap_or(0.0);
+                    for (en, i1, i2, o1, o2) in [
+                        ("ENA", "IN1", "IN2", "OUT1", "OUT2"),
+                        ("ENB", "IN3", "IN4", "OUT3", "OUT4"),
+                    ] {
+                        // an unconnected enable pin is jumpered high, as on real modules
+                        let duty = if self.wired(net(en)) {
+                            self.logic(net(en), vcc).0
+                        } else {
+                            1.0
+                        };
+                        let v = devices::hbridge(
+                            self.logic(net(i1), vcc).1,
+                            self.logic(net(i2), vcc).1,
+                            duty,
+                            vm,
+                        ) as f64;
+                        let (va, vb) = if v >= 0.0 { (v, 0.0) } else { (0.0, -v) };
+                        let (a, c) = (b.node(net(o1)), b.node(net(o2)));
+                        if a.is_some() {
+                            b.push(
+                                Element::Driver {
+                                    node: a,
+                                    volts: va,
+                                    ohms: 1.0,
+                                },
+                                uid,
+                                o1,
+                                "",
+                            );
+                        }
+                        if c.is_some() {
+                            b.push(
+                                Element::Driver {
+                                    node: c,
+                                    volts: vb,
+                                    ohms: 1.0,
+                                },
+                                uid,
+                                o2,
+                                "",
+                            );
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.ground = b.ground;
+        self.node_of = b.map;
+        self.element_pins = b.pins;
+        (b.elements, self.node_of.len(), b.faults)
+    }
+
+    /// A net with more than one pin on it.
+    fn wired(&self, net: Option<NetId>) -> bool {
+        net.and_then(|n| self.netlist.nets.get(n))
+            .is_some_and(|p| p.len() > 1)
+    }
+
+    /// (duty, level) of a logic input: from the MCU pin driving it, else
+    /// from the last solved voltage.
+    fn logic(&self, net: Option<NetId>, vcc: f64) -> (f32, bool) {
+        match self.pin_on_net(net).map(|p| self.drive(p)) {
+            Some(PinDrive::Output(l)) => (l as u8 as f32, l),
+            Some(PinDrive::Pwm { duty, .. }) => (duty, duty > 0.0),
+            Some(PinDrive::Input { .. }) => (0.0, false),
+            None => {
+                let v = net
+                    .and_then(|n| self.net_volts.get(n))
+                    .copied()
+                    .unwrap_or(0.0) as f64;
+                let high = v > vcc * 0.5;
+                (high as u8 as f32, high)
+            }
+        }
+    }
+
+    fn apply_solution(&mut self, sol: &Solution, mut faults: Vec<Fault>) {
+        let nets = self.netlist.nets.len();
+        self.net_volts = (0..nets)
+            .map(|n| {
+                self.node_of
+                    .get(&n)
+                    .and_then(|&i| sol.volts.get(i))
+                    .copied()
+                    .unwrap_or(0.0) as f32
+            })
+            .collect();
+        self.pin_amps.clear();
+        let mut part_amps: HashMap<u32, f32> = HashMap::new();
+        let mut burned = Vec::new();
+        for (i, (uid, a, b)) in self.element_pins.iter().enumerate() {
+            let amps = sol.amps.get(i).copied().unwrap_or(0.0);
+            self.pin_amps.insert(
+                PinRef {
+                    uid: *uid,
+                    pin: a.clone(),
+                },
+                amps as f32,
+            );
+            if !b.is_empty() {
+                self.pin_amps.insert(
+                    PinRef {
+                        uid: *uid,
+                        pin: b.clone(),
+                    },
+                    -amps as f32,
+                );
+            }
+            let entry = part_amps.entry(*uid).or_insert(0.0);
+            if amps.abs() as f32 > entry.abs() {
+                *entry = amps as f32;
+            }
+            let Some(placed) = self.project.part(*uid) else {
+                continue;
+            };
+            let Some(def) = self.defs.get(&placed.part) else {
+                continue;
+            };
+            match (self.circuit.elements.get(i), def.kind) {
+                (Some(Element::Diode { .. }), Kind::Led | Kind::RgbLed) if amps > LED_MAX_AMPS => {
+                    burned.push((
+                        *uid,
+                        def.title.split(" (").next().unwrap_or("LED").to_string(),
+                        amps,
+                    ));
+                }
+                (Some(Element::Resistor { ohms, .. }), Kind::Resistor) => {
+                    let watts = prop_f32(placed, def, "watts", 0.25) as f64;
+                    let p = amps * amps * ohms;
+                    if p > watts {
+                        faults.push(Fault {
+                            uid: Some(*uid),
+                            message: format!("resistor overheating: {p:.2} W (rated {watts} W)"),
+                            severe: false,
+                        });
+                    }
+                }
+                (Some(Element::Driver { .. }), Kind::Mcu) if amps.abs() > PIN_MAX_AMPS => {
+                    faults.push(Fault {
+                        uid: Some(*uid),
+                        message: format!(
+                            "pin {a} carries {:.0} mA (absolute maximum 40 mA)",
+                            amps.abs() * 1000.0
+                        ),
+                        severe: true,
+                    });
+                }
+                (Some(Element::Source { .. }), _) if amps.abs() > 2.0 => {
+                    faults.push(Fault {
+                        uid: Some(*uid),
+                        message: format!("short circuit: {a} supplies {:.1} A", amps.abs()),
+                        severe: true,
+                    });
+                }
+                _ => {}
+            }
+        }
+        for (uid, a) in part_amps {
+            self.states.entry(uid).or_default().amps = a;
+        }
+        // a burned LED stays open (and its fault stays) until reset
+        for (uid, title, amps) in burned {
+            if self.burnt.insert(uid) {
+                self.runtime_faults.push(Fault {
+                    uid: Some(uid),
+                    message: format!(
+                        "{title} burned out: {:.0} mA (limit 30 mA) — add a series resistor",
+                        amps * 1000.0
+                    ),
+                    severe: true,
+                });
+                self.dirty = true;
+            }
+        }
+        self.circuit_faults = faults;
+        self.merge_faults();
+        self.feed_inputs();
+    }
+
+    /// Circuit voltages → MCU inputs and ADC.
+    fn feed_inputs(&mut self) {
+        let vcc = self.board_vcc();
+        let Some(mcu) = self.active_board().and_then(|(_, d)| d.mcu.clone()) else {
+            return;
+        };
+        let pins: Vec<(u8, NetId)> = self.pin_net.iter().map(|(p, n)| (*p, *n)).collect();
+        let mut changed = Vec::new();
+        for (pin, net) in pins {
+            let v = self.net_volts.get(net).copied().unwrap_or(0.0) as f64;
+            let driven = self.netlist.nets.get(net).is_some_and(|p| p.len() > 1);
+            let level = if driven {
+                v > vcc * 0.5
+            } else {
+                matches!(self.drive(pin), PinDrive::Input { pullup: true })
+            };
+            match &mut self.engine {
+                Engine::Avr { cpu, .. } => {
+                    if (pin as usize) < avr::PINS {
+                        cpu.set_input(pin as usize, level);
+                    }
+                    if pin >= mcu.a0 && pin < mcu.a0 + 6 {
+                        cpu.analog[(pin - mcu.a0) as usize] = v as f32;
+                    }
+                }
+                Engine::Hal(run) => {
+                    if let Some(&mode) = run.attach.get(&pin) {
+                        let was = self.last_inputs.get(&pin).copied();
+                        if let Some(was) = was
+                            && was != level
+                            && (mode == 1 || (mode == 2 && !level) || (mode == 3 && level))
+                        {
+                            changed.push(pin);
+                        }
+                    }
+                }
+                Engine::Idle => {}
+            }
+            self.last_inputs.insert(pin, level);
+        }
+        if let Engine::Hal(run) = &mut self.engine {
+            for pin in changed {
+                run.proc.reply(&format!("x {pin}"));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- visuals
+
+    fn update_visuals(&mut self, dt: f64) {
+        let now = self.time;
+        let parts = self.project.parts.clone();
+        for placed in &parts {
+            let Some(def) = self.defs.get(&placed.part).cloned() else {
+                continue;
+            };
+            let uid = placed.uid;
+            let amps = self.states.get(&uid).map(|s| s.amps).unwrap_or(0.0);
+            let mut st = self.states.remove(&uid).unwrap_or_default();
+            st.burnt = self.burnt.contains(&uid);
+            st.pressed = self.pressed.contains(&uid);
+            match def.kind {
+                Kind::Led => {
+                    let b = (amps / 0.015).clamp(0.0, 1.0);
+                    st.glow = [b, b, b];
+                }
+                Kind::RgbLed => {
+                    for (i, ch) in ["R", "G", "B"].iter().enumerate() {
+                        let a = self
+                            .pin_amps
+                            .get(&PinRef {
+                                uid,
+                                pin: ch.to_string(),
+                            })
+                            .copied()
+                            .unwrap_or(0.0)
+                            .abs();
+                        st.glow[i] = (a / 0.010).clamp(0.0, 1.0);
+                    }
+                }
+                Kind::Resistor => st.hot = self.faults.iter().any(|f| f.uid == Some(uid)),
+                Kind::Servo => {
+                    let pin = self.pin_on_net(self.net_of(uid, "SIG"));
+                    let min = prop_f32(placed, &def, "min_us", 1000.0) as f64;
+                    let max = prop_f32(placed, &def, "max_us", 2000.0) as f64;
+                    let width = match (&self.engine, pin) {
+                        (Engine::Hal(run), Some(p)) => {
+                            run.servo_us.get(&p).map(|u| *u as f64).filter(|u| *u > 0.0)
+                        }
+                        (_, Some(p)) => match self.drive(p) {
+                            PinDrive::Pwm { duty, hz } if hz > 20.0 && hz < 400.0 => {
+                                Some(duty as f64 / hz as f64 * 1e6)
+                            }
+                            _ => self.devices.get(&uid).and_then(|d| d.meter.width_us),
+                        },
+                        _ => None,
+                    };
+                    if let Some(w) = width {
+                        st.angle = devices::servo_angle(w, min, max);
+                    }
+                }
+                Kind::Buzzer => {
+                    let pin = self.pin_on_net(self.net_of(uid, "+"));
+                    st.hz = match (&self.engine, pin) {
+                        (Engine::Hal(run), Some(p)) => {
+                            run.tone.get(&p).filter(|h| **h > 0).map(|h| *h as f32)
+                        }
+                        (_, Some(p)) => match self.drive(p) {
+                            PinDrive::Pwm { hz, .. } => Some(hz),
+                            _ => self.devices.get(&uid).and_then(|d| d.meter.hz(now)),
+                        },
+                        _ => None,
+                    };
+                }
+                Kind::DcMotor => {
+                    let rpv = prop_f32(placed, &def, "rpm_per_volt", 1500.0);
+                    let v = self
+                        .net_of(uid, "1")
+                        .and_then(|n| self.net_volts.get(n))
+                        .copied()
+                        .unwrap_or(0.0)
+                        - self
+                            .net_of(uid, "2")
+                            .and_then(|n| self.net_volts.get(n))
+                            .copied()
+                            .unwrap_or(0.0);
+                    st.rpm = v * rpv;
+                    let rt = self.devices.entry(uid).or_default();
+                    rt.motor_angle = (rt.motor_angle + st.rpm * 6.0 * dt as f32).rem_euclid(360.0);
+                    st.angle = rt.motor_angle;
+                }
+                Kind::Stepper => {
+                    let spr = prop_f32(placed, &def, "steps_per_rev", 2048.0);
+                    if let Some(rt) = self.devices.get(&uid) {
+                        st.angle = rt.stepper.degrees(spr);
+                    }
+                }
+                Kind::Lcd1602 => {
+                    if let Some(rt) = self.devices.get(&uid) {
+                        st.lcd = rt.lcd.display_on.then(|| rt.lcd.lines());
+                    }
+                }
+                Kind::NeoPixel => {
+                    let pin = self.pin_on_net(self.net_of(uid, "DIN"));
+                    if let (Engine::Hal(run), Some(p)) = (&self.engine, pin) {
+                        if let Some(px) = run.pixels.get(&p) {
+                            st.pixels = px.clone();
+                        }
+                    } else if let Some(ws) = self.devices.get_mut(&uid).and_then(|d| d.ws.as_mut())
+                    {
+                        ws.idle(now);
+                        st.pixels = ws.pixels.clone();
+                    }
+                }
+                Kind::Oled => {
+                    let addr = prop_f32(placed, &def, "address", 60.0) as u8;
+                    let bus: &Vec<Box<dyn avr::I2cDevice>> = match &self.engine {
+                        Engine::Avr { cpu, .. } => &cpu.i2c,
+                        _ => &self.hal_i2c,
+                    };
+                    st.oled = bus
+                        .iter()
+                        .find(|d| d.address() == addr)
+                        .and_then(|d| d.as_any().downcast_ref::<Ssd1306>())
+                        .filter(|o| o.on)
+                        .map(|o| o.gddram.clone());
+                }
+                _ => {}
+            }
+            self.states.insert(uid, st);
+        }
+    }
+
+    /// Voltage of each probe channel (1–4) right now. Hardware-PWM nets are
+    /// reconstructed as a square wave so the scope shows the waveform.
+    pub fn probe_values(&self) -> [Option<f32>; 4] {
+        self.probe_values_at(self.time)
+    }
+
+    /// Probe samples recorded while advancing, `(seconds, channels)`.
+    pub fn take_probes(&mut self) -> Vec<(f64, [Option<f32>; 4])> {
+        std::mem::take(&mut self.probe_buf)
+    }
+
+    fn probe_values_at(&self, t: f64) -> [Option<f32>; 4] {
+        let mut out = [None; 4];
+        for p in &self.project.parts {
+            let Some(def) = self.defs.get(&p.part) else {
+                continue;
+            };
+            if def.kind != Kind::Probe {
+                continue;
+            }
+            let ch = (prop_f32(p, def, "channel", 1.0) as usize).clamp(1, 4) - 1;
+            let Some(net) = self.netlist.net(p.uid, "tip") else {
+                continue;
+            };
+            if self.netlist.nets.get(net).is_none_or(|pins| pins.len() < 2) {
+                continue;
+            }
+            let v = match self.pin_on_net(Some(net)).map(|pin| self.drive(pin)) {
+                Some(PinDrive::Pwm { duty, hz }) => {
+                    let phase = (t * hz as f64).fract();
+                    if phase < duty as f64 {
+                        self.board_vcc() as f32
+                    } else {
+                        0.0
+                    }
+                }
+                _ => self.net_volts.get(net).copied().unwrap_or(0.0),
+            };
+            out[ch] = Some(v);
+        }
+        out
+    }
+
+    /// Take serial output for the UI and the lowlvl-cli link.
+    pub fn take_serial(&mut self) -> Vec<u8> {
+        if self.serial_log.len() > 1 << 20 {
+            self.serial_log.drain(..1 << 19);
+        }
+        std::mem::take(&mut self.serial_out)
+    }
+}
+
+/// Collects MNA elements while mapping nets to matrix nodes.
+struct Build {
+    ground: Option<NetId>,
+    map: HashMap<NetId, usize>,
+    elements: Vec<Element>,
+    pins: Vec<(u32, String, String)>,
+    faults: Vec<Fault>,
+    sources: Vec<(NetId, f64, String)>,
+}
+
+impl Build {
+    fn node(&mut self, net: Option<NetId>) -> Node {
+        let net = net?;
+        if Some(net) == self.ground {
+            return None;
+        }
+        let next = self.map.len();
+        Some(*self.map.entry(net).or_insert(next))
+    }
+
+    fn push(&mut self, e: Element, uid: u32, a: &str, b: &str) {
+        self.elements.push(e);
+        self.pins.push((uid, a.into(), b.into()));
+    }
+
+    /// May a source of `v` volts drive `net`? Reports shorts to ground and
+    /// between rails of different voltage.
+    fn source_ok(&mut self, net: Option<NetId>, v: f64, label: &str, uid: u32) -> bool {
+        let Some(net) = net else { return false };
+        if Some(net) == self.ground {
+            self.faults.push(Fault {
+                uid: Some(uid),
+                message: format!("short circuit: {label} is wired straight to GND"),
+                severe: true,
+            });
+            return false;
+        }
+        if let Some((_, other, l)) = self.sources.iter().find(|(n, _, _)| *n == net) {
+            if (other - v).abs() > 0.05 {
+                let message = format!("short circuit: {label} is wired to {l}");
+                self.faults.push(Fault {
+                    uid: Some(uid),
+                    message,
+                    severe: true,
+                });
+            }
+            return false;
+        }
+        self.sources.push((net, v, label.to_string()));
+        true
+    }
+}
+
+fn led_vf(color: &str) -> f32 {
+    match color {
+        "green" => 2.1,
+        "yellow" => 2.0,
+        "blue" | "white" => 3.0,
+        _ => 1.8,
+    }
+}
+
+#[cfg(test)]
+mod tests;

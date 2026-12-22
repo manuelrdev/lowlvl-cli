@@ -7,6 +7,51 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.4.0]
+
+### lowlvl-sim: a circuit and microcontroller simulator
+
+- New companion program **lowlvl-sim**, a separate download for macOS, Windows and Linux, drawn entirely on the CPU (winit, softbuffer, tiny-skia, resvg).
+  - Five tabs: Breadboard, Schematic, PCB Layout, Code / lowlvl-cli Bridge and Logic Analyzer.
+  - Menus: File, Edit, Part, View, Simulation, Tools, Window and Help, plus a control bar with Run, Pause, Reset, Zoom and Grid lists, the Probe tool and the link to lowlvl-cli.
+  - A palette of 33 parts (Arduino, Seeed Studio, Adafruit, SparkFun, generic) drawn from detailed SVG artwork, with search, brand filters and three-column cards, plus an inspector, undo/redo, pan and zoom.
+  - Wires route themselves at right angles with rounded corners; a click on a selected wire adds a bend. Pointing at a wire highlights its net with its voltage and current.
+  - A movable, resizable oscilloscope overlay on the breadboard, the Probe tool (`P`), and yellow notes edited with a double-click.
+- Circuit solver (Modified Nodal Analysis). It flags short circuits, pins carrying over 40 mA, overheated resistors and burned-out LEDs.
+- A pure-Rust **ATmega328P** core runs the real compiled firmware for UNO R3, Nano and RedBoard: GPIO, Timers 0–2 and PWM, USART, the ADC, interrupts, I2C, SPI and EEPROM.
+- ESP32-C6/S3, RP2040, nRF52840, UNO R4 and Mega sketches run against a virtual Arduino HAL, built with the computer's C++ compiler. Espressif QEMU is detected when installed.
+- Imports Fritzing **`.fzpz`** parts and its own `.lowlvl-part.json`. SVGs cannot read local files or follow external links, and `.lsim` circuits embed the parts they use.
+- Every lowlvl-cli theme plus **Fritzing Classic Light**, kept in sync with lowlvl-cli both ways.
+- **High** (HiDPI, up to 60 FPS) and **Legacy** (1×, up to 30 FPS) modes. With no simulation running, nothing is redrawn until something changes. Measured on Apple Silicon at 2720×1654 pixels:
+
+  | Mode | Frame rate | Footprint |
+  |---|---|---|
+  | High | about 52 FPS | 145 MB |
+  | Legacy | about 29 FPS | 116 MB |
+
+  `--stats` prints the figures on any machine; the status bar shows the frame rate, or *Idle (0% CPU)*.
+- Eight starter templates (Blink, Servo Sweep, Button Toggle, Divider Probe, Motor H-Bridge, I2C sensors, Stepper, Potentiometer → Servo), and `--render` for headless PNG captures in CI.
+
+### lowlvl-cli ↔ lowlvl-sim link
+
+- lowlvl-sim publishes a private session file (`sim-session.json`, mode 0600) with a random token and a loopback port. lowlvl-cli connects automatically.
+- Home → ENVIRONMENT STATUS shows the simulated board:
+  - `Board : [SIM] Arduino UNO R3`
+  - `Port : sim://127.0.0.1:<port> (Virtual USB)`
+  - `Status : ● Connected to lowlvl-sim`
+  - `Update : simulated board (virtual)`
+
+  The status bar shows `[SIM]`, and the port picker lists the simulator first.
+- **Ctrl+U** flashes the built `.hex` into the simulator, or for HAL boards sends the sketch folder. Simulated serial output reaches the Serial Monitor, typed input reaches the simulated board, and oscilloscope probes stream into the Braille Plotter.
+- New ways to open the simulator: Home → Tools → **Circuit Simulator**, a `[Sim]` button in the Code Studio toolbar, and a *Circuit Simulator (lowlvl-sim)* command, which has no default key and can be bound under `[keys]` in `config.toml` as `tools.circuit_simulator`.
+- The link listens on 127.0.0.1 only. A client must send the token within 5 s or it is dropped, and unauthenticated connections are capped.
+
+### Also
+
+- The Home tools panel has room for ten cards: Memory Inspector, RTOS Manager and Circuit Simulator now share a row, narrow cards use shorter labels, and card text keeps a cell of padding from the border.
+- New Wiki guide: Circuit Simulator. The website gains a lowlvl-sim edition card, and the playground gains the simulator tile and `[Sim]` button in all eight languages.
+- Releases include `lowlvl-sim` archives (a macOS `.app`, a Linux `.desktop` entry, and a Windows desktop-shortcut script), covered by `checksums.txt` and build attestations.
+
 ## [1.3.0]
 
 ### Three project modes: Arduino, C/C++ and RTOS

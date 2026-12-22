@@ -5,13 +5,16 @@
 
 pub mod config;
 pub mod diag;
+pub mod ino;
 pub mod keymap;
 pub mod lex;
 pub mod manifest;
 pub mod memory;
 pub mod my_boards;
 pub mod paths;
+pub mod process;
 pub mod project_mode;
 pub mod rtos;
 pub mod serial;
+pub mod simlink;
 pub mod theme;

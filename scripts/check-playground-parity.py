@@ -20,7 +20,8 @@ for path in files:
     digest.update(path.relative_to(root).as_posix().encode() + b'\0' + path.read_text().encode())
 quick = ['New / Edit Arduino Sketch', 'New C/C++ or RTOS Project', 'Preferences']
 tools = ['Boards Mgr', 'Library & Pkg Mgr', 'Serial Monitor', 'Braille Plotter',
-         'Firmware Memory Inspector', 'Import .ini', 'Shortcuts', 'Env Doctor', 'RTOS Manager']
+         'Firmware Memory Inspector', 'Import .ini', 'Shortcuts', 'Env Doctor', 'RTOS Manager',
+         'Circuit Simulator']
 groups = ['Text Editor', 'Appearance', 'Braille Plotter', 'Embedded & Probes',
           'Environment & Packages', 'Application']
 names = ['RTOS/GDB', 'Hex/Mem/SVD', 'Probes/RTT/SWO', 'Static Analysis', 'Arduino Student', 'ARM & RISC-V',
@@ -77,7 +78,8 @@ assert all(key in studio for key in ['model.quick', 'model.tools', 'model.versio
                                      'model.libraries','model.boards','model.changelog',
                                      'Show update changelog on restart','Create Desktop Icon',
                                      'My Boards','Storage & Cleanup','Mouse clicks','Browse All Platform Boards',
-                                     'model.rtos','[3: RTOS]','modeBadge','Auto-detect from files'])
+                                     'model.rtos','[3: RTOS]','modeBadge','Auto-detect from files',
+                                     '[Sim]','sim://127.0.0.1','Connected to lowlvl-sim'])
 assert len(quick) == 3 and quick[-1] == 'Preferences' and tools[1] == 'Library & Pkg Mgr'
 assert all(key in home.read_text() for key in quick + tools)
 assert all(key in home.with_name('preferences.rs').read_text() for key in groups)

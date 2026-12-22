@@ -56,6 +56,7 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
             Action::MemoryInspector,
         ),
         act("Tools", "RTOS Manager", Action::RtosManager),
+        act("Tools", "Circuit Simulator", Action::CircuitSimulator),
         act("Tools", "Import platformio.ini", Action::ImportPio),
         act("Tools", "Shortcuts", Action::KeyHelp),
         act("Tools", "Environment Doctor", Action::Doctor),
@@ -72,8 +73,8 @@ pub fn items(recent: &[(String, String)]) -> Vec<HomeItem> {
     v
 }
 
-/// Direction indices are Left, Right, Up and Down. Preserve the horizontal
-/// position across the full-width memory inspector.
+/// Direction indices are Left, Right, Up and Down. The horizontal position
+/// is kept when moving between rows of two and three tool cards.
 pub fn navigate(items: &[HomeItem], selected: usize, preferred: &mut usize, dir: usize) -> usize {
     let mut columns: [Vec<usize>; 3] = Default::default();
     for (i, it) in items.iter().enumerate() {
@@ -92,9 +93,9 @@ pub fn navigate(items: &[HomeItem], selected: usize, preferred: &mut usize, dir:
         .position(|i| *i == selected)
         .unwrap_or(0);
     let at = |c: usize, r: usize| columns[c][r.min(columns[c].len() - 1)];
-    let rows: [&[usize]; 4] = [&[0, 1], &[2, 3], &[4, 5], &[6, 7, 8]];
+    let rows: [&[usize]; 4] = [&[0, 1], &[2, 3], &[4, 5, 6], &[7, 8, 9]];
     let mut row = index;
-    if col == 2 && index < 9 {
+    if col == 2 && index < TOOL_CARDS {
         row = rows.iter().position(|v| v.contains(&index)).unwrap_or(0);
         let x = index - rows[row][0];
         if rows[row].len() > 1 {
@@ -506,17 +507,20 @@ fn quick_cards(inner: Rect) -> [Rect; 3] {
     Layout::vertical([Constraint::Fill(1); 3]).areas(inner)
 }
 
-fn tool_cards(inner: Rect) -> [Rect; 9] {
+/// Number of cards in the tools panel, in `items` order.
+const TOOL_CARDS: usize = 10;
+
+fn tool_cards(inner: Rect) -> [Rect; TOOL_CARDS] {
     use Constraint::{Fill, Length};
-    let [a, b, memory, bottom] =
-        Layout::vertical([Fill(1), Fill(1), Fill(1), Length(3)]).areas(inner);
+    let [a, b, c, bottom] = Layout::vertical([Fill(1), Fill(1), Fill(1), Length(3)]).areas(inner);
     let halves = Layout::horizontal([Fill(1); 2]);
+    let thirds = Layout::horizontal([Fill(1); 3]);
     let [boards, libraries] = halves.areas(a);
     let [monitor, plotter] = halves.areas(b);
-    let [memory, rtos] = halves.areas(memory);
-    let [import, shortcuts, packages] = Layout::horizontal([Fill(1); 3]).areas(bottom);
+    let [memory, rtos, sim] = thirds.areas(c);
+    let [import, shortcuts, packages] = thirds.areas(bottom);
     [
-        boards, libraries, monitor, plotter, memory, rtos, import, shortcuts, packages,
+        boards, libraries, monitor, plotter, memory, rtos, sim, import, shortcuts, packages,
     ]
 }
 
@@ -580,12 +584,21 @@ fn dashboard(
             .unwrap_or(default)
             .to_string()
     };
+    // a simulated board shows its link state in place of the manifest row
+    let status = st
+        .lines
+        .iter()
+        .find_map(|(l, _)| l.strip_prefix("Status: "));
+    let (fifth, fifth_value) = match status {
+        Some(s) => ("Status", s.to_string()),
+        None => ("Conf", st.manifest.clone()),
+    };
     let values = [
         find("Board: ", "No board connected"),
         find("Port: ", "Disconnected"),
         find("host C/C++: ", "Not detected"),
         find("arduino-cli ", "Not detected"),
-        st.manifest.clone(),
+        fifth_value,
         st.update.0.clone(),
     ];
     let board = values[0].as_str();
@@ -614,11 +627,11 @@ fn dashboard(
             Rect::new(logo.x, logo.y + 1, 16, 5),
         );
     }
-    for (i, k) in ["Board", "Port", "SDK", "CLI", "Conf", "Update"]
+    for (i, k) in ["Board", "Port", "SDK", "CLI", fifth, "Update"]
         .iter()
         .enumerate()
     {
-        let style = if i == 5 && st.update.1 == Health::Ok {
+        let style = if (i == 4 && status.is_some()) || (i == 5 && st.update.1 == Health::Ok) {
             p.fg(Slot::UiOk)
         } else if i == 5 {
             p.fg(Slot::UiAccent2)
@@ -716,10 +729,10 @@ fn dashboard(
             )];
             if inner.height > 1 {
                 lines.push(Line::styled(
-                    clip(hint, inner.width as usize),
+                    clip(hint, (inner.width as usize).saturating_sub(2)),
                     p.fg(Slot::UiAccent2),
                 ));
-            } else if label.len() + hint.len() + 2 <= inner.width as usize {
+            } else if label.chars().count() + hint.chars().count() + 4 <= inner.width as usize {
                 lines[0]
                     .spans
                     .push(Span::styled(format!("  {hint}"), p.fg(Slot::UiAccent2)));
@@ -735,36 +748,36 @@ fn dashboard(
             );
         };
         let pos = indices.iter().position(|i| *i == sel).unwrap_or(0);
-        if n == 2 && pos < 9 {
+        if n == 2 && pos < TOOL_CARDS {
             let cards = tool_cards(a);
-            for (j, i) in indices.iter().take(9).enumerate() {
+            for (j, i) in indices.iter().take(TOOL_CARDS).enumerate() {
                 let b = cards[j];
                 let hint = match j {
                     0 => format!("ESP32 · {}", chord(km, Action::BoardsManager)),
                     1 => chord(km, Action::LibraryManager),
                     2 => "Smart Filters + ESP".into(),
                     3 => "Live 3-Ch Graph".into(),
-                    4 => "Flash/RAM & ELF symbols".into(),
-                    5 => "FreeRTOS · Zephyr · QNX".into(),
+                    4 => "Flash/RAM/ELF".into(),
+                    5 => "FreeRTOS/Zephyr".into(),
+                    6 => "Visual · Live".into(),
                     _ => String::new(),
                 };
-                button(
-                    f,
-                    b,
-                    *i,
-                    [
-                        "Boards Mgr",
-                        "Library & Pkg Mgr",
-                        "Serial Monitor",
-                        "Braille Plotter",
-                        "Firmware Memory Inspector",
-                        "RTOS Manager",
-                        "Import .ini",
-                        "Shortcuts",
-                        "Env Doctor",
-                    ][j],
-                    &hint,
-                );
+                // (label, shorter label for narrow cards)
+                let (long, short) = [
+                    ("Boards Mgr", "Boards"),
+                    ("Library & Pkg Mgr", "Libraries"),
+                    ("Serial Monitor", "Serial"),
+                    ("Braille Plotter", "Plotter"),
+                    ("Firmware Memory Inspector", "Mem Inspector"),
+                    ("RTOS Manager", "RTOS"),
+                    ("Circuit Simulator", "Circuit Sim"),
+                    ("Import .ini", "Import"),
+                    ("Shortcuts", "Keys"),
+                    ("Env Doctor", "Doctor"),
+                ][j];
+                // borders plus a cell of padding on each side
+                let fits = long.chars().count() + 4 <= b.width as usize;
+                button(f, b, *i, if fits { long } else { short }, &hint);
             }
             continue;
         }
@@ -899,12 +912,26 @@ fn render_hero(f: &mut Frame, area: Rect, pal: &Palette, st: &HomeStatus) {
         .iter()
         .find(|(line, _)| {
             line.contains("/dev/")
+                || line.starts_with("sim://")
                 || line.contains("COM")
                 || line.contains("cu.")
                 || line.contains("no boards connected")
         })
         .map(|(line, health)| (line.clone(), *health))
         .unwrap_or_else(|| ("no boards connected".into(), Health::Info));
+    // a simulated board: `[SIM] Arduino UNO R3 · sim://127.0.0.1:41234`
+    let sim_board = st
+        .lines
+        .iter()
+        .find_map(|(l, _)| l.strip_prefix("Board: [SIM]"));
+    let sim_port = st
+        .lines
+        .iter()
+        .find_map(|(l, _)| l.strip_prefix("Port: sim://"));
+    let board = match (sim_board, sim_port) {
+        (Some(b), Some(p)) => format!("[SIM]{b} · sim://{}", p.trim_end_matches(" (Virtual USB)")),
+        _ => board,
+    };
     let (update, update_health) = (&st.update.0, st.update.1);
     let text_w = inner.width.saturating_sub(14) as usize;
     let cli = format!("{cli} · {}", st.manifest);
@@ -1071,7 +1098,7 @@ mod tests {
                 let t = tool_cards(inner);
                 for rows in [
                     vec![&q[..1], &q[1..2], &q[2..]],
-                    vec![&t[..2], &t[2..4], &t[4..6], &t[6..]],
+                    vec![&t[..2], &t[2..4], &t[4..7], &t[7..]],
                 ] {
                     let mut y = inner.y;
                     for row in rows {
@@ -1234,12 +1261,13 @@ mod tests {
             [recent, 4, 3, 5],
             [3, 4, 4, 6],
             [recent + 1, 6, 3, 7],
-            [5, 6, 4, 8],
-            [recent + 1, 8, 5, 9],
-            [7, 8, 6, 11],
-            [recent + 1, 10, 7, 9],
-            [9, 11, 8, 10],
-            [10, 11, 8, 11],
+            [5, 6, 4, 9],
+            [recent + 1, 8, 5, 10],
+            [7, 9, 6, 11],
+            [8, 9, 6, 12],
+            [recent + 1, 11, 7, 10],
+            [10, 12, 8, 11],
+            [11, 12, 9, 12],
         ];
         for (i, row) in expected.iter().enumerate() {
             for (dir, &target) in row.iter().enumerate() {
@@ -1252,7 +1280,7 @@ mod tests {
         }
         let mut col = 0;
         let mut i = 4;
-        for (dir, next) in [(3, 6), (3, 8), (3, 11), (2, 8), (2, 6), (2, 4)] {
+        for (dir, next) in [(3, 6), (3, 9), (3, 12), (2, 9), (2, 6), (2, 4)] {
             i = navigate(&list, i, &mut col, dir);
             assert_eq!(i, next);
         }
@@ -1315,7 +1343,8 @@ mod tests {
             list.iter().filter(|i| i.section == "Quick Actions").count(),
             3
         );
-        assert_eq!(list[11].action, HomeAction::Act(Action::Doctor));
+        assert_eq!(list[12].action, HomeAction::Act(Action::Doctor));
+        assert_eq!(list[9].action, HomeAction::Act(Action::CircuitSimulator));
         assert_eq!(list[1].action, HomeAction::Act(Action::NewProject));
         assert_eq!(list[8].action, HomeAction::Act(Action::RtosManager));
         assert_eq!(list[2].action, HomeAction::Act(Action::Preferences));

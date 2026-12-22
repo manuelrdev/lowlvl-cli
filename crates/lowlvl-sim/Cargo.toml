@@ -1,0 +1,35 @@
+[package]
+name = "lowlvl-sim"
+description = "Fritzing-inspired circuit and microcontroller simulator, CPU-only (winit, softbuffer, tiny-skia, resvg)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "lowlvl-sim"
+path = "src/main.rs"
+
+[dependencies]
+lowlvl-core.workspace = true
+lowlvl-sim-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+clap.workspace = true
+fontdue = { version = "0.9", default-features = false, features = ["std"] }
+softbuffer = "0.4"
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
+sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

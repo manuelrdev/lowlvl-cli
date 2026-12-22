@@ -209,7 +209,8 @@ async function verifyImages(browser, origin) {
     },src);
     assert.ok(w>0&&h>0,file);
     // lowlvl-desktop renders: 152×42 cells of its own 2× CPU font grid.
-    if(png)assert.deepEqual([w,h],/[\\/]desktop[\\/]/.test(file)?[2736,1470]:[3080,1552],file);
+    // lowlvl-sim captures: a 1360×840 window rendered headlessly at 2×.
+    if(png)assert.deepEqual([w,h],/[\\/]desktop[\\/]/.test(file)?[2736,1470]:/[\\/]sim[\\/]/.test(file)?[2720,1680]:[3080,1552],file);
   }
   for(const route of ["/","/wiki/hardware/boards-drivers/"]){
     await page.goto(origin+route);
@@ -443,10 +444,16 @@ async function checkStudio(page) {
   await tab(1);
   await page.locator(tile(7)).focus();
   for (const [direction,id] of [["Down",9],["Down",11],["Down",12],["Right",13],["Right",14],
-    ["Up",15],["Up",10],["Up",8],["Left",7]]) {
+    ["Up",16],["Left",15],["Up",10],["Up",8],["Left",7]]) {
     await key("Arrow"+direction);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.tile), String(id));
   }
+  // the Circuit Simulator tile shows how a linked lowlvl-sim appears
+  await click(tile(16));
+  const sim = await page.locator("#st-modal").textContent();
+  assert.ok(sim.includes("[SIM] Arduino Uno") && sim.includes("sim://127.0.0.1"), sim);
+  await click("#local-close");
+  assert.equal(await page.locator("#st-modal").isHidden(), true);
   await click(tile(9));
   await tab(4);
   for (const n of [3,1]) {

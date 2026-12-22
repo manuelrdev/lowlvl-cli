@@ -1,9 +1,9 @@
 [workspace]
-members = ["crates/lowlvl-core", "crates/lowlvl-engine", "crates/lowlvl-tui", "crates/lowlvl-desktop"]
+members = ["crates/lowlvl-core", "crates/lowlvl-engine", "crates/lowlvl-tui", "crates/lowlvl-desktop", "crates/lowlvl-sim-core", "crates/lowlvl-sim"]
 resolver = "3"
 
 [workspace.package]
-version = "1.3.0"
+version = "1.4.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -11,9 +11,10 @@ repository = "https://github.com/manuelrdev/lowlvl-cli"
 authors = ["Emanuel Ramos"]
 
 [workspace.dependencies]
-lowlvl-core = { path = "crates/lowlvl-core", version = "1.3.0" }
-lowlvl-engine = { path = "crates/lowlvl-engine", version = "1.3.0" }
-lowlvl-tui = { path = "crates/lowlvl-tui", version = "1.3.0" }
+lowlvl-core = { path = "crates/lowlvl-core", version = "1.4.0" }
+lowlvl-engine = { path = "crates/lowlvl-engine", version = "1.4.0" }
+lowlvl-tui = { path = "crates/lowlvl-tui", version = "1.4.0" }
+lowlvl-sim-core = { path = "crates/lowlvl-sim-core", version = "1.4.0" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 ropey = "1.6"
 unicode-width = "0.2.3"

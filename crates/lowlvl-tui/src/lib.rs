@@ -34,6 +34,7 @@ pub mod packages;
 pub mod rtos_ui;
 mod sections;
 mod serialglue;
+mod simglue;
 mod storage_ui;
 mod studio;
 pub mod style;
@@ -295,6 +296,7 @@ pub fn run_on<S: Surface>(
             app.start_plot(port, baud)?;
         } else {
             spawn_background(&app);
+            app.start_sim_link();
         }
         let mut mouse_on = app.config.mouse_enabled;
         surface.set_mouse(mouse_on)?;

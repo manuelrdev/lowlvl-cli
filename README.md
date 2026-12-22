@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.3.0): try it and report feedback
+## Public test (v1.4.0): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 
@@ -29,9 +29,10 @@ Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](
 2. Watch the board in the Serial Monitor (`Ctrl+3`) and the Braille Plotter (`Ctrl+4`). Drag the A and B cursors.
 3. Unplug the board: Serial, Plotter and Run dim, and opening one shows **No Board Connected** with Rescan and Boards Manager.
 4. Open **5: Libs & Pkgs**, search for a library such as `servo`, read its Details and install it (every install asks **[Y] / [N]** first). Then open a second plotter with `Opt+P` / `Alt+P` → 2.
-5. **New in 1.3.0:** Home → **New C/C++ or RTOS Project**. Build a C++20 CMake project and step through it with the integrated debugger (`F9` breakpoint, `F5`/`F10`/`F11`), or run the FreeRTOS simulator and watch its tasks in the **RTOS Manager** (`Opt+Shift+R` / `Alt+Shift+R`). `lowlvl-cli setup-cpp` installs any missing compilers, CMake, Ninja or debuggers.
+5. **New in 1.4.0:** download **lowlvl-sim**, the companion circuit simulator, and open it from Home → Tools → **Circuit Simulator** (or the `[Sim]` button in Code Studio). Once it is running, Home shows `Board : [SIM] Arduino UNO R3` and `Port : sim://127.0.0.1:… (Virtual USB)`. `Ctrl+U` then flashes your sketch into the simulated board, and its serial output appears in the Serial Monitor. See the [Circuit Simulator guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/circuit-simulator/).
+6. **New in 1.3.0:** Home → **New C/C++ or RTOS Project**. Build a C++20 CMake project and step through it with the integrated debugger (`F9` breakpoint, `F5`/`F10`/`F11`), or run the FreeRTOS simulator and watch its tasks in the **RTOS Manager** (`Opt+Shift+R` / `Alt+Shift+R`). `lowlvl-cli setup-cpp` installs any missing compilers, CMake, Ninja or debuggers.
 
-**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Learn electronics](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/learn-electronics/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [C/C++ IDE](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/cpp-ide-guide/) · [RTOS overview](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/rtos-overview/) · [Language reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
+**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Learn electronics](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/learn-electronics/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [C/C++ IDE](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/cpp-ide-guide/) · [RTOS overview](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/rtos-overview/) · [Circuit Simulator](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/circuit-simulator/) · [Language reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
 
 **Report what you find**
 
@@ -45,17 +46,18 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 
 **App size on Apple Silicon** · about 11 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
 
-## Two editions
+## Two editions and a simulator
 
-| | **lowlvl-cli** | **lowlvl-desktop** |
-|---|---|---|
-| Runs in | any terminal, SSH, tmux, a Pi console | its own native window (macOS, Windows, Linux) |
-| Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX |
-| Binary (Apple Silicon, v1.3.0) | 11.2 MB | 11.6 MB |
-| Idle memory on macOS (measured) | 9 MB RSS | 61 MB footprint at 1280×720, 84 MB at 1920×1080 |
-| Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` |
+| | **lowlvl-cli** | **lowlvl-desktop** | **lowlvl-sim** |
+|---|---|---|---|
+| What | the IDE, in a terminal | the same IDE in its own native window | circuit and microcontroller simulator |
+| Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX | CPU-only (tiny-skia + softbuffer), no GPU API |
+| Binary (Apple Silicon, v1.4.0) | 11.9 MB | 12.4 MB | 5.7 MB |
+| Memory on macOS (measured) | 9.7 MB RSS idle | 61 MB footprint at 1280×720, 84 MB at 1920×1080 | 145 MB footprint (High) / 116 MB (Legacy), running, 2720×1654 px |
+| Frame rate (measured) | n/a | n/a | about 52 FPS High · 29 FPS Legacy |
+| Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` | `lowlvl-sim-<version>-<target>` |
 
-Both are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings and Developer folder.
+All three are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings, themes and Developer folder. lowlvl-sim links with lowlvl-cli over loopback only (`127.0.0.1`, token-checked): `Ctrl+U` flashes the simulated board, and its serial output and probes reach the Serial Monitor and Plotter. The lowlvl-sim figures come from a Blink circuit running on Apple Silicon. `lowlvl-sim --stats` prints them on your machine.
 
 > **Windows tip:** verify the zip with the release's `checksums.txt` (SHA-256, `Get-FileHash`). Until the `.exe` is code-signed, SmartScreen may warn: choose **More info → Run anyway**.
 

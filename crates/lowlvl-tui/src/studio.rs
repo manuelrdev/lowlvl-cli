@@ -49,6 +49,7 @@ pub struct Desk {
     pub(crate) built: Option<crate::jobs::UploadTarget>,
     pub dialog: Option<Box<crate::dialog::Dialog>>,
     pub bridge: crate::bridge::Bridge,
+    pub sim: crate::simglue::SimState,
     pub home: Vec<(Rect, usize)>,
     pub modules: Vec<(Rect, usize)>,
     pub filter_hit: Rect,
@@ -380,6 +381,23 @@ impl App {
                 _ => self.desk.optimization = b,
             }
             x = b.right() + 1;
+        }
+        // [Sim] opens lowlvl-sim; it sits just left of Split/Plotter.
+        if right_start.saturating_sub(left_end + 1) >= 16 {
+            let sim = if self.desk.sim.live.is_some() {
+                "[● Sim]"
+            } else {
+                "[Sim]"
+            };
+            let w = crate::editor::view::display_width(sim) as u16;
+            let b = Rect::new(right_start - w - 1, r.y, w, 1);
+            f.render_widget(
+                Paragraph::new(sim).style(p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent2))),
+                b,
+            );
+            crate::hover::button(b);
+            self.desk.buttons.push((b, Action::CircuitSimulator));
+            right_start = b.x;
         }
         // [Mode: …] badge between the left buttons and Split/Plotter.
         let gap = right_start.saturating_sub(left_end + 1);

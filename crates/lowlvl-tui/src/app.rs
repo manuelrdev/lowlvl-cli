@@ -1568,10 +1568,15 @@ impl App {
             let port = &info.name;
             let board = self.board_name(info);
             lines.push((format!("Board: {board}"), Health::Ok));
-            lines.push((
-                format!("Port: {port} @ {}", self.config.serial.default_baud),
-                Health::Ok,
-            ));
+            if info.is_sim() {
+                lines.push((format!("Port: {port} (Virtual USB)"), Health::Ok));
+                lines.push(("Status: ● Connected to lowlvl-sim".into(), Health::Ok));
+            } else {
+                lines.push((
+                    format!("Port: {port} @ {}", self.config.serial.default_baud),
+                    Health::Ok,
+                ));
+            }
         }
         let (mood, speech) = self.robot_says();
         let update = self.board_status();

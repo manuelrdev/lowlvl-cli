@@ -19,6 +19,7 @@ pub mod process_registry;
 pub mod project;
 pub mod rtos;
 pub mod serial;
+pub mod sim;
 pub mod storage;
 pub mod toolchain;
 pub mod updater;

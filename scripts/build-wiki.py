@@ -44,7 +44,8 @@ NAV = [
         "guides/updates-and-feedback"]),
     ("cpp-rtos", "C/C++ & RTOS", [
         "guides/cpp-ide-guide", "guides/rtos-overview", "guides/rtos-board-catalog",
-        "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks"]),
+        "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks",
+        "guides/circuit-simulator"]),
     ("installation", "Installation", [
         "installation/requirements", "installation/offline",
         ("Guides", ["installation/macos", "installation/windows", "installation/linux"]),
@@ -222,10 +223,10 @@ class Renderer:
                 out.append(site.split("<!-- boards:start -->")[1].split("<!-- boards:end -->")[0])
                 i += 1
                 continue
-            image = re.fullmatch(r"!\[([^]]+)\]\(screenshots/([a-z-]+)\.png\)", st)
+            image = re.fullmatch(r"!\[([^]]+)\]\((screenshots|sim)/([a-z-]+)\.png\)", st)
             if image:
-                caption, name = image.groups()
-                src = rel(self.page.path, "../assets/screenshots/" + name + ".png")
+                caption, folder, name = image.groups()
+                src = rel(self.page.path, f"../assets/{folder}/{name}.png")
                 label = html.escape(caption)
                 out.append(f'<figure class="screen"><img src="{src}" alt="{label}"><figcaption>{label}</figcaption></figure>')
                 i += 1

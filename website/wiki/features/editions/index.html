@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.3.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.4.0</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -90,6 +90,7 @@
 <li><a href="../../guides/rtos-zephyr/">Zephyr</a></li>
 <li><a href="../../guides/rtos-qnx/">QNX SDP 8.0</a></li>
 <li><a href="../../guides/rtos-vxworks/">VxWorks SDK</a></li>
+<li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 </ul></details>
 <details class="group" data-group="installation"><summary>Installation</summary><ul>
 <li><a href="../../installation/requirements/">System Requirements</a></li>
@@ -160,16 +161,21 @@ lowlvl-cli --debug-mouse   # show the mouse events your terminal sends</code></p
 lowlvl-desktop sketch.ino  # open a sketch
 lowlvl-desktop --font-size 17</code></pre></div>
 <p>Debuggers and other tools that need a terminal ask you to use lowlvl-cli instead. Updates are downloaded from the releases page.</p>
+<h2 id="lowlvl-sim-circuit-simulator">lowlvl-sim (circuit simulator)<a class="anchor" href="#lowlvl-sim-circuit-simulator" aria-label="Link to this section" translate="no">#</a></h2>
+<p>lowlvl-sim is a separate download: a circuit and microcontroller simulator that either edition can flash with <code translate="no">Ctrl+U</code>. It is drawn on the CPU too. See the <a href="../../guides/circuit-simulator/">Circuit Simulator guide</a>.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-sim                 # open the simulator (Blink template)
+lowlvl-sim circuit.lsim    # open a saved circuit
+lowlvl-sim --legacy        # 1x, 30 FPS mode for older machines</code></pre></div>
 <h2 id="downloads">Downloads<a class="anchor" href="#downloads" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Every release has both archives:</p>
-<div class="table"><table><thead><tr><th>System</th><th>lowlvl-cli</th><th>lowlvl-desktop</th></tr></thead><tbody><tr><td>macOS Apple Silicon</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td></tr><tr><td>macOS Intel</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td></tr><tr><td>Windows x64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td></tr><tr><td>Linux x86_64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-unknown-linux-musl.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-unknown-linux-gnu.tar.gz</code></td></tr><tr><td>Linux arm64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-aarch64-unknown-linux-musl.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-aarch64-unknown-linux-gnu.tar.gz</code></td></tr></tbody></table></div>
+<p>Every release has the archives for both editions and the simulator:</p>
+<div class="table"><table><thead><tr><th>System</th><th>lowlvl-cli</th><th>lowlvl-desktop</th><th>lowlvl-sim</th></tr></thead><tbody><tr><td>macOS Apple Silicon</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td><td><code translate="no">lowlvl-sim-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td></tr><tr><td>macOS Intel</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td><td><code translate="no">lowlvl-sim-&lt;version&gt;-x86_64-apple-darwin.tar.gz</code> (<code translate="no">.app</code>)</td></tr><tr><td>Windows x64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td><td><code translate="no">lowlvl-sim-&lt;version&gt;-x86_64-pc-windows-msvc.zip</code></td></tr><tr><td>Linux x86_64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-x86_64-unknown-linux-musl.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-x86_64-unknown-linux-gnu.tar.gz</code></td><td><code translate="no">lowlvl-sim-&lt;version&gt;-x86_64-unknown-linux-gnu.tar.gz</code></td></tr><tr><td>Linux arm64</td><td><code translate="no">lowlvl-cli-&lt;version&gt;-aarch64-unknown-linux-musl.tar.gz</code></td><td><code translate="no">lowlvl-desktop-&lt;version&gt;-aarch64-unknown-linux-gnu.tar.gz</code></td><td><code translate="no">lowlvl-sim-&lt;version&gt;-aarch64-unknown-linux-gnu.tar.gz</code></td></tr></tbody></table></div>
 <h2 id="measured-on-macos-v1-2-0">Measured on macOS (v1.2.0)<a class="anchor" href="#measured-on-macos-v1-2-0" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th></th><th>lowlvl-cli</th><th>lowlvl-desktop</th></tr></thead><tbody><tr><td>Binary</td><td>11.2 MB</td><td>11.6 MB</td></tr><tr><td>Idle memory</td><td>9 MB RSS</td><td>61 MB footprint at 1280×720, 84 MB at 1920×1080</td></tr><tr><td>Idle CPU</td><td>0.0 %</td><td>0.0–0.6 %</td></tr><tr><td>First painted frame</td><td>under 15 ms</td><td>about 195 ms at 2560×1600</td></tr></tbody></table></div>
 <p>The window edition uses more memory because the operating system keeps its own copies of the window's pixels. Numbers on other systems and older hardware are estimates until measured.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/components/"><span>← Previous</span><b>Installed Components &amp; Why</b></a><a class="next" href="../../hardware/boards-drivers/"><span>Next →</span><b>Boards &amp; USB Drivers</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#lowlvl-cli-terminal">lowlvl-cli (terminal)</a></li><li class="l2"><a href="#lowlvl-desktop-window">lowlvl-desktop (window)</a></li><li class="l2"><a href="#downloads">Downloads</a></li><li class="l2"><a href="#measured-on-macos-v1-2-0">Measured on macOS (v1.2.0)</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#lowlvl-cli-terminal">lowlvl-cli (terminal)</a></li><li class="l2"><a href="#lowlvl-desktop-window">lowlvl-desktop (window)</a></li><li class="l2"><a href="#lowlvl-sim-circuit-simulator">lowlvl-sim (circuit simulator)</a></li><li class="l2"><a href="#downloads">Downloads</a></li><li class="l2"><a href="#measured-on-macos-v1-2-0">Measured on macOS (v1.2.0)</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/features/editions.md" rel="noopener">Edit page on GitHub</a>

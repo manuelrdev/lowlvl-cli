@@ -800,7 +800,7 @@ int main() {
   let meter = 0, selected = 0, preferred = 0;
   const model = window.lowlvlManifest;
   const groups = [model.quick, ["Blink.ino","rgb_demo.ino","sensor.hpp","sensor.cpp"], model.tools];
-  const rows = [[7,8],[9,10],[11,15],[12,13,14]];
+  const rows = [[7,8],[9,10],[11,15,16],[12,13,14]];
   const buffers = new Map(), saved = new Map();
   let split = false, secondary = "header", hex = false;
   const scope = {trigger:0,advanced:false, axes:true, grid:true, cursors:true, zoom:1, offset:0, a:.25, b:.75, active:null, drag:null};
@@ -874,7 +874,7 @@ int main() {
     const tabs=ids.map(id=>action("file-"+id,sample(id).file+(sample(id).preview?" [Example]":"")+(isDirty(id)?" ●":""),id===S.ex.id)+action("close-"+id,"×")).join("");
     const tool=(id,label,key)=>{const off=(id==="run"&&!runReady())||(id==="plot-choice"&&!plotReady());return action(id,t(label)+" ("+key+")",id==="split"?split||inlinePlot:undefined).replace("<button ",off?'<button class="unavailable" ':"<button ");};
     $("files").innerHTML=`<div class="code-tabs">${tabs}${action("new-file","[+]")}${S.ex.kind==="cpp"?"":action("select-board",t("Select Board"))}</div>
-      <div class="code-tools">${tool("run","Run","Ctrl+U")}${tool("verify","Verify","Ctrl+R")}${tool("save","Save","Ctrl+S")}${tool("examples","Examples",alt+"+E")}${tool("split","Split",alt+"+S")}${tool("plot-choice","Plotter",alt+"+P")}${action("opt",optimization+" ▾")}${action("mode","["+modeBadge()+"]")}</div>`+
+      <div class="code-tools">${tool("run","Run","Ctrl+U")}${tool("verify","Verify","Ctrl+R")}${tool("save","Save","Ctrl+S")}${tool("examples","Examples",alt+"+E")}${action("sim","[Sim]")}${tool("split","Split",alt+"+S")}${tool("plot-choice","Plotter",alt+"+P")}${action("opt",optimization+" ▾")}${action("mode","["+modeBadge()+"]")}</div>`+
       (split?action("link",alt+"+L "+t("Link A ↔ B"),linked):"");
     const other=$("other-file");
     other.hidden=!split;
@@ -904,6 +904,14 @@ int main() {
     $("local-close").onclick=()=>{m.hidden=true;m.replaceChildren();$("st-term").focus();};
     form.onkeydown=e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();$("local-close").click();}};
     return form;
+  }
+  // lowlvl-sim, the companion circuit simulator: how the simulated board
+  // appears in ENVIRONMENT STATUS once it is linked.
+  function simDialog(){
+    localDialog("Circuit Simulator (lowlvl-sim)",`<pre>Board  : [SIM] Arduino Uno
+Port   : sim://127.0.0.1:47321 (${esc(t("Virtual USB"))})
+Status : ● ${esc(t("Connected to lowlvl-sim"))}
+Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter."))}</p>`);
   }
   function choose(title,rows,index,select){
     const form=localDialog(title,rows.map((row,i)=>`<button type="button" data-choice="${i}">[${i+1}] ${esc(row)}</button>`).join(""));
@@ -1183,6 +1191,7 @@ int main() {
         const message=id==="sync-proto"?"shared_proto.h ✓":id==="send-a"?"A → B · PING A":"B → A · PING B";
         packets=[...packets.slice(-4),new Date().toLocaleTimeString()+" "+message];fileTabs();return;
       }
+      case "sim":return simDialog();
       case "split":if(inlinePlot){inlinePlot=false;fileTabs();return;}split=!split;if(S.ex.id==="header")secondary="sensor";if(S.ex.id==="sensor")secondary="header";fileTabs();break;
       case "syntax":syntax=!syntax;renderEditor();fileTabs();break;
       case "edit":return setWin(2);
@@ -1265,13 +1274,13 @@ int main() {
       <div class="dash-grid">${groups.map((g,i) => `<section><b>${tr(headings[i])}</b><div>${homeOrder(g.map(k => labels.indexOf(k))).map(tile).join("")}</div></section>`).join("")}</div>`;
     if (focus) focusTile();
   }
-  // Tile ids stay stable (15 is RTOS Manager); on screen it sits beside the
-  // Firmware Memory Inspector (11), above the three small tools, as in the TUI.
+  // Tile ids stay stable (15 is RTOS Manager, 16 the Circuit Simulator); on
+  // screen they sit beside the Firmware Memory Inspector (11), above the three
+  // small tools, as in the TUI.
   function homeOrder(ids) {
-    const at = ids.indexOf(15), mem = ids.indexOf(11);
-    if (at < 0 || mem < 0) return ids;
-    const out = ids.filter(i => i !== 15);
-    out.splice(out.indexOf(11) + 1, 0, 15);
+    if (!ids.includes(11)) return ids;
+    const out = ids.filter(i => i !== 15 && i !== 16);
+    out.splice(out.indexOf(11) + 1, 0, ...[15, 16].filter(i => ids.includes(i)));
     return out;
   }
   function tile(i) {
@@ -1322,6 +1331,7 @@ int main() {
     // New Project: Arduino sketch, C/C++ (CMake) or RTOS (from the catalog).
     if(i===1)return choose(t("New Project"),[t("Arduino Sketch (.ino)"),t("C / C++ Project (Native · CMake)"),t("RTOS Project (FreeRTOS · Zephyr · QNX · VxWorks)")],0,k=>{if(k===0)draft();else if(k===1){modeOverride="auto";openFile("sensor");}else{libSection="rtos";setWin(5);}});
     if(i===15){libSection="rtos";setWin(5);return;}
+    if(i===16)return simDialog();
     if(i===2){category=0;collapsed=false;setWin(6);}
     else if(i<7)return openFile(["blink","sensor",null,"blink","rgb","header","sensor"][i]);
     else if([9,10].includes(i))setWin(i===9?3:4);

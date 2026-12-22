@@ -237,10 +237,7 @@ impl App {
         if let Some(p) = &self.selected_port {
             return Some(p.clone());
         }
-        self.ports
-            .iter()
-            .find(|p| p.usb.is_some())
-            .map(|p| p.name.clone())
+        self.default_board_port()
     }
 
     /// Verify / upload / export / debug for the current project.
@@ -449,6 +446,12 @@ impl App {
                     return;
                 }
             }
+        }
+        if intent == Intent::Upload
+            && let Some(p) = &port
+            && self.sim_native_upload(p, &sketch)
+        {
+            return;
         }
         let build_dir = project.build_dir(env_name);
         let mut req = match CompileRequest::from_env(&sketch, env) {
@@ -955,6 +958,13 @@ impl App {
         };
         if self.board_target(&port).is_some_and(|f| f != fqbn) {
             self.set_status("Target changed. Verify again before uploading.", true);
+            return;
+        }
+        if self.sim_for(&port).is_some() {
+            match crate::simglue::built_hex(&build_dir) {
+                Some(hex) => self.sim_flash(lowlvl_core::simlink::FirmwareFormat::Hex, hex, fqbn),
+                None => self.set_status(format!("no .hex image in {}", build_dir.display()), true),
+            }
             return;
         }
         let Some(cli_path) = self

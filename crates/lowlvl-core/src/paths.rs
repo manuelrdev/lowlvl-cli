@@ -167,6 +167,19 @@ impl AppPaths {
         self.cache_dir.clone()
     }
 
+    /// Parts imported into lowlvl-sim: `<root>/sim-parts/<part-id>/`.
+    pub fn sim_parts_dir(&self) -> PathBuf {
+        match &self.portable_root {
+            Some(root) => root.join("sim-parts"),
+            None => self.config_dir.join("sim-parts"),
+        }
+    }
+
+    /// lowlvl-sim's own settings (theme, performance mode, view toggles).
+    pub fn sim_settings_file(&self) -> PathBuf {
+        self.config_dir.join("sim.toml")
+    }
+
     /// Portable installs only: `bin/`, `arduino-data/`, `sketches/`.
     pub fn portable_bin(&self) -> Option<PathBuf> {
         self.portable_root.as_ref().map(|r| r.join("bin"))
@@ -232,6 +245,38 @@ impl AppPaths {
         }
         copied
     }
+}
+
+/// An installed lowlvl program (`lowlvl-sim`, `lowlvl-desktop`, …): beside
+/// this executable (also inside a sibling macOS `.app`), in `/Applications`,
+/// then on `PATH`.
+pub fn find_companion(name: &str) -> Option<PathBuf> {
+    let file = if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    };
+    let mut candidates = Vec::new();
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(Path::to_path_buf))
+    {
+        candidates.push(dir.join(&file));
+        // Foo.app/Contents/MacOS/foo → the folder holding Foo.app
+        if let Some(apps) = dir.ancestors().nth(3) {
+            candidates.push(apps.join(format!("{name}.app/Contents/MacOS/{name}")));
+            candidates.push(apps.join(&file));
+        }
+    }
+    if cfg!(target_os = "macos") {
+        candidates.push(PathBuf::from(format!(
+            "/Applications/{name}.app/Contents/MacOS/{name}"
+        )));
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        candidates.extend(std::env::split_paths(&path).map(|d| d.join(&file)));
+    }
+    candidates.into_iter().find(|p| p.is_file())
 }
 
 /// Accept only `[A-Za-z0-9._-]{1,64}` with no leading dot and no `..`.

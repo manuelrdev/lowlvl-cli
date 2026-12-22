@@ -1,22 +1,36 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# Build the lowlvl-desktop release archive for one target.
+# Build the release archive of a GUI app (lowlvl-desktop or lowlvl-sim) for
+# one target.
 #
-#   scripts/package-desktop.sh <target-triple> <version> <path-to-binary> <out-dir>
+#   scripts/package-desktop.sh <target-triple> <version> <path-to-binary> <out-dir> [app]
 #
-# Produces <out-dir>/lowlvl-desktop-<version>-<target>.tar.gz (.zip on
-# Windows). macOS archives hold lowlvl-desktop.app; Linux archives add a
-# .desktop entry and icon. The bundled font's licence is included.
+# Produces <out-dir>/<app>-<version>-<target>.tar.gz (.zip on Windows).
+# macOS archives hold <app>.app; Linux archives add a .desktop entry and
+# icon; Windows archives add a script that makes a desktop shortcut. The
+# bundled font's licence is included. <app> defaults to lowlvl-desktop.
 set -eu
 
-if [ "$#" -ne 4 ]; then
-    echo "usage: $0 <target> <version> <binary> <out-dir>" >&2
+if [ "$#" -ne 4 ] && [ "$#" -ne 5 ]; then
+    echo "usage: $0 <target> <version> <binary> <out-dir> [lowlvl-desktop|lowlvl-sim]" >&2
     exit 2
 fi
 target=$1
 version=${2#v}
 binary=$3
 out=$4
+app=${5:-lowlvl-desktop}
+case "$app" in
+    lowlvl-desktop)
+        comment="Arduino and C/C++ IDE in its own window (CPU-only)"
+        categories="Development;IDE;Electronics;"
+        exec_args="%F" ;;
+    lowlvl-sim)
+        comment="Circuit and microcontroller simulator for lowlvl-cli (CPU-only)"
+        categories="Development;Electronics;Education;"
+        exec_args="%f" ;;
+    *) echo "unknown app: $app" >&2; exit 2 ;;
+esac
 root=$(cd "$(dirname "$0")/.." && pwd)
 
 case "$version" in
@@ -27,7 +41,7 @@ case "$target" in
 esac
 [ -f "$binary" ] || { echo "binary not found: $binary" >&2; exit 1; }
 
-name="lowlvl-desktop-$version-$target"
+name="$app-$version-$target"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT INT TERM
 dir="$stage/$name"
@@ -39,23 +53,23 @@ cp "$root/crates/lowlvl-desktop/assets/fonts/LICENSE-DejaVu.txt" "$dir/"
 
 case "$target" in
     *apple-darwin)
-        app="$dir/lowlvl-desktop.app/Contents"
-        mkdir -p "$app/MacOS" "$app/Resources"
-        cp "$binary" "$app/MacOS/lowlvl-desktop"
-        chmod 755 "$app/MacOS/lowlvl-desktop"
-        cp "$root/assets/icons/lowlvl-cli.icns" "$app/Resources/lowlvl-desktop.icns"
-        cat > "$app/Info.plist" <<PLIST
+        bundle="$dir/$app.app/Contents"
+        mkdir -p "$bundle/MacOS" "$bundle/Resources"
+        cp "$binary" "$bundle/MacOS/$app"
+        chmod 755 "$bundle/MacOS/$app"
+        cp "$root/assets/icons/lowlvl-cli.icns" "$bundle/Resources/$app.icns"
+        cat > "$bundle/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>lowlvl-desktop</string>
-  <key>CFBundleDisplayName</key><string>lowlvl-desktop</string>
-  <key>CFBundleIdentifier</key><string>io.github.manuelrdev.lowlvl-desktop</string>
+  <key>CFBundleName</key><string>$app</string>
+  <key>CFBundleDisplayName</key><string>$app</string>
+  <key>CFBundleIdentifier</key><string>io.github.manuelrdev.$app</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>CFBundleExecutable</key><string>lowlvl-desktop</string>
-  <key>CFBundleIconFile</key><string>lowlvl-desktop.icns</string>
+  <key>CFBundleExecutable</key><string>$app</string>
+  <key>CFBundleIconFile</key><string>$app.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -64,21 +78,34 @@ case "$target" in
 PLIST
         ;;
     *windows*)
-        cp "$binary" "$dir/lowlvl-desktop.exe"
+        cp "$binary" "$dir/$app.exe"
+        # run once (right-click → Run with PowerShell) to add a desktop shortcut
+        cat > "$dir/Create desktop shortcut.ps1" <<PS1
+# Adds a desktop shortcut to $app.exe in this folder.
+\$exe = Join-Path \$PSScriptRoot '$app.exe'
+\$link = Join-Path ([Environment]::GetFolderPath('Desktop')) '$app.lnk'
+\$shell = New-Object -ComObject WScript.Shell
+\$s = \$shell.CreateShortcut(\$link)
+\$s.TargetPath = \$exe
+\$s.WorkingDirectory = \$PSScriptRoot
+\$s.Description = '$comment'
+\$s.Save()
+Write-Host "Created \$link"
+PS1
         ;;
     *)
-        cp "$binary" "$dir/lowlvl-desktop"
-        chmod 755 "$dir/lowlvl-desktop"
-        cp "$root/assets/icons/lowlvl-cli.png" "$dir/lowlvl-desktop.png"
-        cat > "$dir/lowlvl-desktop.desktop" <<DESKTOP
+        cp "$binary" "$dir/$app"
+        chmod 755 "$dir/$app"
+        cp "$root/assets/icons/lowlvl-cli.png" "$dir/$app.png"
+        cat > "$dir/$app.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=lowlvl-desktop
-Comment=Arduino and C/C++ IDE in its own window (CPU-only)
-Exec=lowlvl-desktop %F
-Icon=lowlvl-desktop
+Name=$app
+Comment=$comment
+Exec=$app $exec_args
+Icon=$app
 Terminal=false
-Categories=Development;IDE;Electronics;
+Categories=$categories
 DESKTOP
         ;;
 esac

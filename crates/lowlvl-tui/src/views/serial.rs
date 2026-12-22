@@ -656,6 +656,12 @@ impl PlotView {
             }
         }
     }
+    /// One already-split line (simulator probe samples).
+    pub fn feed_line(&mut self, line: &str) {
+        if !self.paused && self.data.push_line(line) {
+            self.pause_on_trigger();
+        }
+    }
     pub fn pause_on_trigger(&mut self) {
         if self.scope.trigger == "Single"
             && let Some(s) = self.data.series.first()
