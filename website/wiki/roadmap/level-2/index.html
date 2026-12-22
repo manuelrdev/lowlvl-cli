@@ -182,33 +182,100 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">Read a waveform, a schematic and a datasheet, and check that they agree.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Pass every required exercise of <a href="../../roadmap/level-1/">Level 1</a>.</p>
+<p>Pass every required exercise of <a href="../../roadmap/level-1/">Level 1</a>. You should be able to use Ohm's law and a voltage divider without looking them up.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>An oscilloscope draws voltage over time. Amplitude, period, duty cycle and rise time are all read from that one picture. A schematic shows what is connected, not where it sits on the board. A datasheet gives the limits that a part survives and the conditions under which it works as promised.</p>
-<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p>A pulse is high for 1.5 ms and repeats every 20 ms. Its frequency is <code translate="no">1 / 0.02 = 50 Hz</code> and its duty cycle is <code translate="no">1.5 / 20 = 7.5 %</code>.</p>
-<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<p>These three belong together. The schematic says what should be connected, the datasheet says what each part promises, and the oscilloscope shows what really happens.</p>
+<h3 id="what-an-oscilloscope-shows">What an oscilloscope shows<a class="anchor" href="#what-an-oscilloscope-shows" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A multimeter gives one number. An oscilloscope draws voltage over time, so it shows edges, pulses and noise. The screen is a grid. <strong>Volts per division</strong> sets the vertical scale and <strong>time per division</strong> the horizontal one. Count divisions, then multiply.</p>
+<div class="table"><table><thead><tr><th>Quantity</th><th>How to read it</th></tr></thead><tbody><tr><td>Peak-to-peak voltage</td><td>Lowest to highest level, in divisions × volts/div</td></tr><tr><td>Period <code translate="no">T</code></td><td>One rising edge to the next, in divisions × time/div</td></tr><tr><td>Frequency</td><td><code translate="no">f = 1 / T</code></td></tr><tr><td>Duty cycle</td><td>Time high / period, in percent</td></tr><tr><td>Rise time</td><td>From 10 % to 90 % of the step</td></tr><tr><td>Average</td><td>For a pulse that starts at 0 V: height × duty cycle</td></tr></tbody></table></div>
+<p>The <strong>trigger</strong> decides when the drawing starts. Set it to a rising edge at about half the signal's height, and each sweep starts at the same place, so the picture stands still. If the picture runs across the screen, the trigger level lies outside the signal.</p>
+<p><strong>DC coupling</strong> shows the signal as it is. <strong>AC coupling</strong> removes the constant part, which helps to see small ripple on a large supply voltage.</p>
+<h3 id="edges-and-the-rc-time-constant">Edges and the RC time constant<a class="anchor" href="#edges-and-the-rc-time-constant" aria-label="Link to this section" translate="no">#</a></h3>
+<p>No real edge is vertical. Any resistance and capacitance along the way form a low-pass filter. The voltage on the capacitor follows</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">v(t) = V x (1 - e^(-t / RC))</code></pre></div>
+<p>After one time constant <code translate="no">RC</code> it has reached 63 %, after five it is within 1 % of the final value. The 10 % to 90 % rise time is about <code translate="no">2.2 × RC</code>. One picture on the screen therefore tells you the capacitance on a line if you know the resistance.</p>
+<h3 id="the-probe-is-part-of-the-circuit">The probe is part of the circuit<a class="anchor" href="#the-probe-is-part-of-the-circuit" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Probe</th><th>Load on the circuit (typical)</th><th>Use</th></tr></thead><tbody><tr><td>1x</td><td>1 MΩ and about 100 pF</td><td>Small, slow signals</td></tr><tr><td>10x</td><td>10 MΩ and about 12 pF</td><td>Everything else</td></tr></tbody></table></div>
+<p>A 10x probe divides the signal by ten, and the channel has to be set to 10x to multiply it back. Compensate the probe first: connect it to the test output of the oscilloscope and turn its trimmer until the square wave has flat tops.</p>
+<p>Bandwidth limits what you can see: the fastest rise time is about <code translate="no">0.35 / bandwidth</code>.</p>
+<h3 id="reading-a-schematic">Reading a schematic<a class="anchor" href="#reading-a-schematic" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A schematic shows connections, not positions. A few conventions carry most of the meaning:</p>
 <ul>
-<li>The ground clip of a mains-powered oscilloscope is connected to earth. Clip it only to circuit ground.</li>
-<li>Absolute maximum ratings are damage limits, not operating conditions.</li>
-<li>Two lines that cross on a schematic are connected only where there is a dot.</li>
+<li>Lines join where there is a <strong>dot</strong>. Lines that only cross are not connected.</li>
+<li>A <strong>net label</strong> such as <code translate="no">SENSE</code> connects every place with the same name, even on another page.</li>
+<li>Supply symbols point up, ground symbols point down. All grounds with the same symbol are one node.</li>
+<li><code translate="no">R1</code>, <code translate="no">C3</code>, <code translate="no">U2</code> and <code translate="no">D1</code> are designators for resistor, capacitor, chip and diode. The parts list uses the same names.</li>
+<li>A bar over a name, a <code translate="no">#</code> or an <code translate="no">n</code> in front (<code translate="no">RESET#</code>, <code translate="no">nCS</code>) means active low: the signal does its job at 0 V.</li>
+<li>A small capacitor next to every chip, often 100 nF, is for <strong>decoupling</strong>. It delivers the short current pulses that the long supply line cannot, so it belongs right at the supply pins.</li>
+</ul>
+<p>To understand an unknown schematic, find the supplies first, then the connectors, then follow one signal at a time.</p>
+<h3 id="reading-a-datasheet">Reading a datasheet<a class="anchor" href="#reading-a-datasheet" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You rarely read all of it. Go to these places, in this order:</p>
+<ol>
+<li><strong>First page:</strong> what it is, and whether it fits at all.</li>
+<li><strong>Pin description:</strong> which pins must be connected, and to what.</li>
+<li><strong>Absolute maximum ratings:</strong> beyond these it breaks. They are not a place to work.</li>
+<li><strong>Recommended operating conditions:</strong> inside these, everything else in the document is true.</li>
+<li><strong>DC characteristics:</strong> currents and logic levels.</li>
+<li><strong>Timing:</strong> diagrams and a table with min and max.</li>
+<li><strong>Typical application:</strong> a circuit that the manufacturer has tested.</li>
+</ol>
+<p>Use the <strong>min</strong> and <strong>max</strong> columns for a design. <strong>Typ</strong> describes an average part at room temperature and promises nothing.</p>
+<p>Two chips understand each other when the sender's worst output is better than the receiver's worst input:</p>
+<ul>
+<li>high level: <code translate="no">VOH(min) ≥ VIH(min)</code></li>
+<li>low level: <code translate="no">VOL(max) ≤ VIL(max)</code></li>
+</ul>
+<p>What is left over is the <strong>noise margin</strong>.</p>
+<p>Timing works the same way. A receiver needs its data stable for the <strong>setup time</strong> before the clock edge and for the <strong>hold time</strong> after it. Check setup with the slowest path (all maximum delays) and hold with the fastest path (all minimum delays).</p>
+<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
+<p><strong>A button line needs a clean edge. The schematic shows a 10 kΩ pull-up to 5 V and 47 nF to ground. The logic input behind it has <code translate="no">VIH = 0.7 × VCC</code>. How long after the button is released does the input read high?</strong></p>
+<ol>
+<li><strong>Schematic.</strong> The capacitor charges from 5 V through 10 kΩ. <code translate="no">RC = 10 kΩ × 47 nF = 470 µs</code>.</li>
+<li><strong>Datasheet.</strong> At <code translate="no">VCC = 5 V</code>, a high level is guaranteed from <code translate="no">0.7 × 5 = 3.5 V</code>.</li>
+<li><strong>Calculate.</strong> <code translate="no">3.5 = 5 × (1 - e^(-t/RC))</code> gives <code translate="no">t = -RC × ln(0.3) = 1.2 × RC = 566 µs</code>.</li>
+<li><strong>Predict the picture.</strong> The rise time is <code translate="no">2.2 × 470 µs ≈ 1 ms</code>. At 1 V/div and 500 µs/div, the edge is 5 divisions high and climbs from 10 % to 90 % in about 2 divisions. Trigger on the rising edge at 2.5 V.</li>
+<li><strong>Compare.</strong> If the measured edge is twice as slow, some other part adds capacitance or the resistor is not what the schematic says.</li>
+</ol>
+<p>You can try this in lowlvl-sim: build the circuit, choose <strong>Probe</strong> (<code translate="no">P</code>), click the node and press <strong>Run</strong>.</p>
+<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>The ground clip is earth</p><p>On most mains-powered oscilloscopes, the ground clip is connected to the protective earth of the wall socket. Clip it only to the ground of a circuit that is isolated from mains. On any other point it makes a short circuit through the oscilloscope.</p></aside>
+<ul>
+<li><strong>Probe set to 10x, channel to 1x.</strong> Every voltage reads ten times too small.</li>
+<li><strong>Long ground lead.</strong> It is an inductor and adds ringing that is not in your circuit. Use the short spring for fast edges.</li>
+<li><strong>Time per division too slow.</strong> A fast signal can then look like a slow one (aliasing). Start fast and slow down.</li>
+<li><strong>Designing with typical values.</strong> The circuit works on your desk and fails in the cold.</li>
+<li><strong>Designing at the absolute maximum.</strong> The document promises survival there at best, not operation.</li>
+<li><strong>5 V into a 3.3 V part.</strong> Check the input's maximum rating, often <code translate="no">VCC + 0.3 V</code> or <code translate="no">VCC + 0.5 V</code>, before you connect it.</li>
+<li><strong>Trusting a crossing.</strong> No dot means no connection. When in doubt, check with the continuity test, with the power off.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>No exercises have been published for this level yet.</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl roadmap</code></pre></div>
+<p>Do them in this order. Level 3 opens when all six are passed.</p>
+<ul>
+<li><code translate="no">l2-read-the-scope</code>: Read a waveform</li>
+<li><code translate="no">l2-rc-rise-time</code>: Shape an edge with an RC filter</li>
+<li><code translate="no">l2-schematic-to-netlist</code>: Turn a schematic into a netlist</li>
+<li><code translate="no">l2-datasheet-limits</code>: Find the limits in a datasheet</li>
+<li><code translate="no">l2-timing-budget</code>: Work out a timing budget</li>
+<li><code translate="no">l2-probe-loading</code>: Choose the right probe</li>
+</ul>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l2-read-the-scope
+lowlvl check l2-read-the-scope
+lowlvl hint l2-read-the-scope</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Practical Electronics for Inventors</em>, 4th ed.: Chapter 7, oscilloscopes, pp. 575-577 and 598-610</li>
-<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): Chapter 13 (p. 525), Chapter 25 (p. 1035)</li>
-<li><em>Beginner's Guide to Reading Schematics</em>, 4th ed. (Gibilisco): Chapters 2 to 6</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592. §7.5.6 Oscilloscope Probes, pp. 600-607</li>
+<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055</li>
+<li><em>Beginner's Guide to Reading Schematics</em>, 4th ed. (Gibilisco): Chapter 3, PDF pp. 42-82</li>
+<li><em>Electronic Devices</em>, Conventional Current Version (Floyd): §2-9 The Diode Datasheet, pp. 67-70</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §1.6 logic levels and noise margins, pp. 21-24. §3.5 Timing of Sequential Logic, pp. 140-146</li>
 </ul>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-1/"><span>← Previous</span><b>Level 1: Electricity, Components &amp; Multimeter</b></a><a class="next" href="../../roadmap/level-3/"><span>Next →</span><b>Level 3: Binary, Logic Gates &amp; C Basics</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-an-oscilloscope-shows">What an oscilloscope shows</a></li><li class="l3"><a href="#edges-and-the-rc-time-constant">Edges and the RC time constant</a></li><li class="l3"><a href="#the-probe-is-part-of-the-circuit">The probe is part of the circuit</a></li><li class="l3"><a href="#reading-a-schematic">Reading a schematic</a></li><li class="l3"><a href="#reading-a-datasheet">Reading a datasheet</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-2.md" rel="noopener">Edit page on GitHub</a>

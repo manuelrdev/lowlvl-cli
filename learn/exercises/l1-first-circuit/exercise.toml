@@ -1,0 +1,54 @@
+id = "l1-first-circuit"
+title = "Light your first LED"
+level = 1
+order = 5
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["first.lsim"]
+problem = """
+first.lsim holds three loose parts: a 5 V supply, a resistor and a red LED.
+Open it in the simulator:
+
+    lowlvl-sim first.lsim
+
+Wire the parts into one loop, so that current flows from the supply's + through
+the resistor and the LED back to -. The resistor is 10 kohm, which leaves the
+LED almost dark. Select it and change its resistance until the LED carries
+between 10 mA and 20 mA. Then save the circuit (Ctrl+S, or Cmd+S on macOS) and
+check it.
+"""
+hints = [
+  "Current needs a closed loop: supply, resistor, LED and back. An LED conducts in one direction only, from anode to cathode.",
+  "Click a pin to start a wire and a second pin to end it. You need three wires: + to resistor pin 1, resistor pin 2 to the anode, cathode to -. Press Run and point at a wire to see its current.",
+  "The red LED takes about 2 V, so about 3 V is left for the resistor. For 15 mA that is 3 / 0.015 = 200 ohm. The standard value 220 ohm works well.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.3 Series Circuits"
+pages = "pp. 137-142"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.2.2 A Note on Circuit Simulator Programs"
+pages = "p. 558"
+
+[test_harness]
+file = "first.lsim"
+run_ms = 5
+
+[[test_harness.parts]]
+kind = "resistor"
+min = 1
+
+[[test_harness.parts]]
+kind = "led"
+min = 1
+max = 1
+
+[[test_harness.expect]]
+name = "the LED carries 10 mA to 20 mA"
+quantity = "amps"
+at = "led"
+min = 0.010
+max = 0.020

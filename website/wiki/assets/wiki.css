@@ -192,6 +192,7 @@ td code { white-space: nowrap; }
 .doc > p, .lesson > p, .welcome-intro > p { max-width: 82ch; }
 html[lang="en"] .english-only { display: none; }
 .english-only { color: var(--muted); }
+.lesson th, .lesson td { overflow-wrap: break-word; }
 .w-main, .welcome-hero > *, .welcome-card, .pager > * { min-width: 0; }
 .doc img { max-width: 100%; height: auto; }
 .welcome-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .7fr); align-items: center; gap: 2rem; padding: 1.5rem 0 2rem; }

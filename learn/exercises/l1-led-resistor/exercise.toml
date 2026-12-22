@@ -1,7 +1,7 @@
 id = "l1-led-resistor"
 title = "Choose an LED resistor"
 level = 1
-order = 10
+order = 20
 category = "electronics"
 mode = "measurement"
 starter_files = ["answers.toml"]

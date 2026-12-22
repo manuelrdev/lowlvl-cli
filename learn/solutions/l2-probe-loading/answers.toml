@@ -1,0 +1,4 @@
+rise_1x = "2.2 us"
+rise_10x = "264 ns"
+shown = "500 mV"
+scope_rise = "3.5 ns"

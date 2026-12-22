@@ -1,0 +1,5 @@
+circuit_1 = "S1"
+circuit_2 = "D1"
+circuit_3 = "R1"
+healthy_b = "2 V"
+healthy_current = "10.3 mA"

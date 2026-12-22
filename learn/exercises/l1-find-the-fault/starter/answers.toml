@@ -1,0 +1,6 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+circuit_1 = "TODO"            # S1, R1 or D1
+circuit_2 = "TODO"            # S1, R1 or D1
+circuit_3 = "TODO"            # S1, R1 or D1
+healthy_b = "TODO"            # voltage at B
+healthy_current = "TODO"      # current in the loop

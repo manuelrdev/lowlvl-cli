@@ -1,0 +1,5 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+min_period = "TODO"           # slowest path
+max_frequency = "TODO"        # 1 / period
+setup_margin = "TODO"         # time left at 10 MHz
+hold_margin = "TODO"          # fastest path minus tH

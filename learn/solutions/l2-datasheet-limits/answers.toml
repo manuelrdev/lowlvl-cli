@@ -1,0 +1,6 @@
+vcc_max = "5.5 V"
+vih = "3.5 V"
+sensor_at_5v = "no"
+sensor_at_3v3 = "yes"
+noise_margin = "1 V"
+junction = "96"

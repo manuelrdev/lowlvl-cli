@@ -1,0 +1,5 @@
+nominal = "4.7 kohm"
+lowest = "4465 ohm"
+ammeter = "series"
+power_state = "off"
+reading = "2.38 V"

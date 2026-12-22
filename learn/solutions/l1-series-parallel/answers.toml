@@ -1,0 +1,5 @@
+r23 = "1.32 kohm"
+r_total = "2.32 kohm"
+i_total = "2.155 mA"
+v_pair = "2.845 V"
+i_r3 = "862 uA"

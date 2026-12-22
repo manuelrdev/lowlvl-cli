@@ -36,5 +36,5 @@ lowlvl check l3-parity
 ## Book References
 
 - *Digital Design*, 6th ed. (Mano, Ciletti): Chapter 1, complements (PDF p. 112), §3.8 Exclusive-OR Function (PDF p. 229)
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §1.4 and §1.5, pp. 9-21
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §1.4 and §1.5, pp. 7-20
 - *C: Como Programar*, 6th ed. (Deitel, Deitel): Chapter 2 (PDF pp. 37-57)

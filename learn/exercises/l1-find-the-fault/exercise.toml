@@ -1,0 +1,71 @@
+id = "l1-find-the-fault"
+title = "Find the broken part"
+level = 1
+order = 40
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A 9 V battery feeds a switch S1, a resistor R1 (680 ohm) and an LED D1, all in
+series. The healthy LED drops 2.0 V.
+
+    9 V ---[ S1 ]--- A ---[ R1 680 ]--- B ---[ D1 ]--- 0 V
+
+Three of these circuits stay dark although S1 is closed. The black probe is on
+0 V, and the red one touches A, then B:
+
+    Circuit      A        B
+    1            0.0 V    0.0 V
+    2            9.0 V    9.0 V
+    3            9.0 V    0.0 V   (current from the battery: 0 mA)
+
+Exactly one part in each circuit is broken open. Name it: S1, R1 or D1.
+Then work out what a healthy circuit shows.
+"""
+hints = [
+  "An open part carries no current. Without current, a resistor has no voltage across it.",
+  "Follow the 9 V from the battery. The break is between the last point that still has 9 V and the first point that does not. If every point up to the LED has 9 V, the break is in the LED.",
+  "1: nothing gets past S1. 2: no current, so R1 drops nothing and the open D1 has all 9 V. 3: 9 V arrives at R1 but does not leave it. Healthy: B is at 2 V, and R1 has the other 7 V.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.8 Open and Short Circuits, §6.11 Troubleshooting Techniques"
+pages = "pp. 216-218, 222-223"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.2.11 Troubleshooting the Circuits You Build"
+pages = "pp. 570-571"
+
+[[test_harness.question]]
+id = "circuit_1"
+name = "Broken part in circuit 1"
+accept = ["s1", "switch"]
+nudge = "Where does the 9 V stop?"
+
+[[test_harness.question]]
+id = "circuit_2"
+name = "Broken part in circuit 2"
+accept = ["d1", "led"]
+nudge = "R1 has the same voltage at both ends, so no current flows"
+
+[[test_harness.question]]
+id = "circuit_3"
+name = "Broken part in circuit 3"
+accept = ["r1", "resistor"]
+nudge = "Where does the 9 V stop?"
+
+[[test_harness.question]]
+id = "healthy_b"
+name = "Healthy circuit: voltage at B"
+value = 2.0
+unit = "V"
+nudge = "B is at the top of the LED"
+
+[[test_harness.question]]
+id = "healthy_current"
+name = "Healthy circuit: current"
+value = 0.01029412
+unit = "A"
+nudge = "R1 has 9 V minus the LED voltage"

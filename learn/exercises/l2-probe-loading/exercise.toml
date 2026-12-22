@@ -1,0 +1,64 @@
+id = "l2-probe-loading"
+title = "Choose the right probe"
+level = 2
+order = 60
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A probe becomes part of the circuit. You look at a fast 0 V to 5 V edge that
+comes from a source with 10 kohm output resistance. You have:
+
+    1x probe      1 Mohm and 100 pF
+    10x probe     10 Mohm and 12 pF, divides the signal by 10
+
+1. What 10 % to 90 % rise time does the 1x probe cause by itself?
+2. And the 10x probe?
+3. You use the 10x probe, but the channel is still set to 1x. What amplitude
+   does the oscilloscope show for the 5 V signal?
+4. The oscilloscope has a bandwidth of 100 MHz. What is the shortest rise time
+   it can show? (rise time = 0.35 / bandwidth)
+"""
+hints = [
+  "The source resistance and the probe capacitance form an RC low-pass filter.",
+  "Rise time is 2.2 x R x C, with R the 10 kohm of the source. The megohms of the probe hardly matter here.",
+  "1: 2.2 x 10k x 100p. 2: 2.2 x 10k x 12p. 3: a tenth of 5 V. 4: 0.35 / 100 MHz.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.5.6 Oscilloscope Probes"
+pages = "pp. 600-607"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§25.7 Oscilloscope Attenuator and Compensating Probe"
+pages = "pp. 1053-1055"
+
+[[test_harness.question]]
+id = "rise_1x"
+name = "1. Rise time with the 1x probe"
+value = 2.2e-6
+unit = "s"
+nudge = "2.2 x R x C"
+
+[[test_harness.question]]
+id = "rise_10x"
+name = "2. Rise time with the 10x probe"
+value = 264e-9
+unit = "s"
+nudge = "2.2 x R x C"
+
+[[test_harness.question]]
+id = "shown"
+name = "3. Amplitude on the screen"
+value = 0.5
+unit = "V"
+nudge = "The probe divides, and nobody multiplies"
+
+[[test_harness.question]]
+id = "scope_rise"
+name = "4. Fastest visible rise time"
+value = 3.5e-9
+unit = "s"
+nudge = "0.35 / bandwidth"

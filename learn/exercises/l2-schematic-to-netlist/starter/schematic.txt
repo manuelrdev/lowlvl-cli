@@ -1,0 +1,14 @@
+Power supply                 Sensor board
+
+  +5V                          SENSE
+   |                             |
+  [R1] 1k                       [R3] 4.7k
+   |                             |
+   +------> SENSE                +------> ADC
+   |                             |
+  [R2] 2.2k                     [R4] 10k
+   |                             |
+  GND                           GND
+
++5V, SENSE, ADC and GND are net labels. Every place with the same label is
+connected, even without a line between them.

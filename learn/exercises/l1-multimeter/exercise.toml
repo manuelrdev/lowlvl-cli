@@ -1,0 +1,80 @@
+id = "l1-multimeter"
+title = "Use a multimeter correctly"
+level = 1
+order = 30
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Before you trust a reading, know what the meter does to the circuit.
+
+1. A resistor has the bands yellow, violet, red, gold. What is its nominal value?
+2. Gold means 5 %. What is the lowest value that is still within tolerance?
+3. You measure the current through an LED. Is the meter connected in "series" or
+   in "parallel" with the LED?
+4. You measure a resistor that is part of a circuit. Must the power be "on" or
+   "off"?
+5. Two 1 Mohm resistors divide 5 V. You measure across the lower one with a
+   meter of 10 Mohm input resistance. What does the display show?
+"""
+hints = [
+  "A voltmeter behaves like a large resistor across its two probes. An ammeter behaves like a piece of wire.",
+  "Bands: two digits, then the number of zeros, then the tolerance. Yellow is 4, violet is 7, red is 2. In question 5 the meter is in parallel with the lower resistor.",
+  "Question 5: the lower half becomes 1M x 10M / 11M = 909 kohm. The reading is 5 V x 909k / (1000k + 909k), clearly below 2.5 V.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§2.10 Ammeters and Voltmeters"
+pages = "pp. 58-60"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§3.9 Color Coding, §3.12 Ohmmeters"
+pages = "pp. 84-88, 90"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.9 Voltmeter Loading Effects"
+pages = "pp. 219-221"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.3 Multimeters"
+pages = "pp. 571-575"
+
+[[test_harness.question]]
+id = "nominal"
+name = "1. Nominal value"
+value = 4700
+unit = "ohm"
+tolerance = 0.001
+nudge = "Third band: number of zeros"
+
+[[test_harness.question]]
+id = "lowest"
+name = "2. Lowest value within 5 %"
+value = 4465
+unit = "ohm"
+tolerance = 0.001
+nudge = "Take 5 % off"
+
+[[test_harness.question]]
+id = "ammeter"
+name = "3. Connecting an ammeter"
+accept = ["series", "in series"]
+nudge = "The current has to flow through the meter"
+
+[[test_harness.question]]
+id = "power_state"
+name = "4. Power while measuring resistance"
+accept = ["off"]
+nudge = "An ohmmeter supplies its own small current"
+
+[[test_harness.question]]
+id = "reading"
+name = "5. Reading with a 10 Mohm meter"
+value = 2.380952
+unit = "V"
+tolerance = 0.005
+nudge = "Put the meter's 10 Mohm in parallel with the lower resistor first"

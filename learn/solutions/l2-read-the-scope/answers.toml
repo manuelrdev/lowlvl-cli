@@ -1,0 +1,5 @@
+amplitude = "3 V"
+period = "2 ms"
+frequency = "500 Hz"
+duty = "25 %"
+average = "0.75 V"

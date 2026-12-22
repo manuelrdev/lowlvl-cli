@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+vcc_max = "TODO"              # question 1
+vih = "TODO"                  # question 2
+sensor_at_5v = "TODO"         # question 3: yes or no
+sensor_at_3v3 = "TODO"        # question 4: yes or no
+noise_margin = "TODO"         # question 5
+junction = "TODO"             # question 6, plain number in C

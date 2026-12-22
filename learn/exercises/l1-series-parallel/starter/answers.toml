@@ -1,0 +1,6 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+r23 = "TODO"                  # R2 parallel to R3
+r_total = "TODO"              # what the supply sees
+i_total = "TODO"              # supply current
+v_pair = "TODO"               # voltage across the pair
+i_r3 = "TODO"                 # current in R3

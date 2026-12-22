@@ -34,4 +34,4 @@ lowlvl roadmap
 
 ## Book References
 
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): Chapter 9, embedded I/O systems, pp. 542-583
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): Chapter 9, embedded I/O systems, from p. 542.e1 (online chapter)

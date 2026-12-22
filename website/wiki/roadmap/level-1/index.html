@@ -182,36 +182,107 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">Voltage, current, resistance and power, the first components, and safe measurements with a multimeter.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
-<p>None. This level is open from the start.</p>
+<p>None. This level is open from the start. You need basic arithmetic, <code translate="no">lowlvl</code>, and <strong>lowlvl-sim</strong> for the first exercise.</p>
+<h3 id="where-to-start">Where to start<a class="anchor" href="#where-to-start" aria-label="Link to this section" translate="no">#</a></h3>
+<p>If you have never built a circuit, build your first one in the simulator. Nothing can break there, and it shows you every voltage and current.</p>
+<ol>
+<li>Create the exercise and open its circuit:</li>
+</ol>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-first-circuit
+cd workspace/l1-first-circuit
+lowlvl-sim first.lsim</code></pre></div>
+<ol start="2">
+<li>Click a pin to start a wire and a second pin to end it. Three wires close the loop: supply <code translate="no">+</code> to the resistor, resistor to the LED's <strong>anode</strong>, LED's <strong>cathode</strong> to supply <code translate="no">-</code>. In the drawing, the anode is the lead on the right.</li>
+<li>Press <strong>Run</strong> (<code translate="no">F5</code>). Point at a wire to see its voltage and current.</li>
+<li>Select the resistor and change its value in the inspector. Watch the LED.</li>
+<li>Save with <code translate="no">Ctrl+S</code> (<code translate="no">Cmd+S</code> on macOS), then check your work:</li>
+</ol>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl check l1-first-circuit</code></pre></div>
+<figure class="screen"><img src="../../../assets/sim/first-circuit.png" alt="The finished circuit in lowlvl-sim: supply, resistor and a lit LED"><figcaption>The finished circuit in lowlvl-sim: supply, resistor and a lit LED</figcaption></figure>
+<p>The simulator marks short circuits, overloaded resistors and burned LEDs in red. The <a href="../../guides/circuit-simulator/">Circuit Simulator guide</a> explains every tool and key.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Voltage pushes, resistance limits, and current is the result: <code translate="no">I = V / R</code>. Parts in series share one current and divide the voltage. Parts in parallel share one voltage and divide the current. Every part turns <code translate="no">P = V × I</code> into heat, so its power rating matters as much as its value.</p>
-<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p>A 9 V battery drives a 1.5 kΩ resistor. <code translate="no">I = 9 / 1500 = 6 mA</code> and <code translate="no">P = 9 × 0.006 = 54 mW</code>. A 1/4 W resistor stays cool.</p>
-<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="voltage-current-and-resistance">Voltage, current and resistance<a class="anchor" href="#voltage-current-and-resistance" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Quantity</th><th>Symbol</th><th>Unit</th><th>What it tells you</th></tr></thead><tbody><tr><td>Voltage</td><td><code translate="no">V</code></td><td>volt (V)</td><td>How hard charge is pushed between <strong>two points</strong></td></tr><tr><td>Current</td><td><code translate="no">I</code></td><td>ampere (A)</td><td>How much charge flows <strong>through</strong> a part per second</td></tr><tr><td>Resistance</td><td><code translate="no">R</code></td><td>ohm (Ω)</td><td>How strongly a part limits the current</td></tr><tr><td>Power</td><td><code translate="no">P</code></td><td>watt (W)</td><td>How much energy a part converts per second</td></tr></tbody></table></div>
+<p>A voltage always lies between two points. When someone says "this pin is at 5 V", the second point is the circuit's <strong>ground</strong>, the point everyone has agreed to call 0 V.</p>
+<p>Current flows only in a closed loop. We draw it from <code translate="no">+</code> to <code translate="no">-</code>. The electrons move the other way, but every formula and symbol uses the <code translate="no">+</code> to <code translate="no">-</code> direction.</p>
+<h3 id="ohm-s-law-and-power">Ohm's law and power<a class="anchor" href="#ohm-s-law-and-power" aria-label="Link to this section" translate="no">#</a></h3>
+<p><code translate="no">V = I × R</code> connects the first three. If you know two of them, you know the third. For power, <code translate="no">P = V × I</code>, or <code translate="no">P = V² / R</code> when you do not know the current.</p>
+<p>Values in electronics span many powers of ten, so they carry a prefix:</p>
+<div class="table"><table><thead><tr><th>Prefix</th><th>Factor</th><th>Example</th></tr></thead><tbody><tr><td><code translate="no">M</code> mega</td><td>1,000,000</td><td>1 MΩ</td></tr><tr><td><code translate="no">k</code> kilo</td><td>1,000</td><td>4.7 kΩ</td></tr><tr><td><code translate="no">m</code> milli</td><td>0.001</td><td>20 mA</td></tr><tr><td><code translate="no">u</code> or µ micro</td><td>0.000001</td><td>100 µA</td></tr></tbody></table></div>
+<p>A handy shortcut: volts divided by kilohms gives milliamperes. <code translate="no">5 V / 1 kΩ = 5 mA</code>.</p>
+<h3 id="series-and-parallel">Series and parallel<a class="anchor" href="#series-and-parallel" aria-label="Link to this section" translate="no">#</a></h3>
 <ul>
-<li>Measuring current puts the meter in series. Across a battery, an ammeter is a short circuit.</li>
-<li>Measure resistance only with the power off and capacitors discharged.</li>
-<li>An LED without a series resistor draws as much current as the supply can give.</li>
+<li><strong>Series:</strong> one path. All parts carry the same current, and the voltages add up to the supply. Resistances add: <code translate="no">R = R1 + R2</code>.</li>
+<li><strong>Parallel:</strong> several paths between the same two points. All parts have the same voltage, and the currents add up. For two resistors, <code translate="no">R = (R1 × R2) / (R1 + R2)</code>, which is always less than the smaller one.</li>
+</ul>
+<p>These are Kirchhoff's two laws in everyday form: around a loop, the voltages balance. At a junction, what flows in flows out.</p>
+<p>Two resistors in series form a <strong>voltage divider</strong>, with the output taken across R2:</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Vin ---[ R1 ]---+--- Vout
+                |
+              [ R2 ]
+                |
+0 V ------------+
+
+Vout = Vin x R2 / (R1 + R2)</code></pre></div>
+<p>A divider makes a reference or scales a signal down. It is not a power supply: anything you connect to the output is in parallel with R2 and pulls the voltage down.</p>
+<h3 id="the-first-components">The first components<a class="anchor" href="#the-first-components" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Part</th><th>What it does</th><th>What to check</th></tr></thead><tbody><tr><td>Resistor</td><td>Limits current, divides voltage</td><td>Value, tolerance, power rating</td></tr><tr><td>Capacitor</td><td>Stores charge, smooths a voltage</td><td>Value, voltage rating, polarity if electrolytic</td></tr><tr><td>Diode</td><td>Conducts in one direction, drops about 0.7 V</td><td>Direction, maximum current</td></tr><tr><td>LED</td><td>A diode that emits light, drops about 2 V (red) to 3 V (blue, white)</td><td>Direction, always with a series resistor</td></tr><tr><td>Switch</td><td>Opens or closes the loop</td><td>Which pins it connects</td></tr></tbody></table></div>
+<p>Resistors show their value as color bands: two digits, the number of zeros, then the tolerance.</p>
+<div class="table"><table><thead><tr><th>Color</th><th>Digit</th><th>Color</th><th>Digit</th></tr></thead><tbody><tr><td>Black</td><td>0</td><td>Green</td><td>5</td></tr><tr><td>Brown</td><td>1</td><td>Blue</td><td>6</td></tr><tr><td>Red</td><td>2</td><td>Violet</td><td>7</td></tr><tr><td>Orange</td><td>3</td><td>Gray</td><td>8</td></tr><tr><td>Yellow</td><td>4</td><td>White</td><td>9</td></tr></tbody></table></div>
+<p>Gold as the last band means ±5 %. Brown, black, orange, gold is 1, 0 and three zeros: 10 kΩ ±5 %.</p>
+<p>On a <strong>breadboard</strong>, the five holes of a short row are connected, and the gap in the middle separates the two halves. The long rails at the edges carry the supply and ground.</p>
+<h3 id="using-a-multimeter">Using a multimeter<a class="anchor" href="#using-a-multimeter" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>You want</th><th>Connect the meter</th><th>Circuit power</th><th>The meter acts like</th></tr></thead><tbody><tr><td>Voltage</td><td>Across the part, in parallel</td><td>On</td><td>A very large resistor, often 10 MΩ</td></tr><tr><td>Current</td><td>Into the opened loop, in series</td><td>On</td><td>A piece of wire</td></tr><tr><td>Resistance</td><td>Across the part, one end disconnected</td><td><strong>Off</strong></td><td>A small test source</td></tr><tr><td>Continuity</td><td>Across the connection</td><td><strong>Off</strong></td><td>A test source that beeps</td></tr></tbody></table></div>
+<p>Start with voltage. It needs no change to the circuit, and most faults can be found with it alone. To find a break, keep the black probe on ground and follow the supply voltage from part to part until it disappears.</p>
+<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
+<p><strong>A 5 V supply, a red LED and one resistor. The LED should carry 10 mA. Which resistor?</strong></p>
+<ol>
+<li><strong>Split the voltage.</strong> The LED drops about 2 V, so <code translate="no">5 - 2 = 3 V</code> is left for the resistor.</li>
+<li><strong>Use the shared current.</strong> The parts are in series, so the resistor also carries 10 mA.</li>
+<li><strong>Apply Ohm's law to the resistor alone.</strong> <code translate="no">R = 3 V / 0.010 A = 300 Ω</code>.</li>
+<li><strong>Pick a real value.</strong> The next standard value above is 330 Ω. The current becomes <code translate="no">3 / 330 = 9.1 mA</code>, which is close enough.</li>
+<li><strong>Check the power.</strong> <code translate="no">P = 3 V × 9.1 mA = 27 mW</code>. A 1/4 W resistor (250 mW) stays cool.</li>
+<li><strong>Predict the measurements.</strong> With the black probe on ground, you expect 5 V before the resistor and 2 V after it. If you read 5 V on both sides, no current flows, and the LED is open or the wrong way round.</li>
+</ol>
+<p>Step 6 is the habit to keep: write down what the meter should show <em>before</em> you measure.</p>
+<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>Mains power</p><p>Never open or measure equipment that is connected to the wall socket. Mains voltage kills. Large capacitors in power supplies stay charged after the plug is pulled. This course uses batteries and supplies of 12 V or less.</p></aside>
+<ul>
+<li><strong>Ammeter across a supply.</strong> An ammeter is almost a short circuit. In parallel with a battery it blows its fuse, or worse. Move the red lead back to the voltage socket after every current measurement.</li>
+<li><strong>Measuring resistance with the power on.</strong> The reading is wrong and the meter can be damaged. Parts in parallel also falsify it, so lift one end.</li>
+<li><strong>An LED without a resistor.</strong> Above its forward voltage, an LED's current rises very steeply. The resistor is what sets it.</li>
+<li><strong>Using the supply voltage in Ohm's law.</strong> Use the voltage across that one part.</li>
+<li><strong>Mixing prefixes.</strong> <code translate="no">5 V / 220</code> is 0.0227 A, which is 22.7 mA, not 22.7 A.</li>
+<li><strong>Reversed electrolytic capacitors.</strong> They can burst. The stripe marks the negative lead.</li>
+<li><strong>Batteries.</strong> A shorted lithium cell can catch fire. Never let the leads touch.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. Level 2 opens when all seven are passed.</p>
 <ul>
+<li><code translate="no">l1-first-circuit</code>: Light your first LED</li>
+<li><code translate="no">l1-ohms-law</code>: Ohm's law and power</li>
+<li><code translate="no">l1-series-parallel</code>: Series and parallel resistors</li>
 <li><code translate="no">l1-led-resistor</code>: Choose an LED resistor</li>
 <li><code translate="no">l1-voltage-divider</code>: Divide 5 V down to 3.3 V</li>
+<li><code translate="no">l1-multimeter</code>: Use a multimeter correctly</li>
+<li><code translate="no">l1-find-the-fault</code>: Find the broken part</li>
 </ul>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-led-resistor
-lowlvl check l1-led-resistor</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-first-circuit
+lowlvl check l1-first-circuit
+lowlvl hint l1-first-circuit</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): Chapter 2 (p. 35), Chapter 4 (p. 107), Chapter 5 (p. 133), Chapter 6 (p. 187)</li>
-<li><em>Practical Electronics for Inventors</em>, 4th ed.: Chapter 7, multimeters, pp. 571-574</li>
+<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575</li>
+<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97. Chapter 26 diode, p. 221</li>
+<li><em>Make: Electronics</em> (Platt): Experiment 4, varying the voltage, p. 20</li>
 </ul>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/start/"><span>← Previous</span><b>Learning Roadmap</b></a><a class="next" href="../../roadmap/level-2/"><span>Next →</span><b>Level 2: Oscilloscopes, Schematics &amp; Datasheets</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l3"><a href="#where-to-start">Where to start</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#voltage-current-and-resistance">Voltage, current and resistance</a></li><li class="l3"><a href="#ohm-s-law-and-power">Ohm's law and power</a></li><li class="l3"><a href="#series-and-parallel">Series and parallel</a></li><li class="l3"><a href="#the-first-components">The first components</a></li><li class="l3"><a href="#using-a-multimeter">Using a multimeter</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-1.md" rel="noopener">Edit page on GitHub</a>

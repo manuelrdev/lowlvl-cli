@@ -1,0 +1,25 @@
+LX7 LEVEL BUFFER - DATASHEET EXCERPT
+(An invented part, made for this course. Real datasheets look like this.)
+
+1. Absolute maximum ratings
+   Supply voltage VCC ........................ -0.5 V to 7.0 V
+   Input voltage ............................. -0.5 V to VCC + 0.5 V
+   Output current per pin .................... +/-35 mA
+   Stresses beyond these values may damage the device. Operation at these
+   values is not implied.
+
+2. Recommended operating conditions           min     max
+   Supply voltage VCC ........................ 3.0     5.5     V
+   Ambient temperature ....................... -40     85      C
+
+3. DC characteristics (over the recommended conditions)
+   VIH  input high voltage ................... min  0.7 x VCC
+   VIL  input low voltage .................... max  0.3 x VCC
+   VOH  output high voltage at -8 mA ......... min  VCC - 0.5 V
+   VOL  output low voltage at 8 mA ........... max  0.4 V
+
+4. Switching characteristics (VCC = 5 V)      min     typ     max
+   tPD  input to output delay ................ 3       22      40      ns
+
+5. Thermal data
+   Junction to ambient ....................... 180 C/W

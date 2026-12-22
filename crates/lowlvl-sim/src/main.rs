@@ -69,7 +69,7 @@ struct Cli {
     /// Render one frame to a PNG and exit (no window; for screenshots and CI)
     #[arg(long, value_name = "PNG")]
     render: Option<PathBuf>,
-    /// With --render: open this example circuit first (0-10)
+    /// With --render: open this example circuit instead of PATH (0-10)
     #[arg(long, value_name = "N")]
     template: Option<usize>,
     /// With --render: simulated seconds to run first
@@ -486,6 +486,11 @@ fn render_png(mut app: App, cli: &Cli) -> Result<String, String> {
     app.size = (w as f32, h as f32);
     if let Some(t) = cli.template {
         app.load_template(t.min(templates::EXAMPLES.len() - 1));
+        app.toast = None;
+    } else if let Some(path) = &cli.path {
+        // not `open`: a picture must not change what "Open Last Circuit" opens
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        app.load_project(lowlvl_sim_core::project::Project::parse(&text)?, None);
         app.toast = None;
     }
     app.tab = app::Tab::ALL[cli.tab.clamp(1, 5) - 1];

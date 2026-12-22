@@ -1,0 +1,84 @@
+id = "l2-datasheet-limits"
+title = "Find the limits in a datasheet"
+level = 2
+order = 40
+category = "electronics"
+mode = "datasheet"
+starter_files = ["datasheet.txt", "answers.toml"]
+problem = """
+datasheet.txt is an excerpt for the LX7, a made-up logic buffer. Answer from the
+right table:
+
+1. What is the highest supply voltage for normal operation?
+2. The LX7 runs at 5 V. Which input voltage is guaranteed to be read as high?
+3. A sensor's output is at least 3.0 V when high. Is it guaranteed to work with
+   the LX7 at 5 V ("yes" or "no")?
+4. The same sensor, but the LX7 runs at 3.3 V: "yes" or "no"?
+5. One LX7 drives another, both at 5 V. How much noise can be added to a high
+   level before it is no longer guaranteed (the high noise margin)?
+6. The LX7 turns 0.2 W into heat at 60 C ambient. How hot does its junction get?
+   (a plain number, in C)
+"""
+hints = [
+  "Maximum ratings say when a part breaks. Operating conditions say when it works. A design uses the second table.",
+  "Compare the worst case of the sender with the worst case of the receiver: the smallest VOH against the smallest accepted VIH. Typical values promise nothing.",
+  "VIH is 0.7 x VCC: 3.5 V at 5 V and 2.31 V at 3.3 V. Noise margin: (5 - 0.5) - 3.5. Junction: 60 + 0.2 x 180.",
+]
+
+[[book_refs]]
+book = "Electronic Devices, Conventional Current Version (Floyd)"
+section = "§2-9 The Diode Datasheet"
+pages = "pp. 67-70"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§1.6 Beneath the Digital Abstraction (logic levels, noise margins)"
+pages = "pp. 21-24"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.8 Thermal Heat Conduction and Thermal Resistance"
+pages = "pp. 34-38"
+
+[[test_harness.question]]
+id = "vcc_max"
+name = "1. Highest supply voltage in operation"
+value = 5.5
+unit = "V"
+tolerance = 0.005
+nudge = "Is your table about damage or about operation?"
+
+[[test_harness.question]]
+id = "vih"
+name = "2. Guaranteed high level at 5 V"
+value = 3.5
+unit = "V"
+tolerance = 0.005
+nudge = "VIH depends on VCC"
+
+[[test_harness.question]]
+id = "sensor_at_5v"
+name = "3. 3.0 V sensor into LX7 at 5 V"
+accept = ["no"]
+nudge = "Compare 3.0 V with your answer to question 2"
+
+[[test_harness.question]]
+id = "sensor_at_3v3"
+name = "4. 3.0 V sensor into LX7 at 3.3 V"
+accept = ["yes"]
+nudge = "Work out VIH again for 3.3 V"
+
+[[test_harness.question]]
+id = "noise_margin"
+name = "5. High noise margin"
+value = 1.0
+unit = "V"
+tolerance = 0.01
+nudge = "Guaranteed VOH minus guaranteed VIH"
+
+[[test_harness.question]]
+id = "junction"
+name = "6. Junction temperature"
+value = 96
+tolerance = 0.005
+nudge = "Ambient plus power times thermal resistance"

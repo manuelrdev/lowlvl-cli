@@ -9,8 +9,9 @@ section matching the tag as the GitHub release notes.
 
 ### Added
 
-- **Learning Roadmap:** ten levels from Ohm's law to your own firmware, with a wiki page for each level. The new `lowlvl` program (`crates/lowlvl-learn`) creates exercise files, checks answers and opens the next level. This first version has seven exercises and is built from source. The lesson and exercise texts use the CC BY-NC-SA 4.0 license.
+- **Learning Roadmap:** ten levels from Ohm's law to your own firmware, with a wiki page for each level. The new `lowlvl` program (`crates/lowlvl-learn`) creates exercise files, checks answers and opens the next level. Levels 1 (electricity, components, multimeter) and 2 (oscilloscopes, schematics, datasheets) are complete with 13 exercises. Levels 3 to 10 have an outline and five first exercises. `lowlvl` is built from source for now. The lesson and exercise texts use the CC BY-NC-SA 4.0 license.
 - lowlvl-sim: SPI devices, the ATmega328P watchdog timer and an RV32I processor core in the simulation engine. They are available to the exercise checker, not in the simulator window yet.
+- `lowlvl-sim --render picture.png circuit.lsim` draws a saved circuit without opening a window.
 
 ### Fixed
 

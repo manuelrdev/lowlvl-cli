@@ -1,0 +1,4 @@
+min_period = "80 ns"
+max_frequency = "12.5 MHz"
+setup_margin = "20 ns"
+hold_margin = "2 ns"

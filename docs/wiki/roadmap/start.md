@@ -45,11 +45,11 @@ Level 1 is open. Every other level opens when you have passed all required exerc
 
 ## What you need
 
-Circuits and firmware run in the built-in simulator, so you need no hardware. Some levels need a compiler:
+Circuits and firmware run in the built-in simulator, so you need no hardware. Some levels need another program:
 
 | Levels | Tool | Where to get it |
 |---|---|---|
-| 1, 2 | None | Everything is built in |
+| 1, 2 | `lowlvl-sim` | [Circuit Simulator](wiki:guides/circuit-simulator) |
 | 3, 4 | C and C++ compiler | [C/C++ setup guide](wiki:guides/cpp-ide-guide) |
 | 5, 6, 7, 9, 10 | Arduino AVR Boards | [Boards Manager](wiki:hardware/boards-drivers) |
 | 8 | RISC-V compiler | The esp32 boards in the Boards Manager, or your package manager |

@@ -1,0 +1,21 @@
+CH1  1 V/div    Time 500 us/div    Probe 1x    Trigger CH1 rising, 1.5 V
+
+     .     .     .     .     .     .     .     .     .     .     .
+     
+     .     .     .     .     .     .     .     .     .     .     .
+     
+     .     .     .     .     .     .     .     .     .     .     .
+     
+     .     =======     .     .     =======     .     .     =======
+           |     |                 |     |                 |     |
+     .     |     |     .     .     |     |     .     .     |     |
+           |     |                 |     |                 |     |
+     .     |     |     .     .     |     |     .     .     |     |
+           |     |                 |     |                 |     |
+0 V> =======     ===================     ===================     =
+     
+     .     .     .     .     .     .     .     .     .     .     .
+     
+     .     .     .     .     .     .     .     .     .     .     .
+
+The dots are the corners of the grid: one division apart in both directions.

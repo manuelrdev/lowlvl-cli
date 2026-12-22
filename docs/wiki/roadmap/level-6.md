@@ -34,5 +34,5 @@ lowlvl roadmap
 
 ## Book References
 
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §9.3, timers and interrupts, pp. 579-583
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §9.3, interrupts, pp. 542.e39-542.e43 (online chapter)
 - *Practical Electronics for Inventors*, 4th ed.: Chapter 13

@@ -35,5 +35,5 @@ lowlvl check l7-bme280-id
 
 ## Book References
 
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §9.3, SPI, pp. 555-562
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §9.3, SPI, pp. 542.e15-542.e22 (online chapter)
 - *Practical Electronics for Inventors*, 4th ed.: §13.5, pp. 888-892

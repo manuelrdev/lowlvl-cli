@@ -1,0 +1,5 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+rise_1x = "TODO"              # question 1
+rise_10x = "TODO"             # question 2
+shown = "TODO"                # question 3
+scope_rise = "TODO"           # question 4

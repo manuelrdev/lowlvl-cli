@@ -1,7 +1,7 @@
 id = "l1-voltage-divider"
 title = "Divide 5 V down to 3.3 V"
 level = 1
-order = 20
+order = 25
 category = "electronics"
 mode = "circuit-sim"
 starter_files = ["divider.cir"]

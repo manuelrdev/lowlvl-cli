@@ -244,6 +244,7 @@ fn init(here: &Path, catalog: &Catalog, st: Style) -> Result<bool, String> {
         missing
     };
     let mut missing = false;
+    missing |= row("lowlvl-sim", t.which("lowlvl-sim"), "needed for level 1");
     missing |= row("C compiler", t.host_cc(), "needed from level 3");
     missing |= row("C++ compiler", t.host_cxx(), "needed from level 4");
     missing |= row("avr-gcc", t.avr_gcc(), "needed from level 5");
@@ -251,7 +252,6 @@ fn init(here: &Path, catalog: &Catalog, st: Style) -> Result<bool, String> {
     missing |= row("RISC-V gcc", t.riscv_gcc(), "needed for level 8");
     say!("\n{}", st.bold("Optional"));
     for (name, what) in [
-        ("lowlvl-sim", "draw and explore circuits in a window"),
         ("ngspice", "compare circuits with another simulator"),
         (
             "qemu-system-riscv32",
@@ -263,9 +263,7 @@ fn init(here: &Path, catalog: &Catalog, st: Style) -> Result<bool, String> {
         row(name, t.which(name), what);
     }
     if missing {
-        say!(
-            "\nLevels 1 and 2 need none of these. {WIKI}/start/ explains how to install the rest."
-        );
+        say!("\n{WIKI}/start/ explains how to install what is missing.");
     }
     let progress = Progress::load(&root)?;
     let s = catalog
@@ -382,6 +380,10 @@ fn terminal_text(md: &str, st: Style) -> String {
         }
         if code {
             out.push_str(&format!("    {line}\n"));
+            continue;
+        }
+        // a terminal shows no pictures
+        if line.starts_with("![") {
             continue;
         }
         let heading = line.trim_start_matches('#');

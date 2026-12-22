@@ -1,0 +1,62 @@
+id = "l2-read-the-scope"
+title = "Read a waveform"
+level = 2
+order = 10
+category = "electronics"
+mode = "measurement"
+starter_files = ["scope.txt", "answers.toml"]
+problem = """
+scope.txt shows the screen of an oscilloscope with a square wave on channel 1.
+The settings are in its first line. Count divisions and write the values into
+answers.toml.
+"""
+hints = [
+  "The vertical scale is volts per division, the horizontal scale is time per division. One period runs from a rising edge to the next rising edge.",
+  "Count divisions first, multiply afterwards. Frequency is 1 / period. Duty cycle is the time high divided by the period.",
+  "The wave is 3 divisions high, stays high for 1 division and repeats every 4 divisions. The average of a wave that starts at 0 V is its height x duty cycle.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.4.6 Measuring Things with Scopes"
+pages = "pp. 586-590"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§25.3 Pulse Repetition Rate and Duty Cycle, §25.4 Average Value"
+pages = "pp. 1039-1043"
+
+[[test_harness.question]]
+id = "amplitude"
+name = "Peak-to-peak voltage"
+value = 3
+unit = "V"
+nudge = "Divisions from low to high, times volts per division"
+
+[[test_harness.question]]
+id = "period"
+name = "Period"
+value = 0.002
+unit = "s"
+nudge = "Rising edge to rising edge"
+
+[[test_harness.question]]
+id = "frequency"
+name = "Frequency"
+value = 500
+unit = "Hz"
+nudge = "1 / period"
+
+[[test_harness.question]]
+id = "duty"
+name = "Duty cycle"
+value = 25
+unit = "%"
+nudge = "Time high divided by the period"
+
+[[test_harness.question]]
+id = "average"
+name = "Average voltage"
+value = 0.75
+unit = "V"
+nudge = "Height times duty cycle"

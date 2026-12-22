@@ -1,0 +1,6 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+amplitude = "TODO"            # from low to high
+period = "TODO"               # one full cycle
+frequency = "TODO"            # cycles per second
+duty = "TODO"                 # in %
+average = "TODO"              # what a DC voltmeter shows

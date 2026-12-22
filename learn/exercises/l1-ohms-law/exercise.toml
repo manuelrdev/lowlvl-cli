@@ -1,0 +1,60 @@
+id = "l1-ohms-law"
+title = "Ohm's law and power"
+level = 1
+order = 8
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Four short calculations. Write each answer with its unit, for example "3.3 mA"
+or "470 ohm". The unit prefix is yours to choose.
+
+1. A 4.7 kohm resistor is connected across 12 V. What current flows?
+2. A part needs 20 mA from a 3.3 V supply. What resistance is that?
+3. A 100 ohm resistor is connected across 5 V. What power does it turn into heat?
+4. Resistors come in 1/8 W, 1/4 W, 1/2 W and 1 W. Which is the smallest that
+   runs at no more than half of its rating in question 3?
+"""
+hints = [
+  "Write down what you know and what you want. V = I x R connects three of them, P = V x I connects the power.",
+  "Convert first: 4.7 kohm is 4700 ohm and 20 mA is 0.020 A. If you know V and R, P = V x V / R saves a step.",
+  "1: 12 / 4700. 2: 3.3 / 0.020. 3: 5 x 5 / 100. 4: twice the power from question 3.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§4.2 Ohm's Law, §4.4 Power"
+pages = "pp. 107-115"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.12.1 Resistor Power Ratings"
+pages = "p. 51"
+
+[[test_harness.question]]
+id = "current"
+name = "1. Current through 4.7 kohm at 12 V"
+value = 0.0025532
+unit = "A"
+nudge = "I = V / R"
+
+[[test_harness.question]]
+id = "resistance"
+name = "2. Resistance for 20 mA at 3.3 V"
+value = 165
+unit = "ohm"
+nudge = "R = V / I, with the current in amperes"
+
+[[test_harness.question]]
+id = "power"
+name = "3. Power in 100 ohm at 5 V"
+value = 0.25
+unit = "W"
+nudge = "P = V x V / R"
+
+[[test_harness.question]]
+id = "rating"
+name = "4. Smallest suitable power rating"
+value = 0.5
+unit = "W"
+nudge = "Double the power, then take the next size up"

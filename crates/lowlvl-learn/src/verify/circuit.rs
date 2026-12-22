@@ -160,10 +160,19 @@ fn judge(h: &Harness, traces: &Traces) -> Vec<Check> {
             Check::new(
                 &e.name,
                 ok,
-                format!("measured {} at {}, expected {want}", show(got), e.at),
+                format!(
+                    "measured {} at {}, expected {want}",
+                    show(rounded(got)),
+                    e.at
+                ),
             )
         })
         .collect()
+}
+
+/// Four digits, like a multimeter.
+fn rounded(v: f64) -> f64 {
+    format!("{v:.3e}").parse().unwrap_or(v)
 }
 
 fn count_check(p: &PartCount, n: usize) -> Option<Check> {

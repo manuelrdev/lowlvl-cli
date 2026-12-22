@@ -1,0 +1,6 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+nominal = "TODO"              # question 1
+lowest = "TODO"               # question 2
+ammeter = "TODO"              # question 3: series or parallel
+power_state = "TODO"          # question 4: on or off
+reading = "TODO"              # question 5

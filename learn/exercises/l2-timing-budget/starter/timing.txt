@@ -1,0 +1,16 @@
+Data travels from register A through a buffer to register B. Both registers
+use the same clock. B stores its input at the next rising edge of the clock.
+
+          ____________              ____________
+CLK  ____|            |____________|            |______
+         :                         :
+A out XXXX:XXXX<=================== : ==========   valid after tCO
+B in  XXXXXXXXXXXXX<================:===========   valid after tCO + tPD
+                                |<->|<->|
+                                 tSU  tH
+
+                                         min     max
+Register A   tCO  clock to output          4      25   ns
+Buffer       tPD  input to output          3      40   ns
+Register B   tSU  setup before the edge   15           ns
+Register B   tH   hold after the edge      5           ns

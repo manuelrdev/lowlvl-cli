@@ -1,0 +1,65 @@
+id = "l2-rc-rise-time"
+title = "Shape an edge with an RC filter"
+level = 2
+order = 20
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["filter.cir"]
+problem = """
+A 5 V signal switches too fast and disturbs its neighbours. Slow it down with
+one resistor and one capacitor in filter.cir, so that the voltage at `out` rises
+from 10 % to 90 % in 1 ms (within 10 %).
+
+Your parts drawer has 1k, 2.2k, 4.7k, 10k, 22k and 47k resistors, and 10n, 100n
+and 1u capacitors. The source V1 switches on at time zero.
+"""
+hints = [
+  "The capacitor sits between `out` and ground and fills up through the resistor. A larger R or C makes it slower.",
+  "The time constant is R x C. From 10 % to 90 % takes about 2.2 time constants.",
+  "You need R x C = 1 ms / 2.2 = 455 us. With 100n that is 4.5 kohm. Take the nearest resistor in the drawer.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§10.5 Transients in Capacitive Networks: The Charging Phase"
+pages = "pp. 414-421"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.23.8 RC Time Constant"
+pages = "pp. 105-107"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§25.2 Ideal Versus Actual (rise time)"
+pages = "pp. 1035-1038"
+
+[test_harness]
+file = "filter.cir"
+run_ms = 5
+
+[[test_harness.parts]]
+kind = "R"
+min = 1
+max = 1
+values = [1000, 2200, 4700, 10000, 22000, 47000]
+
+[[test_harness.parts]]
+kind = "C"
+min = 1
+max = 1
+values = [10e-9, 100e-9, 1e-6]
+
+[[test_harness.expect]]
+name = "out rises from 10 % to 90 % in 1 ms"
+quantity = "rise_time"
+at = "out"
+value = 1e-3
+tolerance = 0.10
+
+[[test_harness.expect]]
+name = "out reaches the full 5 V"
+quantity = "volts"
+at = "out"
+value = 5.0
+tolerance = 0.01

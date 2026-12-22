@@ -1,0 +1,76 @@
+id = "l1-series-parallel"
+title = "Series and parallel resistors"
+level = 1
+order = 15
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A 5 V supply feeds R1. After R1 the current splits into R2 and R3, which are in
+parallel, and returns to the supply.
+
+    5 V ---[ R1 1k ]---+-------+
+                       |       |
+                   [ R2 2.2k ] [ R3 3.3k ]
+                       |       |
+    0 V ---------------+-------+
+
+Find the values listed in answers.toml.
+"""
+hints = [
+  "Work from the far end back to the supply: replace R2 and R3 by one resistor, then add R1.",
+  "Two resistors in parallel: (R2 x R3) / (R2 + R3). The result is always smaller than the smaller of the two. Total current is 5 V divided by the total resistance.",
+  "R23 = 2200 x 3300 / 5500 = 1320 ohm. Total = R1 + R23. The voltage across the pair is the total current x R23, and it is the same for R2 and R3.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.2 Parallel Resistors"
+pages = "pp. 187-196"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§7.3 Reduce and Return Approach"
+pages = "pp. 243-245"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.12.2 to §2.12.4, resistors in parallel and series"
+pages = "pp. 52-60"
+
+[[test_harness.question]]
+id = "r23"
+name = "R2 and R3 together"
+value = 1320
+unit = "ohm"
+tolerance = 0.01
+nudge = "Product divided by sum"
+
+[[test_harness.question]]
+id = "r_total"
+name = "Total resistance"
+value = 2320
+unit = "ohm"
+tolerance = 0.01
+nudge = "R1 is in series with the pair"
+
+[[test_harness.question]]
+id = "i_total"
+name = "Current from the supply"
+value = 0.00215517
+unit = "A"
+nudge = "Supply voltage divided by total resistance"
+
+[[test_harness.question]]
+id = "v_pair"
+name = "Voltage across R2 and R3"
+value = 2.844828
+unit = "V"
+nudge = "Total current times the resistance of the pair"
+
+[[test_harness.question]]
+id = "i_r3"
+name = "Current through R3"
+value = 0.000862069
+unit = "A"
+nudge = "R3 has the voltage of the pair, not 5 V"

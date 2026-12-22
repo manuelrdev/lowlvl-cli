@@ -25,7 +25,7 @@ pages = "PDF pp. 224-233"
 [[book_refs]]
 book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
 section = "§1.5 Logic Gates"
-pages = "pp. 20-21"
+pages = "pp. 17-20"
 
 [[rules]]
 file = "parity.c"

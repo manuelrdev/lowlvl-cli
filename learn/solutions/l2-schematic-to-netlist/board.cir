@@ -1,0 +1,5 @@
+V1 vcc 0 5
+R1 vcc sense 1k
+R2 sense 0 2.2k
+R3 sense adc 4.7k
+R4 adc 0 10k

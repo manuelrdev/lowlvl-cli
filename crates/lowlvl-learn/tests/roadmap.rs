@@ -50,7 +50,8 @@ fn a_level_opens_when_the_one_before_is_passed() {
         assert_eq!(o.unlocked, last.then_some(2));
     }
     // a wrong answer later does not take a pass away
-    std::fs::write(s.dir(&level1[0]).join("answers.toml"), "").unwrap();
+    let file = s.find(&level1[0]).unwrap().starter_files[0].clone();
+    std::fs::write(s.dir(&level1[0]).join(file), "").unwrap();
     assert!(!s.check(&level1[0]).unwrap().passed);
     let again = student(dir.path());
     assert_eq!(again.progress.status(&level1[0]), Status::Passed);

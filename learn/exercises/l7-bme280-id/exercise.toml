@@ -26,7 +26,7 @@ hints = [
 [[book_refs]]
 book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
 section = "§9.3 Embedded I/O Systems (SPI)"
-pages = "pp. 555-562"
+pages = "pp. 542.e15-542.e22 (online chapter)"
 
 [[book_refs]]
 book = "Practical Electronics for Inventors, 4th ed."

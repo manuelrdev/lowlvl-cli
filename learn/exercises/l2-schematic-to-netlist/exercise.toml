@@ -1,0 +1,69 @@
+id = "l2-schematic-to-netlist"
+title = "Turn a schematic into a netlist"
+level = 2
+order = 30
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["schematic.txt", "board.cir"]
+problem = """
+schematic.txt shows a circuit drawn in two blocks. Net labels connect the blocks
+instead of lines. Write the same circuit into board.cir, one part per line. Use
+the node names vcc, sense, adc and 0 for ground.
+
+The first line is done. The checker counts your parts, measures the voltages at
+`sense` and `adc`, and the current in R1.
+"""
+hints = [
+  "Each label is one node, no matter how often it is drawn. List the nodes first: there are four, with ground.",
+  "For each resistor, find the label at its upper and its lower end. R1 lies between vcc and sense.",
+  "R1 vcc sense 1k / R2 sense 0 2.2k / R3 sense adc 4.7k / R4 adc 0 10k",
+]
+
+[[book_refs]]
+book = "Beginner's Guide to Reading Schematics, 4th ed. (Gibilisco)"
+section = "Chapter 3, Components and Devices (crossing and joined wires)"
+pages = "PDF pp. 61-65"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.9 Notation"
+pages = "pp. 155-159"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.2.1 Drawing a Circuit Schematic"
+pages = "pp. 556-558"
+
+[test_harness]
+file = "board.cir"
+
+[[test_harness.parts]]
+kind = "R"
+min = 4
+max = 4
+
+[[test_harness.parts]]
+kind = "V"
+min = 1
+max = 1
+
+[[test_harness.expect]]
+name = "voltage at sense"
+quantity = "volts"
+at = "sense"
+value = 3.2840
+tolerance = 0.005
+
+[[test_harness.expect]]
+name = "voltage at adc"
+quantity = "volts"
+at = "adc"
+value = 2.2340
+tolerance = 0.005
+
+[[test_harness.expect]]
+name = "current in R1"
+quantity = "amps"
+at = "R1"
+value = 1.7160e-3
+tolerance = 0.005

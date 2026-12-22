@@ -1,0 +1,57 @@
+id = "l2-timing-budget"
+title = "Work out a timing budget"
+level = 2
+order = 50
+category = "electronics"
+mode = "datasheet"
+starter_files = ["timing.txt", "answers.toml"]
+problem = """
+timing.txt shows two registers with a buffer between them, and their timing
+values. Data that leaves A at one clock edge has to be stable at B before the
+next one.
+
+Find the shortest clock period that always works, and the margins in
+answers.toml.
+"""
+hints = [
+  "Setup is about the slowest case: everything takes its maximum time. Hold is about the fastest case: everything takes its minimum time.",
+  "The shortest period is the slowest path: tCO(max) + tPD(max) + tSU. At a slower clock, the difference is your margin.",
+  "25 + 40 + 15 = 80 ns. A 10 MHz clock has 100 ns. New data reaches B at the earliest after 4 + 3 ns, and has to stay away for tH = 5 ns.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.5.2 System Timing"
+pages = "pp. 140-146"
+
+[[test_harness.question]]
+id = "min_period"
+name = "Shortest clock period"
+value = 80e-9
+unit = "s"
+tolerance = 0.005
+nudge = "Add the three maximum times on the path"
+
+[[test_harness.question]]
+id = "max_frequency"
+name = "Highest clock frequency"
+value = 12.5e6
+unit = "Hz"
+tolerance = 0.005
+nudge = "1 / period"
+
+[[test_harness.question]]
+id = "setup_margin"
+name = "Setup margin at 10 MHz"
+value = 20e-9
+unit = "s"
+tolerance = 0.005
+nudge = "Period at 10 MHz minus the shortest period"
+
+[[test_harness.question]]
+id = "hold_margin"
+name = "Hold margin"
+value = 2e-9
+unit = "s"
+tolerance = 0.005
+nudge = "Use the minimum times"
