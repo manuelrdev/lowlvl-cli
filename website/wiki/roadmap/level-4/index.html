@@ -182,34 +182,88 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">Addresses and pointers, where variables live, bit masks, and the parts of C++ that cost nothing.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Pass every required exercise of <a href="../../roadmap/level-3/">Level 3</a>.</p>
+<p>Two exercises use C++. A C++ compiler comes with the C compiler on most systems, and <code translate="no">lowlvl init</code> shows whether you have one.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>A pointer holds an address and knows the type found there. Microcontroller registers are addresses too, so a hardware driver is mostly pointer access and bit masks. <code translate="no">volatile</code> tells the compiler that a value can change on its own. Templates and <code translate="no">constexpr</code> move work from the chip to the compiler.</p>
-<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p>To set bit 5 and clear bit 2 of a register: <code translate="no">reg = (reg | (1u &lt;&lt; 5)) &amp; ~(1u &lt;&lt; 2)</code>. The other six bits keep their values.</p>
-<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<h3 id="pointers">Pointers<a class="anchor" href="#pointers" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Memory is a long row of bytes, and each byte has an address. A <strong>pointer</strong> is a variable that holds an address and knows the type found there.</p>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">uint16_t value = 500;
+uint16_t *p = &amp;value;   // &amp; takes the address
+*p = 600;               // * goes to that address: value is now 600</code></pre></div>
+<p>A function gets copies of its arguments. To let it change your variable, pass the address.</p>
+<p>An array name turns into a pointer to the first element in most expressions, and <code translate="no">a[i]</code> means <code translate="no">*(a + i)</code>. Adding 1 moves by one <strong>element</strong>: a <code translate="no">uint32_t *</code> moves by 4 bytes. The array's length is lost on the way, so pass it too.</p>
+<p><code translate="no">NULL</code> is the pointer that points nowhere. A <code translate="no">const uint8_t *p</code> promises not to change what it points to.</p>
+<h3 id="where-data-lives">Where data lives<a class="anchor" href="#where-data-lives" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Section</th><th>Contents</th><th>Kept in</th><th>Exists</th></tr></thead><tbody><tr><td>text, rodata</td><td>Code and constants</td><td>Flash</td><td>Always</td></tr><tr><td>data</td><td>Globals and statics with a start value</td><td>RAM, start values in flash</td><td>Always</td></tr><tr><td>bss</td><td>Globals and statics that start at 0</td><td>RAM</td><td>Always</td></tr><tr><td>heap</td><td>Blocks from <code translate="no">malloc</code></td><td>RAM</td><td>Until <code translate="no">free</code></td></tr><tr><td>stack</td><td>Local variables, return addresses</td><td>RAM</td><td>Until the function returns</td></tr></tbody></table></div>
+<p>The stack usually grows down from the end of RAM and the heap grows up. Nothing stops them from meeting. Small systems therefore avoid the heap and use arrays or pools whose size is fixed when compiling.</p>
+<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Constants on an AVR</p><p>On an ATmega328P, a <code translate="no">const</code> array is copied to RAM, because flash has its own address space there. <code translate="no">PROGMEM</code> keeps it in flash. Level 5 returns to this.</p></aside>
+<p>Members of a <code translate="no">struct</code> start at addresses that suit their size, so the compiler may add <strong>padding</strong> between them. Sorting the members from large to small usually saves space.</p>
+<h3 id="bits-and-masks">Bits and masks<a class="anchor" href="#bits-and-masks" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A mask selects bits. Four operations cover nearly every register:</p>
+<div class="table"><table><thead><tr><th>Goal</th><th>Code</th></tr></thead><tbody><tr><td>Set bit n</td><td><code translate="no">reg |= (1u &lt;&lt; n);</code></td></tr><tr><td>Clear bit n</td><td><code translate="no">reg &amp;= ~(1u &lt;&lt; n);</code></td></tr><tr><td>Flip bit n</td><td><code translate="no">reg ^= (1u &lt;&lt; n);</code></td></tr><tr><td>Test bit n</td><td><code translate="no">if (reg &amp; (1u &lt;&lt; n))</code></td></tr></tbody></table></div>
+<p>For a field of several bits, clear it first, then insert the new value:</p>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">reg = (reg &amp; ~MASK) | ((value &lt;&lt; SHIFT) &amp; MASK);</code></pre></div>
+<h3 id="registers-and-volatile">Registers and volatile<a class="anchor" href="#registers-and-volatile" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A hardware register is an address. This is how a driver reaches it:</p>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">#define PORTB (*(volatile uint8_t *)0x25)</code></pre></div>
+<p><strong><code translate="no">volatile</code></strong> says that the value can change without your code, or that writing it has an effect. The compiler then performs every read and write you wrote. Without it, a loop that waits for a flag may read the flag once and never again. <code translate="no">volatile</code> does not make an access atomic. That is a topic for Level 6.</p>
+<h3 id="byte-order">Byte order<a class="anchor" href="#byte-order" aria-label="Link to this section" translate="no">#</a></h3>
+<p>The number 0x1234 takes two bytes. <strong>Little-endian</strong> machines, such as AVR, most ARM chips and RISC-V, store 0x34 first. <strong>Big-endian</strong> stores 0x12 first, and many sensors and network protocols send it that way. Build numbers with shifts, <code translate="no">in[0] &lt;&lt; 8 | in[1]</code>, and your code works on every machine.</p>
+<h3 id="the-parts-of-c-that-cost-nothing">The parts of C++ that cost nothing<a class="anchor" href="#the-parts-of-c-that-cost-nothing" aria-label="Link to this section" translate="no">#</a></h3>
 <ul>
-<li>Reading one element past the end of an array is undefined, even if it seems to work.</li>
-<li>Never return the address of a local variable.</li>
-<li><code translate="no">reg = 1 &lt;&lt; 5</code> clears the other seven bits. <code translate="no">reg |= 1 &lt;&lt; 5</code> does not.</li>
+<li><strong><code translate="no">constexpr</code></strong> calculates at compile time. Only the result reaches the chip.</li>
+<li><strong><code translate="no">enum class</code></strong> is an enumeration that does not mix with integers or other enumerations by accident.</li>
+<li><strong>Templates</strong> create code for each parameter: <code translate="no">Pin&lt;5&gt;</code> knows its mask when compiling, so <code translate="no">high()</code> can become one instruction.</li>
+<li><strong>RAII:</strong> the constructor takes something, the destructor gives it back. An object that pulls chip select low releases it on every way out of the block.</li>
+<li><strong><code translate="no">static_assert</code></strong> stops the build when an assumption is wrong.</li>
+</ul>
+<p>Exceptions, run-time type information and containers that use the heap do have a cost. Embedded projects often switch them off.</p>
+<h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
+<p><strong>The timer of a chip has the control register <code translate="no">TCR</code> at address 0x40001000. Bits 2:0 select the prescaler and bit 7 starts the timer. Set prescaler 5 and start it, without touching the other bits.</strong></p>
+<ol>
+<li><strong>Access.</strong> <code translate="no">#define TCR (*(volatile uint32_t *)0x40001000)</code></li>
+<li><strong>Masks.</strong> The prescaler has the mask <code translate="no">0x7</code>, the start bit is <code translate="no">1u &lt;&lt; 7</code>.</li>
+<li><strong>Read once</strong> into a local variable: <code translate="no">uint32_t r = TCR;</code>. Suppose it holds 0x62.</li>
+<li><strong>Clear the field.</strong> <code translate="no">r &amp;= ~0x7u;</code> gives 0x60. An OR alone would mix the old 2 with the new 5 and give 7.</li>
+<li><strong>Insert.</strong> <code translate="no">r |= 5u;</code> gives 0x65, and <code translate="no">r |= 1u &lt;&lt; 7;</code> gives 0xE5.</li>
+<li><strong>Write once.</strong> <code translate="no">TCR = r;</code>. The timer never sees a half-finished value.</li>
+</ol>
+<h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Note</p><p>[!DANGER] It seems to work An access outside an array or through an old pointer is undefined. It may work for weeks and then damage another variable. Test on your computer with <code translate="no">-fsanitize=address,undefined</code>, as the checker does where the compiler supports it.</p></aside>
+<ul>
+<li>Never return the address of a local variable. It is gone when the function returns.</li>
+<li><code translate="no">sizeof</code> of an array parameter is the size of a pointer.</li>
+<li><code translate="no">reg = 1 &lt;&lt; 5</code> clears all other bits. <code translate="no">reg |= 1 &lt;&lt; 5</code> does not.</li>
+<li><code translate="no">1 &lt;&lt; 31</code> overflows a signed <code translate="no">int</code>. Write <code translate="no">1u &lt;&lt; 31</code>, or <code translate="no">(uint32_t)1 &lt;&lt; 31</code> where <code translate="no">int</code> has 16 bits.</li>
+<li><code translate="no">reg |= mask</code> is wrong for flag registers where writing 1 clears a bit: it clears every flag that was set. Read the register description first.</li>
+<li>Casting a <code translate="no">uint8_t *</code> to <code translate="no">uint32_t *</code> can crash on a chip that needs aligned addresses.</li>
+<li>An object with a destructor that releases something must not be copied by accident. Delete the copy constructor.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
+<li><code translate="no">l4-pointer-basics</code>: Work with pointers</li>
+<li><code translate="no">l4-bit-fields</code>: Pack fields into a register</li>
 <li><code translate="no">l4-register-bits</code>: Set and clear register bits</li>
+<li><code translate="no">l4-memory-map</code>: Find where data lives</li>
+<li><code translate="no">l4-byte-order</code>: Read and write byte order</li>
+<li><code translate="no">l4-block-pool</code>: Replace malloc with a block pool</li>
+<li><code translate="no">l4-cpp-guard</code>: Let C++ clean up for you</li>
+<li><code translate="no">l4-memory-bugs</code>: Fix four memory bugs</li>
 </ul>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l4-register-bits
-lowlvl check l4-register-bits</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l4-pointer-basics
+lowlvl check l4-pointer-basics</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>C: Como Programar</em>, 6th ed. (Deitel, Deitel): Chapter 7, pointers (PDF pp. 302-328), §10.9 (PDF pp. 477-486)</li>
+<li><em>C: Como Programar</em>, 6th ed. (Deitel, Deitel): Chapter 7 pointers (PDF pp. 301-330), §10.2 structures (PDF pp. 462-464), §10.9 bit operators (PDF pp. 477-486), §12.3 dynamic memory (PDF pp. 551-552)</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §6.5 memory map, pp. 344-346; §6.6 byte order, pp. 355-356; Appendix C, §C.8 and §C.11, pp. 545.e21-545.e50</li>
 </ul>
+<p>The books do not cover modern C++. That part of the lesson was written for this roadmap.</p>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-3/"><span>← Previous</span><b>Level 3: Binary, Logic Gates &amp; C Basics</b></a><a class="next" href="../../roadmap/level-5/"><span>Next →</span><b>Level 5: Arduino &amp; Rapid Prototyping</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#pointers">Pointers</a></li><li class="l3"><a href="#where-data-lives">Where data lives</a></li><li class="l3"><a href="#bits-and-masks">Bits and masks</a></li><li class="l3"><a href="#registers-and-volatile">Registers and volatile</a></li><li class="l3"><a href="#byte-order">Byte order</a></li><li class="l3"><a href="#the-parts-of-c-that-cost-nothing">The parts of C++ that cost nothing</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-4.md" rel="noopener">Edit page on GitHub</a>

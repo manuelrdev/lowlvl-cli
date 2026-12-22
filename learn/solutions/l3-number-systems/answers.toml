@@ -1,0 +1,6 @@
+b7_decimal = "183"
+hex_200 = "0xC8"
+binary_5c = "0b01011100"
+signed_f0 = "-16"
+minus_45 = "0xD3"
+max_12_bit = "4095"

@@ -1,7 +1,7 @@
 id = "l3-parity"
 title = "Compute a parity bit"
 level = 3
-order = 10
+order = 20
 category = "digital"
 mode = "host-c"
 starter_files = ["parity.c", "parity.h"]

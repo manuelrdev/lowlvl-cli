@@ -1,7 +1,7 @@
 id = "l4-register-bits"
 title = "Set and clear register bits"
 level = 4
-order = 10
+order = 20
 category = "digital"
 mode = "host-cpp"
 starter_files = ["pin.hpp"]

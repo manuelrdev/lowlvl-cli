@@ -1,0 +1,43 @@
+id = "l4-pointer-basics"
+title = "Work with pointers"
+level = 4
+order = 5
+category = "digital"
+mode = "host-c"
+starter_files = ["pointers.h", "pointers.c"]
+problem = """
+Complete four functions in pointers.c.
+
+- swap(a, b): exchanges two values
+- sum(first, end): adds the elements from first up to, but not including, end.
+  first == end means an empty range
+- find(values, n, wanted): returns a pointer to the first element equal to
+  wanted, or NULL if there is none
+- min_max(values, n, min, max): writes the smallest and the largest value
+  through the two pointers. Either pointer may be NULL if the caller does not
+  want that result. n is at least 1.
+"""
+hints = [
+  "*p is the value at the address in p. &x is the address of x. p + 1 is the next element, not the next byte.",
+  "sum: move a pointer from first to end and add *p each time. min_max: calculate both results in local variables, and test each pointer before you write through it.",
+  "find: for each i, if values[i] == wanted return &values[i]; after the loop return NULL. min_max: if (min) *min = lo; if (max) *max = hi;",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§7.2 Declarações e Inicialização de Variáveis Ponteiros to §7.4 Chamando Funções por Referência"
+pages = "PDF pp. 302-310"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§7.7 Expressões de Ponteiros e Aritmética de Ponteiros"
+pages = "PDF pp. 323-326"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.8 More Data Types (pointers)"
+pages = "pp. 545.e21-545.e22"
+
+[test_harness]
+sources = ["pointers.c"]
+tests = ["test_pointers.c"]

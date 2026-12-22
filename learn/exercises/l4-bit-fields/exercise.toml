@@ -1,0 +1,43 @@
+id = "l4-bit-fields"
+title = "Pack fields into a register"
+level = 4
+order = 10
+category = "digital"
+mode = "host-c"
+starter_files = ["fields.h", "fields.c"]
+problem = """
+Datasheets divide a register into fields. This is the control register of an
+invented sensor:
+
+    Bit    7        6 5 4     3 2       1 0
+    Field  ENABLE   RATE      GAIN      MODE
+
+Complete fields.c:
+
+- field_get(reg, mask, shift): the value of one field
+- field_set(reg, mask, shift, value): returns reg with that field replaced and
+  all other bits unchanged. A value too large for the field must not spill into
+  its neighbours.
+- make_control(enable, rate, gain, mode): builds the whole register
+
+The masks in fields.h are already in position: RATE_MASK is 0x70.
+"""
+hints = [
+  "A mask selects the bits of a field. AND with the mask keeps the field, AND with the inverted mask removes it.",
+  "Get: mask first, then shift down. Set: clear the field, shift the new value up, mask it, then OR both parts together.",
+  "field_set: (reg & ~mask) | ((value << shift) & mask), cast to uint8_t. make_control: start with 0 and call field_set once for each field.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.9 Operadores de Manipulação de Bits"
+pages = "PDF pp. 477-486"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.5 Operators"
+pages = "pp. 545.e11-545.e14"
+
+[test_harness]
+sources = ["fields.c"]
+tests = ["test_fields.c"]

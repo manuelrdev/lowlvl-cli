@@ -1,0 +1,33 @@
+id = "l4-memory-bugs"
+title = "Fix four memory bugs"
+level = 4
+order = 70
+category = "digital"
+mode = "host-c"
+starter_files = ["memory.h", "memory.c"]
+problem = """
+Each function in memory.c misuses memory in one way. On a microcontroller such a
+bug can stay hidden for weeks. Here the checker runs your code with a tool that
+stops at the first bad access and names the line.
+
+Fix the functions without changing their parameters.
+"""
+hints = [
+  "For each pointer ask: how large is the memory behind it, and does it still exist when it is used?",
+  "A string of n characters needs n + 1 bytes. sizeof of an array parameter gives the size of a pointer. A local array is gone when its function returns.",
+  "copy_name: stop at size - 1 characters and write the zero. clear: n instead of sizeof. status_text: return the string literals directly. last: values[n - 1], and 0 if n is 0.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "Chapter 7, common programming errors"
+pages = "PDF p. 346"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.11 Common Mistakes"
+pages = "pp. 545.e45-545.e50"
+
+[test_harness]
+sources = ["memory.c"]
+tests = ["test_memory.c"]

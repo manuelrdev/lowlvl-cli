@@ -1,0 +1,46 @@
+id = "l3-integer-math"
+title = "Scale a sensor value with integers"
+level = 3
+order = 30
+category = "digital"
+mode = "host-c"
+starter_files = ["convert.h", "convert.c"]
+problem = """
+Small microcontrollers have no floating-point unit, so firmware calculates with
+integers. A 10-bit converter (0 to 1023) measures 0 V to 5 V. A temperature
+sensor delivers 500 mV at 0 C and 10 mV more for each degree.
+
+Complete convert.c:
+
+- adc_to_mv(raw): millivolts, rounded to the nearest. 1023 is 5000 mV.
+- mv_to_decidegrees(mv): temperature in tenths of a degree. 750 mV is 250.
+- adc_to_percent(raw): 0 to 100, rounded down
+
+The code also has to work on an 8-bit AVR, where int has only 16 bits. Do the
+large multiplication in uint32_t, and use no float or double.
+"""
+hints = [
+  "Multiply first and divide last. Dividing first throws the fraction away.",
+  "512 x 5000 is 2,560,000, far more than 16 bits can hold, so convert one operand to uint32_t before you multiply. To round to the nearest, add half of the divisor before dividing.",
+  "adc_to_mv: ((uint32_t)raw * 5000 + 511) / 1023. mv_to_decidegrees: (int16_t)mv - 500, because 10 mV per degree is 1 mV per tenth.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§2.5 Aritmética em C"
+pages = "PDF pp. 50-53"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.4 Variables, §C.5 Operators"
+pages = "pp. 545.e7-545.e14"
+
+[[rules]]
+file = "convert.c"
+forbid = ["float", "double"]
+require = ["uint32_t"]
+why = "integer math that also fits a 16-bit int"
+
+[test_harness]
+sources = ["convert.c"]
+tests = ["test_convert.c"]

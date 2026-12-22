@@ -1,0 +1,34 @@
+id = "l4-cpp-guard"
+title = "Let C++ clean up for you"
+level = 4
+order = 60
+category = "digital"
+mode = "host-cpp"
+starter_files = ["spi_guard.hpp"]
+problem = """
+Modern C++ can catch mistakes at compile time and undo things on its own,
+without extra code on the chip. Complete spi_guard.hpp:
+
+- Select: the constructor pulls the chip-select pin low, the destructor sets it
+  high again, on every way out of a block. It must not be copyable, or the pin
+  would be released twice.
+- baud_divider(clock, baud): a constexpr function that returns
+  clock / (16 x baud) - 1, rounded to the nearest
+- Level: an enum class with Low = 0 and High = 1 as uint8_t
+
+pin_write() is given. The checker replaces it to record what you do.
+"""
+hints = [
+  "A destructor runs when the object goes out of scope, also after an early return. That is the whole idea of RAII.",
+  "Write the constructor as explicit Select(uint8_t pin) and store the pin. Delete the copy constructor and the copy assignment with = delete. A constexpr function of C++17 can simply contain a return.",
+  "Rounded: (clock + 8 * baud) / (16 * baud) - 1. Destructor: ~Select() { pin_write(pin_, Level::High); }. Copy: Select(const Select &) = delete; Select &operator=(const Select &) = delete;",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§5.8 Chamando Funções, §10.11 Constantes de Enumeração (the C background)"
+pages = "PDF pp. 204, 491"
+
+[test_harness]
+sources = []
+tests = ["test_guard.cpp"]

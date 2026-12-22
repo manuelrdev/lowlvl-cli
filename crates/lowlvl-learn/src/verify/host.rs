@@ -52,6 +52,56 @@ pub fn excerpt(text: &str, lines: usize) -> String {
     s
 }
 
+/// AddressSanitizer's report in two lines: what went wrong, and where. The
+/// full report is mostly addresses, and the useful line is easy to miss.
+fn memory_error(report: &str) -> Option<String> {
+    let kind = report
+        .split_once("ERROR: AddressSanitizer: ")?
+        .1
+        .split_whitespace()
+        .next()?;
+    let what = match kind {
+        "heap-buffer-overflow" | "stack-buffer-overflow" | "global-buffer-overflow" => {
+            "outside its array or block"
+        }
+        "stack-buffer-underflow" => "before the start of its array",
+        "stack-use-after-return" | "stack-use-after-scope" => {
+            "in a local variable that no longer exists"
+        }
+        "heap-use-after-free" => "in memory that was already freed",
+        "SEGV" => "through a pointer that points nowhere valid",
+        _ => return None,
+    };
+    let access = report.lines().map(str::trim).find_map(|l| {
+        let (verb, rest) = l
+            .strip_prefix("READ of size ")
+            .map(|r| ("reads", r))
+            .or_else(|| l.strip_prefix("WRITE of size ").map(|r| ("writes", r)))?;
+        let n = rest.split_whitespace().next()?;
+        let unit = if n == "1" { "byte" } else { "bytes" };
+        Some(format!("{verb} {n} {unit}"))
+    });
+    // the calls, innermost first: "#0 0x1046 in last memory.c:23"; library
+    // functions come without a source line
+    let place = report.lines().map(str::trim).find_map(|l| {
+        let (function, file) = l
+            .strip_prefix('#')?
+            .split_once(" in ")?
+            .1
+            .rsplit_once(' ')?;
+        let mut parts = file.split(':');
+        let (name, line) = (parts.next()?, parts.next()?);
+        (matches!(name.rsplit_once('.')?.1, "c" | "h" | "cpp" | "hpp")
+            && !name.starts_with('/')
+            && line.parse::<u32>().is_ok())
+        .then(|| format!("{name}:{line}, in {function}"))
+    })?;
+    Some(format!(
+        "{place}\nthe program {} {what} ({kind})",
+        access.unwrap_or_else(|| "accesses memory".into())
+    ))
+}
+
 /// Compilers for Windows often come without the sanitizer runtime, so there
 /// undefined behaviour traps instead.
 fn sanitizers() -> &'static [&'static str] {
@@ -136,9 +186,34 @@ pub fn run(ctx: &Context, h: &Harness, cpp: bool) -> Result<Vec<Check>, Error> {
         } else if out.stderr.trim().is_empty() {
             "the program ended in the middle of the tests".to_string()
         } else {
-            excerpt(&ctx.shorten(&out.stderr), 12)
+            let text = ctx.shorten(&out.stderr);
+            memory_error(&text).unwrap_or_else(|| excerpt(&text, 12))
         };
         checks.push(Check::new("runs to the end without errors", false, why));
     }
     Ok(checks)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::memory_error;
+
+    #[test]
+    fn memory_errors_name_the_line_first() {
+        let macos = "==1==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x6 at pc 0x1\n\
+            READ of size 4 at 0x6 thread T0\n    #0 0x1046 in last memory.c:23\n    #1 0x1 in main test_memory.c:33";
+        assert_eq!(
+            memory_error(macos).unwrap(),
+            "memory.c:23, in last\nthe program reads 4 bytes outside its array or block (heap-buffer-overflow)"
+        );
+        // a library function is skipped, and Linux adds a column
+        let linux = "==1==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x6\n\
+            WRITE of size 1 at 0x6 thread T0\n    #0 0x1 in strcpy (/lib/libasan.so.8+0x5)\n    #1 0x2 in copy_name memory.c:8:5";
+        assert!(
+            memory_error(linux)
+                .unwrap()
+                .starts_with("memory.c:8, in copy_name\nthe program writes 1 byte ")
+        );
+        assert!(memory_error("bugs.c:3:5: runtime error: signed overflow").is_none());
+    }
 }

@@ -406,7 +406,13 @@ fn terminal_text(md: &str, st: Style) -> String {
             rest = &rest[i + end + 1..];
         }
         text.push_str(rest);
-        out.push_str(&text.replace("**", "").replace("[!", "[").replace('`', ""));
+        out.push_str(
+            &text
+                .replace("**", "")
+                .replace("[!", "[")
+                .replace('`', "")
+                .replace("\\|", "|"),
+        );
         out.push('\n');
     }
     out

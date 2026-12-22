@@ -1,0 +1,43 @@
+id = "l4-block-pool"
+title = "Replace malloc with a block pool"
+level = 4
+order = 50
+category = "digital"
+mode = "host-c"
+starter_files = ["pool.h", "pool.c"]
+problem = """
+Firmware that runs for years avoids malloc: the heap can break into pieces too
+small to use. A pool of equal blocks cannot. Complete pool.c with 4 blocks of 16
+bytes, stored in the pool itself.
+
+- pool_init(p): all blocks are free
+- pool_take(p): returns a free block, or NULL if none is left
+- pool_give(p, block): makes a block free again. Returns false and changes
+  nothing if block is NULL, is not the start of one of the pool's blocks, or is
+  already free.
+- pool_free_count(p): the number of free blocks
+"""
+hints = [
+  "One bool for each block is enough: is it in use or not?",
+  "take: look for the first block that is not in use, mark it and return its address. give: compare the pointer with the start address of each block. If none matches, it is not yours.",
+  "give: for i from 0 to 3, if (block == p->blocks[i]) { if (!p->used[i]) return false; p->used[i] = false; return true; } After the loop return false. NULL then needs no special case.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§12.3 Alocação Dinâmica da Memória"
+pages = "PDF pp. 551-552"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§7.8 O Relacionamento entre Ponteiros e Arrays"
+pages = "PDF pp. 327-330"
+
+[[rules]]
+file = "pool.c"
+forbid = ["malloc", "calloc", "free("]
+why = "the pool works without a heap"
+
+[test_harness]
+sources = ["pool.c"]
+tests = ["test_pool.c"]

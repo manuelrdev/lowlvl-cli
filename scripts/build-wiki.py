@@ -421,7 +421,7 @@ class Renderer:
         def cells(r: str) -> list[str]:
             r = r.strip()[1:-1]
             parts, cur, in_code = [], "", False
-            for ch in r:
+            for ch in r.replace("\\|", "\0"):  # \| is a | inside a cell
                 if ch == "`":
                     in_code = not in_code
                 if ch == "|" and not in_code:
@@ -430,7 +430,7 @@ class Renderer:
                 else:
                     cur += ch
             parts.append(cur.strip())
-            return parts
+            return [p.replace("\0", "|") for p in parts]
 
         head = cells(rows[0])
         out = ['<div class="table"><table><thead><tr>']

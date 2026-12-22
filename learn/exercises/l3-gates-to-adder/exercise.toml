@@ -1,0 +1,42 @@
+id = "l3-gates-to-adder"
+title = "Build an adder from gates"
+level = 3
+order = 10
+category = "digital"
+mode = "host-c"
+starter_files = ["gates.h", "gates.c"]
+problem = """
+Every processor adds with logic gates. Do the same in gates.c, using only the
+operators & | ^ ~ and shifts. Inputs and outputs of the first three functions
+are single bits, 0 or 1.
+
+- mux2(select, a, b): returns a if select is 0, b if select is 1
+- adder_sum(a, b, carry): the sum bit of a full adder
+- adder_carry(a, b, carry): the carry-out bit of a full adder
+- add4(a, b): adds two 4-bit numbers with four full adders and returns the 5-bit
+  result
+"""
+hints = [
+  "Write the truth table first. The sum bit is 1 when an odd number of inputs is 1. The carry is 1 when at least two inputs are 1.",
+  "Sum: XOR of all three inputs. Carry: a AND b, or carry AND (a XOR b). In add4, take bit i with (a >> i) & 1 and hand the carry on to the next bit.",
+  "add4: start with carry = 0 and result = 0. For i from 0 to 3: result |= adder_sum(x, y, carry) << i; carry = adder_carry(x, y, carry). At the end: result |= carry << 4.",
+]
+
+[[book_refs]]
+book = "Digital Design, 6th ed. (Mano, Ciletti)"
+section = "§2.8 Digital Logic Gates, §4.5 Binary Adder-Subtractor"
+pages = "PDF pp. 144-155, 293-299"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§1.5 Logic Gates"
+pages = "pp. 17-20"
+
+[[rules]]
+file = "gates.c"
+forbid = [" + ", "a+b", "a +b", "+="]
+why = "the adder is made of gates, not of +"
+
+[test_harness]
+sources = ["gates.c"]
+tests = ["test_gates.c"]

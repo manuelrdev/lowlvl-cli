@@ -1,0 +1,48 @@
+id = "l4-byte-order"
+title = "Read and write byte order"
+level = 4
+order = 40
+category = "digital"
+mode = "host-c"
+starter_files = ["bytes.h", "bytes.c"]
+problem = """
+Sensors and networks send numbers byte by byte, and not always in the order your
+processor uses. Big-endian sends the high byte first, little-endian the low byte.
+
+Complete the functions in bytes.c. The buffers can start at any address, so do
+not cast them to a uint16_t or uint32_t pointer.
+
+- put_be16(out, value), get_be16(in): big-endian, 16 bits
+- get_le16_signed(in): little-endian, two's complement
+- get_be24(in): three bytes, big-endian, unsigned
+- parse_frame(in, length, out): a frame is
+
+      0xA5, id, temperature (le16, signed), pressure (be24)
+
+  Return false, and leave out unchanged, if the length is not 7 or the first
+  byte is wrong.
+"""
+hints = [
+  "Build a number from bytes with shifts and OR. That gives the same result on every processor.",
+  "get_be16: in[0] << 8 | in[1]. Convert to uint32_t before shifting by 16. For the signed value, build a uint16_t first and convert it to int16_t at the end.",
+  "parse_frame: test length and in[0] first and return false. Then id = in[1], temperature = get_le16_signed(in + 2), pressure = get_be24(in + 4), return true.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§7.8 O Relacionamento entre Ponteiros e Arrays, §10.9 Operadores de Manipulação de Bits"
+pages = "PDF pp. 327-330, 477-486"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.6 Odds and Ends (big-endian and little-endian)"
+pages = "pp. 355-356"
+
+[[rules]]
+file = "bytes.c"
+forbid = ["(uint16_t *)", "(uint32_t *)", "(const uint16_t *)", "(const uint32_t *)", "(int16_t *)", "(const int16_t *)"]
+why = "the buffer may start at an odd address"
+
+[test_harness]
+sources = ["bytes.c"]
+tests = ["test_bytes.c"]

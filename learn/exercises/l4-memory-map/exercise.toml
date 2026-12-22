@@ -1,0 +1,95 @@
+id = "l4-memory-map"
+title = "Find where data lives"
+level = 4
+order = 30
+category = "digital"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+The program below runs on a 32-bit microcontroller. Pointers and uint32_t have 4
+bytes and are aligned to 4, uint16_t to 2.
+
+    const uint16_t table[100] = { 1, 2, 3 };
+    uint32_t       ticks;
+    uint16_t       limit = 500;
+
+    void sample(void) {
+        uint8_t         buffer[64];
+        static uint8_t  count;
+        uint32_t       *p = (uint32_t *)0x20000100;
+        ...
+    }
+
+    struct reading { uint8_t id; uint32_t value; uint16_t flags; };
+
+For questions 1 to 4, answer with one of: flash, data, bss, stack. "data" is
+initialized RAM, "bss" is RAM set to zero at startup.
+"""
+hints = [
+  "Ask two questions about each variable: does it exist for the whole run, and does it start with a value other than zero?",
+  "const data can stay in flash. Global and static variables are in data if they have a start value, otherwise in bss. Local variables are on the stack. For addresses, p + 3 moves by three elements.",
+  "6: 0x20000100 + 3 x 4. 7: id at 0, three bytes of padding, value at 4, flags at 8, then padding up to a multiple of 4. 8: value first, then flags, then id: 4 + 2 + 1, rounded up to a multiple of 4.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§5.11 Classes de Armazenamento, §7.7 Aritmética de Ponteiros"
+pages = "PDF pp. 213-215, 323-326"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.2 Definições de Estruturas"
+pages = "PDF pp. 462-464"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.5 Compiling, Assembling, and Loading (memory map)"
+pages = "pp. 344-346"
+
+[[test_harness.question]]
+id = "table"
+name = "1. table"
+accept = ["flash"]
+nudge = "It is const and never changes"
+
+[[test_harness.question]]
+id = "ticks"
+name = "2. ticks"
+accept = ["bss"]
+nudge = "A global without a start value"
+
+[[test_harness.question]]
+id = "limit"
+name = "3. limit"
+accept = ["data"]
+nudge = "A global with a start value other than zero"
+
+[[test_harness.question]]
+id = "buffer"
+name = "4. buffer"
+accept = ["stack"]
+nudge = "A local variable without static"
+
+[[test_harness.question]]
+id = "count"
+name = "5. count: flash, data, bss or stack?"
+accept = ["bss"]
+nudge = "static changes the lifetime, not the visibility"
+
+[[test_harness.question]]
+id = "p_plus_3"
+name = "6. Address p + 3"
+accept = ["0x2000010c"]
+nudge = "p points to elements of 4 bytes"
+
+[[test_harness.question]]
+id = "struct_size"
+name = "7. sizeof(struct reading)"
+accept = ["12"]
+nudge = "value has to start at a multiple of 4"
+
+[[test_harness.question]]
+id = "struct_sorted"
+name = "8. Size with the members sorted from large to small"
+accept = ["8"]
+nudge = "Sorted, the padding moves to the end"

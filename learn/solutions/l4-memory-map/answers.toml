@@ -1,0 +1,8 @@
+table = "flash"
+ticks = "bss"
+limit = "data"
+buffer = "stack"
+count = "bss"
+p_plus_3 = "0x2000010C"
+struct_size = "12"
+struct_sorted = "8"

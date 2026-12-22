@@ -1,0 +1,45 @@
+id = "l3-state-machine"
+title = "Control a traffic light"
+level = 3
+order = 50
+category = "digital"
+mode = "host-c"
+starter_files = ["light.h", "light.c"]
+problem = """
+Write a traffic light as a state machine in light.c. It has three states and is
+called again and again with two inputs.
+
+    State     Goes to   When
+    RED       GREEN     time_up and car_waiting
+    GREEN     YELLOW    time_up
+    YELLOW    RED       time_up
+
+In every other case the state stays the same. If the state variable ever holds
+an invalid value, the light goes to RED.
+
+lamps() returns the outputs: bit 0 is red, bit 1 is yellow, bit 2 is green.
+"""
+hints = [
+  "A state machine is one switch: a case for each state, and in it only the question which state comes next.",
+  "Handle each state in its own case and end it with return or break. The default case catches invalid values. lamps() is a second switch that depends only on the state.",
+  "case RED: return time_up && car_waiting ? GREEN : RED; and so on. default: return RED. lamps: RED gives 1, YELLOW 2, GREEN 4, default 1.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§4.7 A Estrutura de Seleção Múltipla Switch"
+pages = "PDF pp. 145-151"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.11 Constantes de Enumeração"
+pages = "PDF p. 491"
+
+[test_harness]
+sources = ["light.c"]
+tests = ["test_light.c"]

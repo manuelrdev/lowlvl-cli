@@ -1,0 +1,70 @@
+id = "l3-number-systems"
+title = "Read binary and hexadecimal"
+level = 3
+order = 5
+category = "digital"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+The same bits can be written and read in several ways. Answer with digits only,
+no unit. Write hexadecimal with 0x and binary with 0b, as in C.
+
+1. What is 0xB7 in decimal?
+2. What is decimal 200 in hexadecimal?
+3. What is 0x5C in binary (eight digits)?
+4. A temperature register holds 0xF0 as an 8-bit two's complement number. Which
+   decimal value is that?
+5. How is -45 stored in an int8_t? Answer in hexadecimal.
+6. What is the largest value of an unsigned 12-bit number?
+"""
+hints = [
+  "Each hexadecimal digit stands for exactly four bits. In two's complement, a leading 1 means that the number is negative.",
+  "Decimal from hex: first digit x 16 + second digit. To negate a number in two's complement, invert all bits and add 1.",
+  "1: 11 x 16 + 7. 2: 200 = 12 x 16 + 8. 4: 0xF0 is 240, and 240 - 256 is the signed value. 5: 256 - 45 = 211, then to hex. 6: 2^12 - 1.",
+]
+
+[[book_refs]]
+book = "Digital Design, 6th ed. (Mano, Ciletti)"
+section = "§1.2 Binary Numbers to §1.6 Signed Binary Numbers"
+pages = "PDF pp. 31-58"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§1.4 Number Systems"
+pages = "pp. 7-16"
+
+[[test_harness.question]]
+id = "b7_decimal"
+name = "1. 0xB7 in decimal"
+accept = ["183"]
+nudge = "Digits B and 7, with weights 16 and 1"
+
+[[test_harness.question]]
+id = "hex_200"
+name = "2. 200 in hexadecimal"
+accept = ["0xc8"]
+nudge = "Divide by 16: quotient and remainder are the digits"
+
+[[test_harness.question]]
+id = "binary_5c"
+name = "3. 0x5C in binary"
+accept = ["0b01011100", "0b1011100"]
+nudge = "Four bits for each hexadecimal digit"
+
+[[test_harness.question]]
+id = "signed_f0"
+name = "4. 0xF0 as int8_t"
+accept = ["-16"]
+nudge = "The top bit is set, so the value is negative"
+
+[[test_harness.question]]
+id = "minus_45"
+name = "5. -45 as int8_t"
+accept = ["0xd3"]
+nudge = "Invert 45 and add 1"
+
+[[test_harness.question]]
+id = "max_12_bit"
+name = "6. Largest unsigned 12-bit value"
+accept = ["4095"]
+nudge = "Count the patterns, and remember that one of them is 0"

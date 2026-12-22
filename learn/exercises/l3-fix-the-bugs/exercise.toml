@@ -1,0 +1,31 @@
+id = "l3-fix-the-bugs"
+title = "Fix four classic C bugs"
+level = 3
+order = 60
+category = "digital"
+mode = "host-c"
+starter_files = ["bugs.h", "bugs.c"]
+problem = """
+Each function in bugs.c has exactly one bug. The comments say what the function
+should do. Read what the compiler and the checker report, and fix one after the
+other. No function needs a new algorithm.
+"""
+hints = [
+  "Start with the compiler. A warning about = in a condition is almost always a real bug.",
+  "Check the limits of every loop: which indexes does an array of n elements have? Look at how each case of the switch ends. For the average, ask what 7 / 2 is in C, and in which order things are calculated.",
+  "is_boiling: == instead of =. largest: i < n. mode_name: a break after \"off\". average: add up first, divide once at the end.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.11 Common Mistakes"
+pages = "pp. 545.e45-545.e50"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§4.11 Confusão entre os Operadores de Igualdade (==) e Atribuição"
+pages = "PDF pp. 160-161"
+
+[test_harness]
+sources = ["bugs.c"]
+tests = ["test_bugs.c"]

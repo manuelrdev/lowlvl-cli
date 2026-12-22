@@ -1,0 +1,9 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+table = "TODO"                # question 1
+ticks = "TODO"                # question 2
+limit = "TODO"                # question 3
+buffer = "TODO"               # question 4
+count = "TODO"                # question 5
+p_plus_3 = "TODO"             # question 6, 0x...
+struct_size = "TODO"          # question 7, bytes, digits only
+struct_sorted = "TODO"        # question 8, bytes, digits only

@@ -182,36 +182,89 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">Binary and hexadecimal numbers, logic gates, and the structure of a C program.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Pass every required exercise of <a href="../../roadmap/level-2/">Level 2</a>.</p>
+<p>From this level on you write C, so you need a C compiler. <code translate="no">lowlvl init</code> shows whether one is installed, and <a href="../../roadmap/start/">Start Here</a> explains how to get one.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>A group of <code translate="no">n</code> bits has <code translate="no">2ⁿ</code> patterns. What they mean is a convention: the same eight bits are 255 as an unsigned number and -1 in two's complement. Gates combine bits, and the C operators <code translate="no">&amp;</code>, <code translate="no">|</code>, <code translate="no">^</code> and <code translate="no">~</code> do the same on every bit of an integer at once.</p>
+<h3 id="numbers-are-patterns-of-bits">Numbers are patterns of bits<a class="anchor" href="#numbers-are-patterns-of-bits" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A wire is high or low, so a digital circuit counts in twos. Each binary digit is worth twice as much as the one to its right:</p>
+<div class="table"><table><thead><tr><th>Bit</th><th>7</th><th>6</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr></thead><tbody><tr><td>Weight</td><td>128</td><td>64</td><td>32</td><td>16</td><td>8</td><td>4</td><td>2</td><td>1</td></tr><tr><td>0x5A</td><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td></tr></tbody></table></div>
+<p>64 + 16 + 8 + 2 = 90. A group of <code translate="no">n</code> bits has <code translate="no">2ⁿ</code> patterns, so 8 bits count from 0 to 255.</p>
+<p><strong>Hexadecimal</strong> is shorthand for binary. One hex digit stands for exactly four bits, which is why datasheets use it for registers and addresses:</p>
+<div class="table"><table><thead><tr><th>Hex</th><th>Binary</th><th>Hex</th><th>Binary</th><th>Hex</th><th>Binary</th><th>Hex</th><th>Binary</th></tr></thead><tbody><tr><td>0</td><td>0000</td><td>4</td><td>0100</td><td>8</td><td>1000</td><td>C</td><td>1100</td></tr><tr><td>1</td><td>0001</td><td>5</td><td>0101</td><td>9</td><td>1001</td><td>D</td><td>1101</td></tr><tr><td>2</td><td>0010</td><td>6</td><td>0110</td><td>A</td><td>1010</td><td>E</td><td>1110</td></tr><tr><td>3</td><td>0011</td><td>7</td><td>0111</td><td>B</td><td>1011</td><td>F</td><td>1111</td></tr></tbody></table></div>
+<p>C writes hexadecimal with <code translate="no">0x</code>. The prefix <code translate="no">0b</code> for binary is accepted by GCC and Clang.</p>
+<h3 id="negative-numbers">Negative numbers<a class="anchor" href="#negative-numbers" aria-label="Link to this section" translate="no">#</a></h3>
+<p>In <strong>two's complement</strong> the highest bit has a negative weight. For 8 bits that is -128, so the range is -128 to 127. To negate a number, invert all bits and add 1.</p>
+<p>The bits do not say whether they are signed. <code translate="no">0xFF</code> is 255 as a <code translate="no">uint8_t</code> and -1 as an <code translate="no">int8_t</code>. The type decides.</p>
+<h3 id="gates">Gates<a class="anchor" href="#gates" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Gate</th><th>Output is 1 when</th><th>C operator on bits</th></tr></thead><tbody><tr><td>AND</td><td>all inputs are 1</td><td><code translate="no">a &amp; b</code></td></tr><tr><td>OR</td><td>at least one input is 1</td><td><code translate="no">a | b</code></td></tr><tr><td>XOR</td><td>the inputs differ</td><td><code translate="no">a ^ b</code></td></tr><tr><td>NOT</td><td>the input is 0</td><td><code translate="no">~a</code></td></tr><tr><td>NAND</td><td>not all inputs are 1</td><td><code translate="no">~(a &amp; b)</code></td></tr></tbody></table></div>
+<p>The C operators work on every bit of a number at once. A <strong>full adder</strong> needs two XOR gates for the sum bit and a few AND and OR gates for the carry. Eight of them in a row add two bytes.</p>
+<p>A circuit whose output depends only on its inputs is <strong>combinational</strong>. A circuit that remembers something is <strong>sequential</strong>. A <strong>state machine</strong> is the most useful sequential circuit: it stores one state, and a table says which state comes next. In C that is an <code translate="no">enum</code> and a <code translate="no">switch</code>.</p>
+<h3 id="the-structure-of-a-c-program">The structure of a C program<a class="anchor" href="#the-structure-of-a-c-program" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">#include &lt;stdint.h&gt;                  // names such as uint8_t
+
+#define LIMIT 100                    // replaced before compiling
+
+static uint8_t clamp(uint16_t x) {   // return type, name, parameters
+    if (x &gt; LIMIT) {
+        return LIMIT;
+    }
+    return (uint8_t)x;
+}
+
+int main(void) {                     // the program starts here
+    uint8_t level = clamp(250);
+    return level == LIMIT ? 0 : 1;
+}</code></pre></div>
+<p>The compiler translates each <code translate="no">.c</code> file on its own. A <strong>header</strong> (<code translate="no">.h</code>) holds the declarations that several files share. The linker then joins the results.</p>
+<h3 id="types-with-a-known-size">Types with a known size<a class="anchor" href="#types-with-a-known-size" aria-label="Link to this section" translate="no">#</a></h3>
+<p><code translate="no">int</code> has 16 bits on an Arduino UNO and 32 on most larger chips. Firmware therefore uses the types from <code translate="no">stdint.h</code>:</p>
+<div class="table"><table><thead><tr><th>Type</th><th>Bits</th><th>Range</th></tr></thead><tbody><tr><td><code translate="no">uint8_t</code></td><td>8</td><td>0 to 255</td></tr><tr><td><code translate="no">int8_t</code></td><td>8</td><td>-128 to 127</td></tr><tr><td><code translate="no">uint16_t</code></td><td>16</td><td>0 to 65,535</td></tr><tr><td><code translate="no">int16_t</code></td><td>16</td><td>-32,768 to 32,767</td></tr><tr><td><code translate="no">uint32_t</code></td><td>32</td><td>0 to 4,294,967,295</td></tr></tbody></table></div>
+<p>Integer division drops the remainder: <code translate="no">7 / 2</code> is 3. So multiply first, divide last, and make sure the product fits the type.</p>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p><code translate="no">0x5A</code> is <code translate="no">0101 1010</code>, or 90. Inverting it and adding 1 gives <code translate="no">1010 0110</code>: <code translate="no">0xA6</code>, which is -90 as an <code translate="no">int8_t</code>.</p>
+<p><strong>A sensor delivers the byte <code translate="no">0xE7</code>. It is a temperature in degrees Celsius, in two's complement. What does it say, and how does C get there?</strong></p>
+<ol>
+<li><strong>Split it.</strong> E is <code translate="no">1110</code> and 7 is <code translate="no">0111</code>: <code translate="no">1110 0111</code>.</li>
+<li><strong>Sign.</strong> Bit 7 is 1, so the value is negative.</li>
+<li><strong>Magnitude.</strong> Invert: <code translate="no">0001 1000</code>. Add 1: <code translate="no">0001 1001</code>, which is 25. The temperature is -25 °C.</li>
+<li><strong>Cross-check.</strong> 0xE7 is 231 without a sign, and 231 - 256 = -25.</li>
+<li><strong>In C.</strong> <code translate="no">int8_t t = (int8_t)raw;</code> changes no bit. It only tells the compiler how to read them.</li>
+<li><strong>To Fahrenheit, with integers.</strong> <code translate="no">t * 9 / 5 + 32</code> gives -225 / 5 + 32 = -13. Written as <code translate="no">9 / 5 * t + 32</code> it gives 7, because <code translate="no">9 / 5</code> is 1.</li>
+</ol>
 <h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>= is not ==</p><p><code translate="no">if (x = 5)</code> stores 5 in x and is always true. Compile with <code translate="no">-Wall -Wextra</code> and treat every warning as an error. The checker does.</p></aside>
 <ul>
 <li><code translate="no">&amp;</code> works on bits, <code translate="no">&amp;&amp;</code> on whole values. <code translate="no">6 &amp; 1</code> is 0, but <code translate="no">6 &amp;&amp; 1</code> is 1.</li>
-<li>The size of <code translate="no">int</code> depends on the machine. Use <code translate="no">uint8_t</code> or <code translate="no">int32_t</code> when it matters.</li>
-<li>Unsigned arithmetic wraps around. Signed overflow in C is undefined.</li>
+<li>An array of <code translate="no">n</code> elements ends at index <code translate="no">n - 1</code>. A loop with <code translate="no">i &lt;= n</code> reads past it.</li>
+<li>Without <code translate="no">break</code>, a <code translate="no">case</code> runs on into the next one.</li>
+<li>Unsigned arithmetic wraps around: <code translate="no">uint8_t</code> 255 + 1 is 0. Signed overflow is undefined in C, so the compiler may do anything.</li>
+<li><code translate="no">raw * 5000</code> with a 16-bit <code translate="no">int</code> overflows from raw = 7. Convert first: <code translate="no">(uint32_t)raw * 5000</code>.</li>
+<li>A string needs one more byte than it has characters, for the zero at its end.</li>
+<li><code translate="no">'7'</code> is a character with the code 55. The number is <code translate="no">'7' - '0'</code>.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
+<li><code translate="no">l3-number-systems</code>: Read binary and hexadecimal</li>
+<li><code translate="no">l3-gates-to-adder</code>: Build an adder from gates</li>
 <li><code translate="no">l3-parity</code>: Compute a parity bit</li>
+<li><code translate="no">l3-integer-math</code>: Scale a sensor value with integers</li>
+<li><code translate="no">l3-number-to-text</code>: Turn numbers into text</li>
+<li><code translate="no">l3-state-machine</code>: Control a traffic light</li>
+<li><code translate="no">l3-fix-the-bugs</code>: Fix four classic C bugs</li>
 </ul>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l3-parity
-lowlvl check l3-parity</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l3-number-systems
+lowlvl check l3-number-systems</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Digital Design</em>, 6th ed. (Mano, Ciletti): Chapter 1, complements (PDF p. 112), §3.8 Exclusive-OR Function (PDF p. 229)</li>
-<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §1.4 and §1.5, pp. 7-20</li>
-<li><em>C: Como Programar</em>, 6th ed. (Deitel, Deitel): Chapter 2 (PDF pp. 37-57)</li>
+<li><em>Digital Design</em>, 6th ed. (Mano, Ciletti): §1.2 to §1.6 number systems (PDF pp. 31-58), §2.8 gates (PDF pp. 144-155), §3.8 exclusive-OR (PDF pp. 224-233), §4.5 adders (PDF pp. 293-299)</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §1.4 and §1.5, pp. 7-20; §3.4 state machines, pp. 121-137; Appendix C, C programming, pp. 545.e3-545.e50</li>
+<li><em>C: Como Programar</em>, 6th ed. (Deitel, Deitel): Chapter 2 (PDF pp. 37-57), §4.7 switch (PDF pp. 145-151), Chapter 5 functions (PDF from p. 187), Chapter 8 strings (PDF from p. 366)</li>
 </ul>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-2/"><span>← Previous</span><b>Level 2: Oscilloscopes, Schematics &amp; Datasheets</b></a><a class="next" href="../../roadmap/level-4/"><span>Next →</span><b>Level 4: Pointers, Memory &amp; Bit Manipulation</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#numbers-are-patterns-of-bits">Numbers are patterns of bits</a></li><li class="l3"><a href="#negative-numbers">Negative numbers</a></li><li class="l3"><a href="#gates">Gates</a></li><li class="l3"><a href="#the-structure-of-a-c-program">The structure of a C program</a></li><li class="l3"><a href="#types-with-a-known-size">Types with a known size</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-3.md" rel="noopener">Edit page on GitHub</a>

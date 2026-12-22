@@ -1,0 +1,42 @@
+id = "l3-number-to-text"
+title = "Turn numbers into text"
+level = 3
+order = 40
+category = "digital"
+mode = "host-c"
+starter_files = ["text.h", "text.c"]
+problem = """
+A serial port sends characters, not numbers. Write the conversions yourself in
+text.c, without printf and its relatives.
+
+- to_binary(value, out): eight digits, "00000101" for 5
+- to_hex(value, out): two digits with capital letters, "0A" for 10
+- hex_value(c): the value of one hexadecimal digit, upper or lower case, or -1
+  if c is not one
+
+A string in C ends with a zero byte. The buffers have room for it: write it.
+"""
+hints = [
+  "The character '0' has the code 48, and '1' follows it. So '0' + n is the character for a single digit n.",
+  "to_binary: the first character is bit 7, so test (value >> (7 - i)) & 1. to_hex: the upper digit is value >> 4, the lower one is value & 15. A small table \"0123456789ABCDEF\" saves an if.",
+  "End both with out[8] = 0 or out[2] = 0. hex_value: if c is between '0' and '9' return c - '0'; between 'A' and 'F' return c - 'A' + 10; the same for 'a' to 'f'; else -1.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "Chapter 8, Caracteres e Strings"
+pages = "PDF from p. 366"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.8 More Data Types (arrays, characters, strings)"
+pages = "pp. 545.e23-545.e30"
+
+[[rules]]
+file = "text.c"
+forbid = ["printf", "strtol", "itoa"]
+why = "your own code does the conversion"
+
+[test_harness]
+sources = ["text.c"]
+tests = ["test_text.c"]
