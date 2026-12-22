@@ -1,10 +1,16 @@
-/target
+/target/
+/target-*/
+/dist/
+/release-artifacts/
+/packaging-out
+*.tar.gz
+*.zip
+*.app/
+node_modules/
+.playwright/
+/.venv
 *.swp
 .DS_Store
-/dist
-/packaging-out
-/.venv
-/node_modules
 # A lowlvl-cli install whose Developer folder is this checkout
 # (~/Developer/lowlvl-cli): never commit the installed tools or user data.
 /bin/
