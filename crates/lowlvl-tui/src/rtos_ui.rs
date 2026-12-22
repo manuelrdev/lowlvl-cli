@@ -8,6 +8,7 @@
 use crate::app::App;
 use crate::cppjobs::AfterSteps;
 use crate::install::InstallThen;
+use crate::keybindings::{has_alt, has_control};
 use crate::overlays::{ConfirmKind, Overlay};
 use crate::style::Palette;
 use crate::widgets::LineInput;
@@ -63,6 +64,18 @@ impl Panel {
             Panel::Targets => "Targets",
         }
     }
+    /// Name for narrow terminals.
+    pub(crate) fn short(self) -> &'static str {
+        match self {
+            Panel::Toolchain => "C/C++",
+            Panel::Catalog => "Catalog",
+            Panel::Setup => "Setup",
+            Panel::Kernel => "Kernel",
+            Panel::Tasks => "Tasks",
+            Panel::Trace => "Trace",
+            Panel::Targets => "Targets",
+        }
+    }
     fn index(self) -> usize {
         Self::ALL.iter().position(|p| *p == self).unwrap_or(0)
     }
@@ -74,6 +87,8 @@ pub enum RtosMsg {
     Freertos(Result<PathBuf, String>),
     Portable(Result<String, String>),
     Progress(String),
+    /// Background search result; `None` when it did not answer in time.
+    Detected(Option<Box<Detected>>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,6 +98,60 @@ pub enum Hit {
     Row(usize),
     Key(char),
     Enter,
+}
+
+/// What the background search found on this computer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Detected {
+    pub sdks: Vec<(RtosKind, Option<Sdk>)>,
+    /// Target tools found on `PATH`, out of [`TARGET_TOOLS`].
+    pub tools: Vec<&'static str>,
+}
+
+const TARGET_TOOLS: [&str; 8] = [
+    "probe-rs",
+    "openocd",
+    "pyocd",
+    "qemu-system-x86_64",
+    "qemu-system-aarch64",
+    "qemu-system-arm",
+    "qemu-system-riscv64",
+    "ssh",
+];
+
+const DETECT_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Run `work` on its own thread; `None` when it takes longer than `limit`.
+pub(crate) fn within<T: Send + 'static>(
+    limit: std::time::Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(work()));
+    rx.recv_timeout(limit).ok()
+}
+
+fn detect_all(lowlvl_home: &Path) -> Detected {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let env = |k: &str| std::env::var(k).ok();
+    let probe = lowlvl_core::rtos::sdk::Probe {
+        home: &home,
+        lowlvl_home,
+        env: &env,
+    };
+    let path = std::env::var_os("PATH");
+    Detected {
+        sdks: RtosKind::ALL
+            .iter()
+            .map(|os| (*os, probe.detect(*os)))
+            .collect(),
+        tools: TARGET_TOOLS
+            .into_iter()
+            .filter(|n| lowlvl_engine::toolchain::which_in(n, path.as_deref(), &[]).is_some())
+            .collect(),
+    }
 }
 
 /// The configuration file the Kernel Config panel edits.
@@ -108,7 +177,10 @@ pub struct RtosState {
     pub search: bool,
     pub os_filter: Option<RtosKind>,
     pub my_only: bool,
-    pub sdks: Vec<(RtosKind, Option<Sdk>)>,
+    /// `None` until the first background search answers.
+    pub found: Option<Detected>,
+    pub(crate) detecting: bool,
+    detect_again: bool,
     pub tasks: TaskTable,
     pub timeline: Timeline,
     /// Visible trace window (µs); `None` shows everything.
@@ -239,21 +311,24 @@ impl App {
         .is_some()
     }
 
+    /// Look for SDKs and target tools on a background thread. A folder on
+    /// `PATH` that does not answer (a dead network drive) must never hold up
+    /// the event loop, so the result, or a timeout, comes back as a message.
     fn rtos_detect(&mut self) {
-        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-            .map(PathBuf::from)
-            .unwrap_or_default();
+        let st = &mut self.desk.rtos;
+        if st.detecting {
+            st.detect_again = true;
+            return;
+        }
+        st.detecting = true;
         let lh = self.package_root();
-        let env = |k: &str| std::env::var(k).ok();
-        let probe = lowlvl_core::rtos::sdk::Probe {
-            home: &home,
-            lowlvl_home: &lh,
-            env: &env,
-        };
-        self.desk.rtos.sdks = RtosKind::ALL
-            .iter()
-            .map(|os| (*os, probe.detect(*os)))
-            .collect();
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let found = within(DETECT_LIMIT, move || detect_all(&lh));
+            let _ = tx.send(crate::msg::AppEvent::Rtos(RtosMsg::Detected(
+                found.map(Box::new),
+            )));
+        });
     }
 
     /// Find FreeRTOSConfig.h or prj.conf in the open project.
@@ -298,6 +373,22 @@ impl App {
                 );
             }
             RtosMsg::Progress(text) => self.desk.rtos.message = text,
+            RtosMsg::Detected(found) => {
+                let st = &mut self.desk.rtos;
+                st.detecting = false;
+                match found {
+                    Some(d) => st.found = Some(*d),
+                    None => {
+                        st.message = format!(
+                            "⚠ Detection gave up after {} s: a folder on PATH is not answering. [R] tries again.",
+                            DETECT_LIMIT.as_secs()
+                        );
+                    }
+                }
+                if std::mem::take(&mut st.detect_again) {
+                    self.rtos_detect();
+                }
+            }
         }
         self.dirty = true;
     }
@@ -377,8 +468,8 @@ impl App {
     }
 
     fn transport_rows(&self) -> Vec<(String, String)> {
-        let path = std::env::var_os("PATH");
-        let have = |n: &str| lowlvl_engine::toolchain::which_in(n, path.as_deref(), &[]).is_some();
+        let found = self.desk.rtos.found.as_ref();
+        let have = |n: &str| found.is_some_and(|d| d.tools.contains(&n));
         let m = self.project.as_ref().and_then(|p| p.manifest.as_ref());
         let current = m.and_then(|m| m.project.transport);
         let ssh = m.and_then(|m| m.project.ssh_target.clone());
@@ -401,12 +492,15 @@ impl App {
                 let mark = if current == Some(*t) { "●" } else { "○" };
                 let detail = match t {
                     Transport::Usb => format!("{} serial port(s) · arduino-cli / west flash / esptool", self.ports.len()),
+                    Transport::Probe | Transport::Sim if found.is_none() => {
+                        "looking for tools…".into()
+                    }
                     Transport::Probe if probes.is_empty() => "no probe tool found · install probe-rs, OpenOCD or pyOCD".into(),
                     Transport::Probe => format!("found {}", probes.join(", ")),
                     Transport::Ssh => format!(
                         "{} · [E] edits user@host{}",
                         ssh.as_deref().unwrap_or("no target set"),
-                        if have("ssh") { "" } else { " · ssh not found" }
+                        if found.is_none() || have("ssh") { "" } else { " · ssh not found" }
                     ),
                     Transport::Sim if qemu.is_empty() => "native simulator (FreeRTOS POSIX/Win32, Zephyr native_sim) · QEMU not found".into(),
                     Transport::Sim => format!("native simulator · {}", qemu.join(", ")),
@@ -486,6 +580,10 @@ impl App {
             }
             return keep;
         }
+        // Ctrl+F is not F. (AltGr arrives as Ctrl+Alt and does type.)
+        if matches!(k.code, K::Char(_)) && has_control(k) && !has_alt(k) {
+            return keep;
+        }
         let st = &mut self.desk.rtos;
         if st.search {
             match k.code {
@@ -517,8 +615,24 @@ impl App {
             K::Esc => return None,
             K::Tab => step_panel(st, 1),
             K::BackTab => step_panel(st, -1),
-            K::Left if panel == Panel::Trace => self.trace_pan(-0.25),
-            K::Right if panel == Panel::Trace => self.trace_pan(0.25),
+            // Plain arrows always change panel, on every panel. Panning the
+            // trace has its own keys, so nothing can trap the arrows.
+            K::Left
+                if panel == Panel::Trace
+                    && k.modifiers
+                        .contains(ratatui::crossterm::event::KeyModifiers::SHIFT) =>
+            {
+                self.trace_pan(-0.25)
+            }
+            K::Right
+                if panel == Panel::Trace
+                    && k.modifiers
+                        .contains(ratatui::crossterm::event::KeyModifiers::SHIFT) =>
+            {
+                self.trace_pan(0.25)
+            }
+            K::Char('h' | 'H') if panel == Panel::Trace => self.trace_pan(-0.25),
+            K::Char('l' | 'L') if panel == Panel::Trace => self.trace_pan(0.25),
             K::Left => step_panel(st, -1),
             K::Right => step_panel(st, 1),
             K::Up => st.sel = st.sel.saturating_sub(1),
@@ -715,12 +829,11 @@ impl App {
     }
 
     fn setup_enter(&mut self, os: RtosKind) {
-        let installed = self
-            .desk
-            .rtos
-            .sdks
-            .iter()
-            .any(|(o, s)| *o == os && s.is_some());
+        let Some(found) = &self.desk.rtos.found else {
+            self.desk.rtos.message = "Still looking for installed SDKs, one moment…".into();
+            return;
+        };
+        let installed = found.sdks.iter().any(|(o, s)| *o == os && s.is_some());
         match os {
             RtosKind::Freertos if !installed => {
                 self.overlays.push(Overlay::Install {
@@ -831,8 +944,9 @@ impl App {
                 let sdk = self
                     .desk
                     .rtos
-                    .sdks
+                    .found
                     .iter()
+                    .flat_map(|d| &d.sdks)
                     .find(|(o, _)| *o == os)
                     .and_then(|(_, s)| s.clone());
                 if let Some(s) = sdk {
@@ -1119,15 +1233,20 @@ impl App {
         st.view = if v.1 - v.0 >= hi - lo { None } else { Some(v) };
     }
 
-    fn trace_pan(&mut self, frac: f64) {
+    pub(crate) fn trace_pan(&mut self, frac: f64) {
         let st = &mut self.desk.rtos;
         let Some((lo, hi)) = st.timeline.bounds() else {
             return;
         };
         let Some((a, b)) = st.view else { return };
         let w = b - a;
-        let shift = (w * frac).clamp(lo - a, hi - b);
-        st.view = Some((a + shift, b + shift));
+        if w >= hi - lo {
+            // old events were dropped since the zoom: all that is left fits
+            st.view = None;
+            return;
+        }
+        let left = (a + w * frac).min(hi - w).max(lo);
+        st.view = Some((left, left + w));
     }
 
     // ---- mouse ------------------------------------------------------------
@@ -1141,8 +1260,12 @@ impl App {
             .find(|(r, _)| r.contains((x, y).into()))
             .map(|(_, h)| *h);
         match hit {
-            Some(Hit::Section(1)) => self.key_click(K::Char('1')),
-            Some(Hit::Section(2)) => self.key_click(K::Char('2')),
+            Some(Hit::Section(n @ (1 | 2))) => {
+                // an open search or text field would swallow the digit
+                self.desk.rtos.search = false;
+                self.desk.rtos.edit = None;
+                self.key_click(K::Char(if n == 1 { '1' } else { '2' }));
+            }
             Some(Hit::Section(_)) => {}
             Some(Hit::Panel(p)) => {
                 let st = &mut self.desk.rtos;
@@ -1150,6 +1273,7 @@ impl App {
                 st.sel = 0;
                 st.scroll = 0;
                 st.edit = None;
+                st.search = false;
             }
             Some(Hit::Row(i)) => {
                 if self.desk.rtos.sel == i {
@@ -1220,8 +1344,21 @@ impl App {
         // panel tabs
         let mut spans = Vec::new();
         let mut px = 1u16;
-        for panel in Panel::ALL {
-            let label = format!("[{}]", panel.label());
+        // Every panel stays reachable on a narrow terminal: short names first,
+        // then a strip that scrolls with the active panel.
+        let strip = |short: bool| {
+            Panel::ALL.map(|p| format!("[{}]", if short { p.short() } else { p.label() }))
+        };
+        let fits = |l: &[String]| l.iter().map(|s| s.chars().count() + 1).sum::<usize>();
+        let room = a.width as usize;
+        let labels = Some(strip(false))
+            .filter(|l| fits(l) <= room)
+            .unwrap_or_else(|| strip(true));
+        let mut first = 0;
+        while first < st.panel.index() && fits(&labels[first..=st.panel.index()]) > room {
+            first += 1;
+        }
+        for (panel, label) in Panel::ALL.into_iter().zip(labels).skip(first) {
             let w = label.chars().count() as u16;
             let r = rect(px, 2, w, 1);
             crate::hover::button(r);
@@ -1257,10 +1394,10 @@ impl App {
                 " Live from ▶ Run output and the Serial Monitor   [C] Clear   Tab/←→ Panels   [Esc] Back"
             }
             Panel::Trace => {
-                " [+/-] or wheel Zoom   [←/→] Pan   [0] Fit   [C] Clear   Tab Panels   [Esc] Back"
+                " [+/-] or wheel Zoom   [H/L] or Shift+←/→ Pan   [0] Fit   [C] Clear   Tab/←→ Panels   [Esc] Back"
             }
             Panel::Targets => {
-                " [Enter] Use this transport   [E] Edit SSH target   [R] Re-detect   Tab Panels   [Esc] Back"
+                " [Enter] Use this transport   [E] Edit SSH target   [R] Re-detect   Tab/←→ Panels   [Esc] Back"
             }
         };
         f.render_widget(
@@ -1399,9 +1536,14 @@ impl App {
                 let rows = RtosKind::ALL
                     .iter()
                     .map(|os| {
-                        let sdk = self
-                            .desk
-                            .rtos
+                        let Some(found) = &self.desk.rtos.found else {
+                            return (
+                                format!("… {} · looking for it", os.label()),
+                                os.license().to_string(),
+                                p.base(),
+                            );
+                        };
+                        let sdk = found
                             .sdks
                             .iter()
                             .find(|(o, _)| o == os)
@@ -1452,13 +1594,14 @@ impl App {
             Panel::Tasks => {
                 let tasks = self.desk.rtos.tasks.clone();
                 let sel = self.desk.rtos.sel;
-                render_tasks(f, body, &p, &tasks, sel);
+                render_tasks(f, body, &p, &tasks, sel, &mut hits);
             }
             Panel::Trace => {
                 let tl = self.desk.rtos.timeline.clone();
                 let view = self.desk.rtos.view;
                 let hover = self.desk.rtos.hover;
-                self.desk.rtos.trace_area = render_trace(f, body, &p, &tl, view, hover);
+                self.desk.rtos.trace_area =
+                    render_trace(f, body, &p, &tl, view, hover, self.desk.rtos.sel);
             }
             Panel::Targets => {
                 let mut rows: Vec<(String, String, Style)> = self
@@ -1525,24 +1668,21 @@ impl App {
         }
         let h = inner.height as usize;
         let sel = self.desk.rtos.sel.min(rows.len().saturating_sub(1));
-        let top = sel.saturating_sub(h.saturating_sub(1));
+        let top = crate::widgets::scroll_to(sel, h);
         let lw = (inner.width as usize * 45 / 100)
             .max(24)
-            .min(inner.width as usize);
+            .min(inner.width.saturating_sub(2) as usize);
         for (i, (l, d, st)) in rows.into_iter().enumerate().skip(top).take(h) {
             let y = inner.y + (i - top) as u16;
             let r = Rect::new(inner.x, y, inner.width, 1);
             crate::hover::item(r);
             hits.push((r, Hit::Row(i)));
-            let base = if i == sel {
-                p.bg(Slot::UiSelectionBg).patch(st)
-            } else {
-                st
-            };
+            let base = p.row(i == sel, st);
             let text = format!(
-                "{:<lw$} {}",
+                "{}{:<lw$} {}",
+                crate::widgets::mark(i == sel),
                 crate::editor::view::clip(&l, lw),
-                crate::editor::view::clip(&d, (inner.width as usize).saturating_sub(lw + 1))
+                crate::editor::view::clip(&d, (inner.width as usize).saturating_sub(lw + 3))
             );
             f.render_widget(Paragraph::new(text).style(base), r);
         }
@@ -1581,7 +1721,14 @@ fn load_doc(root: &Path) -> Option<KernelDoc> {
 }
 
 /// Task Inspector table.
-pub fn render_tasks(f: &mut Frame, area: Rect, p: &Palette, tasks: &TaskTable, sel: usize) {
+pub fn render_tasks(
+    f: &mut Frame,
+    area: Rect,
+    p: &Palette,
+    tasks: &TaskTable,
+    sel: usize,
+    hits: &mut Vec<(Rect, Hit)>,
+) {
     let blk = Block::bordered()
         .title(format!(
             " Task Inspector · {} task(s) · {} update(s) ",
@@ -1608,17 +1755,23 @@ pub fn render_tasks(f: &mut Frame, area: Rect, p: &Palette, tasks: &TaskTable, s
         );
         return;
     }
-    let name_w = (inner.width as usize).saturating_sub(46).clamp(8, 32);
+    let name_w = (inner.width as usize).saturating_sub(48).clamp(8, 32);
     let header = format!(
-        "{:<name_w$} {:<10} {:>5} {:>18} {:>7}",
+        "  {:<name_w$} {:<10} {:>5} {:>18} {:>7}",
         "Name", "State", "Prio", "Stack used / HWM", "CPU %"
     );
     f.render_widget(
         Paragraph::new(header).style(p.fg(Slot::UiAccent).add_modifier(Modifier::BOLD)),
         Rect::new(inner.x, inner.y, inner.width, 1),
     );
-    for (i, t) in rows.iter().enumerate().take(inner.height as usize - 1) {
-        let y = inner.y + 1 + i as u16;
+    let h = inner.height as usize - 1;
+    let sel = sel.min(rows.len() - 1);
+    let top = crate::widgets::scroll_to(sel, h);
+    for (i, t) in rows.iter().enumerate().skip(top).take(h) {
+        let y = inner.y + 1 + (i - top) as u16;
+        let r = Rect::new(inner.x, y, inner.width, 1);
+        crate::hover::item(r);
+        hits.push((r, Hit::Row(i)));
         let stack = match (t.stack_pct(), t.stack_used, t.stack_size, t.stack_free) {
             (Some(pct), Some(u), Some(s), _) => format!("{u}/{s} {pct:>3.0}%"),
             (Some(pct), _, _, _) => format!("{pct:>3.0}%"),
@@ -1630,28 +1783,25 @@ pub fn render_tasks(f: &mut Frame, area: Rect, p: &Palette, tasks: &TaskTable, s
             StackLevel::Warn => p.fg(Slot::DiagWarning),
             StackLevel::Ok | StackLevel::Unknown => p.base(),
         };
-        let base = if i == sel {
-            p.bg(Slot::UiSelectionBg)
-        } else {
-            Style::default()
-        };
+        let base = p.row(i == sel, p.base());
         let line = Line::from(vec![
             Span::styled(
                 format!(
-                    "{:<name_w$} {:<10} {:>5} ",
+                    "{}{:<name_w$} {:<10} {:>5} ",
+                    crate::widgets::mark(i == sel),
                     crate::editor::view::clip(&t.name, name_w),
                     t.state.label(),
                     t.priority.map_or("—".into(), |v| v.to_string())
                 ),
-                base.patch(p.base()),
+                base,
             ),
-            Span::styled(format!("{stack:>18}"), base.patch(level)),
+            Span::styled(format!("{stack:>18}"), p.row(i == sel, level)),
             Span::styled(
                 format!(" {:>7}", t.cpu.map_or("—".into(), |c| format!("{c:.1}"))),
-                base.patch(p.base()),
+                base,
             ),
         ]);
-        f.render_widget(Paragraph::new(line), Rect::new(inner.x, y, inner.width, 1));
+        f.render_widget(Paragraph::new(line).style(base), r);
     }
 }
 
@@ -1663,6 +1813,7 @@ pub fn render_trace(
     tl: &Timeline,
     view: Option<(f64, f64)>,
     hover: Option<(u16, u16)>,
+    sel: usize,
 ) -> Rect {
     let blk = Block::bordered()
         .title(format!(
@@ -1697,6 +1848,7 @@ pub fn render_trace(
         .max()
         .unwrap_or(4)
         .clamp(4, 16) as u16;
+    let label_w = label_w + 2; // selection marker
     let plot = Rect::new(
         inner.x + label_w + 1,
         inner.y + 1,
@@ -1719,11 +1871,23 @@ pub fn render_trace(
     );
     let spans = tl.visible(v0, v1);
     let cols = plot.width as usize;
-    for (lane, name) in tl.lanes.iter().enumerate().take(plot.height as usize) {
-        let y = plot.y + lane as u16;
+    let sel = sel.min(tl.lanes.len().saturating_sub(1));
+    let top = crate::widgets::scroll_to(sel, plot.height as usize);
+    for (lane, name) in tl
+        .lanes
+        .iter()
+        .enumerate()
+        .skip(top)
+        .take(plot.height as usize)
+    {
+        let y = plot.y + (lane - top) as u16;
         f.render_widget(
-            Paragraph::new(crate::editor::view::clip(name, label_w as usize))
-                .style(p.fg(Slot::UiAccent)),
+            Paragraph::new(format!(
+                "{}{}",
+                crate::widgets::mark(lane == sel),
+                crate::editor::view::clip(name, label_w as usize - 2)
+            ))
+            .style(p.row(lane == sel, p.fg(Slot::UiAccent))),
             Rect::new(inner.x, y, label_w, 1),
         );
         let mut cells: Vec<(char, Style)> = vec![('·', p.fg(Slot::UiMuted)); cols];
@@ -1760,7 +1924,7 @@ pub fn render_trace(
     let text = match hover {
         Some((hx, hy)) if plot.contains((hx, hy).into()) => {
             let t = v0 + span * f64::from(hx - plot.x) / f64::from(plot.width);
-            let lane = (hy - plot.y) as usize;
+            let lane = top + (hy - plot.y) as usize;
             let name = tl.lanes.get(lane).map_or("", String::as_str);
             match spans
                 .iter()
@@ -1824,7 +1988,7 @@ mod tests {
         }
         let p = pal();
         let mut term = ratatui::Terminal::new(TestBackend::new(90, 8)).unwrap();
-        term.draw(|f| render_tasks(f, Rect::new(0, 0, 90, 8), &p, &t, 0))
+        term.draw(|f| render_tasks(f, Rect::new(0, 0, 90, 8), &p, &t, 0, &mut Vec::new()))
             .unwrap();
         let s = text(&term);
         for part in [
@@ -1858,12 +2022,12 @@ mod tests {
         assert_ne!(color_of("sensor"), color_of("logger"));
         // empty table explains itself; tiny areas never panic
         let empty = TaskTable::default();
-        term.draw(|f| render_tasks(f, Rect::new(0, 0, 90, 8), &p, &empty, 0))
+        term.draw(|f| render_tasks(f, Rect::new(0, 0, 90, 8), &p, &empty, 0, &mut Vec::new()))
             .unwrap();
         assert!(text(&term).contains("No task data yet"));
         for (w, h) in [(1, 1), (29, 3), (40, 2)] {
             let mut t2 = ratatui::Terminal::new(TestBackend::new(w, h)).unwrap();
-            t2.draw(|f| render_tasks(f, Rect::new(0, 0, w, h), &p, &t, 0))
+            t2.draw(|f| render_tasks(f, Rect::new(0, 0, w, h), &p, &t, 0, &mut Vec::new()))
                 .unwrap();
         }
     }
@@ -1885,7 +2049,7 @@ mod tests {
         let p = pal();
         let mut term = ratatui::Terminal::new(TestBackend::new(80, 9)).unwrap();
         let mut plot = Rect::default();
-        term.draw(|f| plot = render_trace(f, Rect::new(0, 0, 80, 9), &p, &tl, None, None))
+        term.draw(|f| plot = render_trace(f, Rect::new(0, 0, 80, 9), &p, &tl, None, None, 0))
             .unwrap();
         let s = text(&term);
         assert!(
@@ -1903,6 +2067,7 @@ mod tests {
                 &tl,
                 Some((0.0, 1000.0)),
                 Some((plot.x + 1, plot.y)),
+                0,
             );
         })
         .unwrap();
@@ -1910,13 +2075,13 @@ mod tests {
         // a span that starts at the right edge of the window used to panic
         for v in [(0.0, 400.0), (0.0, 1000.0), (999.0, 1000.0), (-50.0, 10.0)] {
             term.draw(|f| {
-                render_trace(f, Rect::new(0, 0, 80, 9), &p, &tl, Some(v), None);
+                render_trace(f, Rect::new(0, 0, 80, 9), &p, &tl, Some(v), None, 0);
             })
             .unwrap();
         }
         let empty = Timeline::default();
         term.draw(|f| {
-            render_trace(f, Rect::new(0, 0, 80, 9), &p, &empty, None, None);
+            render_trace(f, Rect::new(0, 0, 80, 9), &p, &empty, None, None, 0);
         })
         .unwrap();
         assert!(text(&term).contains("No trace yet"));

@@ -16,8 +16,8 @@ use lowlvl_sim_core::runner::{Cmd, Event, Runner, View};
 use lowlvl_sim_core::server::{Inbound, LinkServer, LinkSlot};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 pub const MENU_H: f32 = 26.0;
@@ -133,6 +133,13 @@ pub enum Dropdown {
     Grid,
 }
 
+/// What waits for an answer to "Save your changes?".
+#[derive(Debug, Clone, PartialEq)]
+pub enum Pending {
+    Action(Action),
+    Open(PathBuf),
+}
+
 /// A wire being drawn: click a pin, click to add bends, click a pin to end.
 #[derive(Debug, Clone)]
 pub struct Wiring {
@@ -211,6 +218,10 @@ pub enum Action {
     Reset,
     Speed(u8),
     LoadFirmware,
+    /// The answers to "Save your changes?".
+    ConfirmSave,
+    ConfirmDiscard,
+    ConfirmCancel,
     LinkToggle,
     LaunchCli,
     LaunchDesktop,
@@ -277,6 +288,12 @@ pub struct App {
     pub tab: Tab,
     pub cam: Cam,
     pub drag: Drag,
+    /// The mouse button that is held down.
+    pub button: Option<crate::input::Button>,
+    /// Where the button went down, until the pointer has clearly moved.
+    pub press: Option<(f32, f32)>,
+    /// The question about unsaved changes, while it is open.
+    pub confirm: Option<Pending>,
     pub wiring: Option<Wiring>,
     pub hover_pin: Option<PinRef>,
     pub hover_wire: Option<u32>,
@@ -288,6 +305,8 @@ pub struct App {
     pub space: bool,
     pub menu: Option<usize>,
     pub theme_picker: bool,
+    /// First theme shown in the picker, when they do not all fit.
+    pub theme_scroll: f32,
     pub shortcuts: bool,
     pub dropdown: Option<Dropdown>,
     /// Clicking a pin or wire attaches the next free scope channel.
@@ -361,7 +380,28 @@ impl App {
         let pal = Palette::named(&settings.theme, &themes);
         let lib = Library::load(parts_dir);
         let (events_tx, events_rx) = std::sync::mpsc::channel::<Event>();
-        let (inbound_tx, link_rx) = std::sync::mpsc::channel();
+        // link frames wake the window too: it sleeps while nothing moves
+        let (inbound_tx, from_link) = std::sync::mpsc::channel::<Inbound>();
+        let (to_app, link_rx) = std::sync::mpsc::channel();
+        let notify = Arc::new(Mutex::new(notify));
+        let wake = notify.clone();
+        let _ = std::thread::Builder::new()
+            .name("link wake".into())
+            .spawn(move || {
+                for m in from_link {
+                    if to_app.send(m).is_err() {
+                        return;
+                    }
+                    if let Ok(f) = wake.lock() {
+                        f();
+                    }
+                }
+            });
+        let notify = Box::new(move || {
+            if let Ok(f) = notify.lock() {
+                f();
+            }
+        });
         let link_slot: LinkSlot = Default::default();
         lowlvl_sim_core::server::pump(events_rx, link_slot.clone());
         let build_dir = cache_dir
@@ -389,6 +429,9 @@ impl App {
             tab: Tab::Breadboard,
             cam: Cam::default(),
             drag: Drag::None,
+            button: None,
+            press: None,
+            confirm: None,
             wiring: None,
             hover_pin: None,
             hover_wire: None,
@@ -400,6 +443,7 @@ impl App {
             space: false,
             menu: None,
             theme_picker: false,
+            theme_scroll: 0.0,
             shortcuts: false,
             dropdown: None,
             probe_tool: false,
@@ -526,7 +570,18 @@ impl App {
 
     /// After any change to `self.project`.
     pub fn changed(&mut self) {
+        self.rebuild();
+        self.runner.send(Cmd::SetProject(self.project.clone()));
+    }
+
+    fn rebuild(&mut self) {
         self.generation += 1;
+        // a wire being drawn from a part that is gone
+        if let Some(w) = &self.wiring
+            && self.project.part(w.from.uid).is_none()
+        {
+            self.wiring = None;
+        }
         let lib = &self.lib;
         let embedded = &self.project.embedded;
         self.netlist = Netlist::build(&self.project, &|id| {
@@ -534,7 +589,6 @@ impl App {
                 .or_else(|| embedded.iter().find(|d| d.id == id))
                 .cloned()
         });
-        self.runner.send(Cmd::SetProject(self.project.clone()));
         if let Some(l) = &self.link {
             l.set_project_name(&self.project.name);
         }
@@ -590,8 +644,12 @@ impl App {
         self.sel = Sel::None;
         self.dirty = false;
         self.wiring = None;
-        self.runner.send(Cmd::Reset);
-        self.changed();
+        self.drag = Drag::None;
+        self.pressed = None;
+        self.focus = Focus::None;
+        self.serial_scroll = 0.0;
+        self.rebuild();
+        self.runner.send(Cmd::Open(self.project.clone()));
         self.fit();
     }
 
@@ -622,13 +680,13 @@ impl App {
         };
         let mut p = self.project.clone();
         // embed imported definitions so the file opens anywhere
-        let used: HashSet<&str> = p.parts.iter().map(|x| x.part.as_str()).collect();
-        p.embedded = self
-            .lib
-            .parts
-            .iter()
-            .filter(|d| Library::is_imported(d) && used.contains(d.id.as_str()))
-            .cloned()
+        let used: std::collections::BTreeSet<&str> =
+            p.parts.iter().map(|x| x.part.as_str()).collect();
+        let builtin = lowlvl_sim_core::part::catalog();
+        p.embedded = used
+            .into_iter()
+            .filter(|id| !builtin.iter().any(|b| b.id == *id))
+            .filter_map(|id| self.def(id).cloned())
             .collect();
         if p.name.is_empty() || p.name == "untitled" {
             p.name = path
@@ -637,7 +695,7 @@ impl App {
                 .unwrap_or_default();
             self.project.name = p.name.clone();
         }
-        match std::fs::write(&path, p.to_json()) {
+        match write_file(&path, &p.to_json()) {
             Ok(()) => {
                 self.dirty = false;
                 self.path = Some(path.clone());
@@ -749,6 +807,10 @@ impl App {
                 b.2.max(n.x + n.w),
                 b.3.max(n.y + n.h),
             );
+        }
+        // hand-placed corners can lie outside every part
+        for (x, y) in self.project.wires.iter().flat_map(|w| &w.bends) {
+            b = (b.0.min(*x), b.1.min(*y), b.2.max(*x), b.3.max(*y));
         }
         if b.0 > b.2 {
             self.cam = Cam::default();
@@ -960,9 +1022,6 @@ impl App {
             });
         });
         self.sel = Sel::Part(uid);
-        if d.mcu.is_some() {
-            self.runner.send(Cmd::Active(Some(uid)));
-        }
     }
 
     /// Clip a scope probe onto `pin` on the next free channel.
@@ -1211,10 +1270,54 @@ impl App {
 
     // ------------------------------------------------------------ actions
 
+    /// Do `a`, but ask first if it would throw away unsaved changes.
     pub fn action(&mut self, a: Action) {
         self.menu = None;
+        self.commit_focus();
+        let replaces = matches!(
+            a,
+            Action::New | Action::Open | Action::Template(_) | Action::Exit
+        );
+        if replaces && self.dirty {
+            self.confirm = Some(Pending::Action(a));
+        } else {
+            self.perform(a);
+        }
+    }
+
+    /// Open a circuit, asking first about unsaved changes to this one.
+    pub fn open_asking(&mut self, path: &Path) {
+        self.commit_focus();
+        if self.dirty {
+            self.confirm = Some(Pending::Open(path.to_path_buf()));
+        } else {
+            self.open(path);
+        }
+    }
+
+    fn answer(&mut self, a: Action) {
+        let Some(p) = self.confirm.take() else { return };
+        match a {
+            Action::ConfirmSave => {
+                self.save(None);
+                if self.dirty {
+                    // not saved (cancelled, or the disk is full): stay
+                    return;
+                }
+            }
+            Action::ConfirmDiscard => {}
+            _ => return,
+        }
+        match p {
+            Pending::Action(a) => self.perform(a),
+            Pending::Open(path) => self.open(&path),
+        }
+    }
+
+    fn perform(&mut self, a: Action) {
         let open = self.dropdown.take();
         match a {
+            Action::ConfirmSave | Action::ConfirmDiscard | Action::ConfirmCancel => self.answer(a),
             Action::New => {
                 self.load_project(Project::default(), None);
             }
@@ -1454,7 +1557,7 @@ impl App {
             && v.generation != self.last_view_gen
         {
             self.last_view_gen = v.generation;
-            if v.serial.len() != self.view.serial.len() {
+            if v.serial_total != self.view.serial_total {
                 self.tx_flash = Some(Instant::now());
             }
             self.view = v.clone();
@@ -1468,7 +1571,8 @@ impl App {
         };
         for m in inbound {
             changed = true;
-            match m.msg {
+            let Inbound::Msg(msg) = m else { continue };
+            match msg {
                 CliToSim::FlashFirmware {
                     format,
                     path,
@@ -1519,6 +1623,19 @@ impl App {
         }
         changed
     }
+}
+
+/// Replace a file in one step: a crash or a full disk leaves the old one.
+fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
+    // through a link, to the file it names
+    let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut tmp = path.clone().into_os_string();
+    tmp.push(".tmp");
+    std::fs::write(&tmp, text)
+        .and_then(|()| std::fs::rename(&tmp, &path))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+        })
 }
 
 /// An orthogonal route from `a` to `b`: a short lead straight out of each

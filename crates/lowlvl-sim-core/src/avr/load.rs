@@ -15,6 +15,9 @@ pub fn parse_hex(src: &str) -> Result<Vec<u8>, String> {
         }
         let err = |m: &str| format!("HEX line {}: {m}", n + 1);
         let hex = line.strip_prefix(':').ok_or_else(|| err("missing ':'"))?;
+        if !hex.is_ascii() {
+            return Err(err("not hexadecimal"));
+        }
         if hex.len() < 10 || hex.len() % 2 != 0 {
             return Err(err("bad length"));
         }
@@ -130,6 +133,7 @@ mod tests {
                 .contains("checksum")
         );
         assert!(parse_hex("garbage").is_err());
+        assert!(parse_hex(":éééééééé\n").is_err());
         assert!(parse_hex(":00000001FF\n").is_err());
     }
 

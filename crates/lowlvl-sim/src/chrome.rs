@@ -578,8 +578,9 @@ impl App {
             if split_hover { pal.accent } else { pal.border },
         );
         hits.splitter = (x0 - 3.0, top, 6.0, h);
-        let ph = (h * self.settings.palette_frac)
-            .clamp(220.0_f32.min(h - 120.0), (h - 140.0).max(160.0));
+        // a tiling window manager may ignore the minimum window size
+        let ph_max = (h - 140.0).max(160.0);
+        let ph = (h * self.settings.palette_frac).clamp(ph_max.min(220.0), ph_max);
         self.palette(g, hits, (x0, top, dw, ph));
         let iy = top + ph;
         let ihover = matches!(self.drag, Drag::DockSplit { .. })
@@ -1049,7 +1050,13 @@ impl App {
                 "THEME (hover to preview)",
                 Align::Left,
             );
-            for (i, n) in names.iter().enumerate() {
+            // more themes than fit: the wheel scrolls the list
+            let shown = ((h - 32.0) / 24.0) as usize;
+            self.theme_scroll = self
+                .theme_scroll
+                .min(names.len().saturating_sub(shown) as f32);
+            let first = self.theme_scroll as usize;
+            for (i, n) in names.iter().skip(first).enumerate() {
                 let ry = y + 32.0 + i as f32 * 24.0;
                 if ry + 24.0 > y + h {
                     break;
@@ -1111,6 +1118,49 @@ impl App {
                 g.text(x + 16.0, ry, FS, pal.accent2, &k, Align::Left);
                 let v = g.fit(&crate::ui::os_keys(v), FS, w - 210.0);
                 g.text(x + 196.0, ry, FS, pal.fg, &v, Align::Left);
+            }
+            g.pop_region();
+        }
+        if self.confirm.is_some() {
+            let (w, h) = (420.0f32.min(self.size.0 - 40.0), 132.0);
+            let (x, y) = ((self.size.0 - w) / 2.0, (self.size.1 - h) / 2.0);
+            g.rounded(0.0, 0.0, self.size.0, self.size.1, 0.0, Rgb(0, 0, 0), 0.45);
+            g.rounded(x, y, w, h, 10.0, pal.elev, 1.0);
+            g.rounded_stroke(x, y, w, h, 10.0, pal.border, 1.0);
+            g.push_region((x, y, w, h), "unsaved changes");
+            let name = self
+                .path
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| "this circuit".into());
+            let title = g.fit(&format!("Save your changes to {name}?"), FS + 1.0, w - 36.0);
+            g.text(x + 18.0, y + 18.0, FS + 1.0, pal.fg, &title, Align::Left);
+            g.text(
+                x + 18.0,
+                y + 44.0,
+                SMALL,
+                pal.muted,
+                "Otherwise they are lost.",
+                Align::Left,
+            );
+            let mut right = x + w - 18.0;
+            // only these buttons work while the question is open
+            hits.buttons.clear();
+            for (label, action, c) in [
+                ("Save", Action::ConfirmSave, pal.accent),
+                ("Cancel", Action::ConfirmCancel, pal.border),
+                ("Don't Save", Action::ConfirmDiscard, pal.error),
+            ] {
+                let bw = g.text_width(label, FS) + 28.0;
+                let r = (right - bw, y + h - 44.0, bw, 28.0);
+                let hover = inside(r, self.mouse.0, self.mouse.1);
+                let fill = if hover { pal.selection } else { pal.panel };
+                g.rounded(r.0, r.1, r.2, r.3, 6.0, fill, 1.0);
+                g.rounded_stroke(r.0, r.1, r.2, r.3, 6.0, c, 1.0);
+                g.text(r.0 + bw / 2.0, r.1 + 7.0, FS, pal.fg, label, Align::Center);
+                hits.buttons.push((r.0, r.1, r.2, r.3, action));
+                right -= bw + 10.0;
             }
             g.pop_region();
         }
@@ -1327,7 +1377,11 @@ impl App {
                     }
                     Kind::Led => vec![
                         ("Color", "color", val("color")),
-                        ("Forward V", "vf", val("vf")),
+                        (
+                            "Forward V",
+                            "vf",
+                            format!("{:.1}", lowlvl_sim_core::sim::led_vf(p, d)),
+                        ),
                     ],
                     Kind::RgbLed => vec![("Common", "common", val("common"))],
                     Kind::Servo => vec![
@@ -1365,11 +1419,7 @@ impl App {
                     rows.push(field(label, v, Some(key)));
                 }
                 if let Some(m) = &d.mcu {
-                    let active = self
-                        .view
-                        .board
-                        .as_ref()
-                        .is_some_and(|b| b.board_name == d.title);
+                    let active = self.view.board_uid == Some(*u);
                     rows.push(field(
                         "Firmware",
                         format!(
@@ -1659,6 +1709,12 @@ mod tests {
                     ),
                     ("the theme picker", Box::new(|a| a.theme_picker = true)),
                     ("the shortcuts", Box::new(|a| a.shortcuts = true)),
+                    (
+                        "the question about unsaved changes",
+                        Box::new(|a| {
+                            a.confirm = Some(crate::app::Pending::Action(Action::New));
+                        }),
+                    ),
                 ];
                 for (what, set) in states {
                     a.menu = None;

@@ -19,7 +19,10 @@ use std::time::{Duration, Instant};
 pub const SCOPE_SAMPLES: usize = 2000;
 
 pub enum Cmd {
+    /// The open project was edited.
     SetProject(Project),
+    /// Another project was opened: unload the firmware and start over.
+    Open(Project),
     AddDef(PartDef),
     Run,
     Pause,
@@ -40,7 +43,7 @@ pub enum Cmd {
         image: Vec<u8>,
         fqbn: String,
     },
-    Active(Option<u32>),
+    Active(u32),
     /// Frame-rate cap while running (25–60).
     MaxFps(u32),
     Shutdown,
@@ -81,8 +84,12 @@ pub struct View {
     pub pin_amps: HashMap<PinRef, f32>,
     pub faults: Vec<Fault>,
     pub serial: String,
+    /// Serial bytes the board has sent since the start (`serial` is capped).
+    pub serial_total: u64,
     pub scope: [VecDeque<(f64, f32)>; 4],
     pub board: Option<BoardInfo>,
+    /// The placed part that is the simulated board.
+    pub board_uid: Option<u32>,
     pub engine: &'static str,
     pub status: Option<(bool, String)>,
     pub building: bool,
@@ -107,16 +114,50 @@ fn board_info(sim: &Sim) -> Option<BoardInfo> {
     })
 }
 
+/// Read a regular file of at most `max` bytes (never a device or a pipe,
+/// which may not end).
 fn read_capped(path: &Path, max: u64) -> Result<Vec<u8>, String> {
-    let meta = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    if meta.len() > max {
+    use std::io::Read;
+    let err = |e: std::io::Error| format!("{}: {e}", path.display());
+    if !std::fs::metadata(path).map_err(err)?.is_file() {
+        return Err(format!("{} is not a file", path.display()));
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|f| f.take(max + 1).read_to_end(&mut bytes))
+        .map_err(err)?;
+    if bytes.len() as u64 > max {
         return Err(format!(
             "{} is larger than {} KiB",
             path.display(),
             max / 1024
         ));
     }
-    std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
+    Ok(bytes)
+}
+
+/// Same board, whatever its menu options (`arduino:avr:nano:cpu=atmega328old`).
+fn same_board(a: &str, b: &str) -> bool {
+    a.split(':').take(3).eq(b.split(':').take(3))
+}
+
+/// Append serial bytes to `text` as UTF-8. The start of a character whose
+/// rest has not arrived yet stays in `pending`.
+fn push_utf8(text: &mut String, pending: &mut Vec<u8>, bytes: &[u8]) {
+    pending.extend_from_slice(bytes);
+    let mut done = 0;
+    for chunk in pending.utf8_chunks() {
+        text.push_str(chunk.valid());
+        done += chunk.valid().len();
+        let bad = chunk.invalid();
+        let unfinished = done + bad.len() == pending.len()
+            && std::str::from_utf8(bad).is_err_and(|e| e.error_len().is_none());
+        if !bad.is_empty() && !unfinished {
+            text.push(char::REPLACEMENT_CHARACTER);
+            done += bad.len();
+        }
+    }
+    pending.drain(..done);
 }
 
 impl Runner {
@@ -165,8 +206,14 @@ struct Loop {
     max_fps: u32,
     status: Option<(bool, String)>,
     building: bool,
+    /// The board the running build is for.
+    build_fqbn: String,
+    /// The newest sketch flashed while another was still compiling.
+    queued: Option<(PathBuf, McuDef)>,
     scope: [VecDeque<(f64, f32)>; 4],
     serial: String,
+    serial_pending: Vec<u8>,
+    serial_total: u64,
     board: Option<BoardInfo>,
     last_state: Option<(bool, f32, Vec<String>)>,
 }
@@ -188,8 +235,12 @@ fn run(
         max_fps: 60,
         status: None,
         building: false,
+        build_fqbn: String::new(),
+        queued: None,
         scope: Default::default(),
         serial: String::new(),
+        serial_pending: Vec::new(),
+        serial_total: 0,
         board: None,
         last_state: None,
     };
@@ -212,6 +263,7 @@ fn run(
                 Err(_) => return,
             }
         };
+        let was_running = l.sim.running;
         let mut changed = false;
         if let Some(c) = cmd {
             if matches!(c, Cmd::Shutdown) {
@@ -227,6 +279,11 @@ fn run(
             }
         }
         let now = Instant::now();
+        if l.sim.running != was_running {
+            // simulated time starts now, not when the last command came in
+            last = now;
+            (frames, fps, fps_at) = (0, 0.0, now);
+        }
         let dt = now.duration_since(last).as_secs_f64();
         if l.sim.running && dt >= frame.as_secs_f64() * 0.9 {
             last = now;
@@ -257,6 +314,14 @@ impl Loop {
     fn handle(&mut self, c: Cmd) {
         match c {
             Cmd::SetProject(p) => self.sim.set_project(p),
+            Cmd::Open(p) => {
+                self.sim.open(p);
+                self.status = None;
+                // a sketch still compiling belongs to the old project
+                self.queued = None;
+                self.build_fqbn.clear();
+                self.clear_output();
+            }
             Cmd::AddDef(d) => self.sim.add_def(d),
             Cmd::Run => {
                 if self.sim.has_firmware() || !self.sim.project.parts.is_empty() {
@@ -266,8 +331,7 @@ impl Loop {
             Cmd::Pause => self.sim.running = false,
             Cmd::Reset => {
                 self.sim.reset();
-                self.scope = Default::default();
-                self.serial.clear();
+                self.clear_output();
             }
             Cmd::Speed(s) => self.sim.speed = s.clamp(0.01, 1.0),
             Cmd::Step(dt) => {
@@ -275,20 +339,17 @@ impl Loop {
                 let was = self.sim.running;
                 self.sim.running = true;
                 let end = self.sim.time + dt.clamp(0.0, 600.0);
-                while self.sim.time < end - 1e-9 {
+                while self.sim.running && self.sim.time < end - 1e-9 {
                     self.sim.advance(end - self.sim.time);
                     self.sample();
                 }
-                self.sim.running = was;
+                // a fault on the way has stopped the simulation
+                self.sim.running &= was;
             }
             Cmd::Press(u, d) => self.sim.press(u, d),
             Cmd::SerialIn(b) => self.sim.serial_input(&b),
             Cmd::SetBaud(b) => self.sim.baud = b,
-            Cmd::Active(u) => {
-                self.sim.active = u;
-                let p = self.sim.project.clone();
-                self.sim.set_project(p);
-            }
+            Cmd::Active(u) => self.sim.set_active(u),
             Cmd::MaxFps(f) => self.max_fps = f.clamp(10, 120),
             Cmd::Flash { format, path, fqbn } => self.flash(format, &path, &fqbn),
             Cmd::FlashImage { image, fqbn } => {
@@ -300,13 +361,35 @@ impl Loop {
             }
             Cmd::Built(r) => {
                 self.building = false;
-                match r.and_then(|(exe, _)| self.sim.load(Firmware::Native(exe))) {
+                if let Some((sketch, mcu)) = self.queued.take() {
+                    self.start_build(sketch, mcu);
+                    return;
+                }
+                let fits = self
+                    .sim
+                    .active_board()
+                    .and_then(|(_, d)| d.mcu.as_ref())
+                    .is_some_and(|m| m.fqbn == self.build_fqbn);
+                match r.and_then(|(exe, _)| {
+                    if !fits {
+                        return Err(
+                            "the board changed while the sketch compiled; flash it again".into(),
+                        );
+                    }
+                    self.sim.load(Firmware::Native(exe))
+                }) {
                     Ok(m) => self.flashed(true, m),
                     Err(e) => self.flashed(false, e),
                 }
             }
             Cmd::Shutdown => {}
         }
+    }
+
+    fn clear_output(&mut self) {
+        self.scope = Default::default();
+        self.serial.clear();
+        self.serial_pending.clear();
     }
 
     /// Make a placed board with this FQBN the active one, if there is one.
@@ -316,16 +399,14 @@ impl Loop {
                 .sim
                 .active_board()
                 .and_then(|(_, d)| d.mcu.as_ref())
-                .is_none_or(|m| m.fqbn != fqbn)
+                .is_none_or(|m| !same_board(&m.fqbn, fqbn))
         {
             let uid = self.sim.project.parts.iter().find_map(|p| {
                 let d = self.sim.def(&p.part)?;
-                (d.mcu.as_ref()?.fqbn == fqbn).then_some(p.uid)
+                same_board(&d.mcu.as_ref()?.fqbn, fqbn).then_some(p.uid)
             });
-            if uid.is_some() {
-                self.sim.active = uid;
-                let p = self.sim.project.clone();
-                self.sim.set_project(p);
+            if let Some(uid) = uid {
+                self.sim.set_active(uid);
             }
         }
     }
@@ -355,7 +436,14 @@ impl Loop {
         }
     }
 
+    /// Compile in the background. One build at a time: they share a folder,
+    /// and only the newest sketch matters.
     fn start_build(&mut self, sketch: PathBuf, mcu: McuDef) {
+        if self.building {
+            self.queued = Some((sketch, mcu));
+            return;
+        }
+        self.build_fqbn = mcu.fqbn.clone();
         self.building = true;
         self.status = Some((
             true,
@@ -395,7 +483,8 @@ impl Loop {
         }
         let out = self.sim.take_serial();
         if !out.is_empty() {
-            self.serial.push_str(&String::from_utf8_lossy(&out));
+            self.serial_total += out.len() as u64;
+            push_utf8(&mut self.serial, &mut self.serial_pending, &out);
             if self.serial.len() > 64 * 1024 {
                 let cut = self.serial.len() - 48 * 1024;
                 let cut = (cut..self.serial.len())
@@ -437,8 +526,10 @@ impl Loop {
         v.pin_amps = self.sim.pin_amps.clone();
         v.faults = self.sim.faults.clone();
         v.serial = self.serial.clone();
+        v.serial_total = self.serial_total;
         v.scope = self.scope.clone();
         v.board = self.board.clone();
+        v.board_uid = self.sim.active_board().map(|(p, _)| p.uid);
         v.engine = self.sim.engine_name();
         v.status = self.status.clone();
         v.building = self.building;
@@ -459,12 +550,46 @@ mod tests {
     use crate::project::Placed;
 
     #[test]
-    fn runner_flashes_hex_and_streams_serial() {
-        let dir = tempfile::tempdir().unwrap();
-        let hex = dir.path().join("blink.hex");
-        std::fs::write(&hex, include_str!("../testdata/blink-serial.hex")).unwrap();
-        let (etx, erx) = mpsc::channel();
-        let r = Runner::spawn(catalog(), dir.path().join("build"), etx, Box::new(|| {}));
+    fn serial_text_survives_split_characters() {
+        let (mut text, mut pending) = (String::new(), Vec::new());
+        let bytes = "21 °C · ✓".as_bytes();
+        for b in bytes.chunks(1) {
+            push_utf8(&mut text, &mut pending, b);
+        }
+        assert_eq!((text.as_str(), pending.len()), ("21 °C · ✓", 0));
+        text.clear();
+        push_utf8(&mut text, &mut pending, b"a\xFFb\xC2");
+        assert_eq!(
+            (text.as_str(), pending.as_slice()),
+            ("a\u{FFFD}b", &b"\xC2"[..])
+        );
+        push_utf8(&mut text, &mut pending, b"c");
+        assert_eq!(text, "a\u{FFFD}b\u{FFFD}c");
+    }
+
+    #[test]
+    fn board_options_do_not_make_another_board() {
+        assert!(same_board(
+            "arduino:avr:nano:cpu=atmega328old",
+            "arduino:avr:nano"
+        ));
+        assert!(!same_board("arduino:avr:nano", "arduino:avr:uno"));
+    }
+
+    /// Wait until the view satisfies `f`.
+    fn wait_view(r: &Runner, what: &str, f: impl Fn(&View) -> bool) -> View {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let v = r.view.lock().unwrap().clone();
+            if f(&v) {
+                return v;
+            }
+            assert!(Instant::now() < deadline, "timed out: {what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn uno_project() -> Project {
         let mut p = Project::default();
         let uid = p.uid();
         p.parts.push(Placed {
@@ -477,7 +602,71 @@ mod tests {
             locked: false,
             props: Default::default(),
         });
-        r.send(Cmd::SetProject(p));
+        p
+    }
+
+    #[test]
+    fn stepping_into_a_fault_stops_instead_of_hanging() {
+        let dir = tempfile::tempdir().unwrap();
+        let (etx, _erx) = mpsc::channel();
+        let r = Runner::spawn(catalog(), dir.path().into(), etx, Box::new(|| {}));
+        r.send(Cmd::SetProject(uno_project()));
+        r.send(Cmd::FlashImage {
+            // an opcode the ATmega328P does not have
+            image: vec![0x01, 0x00],
+            fqbn: String::new(),
+        });
+        r.send(Cmd::Pause);
+        r.send(Cmd::Step(1.0));
+        let v = wait_view(&r, "the fault", |v| !v.faults.is_empty());
+        assert!(!v.running, "{:?}", v.faults);
+    }
+
+    #[test]
+    fn running_after_a_long_pause_starts_at_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let (etx, _erx) = mpsc::channel();
+        let r = Runner::spawn(catalog(), dir.path().into(), etx, Box::new(|| {}));
+        r.send(Cmd::SetProject(uno_project()));
+        r.send(Cmd::Speed(0.01));
+        let g = wait_view(&r, "the project", |v| v.generation > 0).generation;
+        std::thread::sleep(Duration::from_millis(300));
+        r.send(Cmd::Run);
+        let v = wait_view(&r, "the first frame", |v| v.generation > g);
+        assert!(v.running);
+        assert_eq!(v.time, 0.0, "the pause was simulated");
+    }
+
+    #[test]
+    fn opening_another_project_unloads_the_firmware() {
+        let dir = tempfile::tempdir().unwrap();
+        let (etx, _erx) = mpsc::channel();
+        let r = Runner::spawn(catalog(), dir.path().into(), etx, Box::new(|| {}));
+        r.send(Cmd::SetProject(uno_project()));
+        r.send(Cmd::FlashImage {
+            image: load::parse_hex(include_str!("../testdata/blink-serial.hex")).unwrap(),
+            fqbn: String::new(),
+        });
+        wait_view(&r, "serial output", |v| v.serial.contains("ready"));
+        // the same board in another project does not inherit the program
+        r.send(Cmd::Open(uno_project()));
+        let v = wait_view(&r, "the new project", |v| !v.running);
+        assert_eq!((v.serial.as_str(), v.time), ("", 0.0));
+        assert!(v.status.is_none());
+        r.send(Cmd::Run);
+        r.send(Cmd::Step(0.3));
+        let v = wait_view(&r, "a step", |v| v.time >= 0.3);
+        assert_eq!(v.serial, "");
+    }
+
+    #[test]
+    fn runner_flashes_hex_and_streams_serial() {
+        let dir = tempfile::tempdir().unwrap();
+        let hex = dir.path().join("blink.hex");
+        std::fs::write(&hex, include_str!("../testdata/blink-serial.hex")).unwrap();
+        let (etx, erx) = mpsc::channel();
+        let r = Runner::spawn(catalog(), dir.path().join("build"), etx, Box::new(|| {}));
+        r.send(Cmd::SetProject(uno_project()));
         r.send(Cmd::Flash {
             format: FirmwareFormat::Hex,
             path: hex,

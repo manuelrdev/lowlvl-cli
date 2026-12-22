@@ -199,11 +199,19 @@ impl Default for Settings {
 
 impl Settings {
     pub fn load(path: &Path) -> Settings {
-        std::fs::read_to_string(path)
+        let mut s: Settings = std::fs::read_to_string(path)
             .ok()
             .filter(|s| s.len() < 64 * 1024)
             .and_then(|s| toml::from_str(&s).ok())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        // the file may have been edited by hand (TOML has `nan`)
+        s.dock_w = s.dock_w.filter(|w| w.is_finite());
+        s.palette_frac = if s.palette_frac.is_finite() {
+            s.palette_frac.clamp(0.3, 0.85)
+        } else {
+            Settings::default().palette_frac
+        };
+        s
     }
 
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
@@ -248,6 +256,10 @@ mod tests {
         };
         s.save(&p).unwrap();
         assert_eq!(Settings::load(&p), s);
+        std::fs::write(&p, "dock_w = nan\npalette_frac = nan").unwrap();
+        assert_eq!(Settings::load(&p), Settings::default());
+        std::fs::write(&p, "palette_frac = 7.0").unwrap();
+        assert_eq!(Settings::load(&p).palette_frac, 0.85);
         std::fs::write(&p, "garbage = [").unwrap();
         assert_eq!(Settings::load(&p), Settings::default());
     }

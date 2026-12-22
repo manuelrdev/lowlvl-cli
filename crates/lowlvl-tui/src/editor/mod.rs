@@ -941,12 +941,14 @@ impl Editor {
         if self.crlf {
             text = text.replace('\n', "\r\n");
         }
-        let dir = target
+        // Write through a symlink instead of replacing it with a plain file.
+        let real = std::fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
+        let dir = real
             .parent()
             .filter(|d| !d.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        let name = target
+        let name = real
             .file_name()
             .map(|f| f.to_string_lossy().into_owned())
             .unwrap_or_default();
@@ -954,8 +956,12 @@ impl Editor {
         let write = || -> std::io::Result<()> {
             let mut f = std::fs::File::create(&tmp)?;
             f.write_all(text.as_bytes())?;
+            // an executable script stays executable
+            if let Ok(meta) = std::fs::metadata(&real) {
+                f.set_permissions(meta.permissions())?;
+            }
             f.sync_all()?;
-            std::fs::rename(&tmp, &target)
+            std::fs::rename(&tmp, &real)
         };
         write().map_err(|e| {
             let _ = std::fs::remove_file(&tmp);
@@ -1003,6 +1009,24 @@ fn replace_case_insensitive(text: &str, q: &str, rep: &str) -> (usize, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_keeps_the_symlink_and_the_file_mode() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real.sh");
+        let link = dir.path().join("link.sh");
+        std::fs::write(&real, "old").unwrap();
+        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o750)).unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let mut e = Editor::from_text(Some(link.clone()), "new");
+        assert_eq!(e.save(None).unwrap(), link);
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(std::fs::read_to_string(&real).unwrap(), "new");
+        let mode = std::fs::metadata(&real).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o750);
+    }
 
     fn ed(t: &str) -> Editor {
         Editor::from_text(Some("/t/a.cpp".into()), t)

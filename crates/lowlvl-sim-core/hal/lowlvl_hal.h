@@ -37,6 +37,8 @@ typedef unsigned int word;
 #define CHANGE 1
 #define FALLING 2
 #define RISING 3
+#define LSBFIRST 0
+#define MSBFIRST 1
 #define DEC 10
 #define HEX 16
 #define OCT 8
@@ -148,7 +150,18 @@ inline std::string wait(char want) {
   }
 }
 
+/// Serial output not sent yet. It goes out at a newline, when 256 bytes are
+/// waiting, and before the sketch waits for anything.
+inline std::string &tx() { static std::string s; return s; }
+inline void flush_tx() {
+  if (tx().empty()) return;
+  std::string h = tohex((const uint8_t *)tx().data(), tx().size());
+  tx().clear();
+  send("T %s", h.c_str());
+}
+
 inline std::string request(char reply, const char *fmt, ...) {
+  flush_tx();
   va_list ap;
   va_start(ap, fmt);
   vfprintf(stdout, fmt, ap);
@@ -188,8 +201,24 @@ inline void analogWrite(uint8_t pin, int v) {
 }
 inline void analogReadResolution(int) {}
 inline void analogWriteResolution(int) {}
-inline void tone(uint8_t pin, unsigned int hz, unsigned long = 0) { lowlvl_hal::send("F %u %u", pin, hz); }
-inline void noTone(uint8_t pin) { lowlvl_hal::send("F %u 0", pin); }
+inline void tone(uint8_t pin, unsigned int hz, unsigned long ms = 0) { lowlvl_hal::send("F %u %u %lu", pin, hz, ms); }
+inline void noTone(uint8_t pin) { lowlvl_hal::send("F %u 0 0", pin); }
+inline void shiftOut(uint8_t data, uint8_t clock, uint8_t order, uint8_t v) {
+  for (int i = 0; i < 8; i++) {
+    digitalWrite(data, (v >> (order == LSBFIRST ? i : 7 - i)) & 1);
+    digitalWrite(clock, HIGH);
+    digitalWrite(clock, LOW);
+  }
+}
+inline uint8_t shiftIn(uint8_t data, uint8_t clock, uint8_t order) {
+  uint8_t v = 0;
+  for (int i = 0; i < 8; i++) {
+    digitalWrite(clock, HIGH);
+    v |= digitalRead(data) << (order == LSBFIRST ? i : 7 - i);
+    digitalWrite(clock, LOW);
+  }
+  return v;
+}
 inline unsigned long pulseIn(uint8_t pin, uint8_t state, unsigned long timeout = 1000000UL) {
   return strtoul(lowlvl_hal::request('u', "U %u %u %lu", pin, state, timeout).c_str(), nullptr, 10);
 }
@@ -291,7 +320,8 @@ public:
       i += to.s.size();
     }
   }
-  void remove(unsigned i, unsigned n = 1) { if (i < s.size()) s.erase(i, n); }
+  void remove(unsigned i) { if (i < s.size()) s.erase(i); }
+  void remove(unsigned i, unsigned n) { if (i < s.size()) s.erase(i, n); }
 };
 inline String operator+(const String &a, const String &b) { return String(a.s + b.s); }
 inline String operator+(const String &a, const char *b) { return String(a.s + b); }
@@ -377,24 +407,18 @@ public:
 };
 
 class HardwareSerial : public Stream {
-  std::string out;
 public:
   void begin(unsigned long baud, int = 0) { lowlvl_hal::send("B %lu", baud); }
   void end() {}
   operator bool() { return true; }
-  void flush() {
-    if (out.empty()) return;
-    lowlvl_hal::send("T %s", lowlvl_hal::tohex((const uint8_t *)out.data(), out.size()).c_str());
-    out.clear();
-  }
+  void flush() { lowlvl_hal::flush_tx(); }
   using Print::write;
   size_t write(uint8_t b) override {
-    out.push_back((char)b);
-    if (b == '\n' || out.size() >= 256) flush();
+    lowlvl_hal::tx().push_back((char)b);
+    if (b == '\n' || lowlvl_hal::tx().size() >= 256) flush();
     return 1;
   }
   int available() override {
-    flush();
     if (lowlvl_hal::serial_rx().empty()) lowlvl_hal::request('q', "Q");
     return (int)lowlvl_hal::serial_rx().size();
   }

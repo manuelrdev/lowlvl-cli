@@ -66,7 +66,7 @@ struct Cli {
     /// Render one frame to a PNG and exit (no window; for screenshots and CI)
     #[arg(long, value_name = "PNG")]
     render: Option<PathBuf>,
-    /// With --render: open this starter template first (0-5)
+    /// With --render: open this starter template first (0-7)
     #[arg(long, value_name = "N")]
     template: Option<usize>,
     /// With --render: simulated seconds to run first
@@ -226,7 +226,17 @@ impl Shell {
     }
 
     fn update_cursor(&mut self) {
-        let c = if matches!(self.app.drag, app::Drag::Pan { .. }) {
+        use app::{Drag, inside};
+        let a = &self.app;
+        let over = |r| matches!(a.drag, Drag::None) && inside(r, a.mouse.0, a.mouse.1);
+        let scope = a.tab == app::Tab::Breadboard && a.settings.scope_dock;
+        let c = if matches!(a.drag, Drag::Splitter { .. }) || over(a.hits.splitter) {
+            CursorIcon::EwResize
+        } else if matches!(a.drag, Drag::DockSplit { .. }) || over(a.hits.dock_split) {
+            CursorIcon::NsResize
+        } else if matches!(a.drag, Drag::ScopeResize { .. }) || scope && over(a.hits.scope_grip) {
+            CursorIcon::NwseResize
+        } else if matches!(a.drag, Drag::ScopeMove { .. } | Drag::Pan { .. }) {
             CursorIcon::Grabbing
         } else if self.app.space {
             CursorIcon::Grab
@@ -326,9 +336,7 @@ impl ApplicationHandler<UserEvent> for Shell {
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         let mut redraw = true;
         match event {
-            WindowEvent::CloseRequested => {
-                self.app.quit = true;
-            }
+            WindowEvent::CloseRequested => self.app.action(app::Action::Exit),
             WindowEvent::Resized(_) => {}
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale = scale_factor;
@@ -367,6 +375,12 @@ impl ApplicationHandler<UserEvent> for Shell {
                     WKey::Character(c) => Some(Key::Char(c.to_string())),
                     _ => None,
                 };
+                #[cfg(target_os = "macos")]
+                if pressed && self.app.ctrl && key == Some(Key::Char("h".into())) {
+                    use winit::platform::macos::ActiveEventLoopExtMacOS;
+                    el.hide_application();
+                    return;
+                }
                 match (pressed, key) {
                     (true, Some(k)) => self.app.key(k),
                     (false, Some(Key::Space)) => self.app.key_up_space(),
@@ -410,7 +424,7 @@ impl ApplicationHandler<UserEvent> for Shell {
             WindowEvent::PinchGesture { delta, .. } => self.app.pinch(delta as f32),
             WindowEvent::DroppedFile(path) => self.app.dropped(&path),
             WindowEvent::Focused(false) => {
-                self.app.space = false;
+                self.app.release_all();
             }
             _ => redraw = false,
         }
@@ -436,18 +450,6 @@ fn render_png(mut app: App, cli: &Cli) -> Result<String, String> {
     }
     app.tab = app::Tab::ALL[cli.tab.clamp(1, 5) - 1];
     if cli.run > 0.0 {
-        // wait for the demo firmware, then run for the requested time
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while Instant::now() < deadline
-            && app
-                .runner
-                .view
-                .lock()
-                .map(|v| v.status.is_none())
-                .unwrap_or(false)
-        {
-            std::thread::sleep(Duration::from_millis(5));
-        }
         app.runner.send(lowlvl_sim_core::runner::Cmd::Step(cli.run));
         let deadline = Instant::now() + Duration::from_secs(60);
         while Instant::now() < deadline
@@ -549,7 +551,12 @@ fn main() -> ExitCode {
         };
     }
 
-    let event_loop = match EventLoop::<UserEvent>::with_user_event().build() {
+    let mut builder = EventLoop::<UserEvent>::with_user_event();
+    // the system's Quit item ends the process at once, without asking about
+    // unsaved changes; Cmd+Q comes to the window instead
+    #[cfg(target_os = "macos")]
+    winit::platform::macos::EventLoopBuilderExtMacOS::with_default_menu(&mut builder, false);
+    let event_loop = match builder.build() {
         Ok(el) => el,
         Err(e) => {
             eprintln!("lowlvl-sim: no display available ({e})");

@@ -45,6 +45,6 @@ lowlvl:trace 120500 in sensor          # also: out, block, ready, isr, isr_end
 
 They also read FreeRTOS `vTaskList()` and `vTaskGetRunTimeStats()` tables and Zephyr's thread analyzer. The RTOS templates already print these lines.
 
-Stack use turns **yellow above 75 %** and **red above 90 %**. In the timeline, zoom with [[+]]/[[-]] or the mouse wheel at the pointer, pan with [[←]]/[[→]], reset with [[0]], and hover a bar for its exact times.
+Stack use turns **yellow above 75 %** and **red above 90 %**. In the timeline, zoom with [[+]]/[[-]] or the mouse wheel at the pointer, pan with [[H]]/[[L]] or [[Shift+←]]/[[Shift+→]], reset with [[0]], and hover a bar for its exact times.
 
 See also: [Board catalog](wiki:guides/rtos-board-catalog) · [C/C++ IDE](wiki:guides/cpp-ide-guide).

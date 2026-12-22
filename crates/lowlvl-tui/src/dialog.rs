@@ -277,13 +277,10 @@ impl Dialog {
             body.height.saturating_sub(2),
         ));
         for (i, (s, _)) in rows.iter().enumerate().skip(self.first).take(n) {
-            let style = if i == self.sel {
-                p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))
-            } else {
-                p.base()
-            };
+            let style = p.row(i == self.sel, p.base());
+            let mark = crate::widgets::mark(i == self.sel);
             f.render_widget(
-                Paragraph::new(s.as_str()).style(style),
+                Paragraph::new(format!("{mark}{s}")).style(style),
                 Rect::new(
                     x + 1,
                     y + 3 + (i - self.first) as u16,

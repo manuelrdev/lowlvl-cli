@@ -681,11 +681,7 @@ fn dashboard(
                 crate::hover::button(b);
                 hits.push((b, i));
             }
-            let base = if hot {
-                p.bg(Slot::UiSelectionBg).patch(accent)
-            } else {
-                elev
-            };
+            let base = if hot { p.selected(accent) } else { elev };
             let block = Block::bordered()
                 .border_type(BorderType::Rounded)
                 .style(base)
@@ -962,15 +958,14 @@ fn item_line(pal: &Palette, it: &HomeItem, selected: bool, w: usize, km: &Keymap
     // one free column before the right border
     let label = clip(&it.label, w.saturating_sub(rw + 6));
     let pad = w.saturating_sub(crate::editor::view::display_width(&label) + rw + 5);
-    let st = if selected {
-        pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-    } else {
-        pal.bg(Slot::UiBgElev).patch(pal.fg(Slot::UiFg))
-    };
+    let st = pal.row(selected, pal.bg(Slot::UiBgElev).patch(pal.fg(Slot::UiFg)));
     Line::from(vec![
-        Span::styled(if selected { " ▸ " } else { "   " }, pal.fg(Slot::UiAccent)),
+        Span::styled(
+            if selected { " ▸ " } else { "   " },
+            pal.row(selected, pal.fg(Slot::UiAccent)),
+        ),
         Span::styled(format!("{label}{} ", " ".repeat(pad)), st),
-        Span::styled(right, pal.fg(Slot::UiMuted)),
+        Span::styled(right, pal.row(selected, pal.fg(Slot::UiMuted))),
     ])
 }
 

@@ -23,6 +23,9 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use tokio::sync::mpsc;
 
+/// Attempts to connect to a session before it is ignored.
+const CONNECT_ATTEMPTS: u32 = 5;
+
 /// Port kind shown in pickers and on Home.
 pub const KIND: &str = "Simulator";
 
@@ -36,6 +39,18 @@ pub struct Live {
 impl Live {
     pub fn port_name(&self) -> String {
         self.session.port_name()
+    }
+
+    /// The placed board changed; an empty name means there is none.
+    pub fn set_board(&mut self, board: Option<BoardInfo>) {
+        self.board = board.filter(|b| !b.board_name.is_empty());
+        // the session file described the board at connection time
+        let b = self.board.clone().unwrap_or_default();
+        self.session.arch = b.arch().to_string();
+        self.session.board_name = b.board_name;
+        self.session.fqbn = b.fqbn;
+        self.session.mcu_engine = b.engine;
+        self.session.voltage = b.voltage;
     }
 
     pub fn board_name(&self) -> String {
@@ -204,31 +219,44 @@ fn control_loop(
 ) {
     // the token of a session we gave up on (stale file, refused handshake)
     let mut rejected: Option<String> = None;
+    // failed attempts at the current session; a busy simulator gets a few
+    let mut failed = 0;
     while !stop.load(Ordering::SeqCst) {
         let raw = std::fs::read_to_string(SimSession::path(cache_dir)).ok();
         let session = raw
             .as_deref()
             .and_then(SimSession::parse)
             .filter(|s| rejected.as_ref() != Some(&s.session_token));
-        let Some(session) = session.filter(|s| pid_alive(s.pid)) else {
+        let Some(session) = session else {
             sleep_unless(stop, Duration::from_secs(1));
             continue;
         };
+        if !pid_alive(session.pid) {
+            // left behind by a crash; do not look the process up again
+            rejected = Some(session.session_token);
+            continue;
+        }
         match connect(&session, Role::Control) {
             Ok(stream) => {
                 let mut live = Live {
                     session: session.clone(),
                     board: None,
                 };
-                if run_control(stream, &mut live, rx, stop, on) {
-                    // the handshake never completed: do not retry this token
-                    rejected = Some(session.session_token);
-                }
+                let unanswered = run_control(stream, &mut live, rx, stop, on);
                 set_live(None);
                 while rx.try_recv().is_ok() {}
-                on(SimEvent::Disconnected);
+                if unanswered {
+                    failed += 1;
+                } else {
+                    failed = 0;
+                    on(SimEvent::Disconnected);
+                }
             }
-            Err(_) => rejected = Some(session.session_token),
+            Err(_) => failed += 1,
+        }
+        if failed >= CONNECT_ATTEMPTS {
+            rejected = Some(session.session_token);
+            failed = 0;
         }
         sleep_unless(stop, Duration::from_millis(500));
     }
@@ -274,7 +302,7 @@ fn run_control(
             };
             match frame {
                 SimToCli::BoardHello { board } => {
-                    live.board = Some(board);
+                    live.set_board(Some(board));
                     set_live(Some(live.clone()));
                     if !answered {
                         answered = true;
@@ -284,7 +312,7 @@ fn run_control(
                     }
                 }
                 SimToCli::BoardChanged { board } => {
-                    live.board = Some(board);
+                    live.set_board(Some(board));
                     set_live(Some(live.clone()));
                     on(SimEvent::Board(live.board.clone()));
                 }
@@ -458,6 +486,30 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(SimSession::path(dir.path()), "{\"port\":1,\"pid\":0}").unwrap();
         assert!(read_session(dir.path()).is_none());
+    }
+
+    #[test]
+    fn a_removed_board_is_not_shown_from_the_session_file() {
+        let mut l = Live {
+            session: SimSession {
+                port: 1,
+                session_token: "ab".repeat(16),
+                pid: 1,
+                board_name: "Arduino UNO R3".into(),
+                fqbn: "arduino:avr:uno".into(),
+                arch: "avr".into(),
+                mcu_engine: "avr8".into(),
+                voltage: 5.0,
+                project_name: "t".into(),
+                protocol: PROTOCOL,
+            },
+            board: None,
+        };
+        assert_eq!(l.board_name(), "Arduino UNO R3");
+        l.set_board(Some(BoardInfo::default()));
+        assert_eq!(l.board, None);
+        assert_eq!(l.board_name(), "no board placed");
+        assert_eq!((l.fqbn(), l.engine()), (String::new(), String::new()));
     }
 
     /// A fake simulator: the control link connects, learns the board, sends

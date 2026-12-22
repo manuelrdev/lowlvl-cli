@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.4.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.4.1</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -156,7 +156,7 @@
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl:task name=sensor state=blocked prio=3 stack=2048 used=812 cpu=4.2
 lowlvl:trace 120500 in sensor          # also: out, block, ready, isr, isr_end</code></pre></div>
 <p>They also read FreeRTOS <code translate="no">vTaskList()</code> and <code translate="no">vTaskGetRunTimeStats()</code> tables and Zephyr's thread analyzer. The RTOS templates already print these lines.</p>
-<p>Stack use turns <strong>yellow above 75 %</strong> and <strong>red above 90 %</strong>. In the timeline, zoom with <kbd>+</kbd>/<kbd>-</kbd> or the mouse wheel at the pointer, pan with <kbd>←</kbd>/<kbd>→</kbd>, reset with <kbd>0</kbd>, and hover a bar for its exact times.</p>
+<p>Stack use turns <strong>yellow above 75 %</strong> and <strong>red above 90 %</strong>. In the timeline, zoom with <kbd>+</kbd>/<kbd>-</kbd> or the mouse wheel at the pointer, pan with <kbd>H</kbd>/<kbd>L</kbd> or <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>Shift</kbd>+<kbd>→</kbd>, reset with <kbd>0</kbd>, and hover a bar for its exact times.</p>
 <p>See also: <a href="../../guides/rtos-board-catalog/">Board catalog</a> · <a href="../../guides/cpp-ide-guide/">C/C++ IDE</a>.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/cpp-ide-guide/"><span>← Previous</span><b>C/C++ IDE (CMake, clangd, Debugger)</b></a><a class="next" href="../../guides/rtos-board-catalog/"><span>Next →</span><b>RTOS Board Catalog &amp; MMU Rule</b></a></nav>
 </article>

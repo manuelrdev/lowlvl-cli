@@ -41,7 +41,12 @@ pub struct Item {
 }
 
 impl Item {
-    fn new(label: String, detail: String, installed: Option<String>, action: ItemAction) -> Self {
+    pub(crate) fn new(
+        label: String,
+        detail: String,
+        installed: Option<String>,
+        action: ItemAction,
+    ) -> Self {
         Self {
             label,
             detail,
@@ -703,18 +708,17 @@ impl ManagerView {
                 )
                 .intersection(left),
             );
-            let st = if n == self.sel {
-                pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-            } else {
-                pal.base()
+            let active = n == self.sel;
+            // the fill spans the whole pane, not just the text
+            let w = left.width.saturating_sub(2) as usize;
+            let full = |s: String| {
+                let s = clip(&s, w);
+                let pad = w.saturating_sub(crate::editor::view::display_width(&s));
+                format!("{s}{}", " ".repeat(pad))
             };
             rows.push(Line::styled(
-                format!(
-                    " {} {}",
-                    if n == self.sel { "›" } else { " " },
-                    clip(&i.label, left.width.saturating_sub(5) as usize)
-                ),
-                st,
+                full(format!("{}{}", crate::widgets::mark(active), i.label)),
+                pal.row(active, pal.base()),
             ));
             let second = if self.my_view() {
                 format!(
@@ -736,7 +740,10 @@ impl ManagerView {
                         .map_or("[AVAILABLE]".to_owned(), |v| { format!("[INSTALLED {v}]") })
                 )
             };
-            rows.push(Line::styled(second, pal.fg(Slot::UiMuted)));
+            rows.push(Line::styled(
+                full(second),
+                pal.row(active, pal.fg(Slot::UiMuted)),
+            ));
         }
         let list_title = if lib {
             format!(" Libraries ({}) ", self.items.len())
@@ -873,14 +880,10 @@ impl ManagerView {
                 lines.push(Line::styled(
                     format!(
                         " {} {field}  {}",
-                        if n == j { "›" } else { " " },
+                        if n == j { "▸" } else { " " },
                         self.fields[j].text
                     ),
-                    if n == j {
-                        pal.fg(Slot::UiAccent)
-                    } else {
-                        pal.base()
-                    },
+                    pal.row(n == j, pal.base()),
                 ));
             }
             lines.push(Line::from(if lib {
@@ -959,12 +962,8 @@ impl ManagerView {
                 .take(right.height as usize)
             {
                 lines.push(Line::styled(
-                    format!(" {} {b}", if j == self.offset { "›" } else { " " }),
-                    if j == self.offset {
-                        pal.fg(Slot::UiAccent2)
-                    } else {
-                        pal.base()
-                    },
+                    format!(" {} {b}", if j == self.offset { "▸" } else { " " }),
+                    pal.row(j == self.offset, pal.base()),
                 ));
             }
             f.render_widget(

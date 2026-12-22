@@ -49,6 +49,13 @@ gh repo edit <you>/lowlvl-cli --add-topic arduino,tui,rust,embedded,cpp,esp32,pl
 ```sh
 gh secret set MINISIGN_SECRET_KEY < ~/.minisign/lowlvl-cli.key
 gh secret set MINISIGN_PASSWORD          # paste the key's password when prompted
+# Optional: Apple Developer ID signing and notarization of the macOS apps.
+# Without these, scripts/sign-macos.sh seals the apps with an ad-hoc signature.
+base64 -i DeveloperID.p12 | gh secret set APPLE_SIGNING_CERT_P12
+gh secret set APPLE_SIGNING_CERT_PASSWORD
+gh secret set APPLE_NOTARY_KEY < AuthKey_XXXX.p8
+gh secret set APPLE_NOTARY_KEY_ID
+gh secret set APPLE_NOTARY_ISSUER
 gh api -X POST repos/<you>/lowlvl-cli/pages -f build_type=workflow
 gh api -X PUT repos/<you>/lowlvl-cli/private-vulnerability-reporting
 gh workflow run pages.yml

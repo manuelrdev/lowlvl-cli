@@ -378,19 +378,12 @@ impl App {
             let text = right(
                 format!(
                     " {} {mark} {}",
-                    if st.sel == i { "›" } else { " " },
+                    if st.sel == i { "▸" } else { " " },
                     crate::editor::view::clip(&label, w.saturating_sub(30))
                 ),
                 format!("{:>8} · {:>8}", human(own), human(ide)),
             );
-            lines.push(Line::styled(
-                text,
-                if st.sel == i {
-                    pal.bg(Slot::UiSelectionBg).patch(fg)
-                } else {
-                    fg
-                },
-            ));
+            lines.push(Line::styled(text, pal.row(st.sel == i, fg)));
             crate::hover::button(Rect::new(inner.x, top + i as u16, inner.width, 1));
             st.hits.push((
                 Rect::new(inner.x, top + i as u16, inner.width, 1),
@@ -399,17 +392,10 @@ impl App {
         }
         let shared_row = format!(
             " {} {} Also clean the Arduino IDE folder (old versions, unused platforms, chips)",
-            if st.sel == 5 { "›" } else { " " },
+            if st.sel == 5 { "▸" } else { " " },
             if st.shared { "[x]" } else { "[ ]" }
         );
-        lines.push(Line::styled(
-            shared_row,
-            if st.sel == 5 {
-                pal.bg(Slot::UiSelectionBg).patch(fg)
-            } else {
-                muted
-            },
-        ));
+        lines.push(Line::styled(shared_row, pal.row(st.sel == 5, muted)));
         st.hits
             .push((Rect::new(inner.x, top + 5, inner.width, 1), K::Char('6')));
         lines.push(Line::raw(""));

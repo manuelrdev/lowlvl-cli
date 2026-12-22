@@ -357,10 +357,11 @@ pub fn render_drawer(store: &DiagStore, f: &mut Frame, area: Rect, pal: &Palette
         let d = &store.all()[i];
         let mut st = pal.fg(sev_slot(d.severity));
         if row == sel && store.drawer_focused {
-            st = st.patch(pal.bg(Slot::UiSelectionBg));
+            st = pal.selected(st);
         }
         let text = format!(
-            " {} {:<24} {}  ({})",
+            "{}{} {:<24} {}  ({})",
+            crate::widgets::mark(row == sel),
             d.severity.icon(),
             d.location(),
             d.message.replace('\n', " "),

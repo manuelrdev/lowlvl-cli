@@ -170,11 +170,7 @@ impl App {
             }
             // the active board's on-board LEDs: ON, L (its LED pin), TX/RX
             if let (Some(mcu), Some(a)) = (&d.mcu, &art)
-                && self
-                    .view
-                    .board
-                    .as_ref()
-                    .is_some_and(|b| b.board_name == d.title)
+                && self.view.board_uid == Some(p.uid)
             {
                 let pin = format!("D{}", mcu.led_pin);
                 let l_on = self

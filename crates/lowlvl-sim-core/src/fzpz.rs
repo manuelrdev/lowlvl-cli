@@ -393,6 +393,32 @@ fn inches(s: &str) -> Option<f64> {
     })
 }
 
+/// Deepest nesting accepted in part artwork (real parts stay below 20):
+/// drawing walks the groups recursively.
+const MAX_DEPTH: usize = 128;
+
+/// Refuse artwork nested so deeply that it could exhaust the stack.
+pub fn check_depth(svg: &str) -> Result<(), String> {
+    let opts = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..Default::default()
+    };
+    // malformed artwork is reported by whoever uses it
+    let Ok(doc) = roxmltree::Document::parse_with_options(svg, opts) else {
+        return Ok(());
+    };
+    let mut stack = vec![(doc.root(), 0)];
+    while let Some((n, depth)) = stack.pop() {
+        if depth > MAX_DEPTH {
+            return Err(format!(
+                "the artwork nests elements more than {MAX_DEPTH} deep"
+            ));
+        }
+        stack.extend(n.children().map(|c| (c, depth + 1)));
+    }
+    Ok(())
+}
+
 /// Element geometry of an SVG, mapped into 0.1" units.
 pub struct SvgGeometry {
     pub size: (f32, f32),
@@ -405,6 +431,7 @@ impl SvgGeometry {
         if svg.len() as u64 > MAX_FILE {
             return Err("the breadboard SVG is too large".into());
         }
+        check_depth(svg)?;
         let opts = roxmltree::ParsingOptions {
             allow_dtd: true,
             ..Default::default()
@@ -759,6 +786,20 @@ mod tests {
             ("svg.breadboard.grove_light.svg", missing_pin.as_bytes()),
         ]);
         assert!(import(&bytes).unwrap_err().contains("connector2"));
+    }
+
+    #[test]
+    fn deeply_nested_artwork_is_refused() {
+        let nest = |n: usize| {
+            format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="1in" height="1in" viewBox="0 0 1 1">{}<rect id="r" width="1" height="1"/>{}</svg>"#,
+                r#"<g id="g">"#.repeat(n),
+                "</g>".repeat(n)
+            )
+        };
+        assert!(SvgGeometry::parse(&nest(100)).is_ok());
+        let err = SvgGeometry::parse(&nest(100_000)).err().unwrap();
+        assert!(err.contains("nests"), "{err}");
     }
 
     #[test]

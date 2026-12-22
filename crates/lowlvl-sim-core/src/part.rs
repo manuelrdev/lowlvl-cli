@@ -477,7 +477,7 @@ pub fn catalog() -> Vec<PartDef> {
             .build(),
         Builder::new("led", "LED (Red/Green/Blue/Yellow/White)", Generic, Kind::Led, (1.0, 3.0))
             .pins(&[("anode", 1.0, 0.0), ("cathode", 0.0, 0.0)])
-            .props(&[("color", "red"), ("vf", "1.8")])
+            .props(&[("color", "red")])
             .desc("5 mm LED. Burns out above 30 mA.")
             .tags(&["led", "light"])
             .color(0xE53935)
@@ -520,8 +520,8 @@ pub fn catalog() -> Vec<PartDef> {
             .build(),
         Builder::new("servo-sg90", "SG90 Micro Servo", Generic, Kind::Servo, (9.0, 5.0))
             .row(0.0, 2.0, &["GND", "VCC", "SIG"])
-            .props(&[("min_us", "1000"), ("max_us", "2000")])
-            .desc("Hobby servo: 1000–2000 µs pulses map to 0–180°.")
+            .props(&[("min_us", "544"), ("max_us", "2400")])
+            .desc("Hobby servo: 544–2400 µs pulses map to 0–180°, the range of the Arduino Servo library.")
             .tags(&["servo", "motor", "pwm"])
             .color(0x1565C0)
             .build(),
@@ -691,6 +691,9 @@ impl JsonPart {
         }
         if j.svg.as_ref().is_some_and(|s| s.len() > 4 * 1024 * 1024) {
             return Err("part artwork is larger than 4 MiB".into());
+        }
+        if let Some(svg) = &j.svg {
+            crate::fzpz::check_depth(svg)?;
         }
         let kind: Kind = serde_json::from_value(serde_json::Value::String(j.behavior.clone()))
             .map_err(|_| format!("unknown behavior {:?}", j.behavior))?;

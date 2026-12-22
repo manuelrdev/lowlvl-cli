@@ -92,6 +92,20 @@ fn sketch_sources(dir: &Path) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
     Ok((inos, cpps))
 }
 
+/// A name for the new program. Earlier builds are removed, except one that
+/// is still running on Windows, which locks its file.
+fn free_exe(out_dir: &Path) -> PathBuf {
+    let mut free = None;
+    for i in 0..32 {
+        let exe = out_dir.join(exe_name(&format!("firmware{i}")));
+        let _ = std::fs::remove_file(&exe);
+        if free.is_none() && !exe.exists() {
+            free = Some(exe);
+        }
+    }
+    free.unwrap_or_else(|| out_dir.join(exe_name("firmware")))
+}
+
 /// Compile a sketch folder (or a single `.ino`/`.cpp` file) for `mcu`.
 /// Returns the executable and the compiler's output.
 pub fn build(sketch: &Path, out_dir: &Path, mcu: &McuDef) -> Result<(PathBuf, String), String> {
@@ -134,8 +148,7 @@ pub fn build(sketch: &Path, out_dir: &Path, mcu: &McuDef) -> Result<(PathBuf, St
     }
     sources.extend(cpps);
     sources.push(shim.join("hal_main.cpp"));
-    let exe = out_dir.join(exe_name("firmware"));
-    let _ = std::fs::remove_file(&exe);
+    let exe = free_exe(out_dir);
     let mut cmd = Command::new(&cxx);
     cmd.arg("-std=gnu++17")
         .arg("-O1")
@@ -200,6 +213,8 @@ pub enum HalMsg {
     Tone {
         pin: u8,
         hz: u32,
+        /// How long to play, in ms (0 = until `noTone`).
+        ms: u64,
     },
     Pixels {
         pin: u8,
@@ -276,6 +291,7 @@ pub fn parse_line(line: &str) -> Option<HalMsg> {
         "F" => HalMsg::Tone {
             pin: num()? as u8,
             hz: num()?.min(1_000_000) as u32,
+            ms: num().unwrap_or(0),
         },
         "X" => HalMsg::Attach {
             pin: num()? as u8,

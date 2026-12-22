@@ -3,8 +3,6 @@
 #pragma once
 #include "Arduino.h"
 
-#define MSBFIRST 1
-#define LSBFIRST 0
 #define SPI_MODE0 0
 #define SPI_MODE1 1
 #define SPI_MODE2 2

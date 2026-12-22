@@ -28,11 +28,25 @@ struct Client {
     role: Role,
 }
 
-/// A frame from a client, after authentication.
+impl Client {
+    /// Write a line; a client that no longer reads is disconnected, so that
+    /// both ends notice (a partly written line cannot be continued).
+    fn send(&mut self, line: &str) -> bool {
+        let ok = self.stream.write_all(line.as_bytes()).is_ok();
+        if !ok {
+            let _ = self.stream.shutdown(std::net::Shutdown::Both);
+        }
+        ok
+    }
+}
+
+/// What the server reports to the application.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Inbound {
-    pub client: u64,
-    pub msg: CliToSim,
+pub enum Inbound {
+    /// A client connected or went away.
+    Clients,
+    /// A frame from an authenticated client.
+    Msg(CliToSim),
 }
 
 pub struct LinkServer {
@@ -42,6 +56,8 @@ pub struct LinkServer {
     session: Mutex<SimSession>,
     clients: Arc<Mutex<Vec<Client>>>,
     board: Arc<Mutex<Option<BoardInfo>>>,
+    /// The last `SimState` sent, for clients that connect later.
+    state: Mutex<SimToCli>,
     stop: Arc<AtomicBool>,
 }
 
@@ -83,6 +99,12 @@ impl LinkServer {
             session: Mutex::new(session),
             clients: Arc::new(Mutex::new(Vec::new())),
             board: Arc::new(Mutex::new(None)),
+            state: Mutex::new(SimToCli::SimState {
+                running: false,
+                speed: 1.0,
+                fps: 0.0,
+                faults: Vec::new(),
+            }),
             stop: Arc::new(AtomicBool::new(false)),
         });
         server.write_session();
@@ -204,9 +226,15 @@ impl LinkServer {
                     if let Some(board) = board {
                         self.send_to(id, &SimToCli::BoardHello { board });
                     }
+                    // always an answer, even with no board placed
+                    let state = self.state.lock().map(|s| s.clone());
+                    if let Ok(state) = state {
+                        self.send_to(id, &state);
+                    }
+                    let _ = inbound.send(Inbound::Clients);
                     continue;
                 }
-                if inbound.send(Inbound { client: id, msg }).is_err() {
+                if inbound.send(Inbound::Msg(msg)).is_err() {
                     break 'conn;
                 }
             }
@@ -216,6 +244,9 @@ impl LinkServer {
         }
         done_waiting(&mut waiting);
         self.drop_client(id);
+        if authed {
+            let _ = inbound.send(Inbound::Clients);
+        }
     }
 
     fn drop_client(&self, id: u64) {
@@ -231,13 +262,16 @@ impl LinkServer {
     fn send_to(&self, id: u64, frame: &SimToCli) {
         let line = frame.to_line();
         if let Ok(mut c) = self.clients.lock() {
-            c.retain_mut(|c| c.id != id || c.stream.write_all(line.as_bytes()).is_ok());
+            c.retain_mut(|c| c.id != id || c.send(&line));
         }
     }
 
     /// Send a frame to every client. Serial data and probe samples go only
     /// to serial-monitor clients; everything else goes to all of them.
     pub fn broadcast(&self, frame: &SimToCli) {
+        if let (SimToCli::SimState { .. }, Ok(mut s)) = (frame, self.state.lock()) {
+            *s = frame.clone();
+        }
         let line = frame.to_line();
         if let Ok(mut c) = self.clients.lock() {
             c.retain_mut(|c| {
@@ -247,7 +281,7 @@ impl LinkServer {
                     }
                     _ => true,
                 };
-                !wanted || c.stream.write_all(line.as_bytes()).is_ok()
+                !wanted || c.send(&line)
             });
         }
     }
@@ -269,9 +303,10 @@ impl LinkServer {
             s.voltage = b.voltage;
         }
         self.write_session();
-        if let Some(board) = board {
-            self.broadcast(&SimToCli::BoardChanged { board });
-        }
+        // an empty name means that no board is placed any more
+        self.broadcast(&SimToCli::BoardChanged {
+            board: board.unwrap_or_default(),
+        });
     }
 
     pub fn set_project_name(&self, name: &str) {
@@ -456,6 +491,14 @@ mod tests {
             SimToCli::BoardHello { board }
         );
 
+        line.clear();
+        r.read_line(&mut line).unwrap();
+        assert!(line.contains("SimState"), "{line}");
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+            Inbound::Clients
+        );
+
         good.write_all(
             CliToSim::SerialTx {
                 data: b"hi".to_vec(),
@@ -466,10 +509,10 @@ mod tests {
         .unwrap();
         let got = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(
-            got.msg,
-            CliToSim::SerialTx {
+            got,
+            Inbound::Msg(CliToSim::SerialTx {
                 data: b"hi".to_vec()
-            }
+            })
         );
 
         server.broadcast(&SimToCli::SerialRx {
@@ -486,5 +529,49 @@ mod tests {
 
         server.shutdown();
         assert!(!SimSession::path(dir.path()).exists());
+    }
+
+    #[test]
+    fn a_client_is_answered_without_a_board_and_told_when_it_is_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let (tx, rx) = mpsc::channel();
+        let server = LinkServer::start(dir.path().to_path_buf(), "demo", tx).unwrap();
+        let state = SimToCli::SimState {
+            running: true,
+            speed: 0.5,
+            fps: 60.0,
+            faults: vec!["short".into()],
+        };
+        server.broadcast(&state);
+        let mut c = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
+        c.write_all(hello(&server.token, Role::Control).as_bytes())
+            .unwrap();
+        c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut r = BufReader::new(c.try_clone().unwrap());
+        let mut next = || {
+            let mut line = String::new();
+            r.read_line(&mut line).unwrap();
+            serde_json::from_str::<SimToCli>(&line).unwrap()
+        };
+        assert_eq!(next(), state);
+        let board = BoardInfo {
+            board_name: "Arduino UNO R3".into(),
+            ..Default::default()
+        };
+        server.set_board(Some(board.clone()));
+        assert_eq!(next(), SimToCli::BoardChanged { board });
+        server.set_board(None);
+        assert_eq!(
+            next(),
+            SimToCli::BoardChanged {
+                board: BoardInfo::default()
+            }
+        );
+        let five = Duration::from_secs(5);
+        assert_eq!(rx.recv_timeout(five).unwrap(), Inbound::Clients);
+        c.shutdown(std::net::Shutdown::Both).unwrap();
+        assert_eq!(rx.recv_timeout(five).unwrap(), Inbound::Clients);
+        assert_eq!(server.clients(), 0);
+        server.shutdown();
     }
 }

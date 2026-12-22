@@ -6,7 +6,7 @@ use crate::{
     widgets::{centered, popup_block},
     workspace::Content,
 };
-use lowlvl_core::{config::PlotMode, keymap::Action, theme::Slot};
+use lowlvl_core::{config::PlotMode, keymap::Action};
 use ratatui::{
     Frame,
     crossterm::event::{KeyCode as K, KeyEvent, KeyModifiers as M},
@@ -291,15 +291,10 @@ impl App {
         crate::hover::modal(f, a);
         f.render_widget(b, a);
         for (i, s) in rows.iter().take(inner.height as usize).enumerate() {
-            let style = if i == sel {
-                self.pal
-                    .bg(Slot::UiSelectionBg)
-                    .patch(self.pal.fg(Slot::UiAccent))
-            } else {
-                self.pal.base()
-            };
+            let style = self.pal.row(i == sel, self.pal.base());
             f.render_widget(
-                Paragraph::new(format!(" [{}] {s}", i + 1)).style(style),
+                Paragraph::new(format!("{}[{}] {s}", crate::widgets::mark(i == sel), i + 1))
+                    .style(style),
                 Rect::new(inner.x, inner.y + i as u16, inner.width, 1),
             );
         }

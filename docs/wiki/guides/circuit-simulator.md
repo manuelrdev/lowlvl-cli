@@ -39,6 +39,8 @@ On the Breadboard, a small oscilloscope sits in the bottom-right corner of the c
 
 The parts are drawn from detailed SVG artwork. The palette on the right has a search field (`/`), brand filters (Arduino, Seeed Studio, Adafruit, SparkFun, Generic, Imported) and 33 built-in parts. Select a part to edit its properties in the **inspector**: resistance with its IEC 60062 color bands, LED color, button state, potentiometer position and more.
 
+An LED's forward voltage follows its color until you set one. Servos turn over 544–2400 µs pulses, as in the Arduino Servo library. Closing the window or opening another circuit with unsaved changes asks whether to save them first.
+
 | Action | Keys |
 |---|---|
 | Run / pause · single step | `F5` or `Ctrl+R` · `F6` |

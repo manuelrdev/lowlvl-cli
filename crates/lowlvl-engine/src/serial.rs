@@ -17,6 +17,12 @@ use tokio::sync::mpsc;
 
 /// Bytes per read call.
 const READ_CHUNK: usize = 4096;
+/// Most bytes handed to the port at once. The port is in blocking mode: when it
+/// reports room, the driver has space for this much even at the lowest rates, so
+/// a write cannot hang on a board that stopped reading.
+const WRITE_CHUNK: usize = 64;
+/// How long closing waits for sent text to leave the port.
+const CLOSE_DRAIN: Duration = Duration::from_millis(300);
 /// Read timeout: bounds close latency and write latency.
 const READ_TIMEOUT: Duration = Duration::from_millis(20);
 
@@ -215,13 +221,16 @@ fn reader_loop(
     let mut buf = vec![0u8; READ_CHUNK];
     let mut dropped: u64 = 0;
     let mut reason = None;
+    // Text still to send. A slow or busy board takes it a piece at a time, so
+    // reading, DTR/RTS and closing keep working meanwhile.
+    let mut pending: Vec<u8> = Vec::new();
     while !stop.load(Ordering::SeqCst) {
         while let Ok(cmd) = commands.try_recv() {
             let r = match cmd {
-                Command::Write(b) => sp
-                    .write_all(&b)
-                    .and_then(|()| sp.flush())
-                    .map_err(|e| e.to_string()),
+                Command::Write(b) => {
+                    pending.extend_from_slice(&b);
+                    Ok(())
+                }
                 Command::Baud(b) => sp.set_baud_rate(b).map_err(|e| e.to_string()),
                 Command::Dtr(on) => sp.write_data_terminal_ready(on).map_err(|e| e.to_string()),
                 Command::Rts(on) => sp.write_request_to_send(on).map_err(|e| e.to_string()),
@@ -231,6 +240,27 @@ fn reader_loop(
                 break;
             }
         }
+        let mut sent = 0;
+        while reason.is_none() && sent < pending.len() && sent < READ_CHUNK {
+            let end = pending.len().min(sent + WRITE_CHUNK);
+            match sp.write(&pending[sent..end]) {
+                Ok(0) => break,
+                Ok(n) => sent += n,
+                // the output buffer is full: try again after reading
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::TimedOut
+                            | std::io::ErrorKind::WouldBlock
+                            | std::io::ErrorKind::Interrupted
+                    ) =>
+                {
+                    break;
+                }
+                Err(e) => reason = Some(e.to_string()),
+            }
+        }
+        pending.drain(..sent);
         if reason.is_some() {
             break;
         }
@@ -264,6 +294,16 @@ fn reader_loop(
                 break;
             }
         }
+    }
+    // Closing blocks until the output buffer is empty, which never happens if the
+    // board stopped reading: give it a moment, then discard what is left.
+    let start = Instant::now();
+    while reason.is_none() && sp.bytes_to_write().is_ok_and(|n| n > 0) {
+        if start.elapsed() >= CLOSE_DRAIN {
+            let _ = sp.clear(serialport::ClearBuffer::Output);
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
     }
     drop(sp);
     if !stop.load(Ordering::SeqCst) || reason.is_some() {
@@ -472,6 +512,43 @@ pub fn diff_ports<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_long_write_to_a_busy_board_neither_disconnects_nor_loses_bytes() {
+        use std::io::Read as _;
+        // the slave end has a tty driver's output queue, like a real port
+        let (mut board, mut host) = serialport::TTYPort::pair().unwrap();
+        serialport::SerialPort::set_timeout(&mut board, Duration::from_millis(200)).unwrap();
+        let (ctx, crx) = std_mpsc::channel();
+        let (etx, mut erx) = mpsc::channel(64);
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop2 = stop.clone();
+        serialport::SerialPort::set_timeout(&mut host, READ_TIMEOUT).unwrap();
+        let t = std::thread::spawn(move || reader_loop(1, Box::new(host), &crx, &stop2, &etx));
+        let sent: Vec<u8> = (0..64 * 1024u32).map(|i| b'a' + (i % 23) as u8).collect();
+        ctx.send(Command::Write(sent.clone())).unwrap();
+        // the board reads nothing for longer than the port's timeout
+        std::thread::sleep(READ_TIMEOUT * 10);
+        assert!(erx.try_recv().is_err(), "the session closed");
+        let mut got = Vec::new();
+        let mut buf = [0u8; 4096];
+        let start = Instant::now();
+        while got.len() < sent.len() && start.elapsed() < Duration::from_secs(20) {
+            if let Ok(n) = board.read(&mut buf) {
+                got.extend_from_slice(&buf[..n]);
+            }
+        }
+        assert_eq!(got.len(), sent.len());
+        assert!(got == sent);
+        // closing works while a write is stuck
+        ctx.send(Command::Write(sent)).unwrap();
+        std::thread::sleep(READ_TIMEOUT * 5);
+        let start = Instant::now();
+        stop.store(true, Ordering::SeqCst);
+        t.join().unwrap();
+        assert!(start.elapsed() < Duration::from_secs(2));
+    }
 
     fn port(name: &str, usb: Option<(u16, u16)>) -> PortInfo {
         PortInfo {

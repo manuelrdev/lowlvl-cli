@@ -49,7 +49,8 @@ pub struct Series {
     pub values: VecDeque<f64>,
 }
 
-/// Rolling plot data: series are matched by label, else by position.
+/// Rolling plot data: series are matched by label, and unlabelled values by
+/// their position among unlabelled ones.
 #[derive(Debug, Clone)]
 pub struct PlotData {
     pub series: Vec<Series>,
@@ -103,14 +104,12 @@ impl PlotData {
             ch.values.push_back(f64::NAN);
         }
         for (i, (label, v)) in fields.into_iter().enumerate() {
-            let idx = match &label {
-                Some(l) => self.series.iter().position(|s| &s.name == l),
-                None => (i < self.series.len()).then_some(i),
-            };
-            let idx = match idx {
+            // A bare number belongs to its own unnamed series, never to a
+            // labelled one that happens to be at the same position.
+            let name = label.unwrap_or_else(|| format!("value {}", i + 1));
+            let idx = match self.series.iter().position(|s| s.name == name) {
                 Some(i) => i,
                 None if self.series.len() < MAX_SERIES => {
-                    let name = label.unwrap_or_else(|| format!("value {}", i + 1));
                     // pad new series so all share the time axis
                     self.series.push(Series {
                         name,
@@ -292,6 +291,19 @@ mod tests {
         assert!(p.series[1].values.iter().all(|v| v.is_nan()));
         assert!(p.series[0].values[2].is_nan());
         assert!(lo > 2. && lo < 3. && hi > 7.);
+    }
+
+    #[test]
+    fn bare_numbers_stay_out_of_labelled_series() {
+        let mut p = PlotData::new(10);
+        p.push_line("CH1:0.0 CH2:4.7");
+        p.push_line("tick 47");
+        p.push_line("CH1:0.0 CH2:4.7");
+        p.push_line("tick 48");
+        let names: Vec<_> = p.series.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["CH1", "CH2", "value 1"]);
+        let max = |i: usize| p.series[i].values.iter().copied().fold(f64::MIN, f64::max);
+        assert_eq!((max(0), max(1), max(2)), (0.0, 4.7, 48.0));
     }
 
     #[test]

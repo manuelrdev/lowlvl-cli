@@ -21,7 +21,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="w-top">
   <button class="side-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Pages">☰</button>
-  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.4.0</span></a>
+  <a class="w-brand" href="../../" translate="no"><span class="prompt" aria-hidden="true">&gt;</span>lowlvl-cli <span class="w-tag">v1.4.1</span></a>
   <button class="search-btn" type="button" id="search-open" aria-haspopup="dialog">
     <span class="ic" aria-hidden="true">⌕</span><span class="lbl">Search the wiki</span><kbd class="k" id="search-key">Ctrl K</kbd>
   </button>
@@ -143,10 +143,15 @@
 <h1>macOS Guide</h1>
 <p class="lead">Use /opt/homebrew/bin on Apple Silicon or /usr/local/bin on Intel. Try Cmd shortcuts in a compatible terminal. For a missing USB port, check System Information and use the chip vendor’s signed driver.</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">ls /dev/cu.*</code></pre></div>
+<h2 id="lowlvl-desktop-and-lowlvl-sim">lowlvl-desktop and lowlvl-sim<a class="anchor" href="#lowlvl-desktop-and-lowlvl-sim" aria-label="Link to this section" translate="no">#</a></h2>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL $SITE/install.sh | sh -s -- --with-desktop --with-sim</code></pre></div>
+<p>The installer checks each app's SHA-256 and signature, then puts it in <code translate="no">/Applications</code>, or in <code translate="no">~/Applications</code> if that folder isn't writable.</p>
+<p><strong>Downloaded with a browser?</strong> The apps are signed but not notarized by Apple yet, so macOS blocks them the first time. Unpack the archive, then run this in the same folder:</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">xattr -cr lowlvl-sim.app lowlvl-desktop.app</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/offline/"><span>← Previous</span><b>Local &amp; Offline Usage</b></a><a class="next" href="../../installation/windows/"><span>Next →</span><b>Windows Guide</b></a></nav>
 </article>
 </main>
-
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#lowlvl-desktop-and-lowlvl-sim">lowlvl-desktop and lowlvl-sim</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/installation/macos.md" rel="noopener">Edit page on GitHub</a>

@@ -363,11 +363,14 @@ impl App {
         y += 40.0;
         g.text(x, y, FS - 1.0, pal.accent2, "SERIAL (TX/RX)", Align::Left);
         y += 20.0;
-        let log_h = r.1 + r.3 - y - 50.0;
+        let log_h = (r.1 + r.3 - y - 50.0).max(16.0);
         g.rounded(x, y, r.2 - 40.0, log_h, 6.0, pal.panel, 1.0);
         g.set_clip(Some((x, y, r.2 - 40.0, log_h)));
         let lines: Vec<&str> = self.view.serial.lines().collect();
         let visible = (log_h / 16.0) as usize;
+        self.serial_scroll = self
+            .serial_scroll
+            .min(lines.len().saturating_sub(visible) as f32 * 16.0);
         let skip = (self.serial_scroll / 16.0) as usize;
         let end = lines.len().saturating_sub(skip);
         let start = end.saturating_sub(visible);

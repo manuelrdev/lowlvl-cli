@@ -40,6 +40,8 @@ Offered in the installer's menu. Skip them unless you need them; you can add the
 | **cppcheck** | you want a second opinion in the Static Code Check. It finds different bugs from clang-tidy |
 | **gdb / OpenOCD** | you want to step through code on the board with breakpoints. Needs a board or probe that supports debugging (UNO R4, ESP32-S3, RP2040, SAMD) |
 | **PlatformIO Core** | you have PlatformIO projects and want to keep building them with PlatformIO itself. Installed in its own folder, separate from the rest of your system |
+| **lowlvl-desktop** (macOS, Linux) | you want the IDE in its own window. Also `--with-desktop` |
+| **lowlvl-sim** (macOS, Linux) | you want the [circuit simulator](wiki:guides/circuit-simulator). Also `--with-sim` |
 | **Starter cores** | you want Arduino AVR, UNO R4 or ESP32 ready immediately instead of installing them from the Boards Manager later |
 
 ## System changes (Linux only)

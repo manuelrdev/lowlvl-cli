@@ -650,6 +650,9 @@ impl App {
                 return;
             }
         }
+        if self.tab_shortcut(&k) {
+            return;
+        }
         // 1. overlays are modal
         if let Some(ov) = self.overlays.pop() {
             let depth = self.overlays.len();
@@ -786,6 +789,55 @@ impl App {
             Content::Plot(_) => self.plot_key(&k),
             Content::Memory(_) => self.memory_key(&k),
         }
+    }
+
+    /// Quit and the shortcuts that go somewhere else, on the tabs drawn as
+    /// overlays (Libs & Pkgs, RTOS, Preferences). They are places, not
+    /// dialogs, so they must not swallow these keys. Editing shortcuts stay
+    /// out: the file they would change is not on screen.
+    fn tab_shortcut(&mut self, k: &KeyEvent) -> bool {
+        use Action::*;
+        if !matches!(
+            self.overlays.last(),
+            Some(Overlay::Prefs { .. } | Overlay::Packages | Overlay::Rtos)
+        ) {
+            return false;
+        }
+        let Some(action) = to_chord(k).and_then(|c| self.keymap.lookup(c)) else {
+            return false;
+        };
+        if action == Quit {
+            self.dispatch(Quit);
+            return true;
+        }
+        if !matches!(
+            action,
+            CommandPalette
+                | NewSketch
+                | NewProject
+                | OpenExample
+                | Open
+                | Preferences
+                | RtosManager
+                | CppToolchain
+                | SerialMonitor
+                | SerialPlotter
+                | LibraryManager
+                | BoardsManager
+                | SelectBoardPort
+                | KeyHelp
+                | Doctor
+        ) {
+            return false;
+        }
+        let id = self.ws.active().id;
+        let previous = std::mem::take(&mut self.overlays);
+        self.dispatch(action);
+        // Nothing opened (no serial port, say): stay on this tab.
+        if self.overlays.is_empty() && self.ws.active().id == id && self.desk.dialog.is_none() {
+            self.overlays = previous;
+        }
+        true
     }
 
     fn drawer_key(&mut self, k: &KeyEvent) -> bool {
@@ -4408,7 +4460,13 @@ esac
             (40, 10),
             (80, 24),
             (300, 100),
-        ] {
+        ]
+        .into_iter()
+        .chain(
+            (20..64)
+                .step_by(4)
+                .flat_map(|w| (4..24).step_by(2).map(move |h| (w, h))),
+        ) {
             for n in 1..=a.ws.len() {
                 a.ws.focus(n);
                 let backend = ratatui::backend::TestBackend::new(w, h);
@@ -4433,6 +4491,80 @@ esac
                 );
             }
         }
+    }
+
+    #[test]
+    fn panning_a_trace_whose_old_events_were_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        for t in [1000, 1100] {
+            assert!(
+                a.desk
+                    .rtos
+                    .timeline
+                    .feed(&format!("lowlvl:trace {t} in task{t}"))
+            );
+        }
+        // zoomed while the trace still reached back to 0
+        a.desk.rtos.view = Some((0.0, 900.0));
+        a.trace_pan(0.25);
+        assert_eq!(a.desk.rtos.view, None);
+        a.desk.rtos.view = Some((1000.0, 1040.0));
+        a.trace_pan(0.25);
+        assert_eq!(a.desk.rtos.view, Some((1010.0, 1050.0)));
+        for _ in 0..9 {
+            a.trace_pan(0.25);
+        }
+        assert_eq!(a.desk.rtos.view, Some((1060.0, 1100.0)));
+    }
+
+    #[tokio::test]
+    async fn every_tool_and_dialog_renders_at_any_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.ino");
+        std::fs::write(&file, "void setup() {}\nvoid loop() {}\n").unwrap();
+        let mut failed = Vec::new();
+        for action in [
+            Action::CommandPalette,
+            Action::OpenExample,
+            Action::NewProject,
+            Action::SaveAs,
+            Action::Preferences,
+            Action::Find,
+            Action::Replace,
+            Action::GotoLine,
+            Action::RtosManager,
+            Action::CppToolchain,
+            Action::LibraryManager,
+            Action::BoardsManager,
+            Action::SelectBoardPort,
+            Action::MemoryInspector,
+            Action::Doctor,
+            Action::ThemePicker,
+            Action::ThemeCreator,
+            Action::KeyHelp,
+            Action::Reference,
+            Action::About,
+            Action::ProjectMode,
+            Action::ToggleDiagnosticsDrawer,
+        ] {
+            let mut a = app(dir.path());
+            a.overlays.clear();
+            let e = crate::editor::Editor::open(&file).unwrap();
+            a.open_window(WindowKey::File(file.clone()), Content::Editor(Box::new(e)));
+            a.dispatch(action);
+            for w in (19..64).step_by(8).chain([80, 125]) {
+                for h in (3..30).step_by(2).chain([42]) {
+                    let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        screen_text(&mut a, w, h)
+                    }));
+                    if ok.is_err() {
+                        failed.push((action, w, h));
+                    }
+                }
+            }
+        }
+        assert!(failed.is_empty(), "{} failed: {failed:?}", failed.len());
     }
 
     #[test]

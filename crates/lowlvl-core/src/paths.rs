@@ -248,8 +248,8 @@ impl AppPaths {
 }
 
 /// An installed lowlvl program (`lowlvl-sim`, `lowlvl-desktop`, …): beside
-/// this executable (also inside a sibling macOS `.app`), in `/Applications`,
-/// then on `PATH`.
+/// this executable (also inside a sibling macOS `.app`), in `/Applications` or
+/// `~/Applications`, then on `PATH`.
 pub fn find_companion(name: &str) -> Option<PathBuf> {
     let file = if cfg!(windows) {
         format!("{name}.exe")
@@ -272,6 +272,11 @@ pub fn find_companion(name: &str) -> Option<PathBuf> {
         candidates.push(PathBuf::from(format!(
             "/Applications/{name}.app/Contents/MacOS/{name}"
         )));
+        if let Some(home) = std::env::var_os("HOME") {
+            candidates.push(
+                Path::new(&home).join(format!("Applications/{name}.app/Contents/MacOS/{name}")),
+            );
+        }
     }
     if let Some(path) = std::env::var_os("PATH") {
         candidates.extend(std::env::split_paths(&path).map(|d| d.join(&file)));

@@ -94,7 +94,8 @@ impl T {
 }
 
 /// Build template `i`; the bool says whether to load the Blink demo firmware.
-/// Wires run orthogonally around the boards' silkscreen and never cross.
+/// Wires run orthogonally around the boards' silkscreen, and wires of different
+/// nets never run on top of each other.
 pub fn build(i: usize) -> (Project, bool) {
     use WireColor::*;
     match i {
@@ -268,11 +269,48 @@ pub fn build(i: usize) -> (Project, bool) {
             let uno = t.part("arduino-uno-r4-wifi", 0.0, 0.0, 0, &[]);
             let oled = t.part("adafruit-ssd1306", 34.0, 0.0, 0, &[]);
             let bme = t.part("adafruit-bme280", 34.0, 14.0, 0, &[]);
-            for dev in [(oled, "SDA", "SCL", "VCC"), (bme, "SDI", "SCK", "VIN")] {
-                t.wire((dev.0, dev.1), (uno, "SDA"), Blue);
-                t.wire((dev.0, dev.2), (uno, "SCL"), Yellow);
-                t.wire((dev.0, dev.3), (uno, "5V"), Red);
-                t.wire((dev.0, "GND"), (uno, "GND"), Black);
+            // the OLED's pins face up; the BME280 is fed through the gap above it
+            for (uno_pin, dev, pin, color, bends) in [
+                ("GND", oled, "GND", Black, &[(11.0, -1.0), (38.0, -1.0)][..]),
+                ("SDA", oled, "SDA", Blue, &[(9.0, -2.0), (41.0, -2.0)]),
+                ("SCL", oled, "SCL", Yellow, &[(8.0, -3.0), (40.0, -3.0)]),
+                (
+                    "5V",
+                    oled,
+                    "VCC",
+                    Red,
+                    &[(13.0, 22.0), (48.0, 22.0), (48.0, -1.0), (39.0, -1.0)],
+                ),
+                (
+                    "SDA",
+                    bme,
+                    "SDI",
+                    Blue,
+                    &[(9.0, -2.0), (29.0, -2.0), (29.0, 10.5), (38.0, 10.5)],
+                ),
+                (
+                    "SCL",
+                    bme,
+                    "SCK",
+                    Yellow,
+                    &[(8.0, -3.0), (28.0, -3.0), (28.0, 11.25), (37.0, 11.25)],
+                ),
+                (
+                    "GND2",
+                    bme,
+                    "GND",
+                    Black,
+                    &[(14.0, 21.0), (30.0, 21.0), (30.0, 12.0), (36.0, 12.0)],
+                ),
+                (
+                    "5V",
+                    bme,
+                    "VIN",
+                    Red,
+                    &[(13.0, 22.0), (31.0, 22.0), (31.0, 12.75), (35.0, 12.75)],
+                ),
+            ] {
+                t.wire_via((uno, uno_pin), (dev, pin), color, bends);
             }
             (t.p, false)
         }
@@ -280,30 +318,78 @@ pub fn build(i: usize) -> (Project, bool) {
             let mut t = T::new("stepper");
             let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
             let st = t.part("stepper-28byj48", 34.0, 6.0, 0, &[]);
-            for (i, pin) in ["IN1", "IN2", "IN3", "IN4"].iter().enumerate() {
-                t.wire(
-                    (uno, ["D8", "D9", "D10", "D11"][i]),
-                    (st, pin),
-                    [Blue, Purple, Yellow, Orange][i],
+            // the header faces down: four nested lanes around the motor's left side
+            for (i, (pin, input, color)) in [
+                ("D8", "IN4", Orange),
+                ("D9", "IN3", Yellow),
+                ("D10", "IN2", Purple),
+                ("D11", "IN1", Blue),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let i = i as f32;
+                t.wire_via(
+                    (uno, pin),
+                    (st, input),
+                    color,
+                    &[
+                        (17.0 - i, -1.0 - i),
+                        (29.0 + i, -1.0 - i),
+                        (29.0 + i, 17.0 - i),
+                        (37.0 - i, 17.0 - i),
+                    ],
                 );
             }
-            t.wire((st, "VCC"), (uno, "5V"), Red);
-            t.wire((st, "GND"), (uno, "GND"), Black);
+            t.wire_via((uno, "5V"), (st, "VCC"), Red, &[(13.0, 22.0), (39.0, 22.0)]);
+            t.wire_via(
+                (uno, "GND"),
+                (st, "GND"),
+                Black,
+                &[(11.0, -5.0), (45.5, -5.0), (45.5, 14.5), (40.0, 14.5)],
+            );
+            t.note(
+                0.0,
+                24.0,
+                34.0,
+                5.0,
+                "In lowlvl-cli: #include <Stepper.h>, Stepper motor(2048, 11, 9, 10, 8); then motor.step(2048) turns it once.",
+            );
             (t.p, false)
         }
         _ => {
             let mut t = T::new("pot-servo");
             let xiao = t.part("seeed-xiao-esp32c6", 0.0, 0.0, 0, &[]);
-            let pot = t.part("potentiometer", 2.0, 12.0, 0, &[]);
-            let servo = t.part("servo-sg90", 14.0, 12.0, 0, &[]);
-            t.wire((pot, "1"), (xiao, "3V3"), Red);
-            t.wire((pot, "2"), (xiao, "GND"), Black);
-            t.wire((pot, "W"), (xiao, "D2"), Yellow);
-            t.wire((servo, "SIG"), (xiao, "D3"), Orange);
-            t.wire((servo, "VCC"), (xiao, "5V"), Red);
-            t.wire((servo, "GND"), (xiao, "GND"), Black);
+            let pot = t.part("potentiometer", 12.0, 12.0, 0, &[]);
+            let servo = t.part("servo-sg90", 24.0, 12.0, 0, &[]);
+            t.wire_via((xiao, "3V3"), (pot, "1"), Red, &[(3.0, 8.0), (12.0, 8.0)]);
+            t.wire_via((xiao, "GND"), (pot, "2"), Black, &[(2.0, 9.0), (14.0, 9.0)]);
+            t.wire_via(
+                (xiao, "D2"),
+                (pot, "W"),
+                Yellow,
+                &[(3.0, -2.0), (13.0, -2.0)],
+            );
+            t.wire_via(
+                (xiao, "D3"),
+                (servo, "SIG"),
+                Orange,
+                &[(4.0, -1.0), (26.0, -1.0)],
+            );
+            t.wire_via(
+                (xiao, "5V"),
+                (servo, "VCC"),
+                Red,
+                &[(1.0, 18.0), (25.0, 18.0)],
+            );
+            t.wire_via(
+                (xiao, "GND"),
+                (servo, "GND"),
+                Black,
+                &[(2.0, 17.0), (24.0, 17.0)],
+            );
             t.note(
-                16.0,
+                30.0,
                 0.0,
                 24.0,
                 4.0,

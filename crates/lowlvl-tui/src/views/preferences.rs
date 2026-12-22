@@ -193,11 +193,9 @@ impl App {
                 s.tree = !s.tree;
                 s.collapsed = false;
             }
+            // Browsing is not a jump: it adds nothing for Esc to undo, so Esc
+            // still leaves Preferences at once.
             K::Up | K::Down if s.tree => {
-                if s.previous.len() == 32 {
-                    s.previous.remove(0);
-                }
-                s.previous.push((s.group, sel));
                 s.group = (s.group + if k.code == K::Down { 1 } else { 5 }) % 6;
                 s.query.clear();
                 sel = 0
@@ -431,7 +429,6 @@ impl App {
         let rect = |x, y, width, height| Rect::new(x, y, width, height).intersection(a);
         let accent = p.fg(Slot::UiAccent);
         let muted = p.fg(Slot::UiMuted);
-        let selected = p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg));
         let box_for = |name: String, on| Block::bordered().border_style(p.border(on)).title(name);
         crate::hover::modal(f, a);
         f.render_widget(Block::default().style(p.base()), a);
@@ -486,6 +483,20 @@ impl App {
             "  Check Update",
             "  About",
         ];
+        // exactly one row stands for each group
+        let current = if h >= 24 {
+            match (st.group, st.collapsed) {
+                (0, _) => 2,
+                (1, _) => 4,
+                (2, true) => 6,
+                (2, false) => 7,
+                (3, _) => 8,
+                (4, _) => 9,
+                _ => 11,
+            }
+        } else {
+            st.group
+        };
         for (i, name) in (if h >= 24 {
             tree.as_slice()
         } else {
@@ -508,7 +519,7 @@ impl App {
             } else {
                 "▾"
             };
-            if child && on && st.collapsed {
+            if child && on && st.collapsed && i != current {
                 continue;
             }
             let y = 5 + i as u16;
@@ -519,11 +530,11 @@ impl App {
                 crate::hover::item(rect(1, y, w - 2, 1));
             }
             f.render_widget(
-                Paragraph::new(format!("{icon} {name}")).style(if on && !name.is_empty() {
-                    if child { accent } else { selected }
-                } else {
-                    p.base()
-                }),
+                Paragraph::new(format!(
+                    "{}{icon} {name}",
+                    crate::widgets::mark(i == current)
+                ))
+                .style(p.row(i == current, if on && child { accent } else { p.base() })),
                 rect(1, y, w - 2, 1),
             );
         }
@@ -595,12 +606,18 @@ impl App {
                 };
                 let size = (value.chars().count() as u16 + 2).min(inner.width / 2);
                 f.render_widget(
-                    Paragraph::new(if step == 1 { title.as_str() } else { help })
-                        .style(if i == sel { selected } else { muted }),
+                    Paragraph::new(format!(
+                        "{}{}",
+                        crate::widgets::mark(i == sel),
+                        if step == 1 { title.as_str() } else { help }
+                    ))
+                    .style(p.row(i == sel, muted)),
                     rect(inner.x, inner.y, inner.width - size, 1),
                 );
                 f.render_widget(
-                    Paragraph::new(value).right_aligned().style(accent),
+                    Paragraph::new(value)
+                        .right_aligned()
+                        .style(p.row(i == sel, accent)),
                     rect(inner.right() - size, inner.y, size, 1),
                 );
             }

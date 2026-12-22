@@ -290,14 +290,19 @@ fn install_for_os(_: &Path) -> Result<Created, String> {
 impl crate::app::App {
     /// Preferences → Application → Create Desktop Icon.
     pub(crate) fn create_desktop_icon(&mut self) {
-        let result = std::env::current_exe()
-            .and_then(|p| p.canonicalize())
-            .map_err(|e| e.to_string())
-            .and_then(|exe| install(&exe));
-        match result {
-            Ok(c) => self.set_status(c.summary(), false),
-            Err(e) => self.set_status(format!("Desktop icon not created: {e}"), true),
-        }
+        // PowerShell (Windows) and gio (Linux) can take seconds to answer.
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let result = std::env::current_exe()
+                .and_then(|p| p.canonicalize())
+                .map_err(|e| e.to_string())
+                .and_then(|exe| install(&exe));
+            let (text, error) = match result {
+                Ok(c) => (c.summary(), false),
+                Err(e) => (format!("Desktop icon not created: {e}"), true),
+            };
+            let _ = tx.send(crate::msg::AppEvent::Status { text, error });
+        });
     }
 }
 

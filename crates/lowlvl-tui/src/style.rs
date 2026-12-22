@@ -90,6 +90,67 @@ impl Palette {
         self.bg(Slot::UiBg).patch(self.fg(Slot::UiFg))
     }
 
+    /// Style of the selected row of a list. `st` is the row's normal style:
+    /// its color is kept while it stays readable. The fill always stands out
+    /// from the page, even where a theme's `ui.selection_bg` nearly matches it.
+    pub fn selected(&self, st: Style) -> Style {
+        const PAGE: (u8, u8, u8) = (12, 14, 20);
+        const TEXT: (u8, u8, u8) = (226, 232, 240);
+        let page = channels(self.bg_color(Slot::UiBg), PAGE);
+        let text_color = self.fg(Slot::UiFg).fg.unwrap_or(Color::Reset);
+        let own = self.bg_color(Slot::UiSelectionBg);
+        let mut fill = channels(own, PAGE);
+        let mut bg = own;
+        if contrast(fill, page) < MIN_FILL {
+            if let Color::Rgb(..) = own {
+                let accent = channels(self.fg(Slot::UiAccent).fg.unwrap_or(text_color), TEXT);
+                let start = fill;
+                for step in 1..=20 {
+                    let mix = |a: u8, b: u8| {
+                        ((u32::from(a) * (20 - step) + u32::from(b) * step) / 20) as u8
+                    };
+                    fill = (
+                        mix(start.0, accent.0),
+                        mix(start.1, accent.1),
+                        mix(start.2, accent.2),
+                    );
+                    if contrast(fill, page) >= MIN_FILL {
+                        break;
+                    }
+                }
+                bg = Color::Rgb(fill.0, fill.1, fill.2);
+            } else {
+                // 16/256-color terminal: swap text and page
+                bg = text_color;
+                if bg == Color::Reset {
+                    bg = Color::Gray;
+                }
+                fill = channels(bg, TEXT);
+            }
+        }
+        let readable = |c: Color, min: f64| contrast(channels(c, TEXT), fill) >= min;
+        let fg = st
+            .fg
+            .filter(|c| readable(*c, 3.0))
+            .or(Some(text_color).filter(|c| readable(*c, 4.5)))
+            .unwrap_or_else(|| {
+                if contrast((255, 255, 255), fill) >= contrast((0, 0, 0), fill) {
+                    Color::White
+                } else {
+                    Color::Black
+                }
+            });
+        Style::default()
+            .fg(fg)
+            .bg(bg)
+            .add_modifier(st.add_modifier | Modifier::BOLD)
+    }
+
+    /// `selected(st)` for the active row, `st` for every other one.
+    pub fn row(&self, active: bool, st: Style) -> Style {
+        if active { self.selected(st) } else { st }
+    }
+
     pub fn border(&self, focused: bool) -> Style {
         self.fg(if focused {
             Slot::UiBorderFocused
@@ -121,6 +182,33 @@ impl Palette {
             .copied()
             .map_or(Color::Reset, color)
     }
+}
+
+/// Lowest contrast between a selected row and the page.
+pub const MIN_FILL: f64 = 1.6;
+
+fn channels(c: Color, default: (u8, u8, u8)) -> (u8, u8, u8) {
+    match rgb(c, default) {
+        Color::Rgb(r, g, b) => (r, g, b),
+        _ => default,
+    }
+}
+
+/// WCAG contrast ratio (1–21).
+pub fn contrast(a: (u8, u8, u8), b: (u8, u8, u8)) -> f64 {
+    let lum = |(r, g, b): (u8, u8, u8)| {
+        let f = |v: u8| {
+            let v = f64::from(v) / 255.0;
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    };
+    let (a, b) = (lum(a), lum(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 pub fn rgb(c: Color, default: (u8, u8, u8)) -> Color {

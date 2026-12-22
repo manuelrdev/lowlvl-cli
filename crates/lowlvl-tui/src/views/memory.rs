@@ -247,14 +247,16 @@ impl MemoryView {
                     SymbolKind::ReadOnly => "const",
                     SymbolKind::Other => "other",
                 };
-                let st = if row == self.sel && focused {
-                    pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-                } else {
-                    pal.fg(Slot::UiFg)
-                };
+                let active = row == self.sel;
+                let st = pal.row(active && focused, pal.fg(Slot::UiFg));
                 rows.push(Line::from(Span::styled(
                     clip(
-                        &format!(" {:>10}  {kind:<6} {}", fmt_bytes(s.size), s.name),
+                        &format!(
+                            "{}{:>9}  {kind:<6} {}",
+                            crate::widgets::mark(active),
+                            fmt_bytes(s.size),
+                            s.name
+                        ),
                         w,
                     ),
                     st,

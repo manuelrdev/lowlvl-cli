@@ -347,7 +347,7 @@ pub fn render_theme_picker(
                     CustomColors::SLOTS[i].key(),
                     field.text
                 ),
-                if i == d.row { primary } else { alt },
+                pal.row(i == d.row, alt),
             ));
         }
         if let Some(error) = &d.error {
@@ -398,11 +398,7 @@ pub fn render_theme_picker(
     {
         let active = i == sel;
         let y = top + j as u16 * step;
-        let fill = if active {
-            pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-        } else {
-            alt
-        };
+        let fill = pal.row(active, alt);
         let row = Rect::new(left.x, y, left.width - 1, step + u16::from(step == 3));
         crate::hover::item(row);
         if active {
@@ -420,11 +416,7 @@ pub fn render_theme_picker(
                 if active { "▸" } else { " " },
                 clip(&theme.name, (name.width - 2) as usize)
             ),
-            if active {
-                accent
-            } else {
-                pal.fg(Slot::UiFg).add_modifier(Modifier::BOLD)
-            },
+            pal.row(active, pal.fg(Slot::UiFg).add_modifier(Modifier::BOLD)),
         )];
         let used = parts[0].width() + 9;
         if used <= name.width as usize {
@@ -446,7 +438,7 @@ pub fn render_theme_picker(
                     "  {}",
                     descriptions.get(i).unwrap_or(&"Local theme")
                 ))
-                .style(pal.fg(Slot::UiMuted)),
+                .style(pal.row(active, pal.fg(Slot::UiMuted))),
                 Rect { y: y + 1, ..name },
             );
         }
@@ -576,7 +568,7 @@ pub fn render_info(
         .lines()
         .map(|l| crate::editor::view::display_width(l).div_ceil(inner).max(1))
         .sum();
-    let height = (lines as u16 + 2).clamp(5, screen.height.saturating_sub(4));
+    let height = (lines.min(1000) as u16 + 2).clamp(5, screen.height.saturating_sub(4).max(5));
     let area = centered(screen, width, height);
     crate::hover::modal(f, area);
     let block = popup_block(title, pal).title_bottom(Span::styled(
@@ -594,7 +586,7 @@ pub fn render_info(
 }
 
 pub(crate) fn list_rect(screen: Rect, count: usize) -> Rect {
-    let h = (count as u16 + 4).clamp(6, screen.height.saturating_sub(4).max(6));
+    let h = (count.min(1000) as u16 + 4).clamp(6, screen.height.saturating_sub(4).max(6));
     centered(screen, screen.width.saturating_sub(10).clamp(40, 90), h)
 }
 #[allow(clippy::too_many_arguments)]
@@ -704,13 +696,12 @@ pub fn render_creator(f: &mut Frame, screen: Rect, pal: &Palette, st: &CreatorSt
         } else {
             value
         };
-        let st_row = if selected {
-            pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-        } else {
-            pal.fg(Slot::UiFg)
-        };
+        let st_row = pal.row(selected, pal.fg(Slot::UiFg));
         lines.push(Line::from(vec![
-            Span::styled(format!(" {:<30}", label), st_row),
+            Span::styled(
+                format!("{}{:<29}", crate::widgets::mark(selected), label),
+                st_row,
+            ),
             Span::styled(" ██ ", swatch),
             Span::styled(value, st_row),
         ]));

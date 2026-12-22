@@ -16,7 +16,8 @@
 #   required  lowlvl-cli, arduino-cli, arduino-fwuploader (into bin/, SHA-256
 #             checked), an arduino-cli config that keeps cores in arduino-data/,
 #             a C/C++ compiler, clangd, clang-format and clang-tidy
-#   optional  cppcheck, gdb/OpenOCD, PlatformIO Core, starter board cores
+#   optional  lowlvl-desktop, lowlvl-sim, cppcheck, gdb/OpenOCD, PlatformIO
+#             Core, starter board cores
 #             (a menu; Enter skips them all)
 # A C/C++ toolchain comes from Apple's Command Line Tools on macOS and from
 # your package manager on Linux (sudo only after you say yes, showing the exact
@@ -30,6 +31,8 @@
 #   --no-extras             skip the optional add-ons (no menu)
 #   --no-deps               only lowlvl-cli and the folder layout (offline use)
 #   --no-profile            don't add LOWLVL_HOME/PATH to your shell profiles
+#   --with-desktop          also install lowlvl-desktop (the IDE in its own window)
+#   --with-sim              also install lowlvl-sim (the circuit simulator)
 #   --desktop-icon          also create a desktop / app-menu launcher (asked otherwise)
 #
 # Environment overrides:
@@ -37,6 +40,9 @@
 #   LOWLVL_HOME          same as --install-dir
 #   LOWLVL_YES=1         same as --yes
 #   LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_NO_PROFILE=1, LOWLVL_DESKTOP_ICON=1
+#   LOWLVL_WITH_DESKTOP=1, LOWLVL_WITH_SIM=1
+#   LOWLVL_APPS_DIR      macOS folder for the apps (default: /Applications, or
+#                        ~/Applications when that is not writable)
 #   LOWLVL_INSTALL_DIR   legacy: put only the binary in this directory (no layout)
 #   LOWLVL_ARCHIVE_DIR   install offline from a folder holding the archive and
 #                        checksums.txt (air-gapped machines, testing)
@@ -62,6 +68,9 @@ deps=1
 profile=1
 [ -n "${LOWLVL_NO_PROFILE:-}" ] && profile=
 icon=${LOWLVL_DESKTOP_ICON:-}
+apps=
+[ -n "${LOWLVL_WITH_DESKTOP:-}" ] && apps="$apps lowlvl-desktop"
+[ -n "${LOWLVL_WITH_SIM:-}" ] && apps="$apps lowlvl-sim"
 while [ $# -gt 0 ]; do
     case "$1" in
         -y | --yes) yes=1 ;;
@@ -76,9 +85,11 @@ while [ $# -gt 0 ]; do
         --no-deps) deps='' ;;
         --no-profile) profile='' ;;
         --desktop-icon) icon=1 ;;
+        --with-desktop) apps="$apps lowlvl-desktop" ;;
+        --with-sim) apps="$apps lowlvl-sim" ;;
         # arduino-cli and arduino-fwuploader are always installed now
         --with-arduino-cli | --with-fwuploader) ;;
-        -h | --help) sed -n '2,47p' "$0" 2>/dev/null || true; exit 0 ;;
+        -h | --help) sed -n '2,53p' "$0" 2>/dev/null || true; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
     shift
@@ -214,11 +225,14 @@ else
     esac
 fi
 
-expected=$(awk -v f="$archive" '{ n = $2; sub(/^\*/, "", n); if (n == f) print $1 }' "$tmp/checksums.txt")
-[ -n "$expected" ] || die "$archive is not listed in checksums.txt"
-actual=$(sha256_of "$tmp/$archive")
-[ "$expected" = "$actual" ] || die "SHA-256 mismatch for $archive (expected $expected, got $actual)"
-say "sha256 ok"
+check_archive() { # check_archive <file name in $tmp>
+    expected=$(awk -v f="$1" '{ n = $2; sub(/^\*/, "", n); if (n == f) print $1 }' "$tmp/checksums.txt")
+    [ -n "$expected" ] || die "$1 is not listed in checksums.txt"
+    actual=$(sha256_of "$tmp/$1")
+    [ "$expected" = "$actual" ] || die "SHA-256 mismatch for $1 (expected $expected, got $actual)"
+    say "sha256 ok"
+}
+check_archive "$archive"
 
 tar -xzf "$tmp/$archive" -C "$tmp"
 bin="$tmp/lowlvl-cli-$version-$target/lowlvl-cli"
@@ -303,6 +317,54 @@ for d in bin config themes arduino-data sketches logs; do
 done
 install_file "$bin" "$root/bin" lowlvl-cli
 say "installed $("$root/bin/lowlvl-cli" --version | head -n1) to $root/bin/lowlvl-cli"
+
+# ---- the window apps: lowlvl-desktop and lowlvl-sim ------------------------
+install_app() { # install_app <lowlvl-desktop|lowlvl-sim>
+    app=$1
+    case $target in
+        *-apple-darwin) app_target=$target ;;
+        *) app_target="$arch-unknown-linux-gnu" ;;
+    esac
+    app_name="$app-$version-$app_target"
+    if [ -n "${LOWLVL_ARCHIVE_DIR:-}" ]; then
+        cp "$LOWLVL_ARCHIVE_DIR/$app_name.tar.gz" "$tmp/" || die "missing $app_name.tar.gz in $LOWLVL_ARCHIVE_DIR"
+    else
+        say "downloading $app_name.tar.gz"
+        fetch "$base/$app_name.tar.gz" "$tmp/$app_name.tar.gz"
+    fi
+    check_archive "$app_name.tar.gz"
+    tar -xzf "$tmp/$app_name.tar.gz" -C "$tmp"
+    if [ "$os" = apple-darwin ]; then
+        bundle="$tmp/$app_name/$app.app"
+        [ -d "$bundle" ] || die "archive does not contain $app.app"
+        # The checksum matched, so the content is ours. Drop any quarantine
+        # flag, and seal bundles from before 1.4.1, which had no valid seal.
+        xattr -dr com.apple.quarantine "$bundle" 2>/dev/null || true
+        codesign --verify --deep --strict "$bundle" 2>/dev/null ||
+            codesign --force --deep --sign - "$bundle" 2>/dev/null || true
+        codesign --verify --deep --strict "$bundle" || die "$app.app has no valid code signature; not installing it"
+        apps_dir=${LOWLVL_APPS_DIR:-/Applications}
+        [ -n "${LOWLVL_APPS_DIR:-}" ] || [ -w "$apps_dir" ] || apps_dir="$HOME/Applications"
+        mkdir -p "$apps_dir" || die "cannot create $apps_dir"
+        rm -rf "$apps_dir/.$app.new" "$apps_dir/.$app.old"
+        cp -R "$bundle" "$apps_dir/.$app.new" || die "cannot write to $apps_dir"
+        [ ! -e "$apps_dir/$app.app" ] || mv "$apps_dir/$app.app" "$apps_dir/.$app.old"
+        mv "$apps_dir/.$app.new" "$apps_dir/$app.app"
+        rm -rf "$apps_dir/.$app.old"
+        codesign --verify --deep --strict "$apps_dir/$app.app" || die "$apps_dir/$app.app did not verify"
+        say "installed $("$apps_dir/$app.app/Contents/MacOS/$app" --version | head -n1) to $apps_dir/$app.app (signature ok)"
+    else
+        [ -f "$tmp/$app_name/$app" ] || die "archive does not contain $app"
+        install_file "$tmp/$app_name/$app" "$root/bin" "$app"
+        menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+        mkdir -p "$root/icons" "$menu"
+        cp "$tmp/$app_name/$app.png" "$root/icons/$app.png"
+        sed -e "s|^Exec=$app|Exec=\"$root/bin/$app\"|" -e "s|^Icon=.*|Icon=$root/icons/$app.png|" \
+            "$tmp/$app_name/$app.desktop" >"$menu/$app.desktop"
+        say "installed $app to $root/bin/$app (also in your applications menu)"
+    fi
+}
+for a in $apps; do install_app "$a"; done
 
 # Bring an existing config and custom themes along (copied, never moved).
 old_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/lowlvl-cli"
@@ -764,6 +826,8 @@ addon() { # addon <n>
                 say "gdb: macOS uses lldb (Command Line Tools); board debuggers come with their cores"
             fi
             ;;
+        5) (install_app lowlvl-desktop) || say "lowlvl-desktop was not installed" ;;
+        6) (install_app lowlvl-sim) || say "lowlvl-sim was not installed" ;;
         3) pio_venv || true ;;
         4)
             cores=are
@@ -778,7 +842,7 @@ addon() { # addon <n>
 
 picks=
 case $optional in
-    all) picks="1 2 3 4" ;;
+    all) picks="1 2 3 4 5 6" ;;
     ask)
         if [ -n "$interactive" ]; then
             cat >/dev/tty <<'MENU'
@@ -788,14 +852,16 @@ Optional add-ons (type numbers separated by spaces, a = all, Enter = skip):
   2  gdb / openocd   Hardware step-by-step debugger for Uno R4, ESP32-S3, RP2040 and SAMD boards.
   3  PlatformIO Core Optional bridge to run native pio builds/tests on existing PlatformIO projects.
   4  Starter cores   Pre-install Arduino AVR, Uno R4 (renesas_uno) or ESP32 right now.
+  5  lowlvl-desktop  The same IDE in its own window.
+  6  lowlvl-sim      Circuit and microcontroller simulator that links with lowlvl-cli.
 MENU
             ask ">" ""
-            case $answer in [Aa]*) picks="1 2 3 4" ;; *) picks=$answer ;; esac
+            case $answer in [Aa]*) picks="1 2 3 4 5 6" ;; *) picks=$answer ;; esac
         fi
         ;;
 esac
 for n in $picks; do
-    case $n in [1-4]) addon "$n" ;; *) say "ignoring '$n'" ;; esac
+    case $n in [1-6]) addon "$n" ;; *) say "ignoring '$n'" ;; esac
 done
 
 for t in clang-format clang-tidy; do

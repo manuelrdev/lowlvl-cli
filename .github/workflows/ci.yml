@@ -47,8 +47,13 @@ jobs:
       - name: GDB for the integrated-debugger test (GDB/MI)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y gdb
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - name: Every screen answers within 50 ms (optimized build)
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: cargo test --release --locked -p lowlvl-tui --lib sweep -- --nocapture --test-threads=1
       - name: Smoke-test the binary
         shell: bash
         run: |
@@ -74,6 +79,35 @@ jobs:
           ./target/debug/lowlvl-sim --render sim.png --template 0 --run 0.5
           ./target/debug/lowlvl-sim --render sim-legacy.png --template 3 --run 0.2 --legacy --tab 5
           test -s sim.png && test -s sim-legacy.png
+      - name: Package, sign and install the apps (install.sh --with-desktop --with-sim)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$(uname -s)-$(uname -m)" in
+            Linux-*) cli=$(uname -m)-unknown-linux-musl; gui=$(uname -m)-unknown-linux-gnu ;;
+            Darwin-arm64) cli=aarch64-apple-darwin; gui=$cli ;;
+            Darwin-*) cli=x86_64-apple-darwin; gui=$cli ;;
+          esac
+          out="$RUNNER_TEMP/packages"
+          mkdir -p "$out"
+          sh scripts/package.sh "$cli" 0.0.0 target/debug/lowlvl-cli "$out"
+          for app in lowlvl-desktop lowlvl-sim; do
+            sh scripts/package-desktop.sh "$gui" 0.0.0 "target/debug/$app" "$out" "$app"
+          done
+          (cd "$out" && shasum -a 256 -- *.tar.gz > checksums.txt)
+          export LOWLVL_ARCHIVE_DIR="$out" LOWLVL_APPS_DIR="$RUNNER_TEMP/apps"
+          for _ in fresh upgrade; do
+            sh scripts/install.sh --yes --no-deps --no-profile --install-dir "$RUNNER_TEMP/lowlvl" --with-desktop --with-sim
+          done
+          for app in lowlvl-desktop lowlvl-sim; do
+            if [ "$RUNNER_OS" = macOS ]; then
+              codesign --verify --deep --strict --verbose=2 "$LOWLVL_APPS_DIR/$app.app"
+              "$LOWLVL_APPS_DIR/$app.app/Contents/MacOS/$app" --version
+            else
+              "$RUNNER_TEMP/lowlvl/bin/$app" --version
+            fi
+          done
 
   msrv:
     name: MSRV (1.89)

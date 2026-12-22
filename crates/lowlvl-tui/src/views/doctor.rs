@@ -170,13 +170,9 @@ fn render_checks(
                 Status::Warn => ("⚠", pal.fg(Slot::DiagWarning)),
                 Status::Fail => ("✖", pal.fg(Slot::DiagError)),
             };
-            let selected_style = if index == selected {
-                pal.bg(Slot::UiSelectionBg)
-                    .patch(pal.fg(Slot::UiFg))
-                    .add_modifier(ratatui::style::Modifier::BOLD)
-            } else {
-                pal.base()
-            };
+            let active = index == selected;
+            let selected_style = pal.row(active, pal.base());
+            let style = pal.row(active, style);
             let is_dependency = is_dependency(report, check);
             let action = if index != selected {
                 String::new()
@@ -209,20 +205,23 @@ fn render_checks(
             };
             let suffix_width =
                 2 + tag_width + 3 + if action_slot == 0 { 0 } else { action_slot + 2 };
-            let title_width = (area.width.saturating_sub(2) as usize).saturating_sub(suffix_width);
+            let title_width = (area.width.saturating_sub(4) as usize).saturating_sub(suffix_width);
             let title = clip(&check.title, title_width);
             let title_padding =
                 title_width.saturating_sub(crate::editor::view::display_width(&title));
             Line::from(vec![
-                Span::styled(format!("{icon} "), style),
+                Span::styled(format!("{}{icon} ", crate::widgets::mark(active)), style),
                 Span::styled(title, selected_style),
-                Span::raw(" ".repeat(title_padding + 2)),
+                Span::styled(" ".repeat(title_padding + 2), selected_style),
                 Span::styled(check.status.tag(), style),
-                Span::raw(if action_slot == 0 {
-                    " ".to_string()
-                } else {
-                    format!("  {action} ")
-                }),
+                Span::styled(
+                    if action_slot == 0 {
+                        " ".to_string()
+                    } else {
+                        format!("  {action} ")
+                    },
+                    selected_style,
+                ),
             ])
         })
         .collect::<Vec<_>>();

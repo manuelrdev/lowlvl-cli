@@ -6,7 +6,7 @@
 #   scripts/package-desktop.sh <target-triple> <version> <path-to-binary> <out-dir> [app]
 #
 # Produces <out-dir>/<app>-<version>-<target>.tar.gz (.zip on Windows).
-# macOS archives hold <app>.app; Linux archives add a .desktop entry and
+# macOS archives hold a signed <app>.app (so they are built on a Mac); Linux archives add a .desktop entry and
 # icon; Windows archives add a script that makes a desktop shortcut. The
 # bundled font's licence is included. <app> defaults to lowlvl-desktop.
 set -eu
@@ -76,6 +76,8 @@ case "$target" in
 </dict>
 </plist>
 PLIST
+        # Last step: nothing may change inside the bundle after this.
+        sh "$root/scripts/sign-macos.sh" "$dir/$app.app"
         ;;
     *windows*)
         cp "$binary" "$dir/$app.exe"
@@ -123,7 +125,15 @@ case "$target" in
         ;;
     *)
         archive="$out/$name.tar.gz"
-        (cd "$stage" && tar -cf - "$name" | gzip -9n > "$archive")
+        # COPYFILE_DISABLE: no ._ files for extended attributes in macOS tar
+        (cd "$stage" && COPYFILE_DISABLE=1 tar -cf - "$name" | gzip -9n > "$archive")
+        case "$target" in *apple-darwin)
+            # what people download must still pass, not just what was signed
+            mkdir "$stage/check"
+            tar -xzf "$archive" -C "$stage/check"
+            codesign --verify --deep --strict --verbose=2 "$stage/check/$name/$app.app" >&2
+            ;;
+        esac
         ;;
 esac
 echo "$archive"

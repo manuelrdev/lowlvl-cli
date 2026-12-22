@@ -9,7 +9,7 @@ use lowlvl_engine::sim::{Control, SimEvent};
 use lowlvl_sim_core::part::catalog;
 use lowlvl_sim_core::project::{Placed, Project};
 use lowlvl_sim_core::runner::{Cmd, Runner};
-use lowlvl_sim_core::server::{LinkServer, LinkSlot, pump};
+use lowlvl_sim_core::server::{Inbound, LinkServer, LinkSlot, pump};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -38,11 +38,12 @@ fn cli_flashes_and_monitors_a_simulated_uno() {
         props: Default::default(),
     });
     runner.send(Cmd::SetProject(p));
-    runner.send(Cmd::Active(Some(uid)));
+    runner.send(Cmd::Active(uid));
     let tx = runner.tx.clone();
     std::thread::spawn(move || {
         for m in irx {
-            let cmd = match m.msg {
+            let Inbound::Msg(msg) = m else { continue };
+            let cmd = match msg {
                 CliToSim::FlashFirmware {
                     format,
                     path,

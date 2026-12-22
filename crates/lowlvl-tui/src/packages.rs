@@ -1011,14 +1011,11 @@ impl App {
             let y = LIST_TOP + (j - offset) as u16 * step;
             crate::hover::item(rect(1, y, split.saturating_sub(2), step));
             let selected = j == if tool { m.command } else { m.sel };
-            let st = if selected && !m.details {
-                p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiFg))
-            } else {
-                p.base()
-            };
+            let st = p.row(selected, p.base());
+            let mark = crate::widgets::mark(selected);
             if let Some(i) = m.tool {
                 f.render_widget(
-                    Paragraph::new(m.catalog[i].commands[j].as_str()).style(st),
+                    Paragraph::new(format!("{mark}{}", m.catalog[i].commands[j])).style(st),
                     rect(2, y, w, 1),
                 );
                 continue;
@@ -1027,9 +1024,9 @@ impl App {
                 Row::Pkg(idx) => {
                     let row = &m.catalog[idx];
                     let installed = m.installed.contains(&idx);
-                    let mark = if m.marked.contains(&idx) { "x" } else { " " };
+                    let tick = if m.marked.contains(&idx) { "x" } else { " " };
                     (
-                        format!("[{mark}] {}", row.name),
+                        format!("[{tick}] {}", row.name),
                         format!(
                             "    [LOWLVL PKG] {} · {}",
                             row.category,
@@ -1058,18 +1055,17 @@ impl App {
                 }
             };
             let text = if step > 1 {
-                format!("{title}\n{sub}")
+                format!("{mark}{title}\n  {sub}")
             } else {
-                title
+                format!("{mark}{title}")
             };
             f.render_widget(Paragraph::new(text).style(st), rect(2, y, w, step.min(2)));
             if w > 28 {
                 f.render_widget(
-                    Paragraph::new(badge).style(st.patch(p.fg(if ok {
-                        Slot::UiOk
-                    } else {
-                        Slot::UiMuted
-                    }))),
+                    Paragraph::new(badge).style(p.row(
+                        selected,
+                        st.patch(p.fg(if ok { Slot::UiOk } else { Slot::UiMuted })),
+                    )),
                     rect(split - 14, y, 11, 1),
                 );
             }

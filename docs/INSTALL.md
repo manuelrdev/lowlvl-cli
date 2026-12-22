@@ -118,6 +118,8 @@ Options go after `sh -s --`, for example
 | `-y`, `--yes` | ask nothing: required components only (sudo only if it needs no password) |
 | `--all-optional` | also install every optional add-on |
 | `--install-dir DIR` | the lowlvl-cli root folder, e.g. `~/tools/lowlvl-cli` |
+| `--with-desktop` | also install lowlvl-desktop (the IDE in its own window) |
+| `--with-sim` | also install lowlvl-sim (the circuit simulator) |
 | `--no-extras` | skip the optional add-ons menu |
 | `--no-deps` | only lowlvl-cli and the folder layout (offline machines) |
 | `--no-profile` | don't touch your shell profiles |
@@ -289,6 +291,11 @@ downloaded the archive with a browser and macOS refuses to open it, run:
 ```sh
 xattr -d com.apple.quarantine ./lowlvl-cli
 ```
+
+lowlvl-desktop and lowlvl-sim are signed ad hoc, so a browser download needs
+the same step (`xattr -cr lowlvl-sim.app`). Installing them with
+`--with-desktop` or `--with-sim` avoids it: the script checks the SHA-256 and
+the signature, then puts them in `/Applications` or `~/Applications`.
 
 ## Updating
 

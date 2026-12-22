@@ -39,6 +39,8 @@ mod storage_ui;
 mod studio;
 pub mod style;
 pub mod support;
+#[cfg(test)]
+mod sweep;
 mod telemetry;
 pub mod term;
 mod terminal_env;
@@ -95,14 +97,24 @@ pub(crate) fn detect_toolchains(app: &App) {
     .filter(|(_, v)| !v.is_empty())
     .map(|(k, v)| (k.to_string(), PathBuf::from(v)))
     .collect();
-    let extra_dirs = lowlvl_engine::cpp::portable_bins(&app.package_root());
-    tokio::spawn(async move {
-        let tc = detect(&DetectOptions {
-            overrides,
-            probe_versions: true,
-            extra_dirs,
-        })
-        .await;
+    let root = app.package_root();
+    // Its own thread and runtime: the search reads every folder on PATH, and
+    // the UI runs on a single-threaded runtime that must not wait for a disk.
+    std::thread::spawn(move || {
+        let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return;
+        };
+        let tc = rt.block_on(async move {
+            detect(&DetectOptions {
+                overrides,
+                probe_versions: true,
+                extra_dirs: lowlvl_engine::cpp::portable_bins(&root),
+            })
+            .await
+        });
         let _ = tx.send(AppEvent::Toolchains(Box::new(tc)));
     });
 }

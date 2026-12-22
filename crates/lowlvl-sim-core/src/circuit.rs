@@ -6,10 +6,20 @@
 //! Node `None` is ground. Diode states are iterated until consistent; the
 //! matrix is tiny (one row per net), so a solve takes microseconds.
 
+use std::collections::HashMap;
+
 /// Conductance added from every node to ground so floating nets solve.
 const GMIN: f64 = 1e-12;
 /// Conductance of an "off" diode.
 const G_OFF: f64 = 1e-9;
+/// Conductance of a capacitor holding its charge in an instant solve: stiff
+/// against logic-level loads, yet a few volts of mismatch stay below the
+/// supplies' short-circuit limit.
+const G_HOLD: f64 = 0.2;
+/// Capacitor leakage relative to its companion conductance; keeps a
+/// capacitor between two floating nets solvable (GMIN alone would vanish
+/// in rounding).
+const CAP_LEAK: f64 = 1e-12;
 const MAX_DIODE_ITERS: usize = 40;
 
 pub type Node = Option<usize>;
@@ -47,13 +57,18 @@ pub enum Element {
     },
 }
 
+/// What identifies an element across rebuilds: its part and two pins.
+pub type Key = (u32, String, String);
+
 /// Solver state that persists between steps (diode states, capacitor voltages).
 #[derive(Debug, Clone, Default)]
 pub struct Circuit {
     pub nodes: usize,
     pub elements: Vec<Element>,
+    keys: Vec<Key>,
     diode_on: Vec<bool>,
-    cap_v: Vec<f64>,
+    /// Voltage of each capacitor; `None` until time has passed for it.
+    cap_v: Vec<Option<f64>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -72,24 +87,30 @@ impl Solution {
 }
 
 impl Circuit {
-    pub fn new(nodes: usize, elements: Vec<Element>) -> Self {
-        let n = elements.len();
-        Self {
-            nodes,
-            elements,
-            diode_on: vec![false; n],
-            cap_v: vec![0.0; n],
+    /// Replace the elements. Diode states and capacitor charges follow
+    /// their element by key, so a button press, a burned-out LED or an edit
+    /// elsewhere never moves a charge to another part.
+    pub fn update(&mut self, nodes: usize, elements: Vec<Element>, keys: &[Key]) {
+        debug_assert_eq!(elements.len(), keys.len());
+        if self.keys != keys {
+            let old: HashMap<&Key, usize> =
+                self.keys.iter().enumerate().map(|(i, k)| (k, i)).collect();
+            let from: Vec<Option<usize>> = keys.iter().map(|k| old.get(k).copied()).collect();
+            self.diode_on = from
+                .iter()
+                .map(|i| i.is_some_and(|i| self.diode_on[i]))
+                .collect();
+            self.cap_v = from.iter().map(|i| i.and_then(|i| self.cap_v[i])).collect();
+            self.keys = keys.to_vec();
         }
+        self.nodes = nodes;
+        self.elements = elements;
     }
 
-    /// Replace element parameters without losing diode/capacitor state,
-    /// provided the topology is the same length.
-    pub fn update(&mut self, elements: Vec<Element>) {
-        if elements.len() != self.elements.len() {
-            self.diode_on = vec![false; elements.len()];
-            self.cap_v = vec![0.0; elements.len()];
-        }
-        self.elements = elements;
+    /// Discharge every capacitor (power-on reset).
+    pub fn discharge(&mut self) {
+        self.cap_v.fill(None);
+        self.diode_on.fill(false);
     }
 
     pub fn has_reactive(&self) -> bool {
@@ -98,9 +119,10 @@ impl Circuit {
             .any(|e| matches!(e, Element::Capacitor { .. }))
     }
 
-    /// Solve. `dt` = time step for capacitors (`None` = DC: capacitors open).
-    /// Capacitor state advances only when `commit` is true.
-    pub fn solve(&mut self, dt: Option<f64>, commit: bool) -> Result<Solution, String> {
+    /// Solve. `dt` = time step for capacitors. `None` = this instant: charged
+    /// capacitors hold their voltage, new ones are open (DC steady state).
+    /// Nothing is stored until [`commit`](Self::commit).
+    pub fn solve(&mut self, dt: Option<f64>) -> Result<Solution, String> {
         let mut last = None;
         for _ in 0..MAX_DIODE_ITERS {
             let sol = self.solve_linear(dt)?;
@@ -123,15 +145,25 @@ impl Circuit {
                 break;
             }
         }
-        let sol = last.ok_or("no solution")?;
-        if commit && let Some(_dt) = dt {
-            for (i, e) in self.elements.iter().enumerate() {
-                if let Element::Capacitor { a, b, .. } = *e {
-                    self.cap_v[i] = sol.v(a) - sol.v(b);
-                }
+        last.ok_or_else(|| "no solution".into())
+    }
+
+    /// Time has passed: the capacitors now hold the voltages of `sol`.
+    pub fn commit(&mut self, sol: &Solution) {
+        for (i, e) in self.elements.iter().enumerate() {
+            if let Element::Capacitor { a, b, .. } = *e {
+                self.cap_v[i] = Some(sol.v(a) - sol.v(b));
             }
         }
-        Ok(sol)
+    }
+
+    /// A capacitor's companion model: (conductance, voltage it holds).
+    fn companion(&self, i: usize, farads: f64, dt: Option<f64>) -> (f64, f64) {
+        match (dt, self.cap_v[i]) {
+            (Some(dt), v) => (farads / dt, v.unwrap_or(0.0)),
+            (None, Some(v)) => (G_HOLD, v),
+            (None, None) => (G_OFF, 0.0),
+        }
     }
 
     fn solve_linear(&self, dt: Option<f64>) -> Result<Solution, String> {
@@ -186,15 +218,12 @@ impl Circuit {
                     }
                 }
                 Element::Capacitor { a, b, farads } => {
-                    if let Some(dt) = dt {
-                        let g = farads / dt;
-                        stamp_g(&mut m, a, b, g);
-                        let ieq = g * self.cap_v[i];
-                        inject(&mut rhs, a, ieq);
-                        inject(&mut rhs, b, -ieq);
-                    } else {
-                        stamp_g(&mut m, a, b, G_OFF);
-                    }
+                    let (g, v0) = self.companion(i, farads, dt);
+                    stamp_g(&mut m, a, b, g);
+                    stamp_g(&mut m, a, None, g * CAP_LEAK);
+                    stamp_g(&mut m, b, None, g * CAP_LEAK);
+                    inject(&mut rhs, a, g * v0);
+                    inject(&mut rhs, b, -g * v0);
                 }
                 Element::Source { .. } => {}
             }
@@ -229,10 +258,10 @@ impl Circuit {
                         (v(a) - v(k)) * G_OFF
                     }
                 }
-                Element::Capacitor { a, b, farads } => match dt {
-                    Some(dt) => farads / dt * ((v(a) - v(b)) - self.cap_v[i]),
-                    None => 0.0,
-                },
+                Element::Capacitor { a, b, farads } => {
+                    let (g, v0) = self.companion(i, farads, dt);
+                    g * ((v(a) - v(b)) - v0)
+                }
                 Element::Source { .. } => {
                     let k = sources.iter().position(|&s| s == i).unwrap_or(0);
                     // MNA's branch current flows p→n inside the source
@@ -290,13 +319,27 @@ mod tests {
     use super::*;
     use Element::*;
 
+    /// A circuit whose elements are keyed by position.
+    fn circuit(nodes: usize, elements: Vec<Element>) -> Circuit {
+        let mut c = Circuit::default();
+        set(&mut c, nodes, elements);
+        c
+    }
+
+    fn set(c: &mut Circuit, nodes: usize, elements: Vec<Element>) {
+        let keys: Vec<Key> = (0..elements.len() as u32)
+            .map(|i| (i, "a".into(), "b".into()))
+            .collect();
+        c.update(nodes, elements, &keys);
+    }
+
     fn close(a: f64, b: f64, tol: f64) -> bool {
         (a - b).abs() <= tol
     }
 
     #[test]
     fn voltage_divider() {
-        let mut c = Circuit::new(
+        let mut c = circuit(
             2,
             vec![
                 Source {
@@ -316,7 +359,7 @@ mod tests {
                 },
             ],
         );
-        let s = c.solve(None, false).unwrap();
+        let s = c.solve(None).unwrap();
         assert!(close(s.volts[1], 2.5, 1e-6), "{:?}", s.volts);
         assert!(
             close(s.amps[0], 0.25e-3, 1e-9),
@@ -329,7 +372,7 @@ mod tests {
     #[test]
     fn led_forward_voltage_and_current() {
         // 5 V → 220 Ω → red LED (Vf 1.8 V, Rs 10 Ω) → GND: I = 3.2 / 230
-        let mut c = Circuit::new(
+        let mut c = circuit(
             2,
             vec![
                 Source {
@@ -350,37 +393,41 @@ mod tests {
                 },
             ],
         );
-        let s = c.solve(None, false).unwrap();
+        let s = c.solve(None).unwrap();
         let want = 3.2 / 230.0;
         assert!(close(s.amps[2], want, 1e-6), "{} vs {want}", s.amps[2]);
         assert!(close(s.volts[1], 1.8 + want * 10.0, 1e-6));
         // reversed LED blocks
-        c.update(vec![
-            Source {
-                p: Some(0),
-                n: None,
-                volts: 5.0,
-            },
-            Resistor {
-                a: Some(0),
-                b: Some(1),
-                ohms: 220.0,
-            },
-            Diode {
-                a: None,
-                k: Some(1),
-                vf: 1.8,
-                rs: 10.0,
-            },
-        ]);
-        let s = c.solve(None, false).unwrap();
+        set(
+            &mut c,
+            2,
+            vec![
+                Source {
+                    p: Some(0),
+                    n: None,
+                    volts: 5.0,
+                },
+                Resistor {
+                    a: Some(0),
+                    b: Some(1),
+                    ohms: 220.0,
+                },
+                Diode {
+                    a: None,
+                    k: Some(1),
+                    vf: 1.8,
+                    rs: 10.0,
+                },
+            ],
+        );
+        let s = c.solve(None).unwrap();
         assert!(s.amps[2].abs() < 1e-6);
     }
 
     #[test]
     fn overcurrent_without_resistor_is_visible() {
         // 5 V straight across an LED: far above the 30 mA limit
-        let mut c = Circuit::new(
+        let mut c = circuit(
             1,
             vec![
                 Source {
@@ -396,13 +443,13 @@ mod tests {
                 },
             ],
         );
-        let s = c.solve(None, false).unwrap();
+        let s = c.solve(None).unwrap();
         assert!(s.amps[1] > 0.030, "{}", s.amps[1]);
     }
 
     #[test]
     fn short_circuit_current_is_huge() {
-        let mut c = Circuit::new(
+        let mut c = circuit(
             1,
             vec![
                 Source {
@@ -417,14 +464,14 @@ mod tests {
                 },
             ],
         );
-        let s = c.solve(None, false).unwrap();
+        let s = c.solve(None).unwrap();
         assert!(s.amps[0] > 1000.0);
     }
 
     #[test]
     fn rc_charging_follows_the_time_constant() {
         // 1 kΩ, 100 µF: τ = 100 ms; after τ the capacitor is at 63.2 %
-        let mut c = Circuit::new(
+        let mut c = circuit(
             2,
             vec![
                 Source {
@@ -447,7 +494,9 @@ mod tests {
         let dt = 1e-4;
         let mut v = 0.0;
         for _ in 0..1000 {
-            v = c.solve(Some(dt), true).unwrap().volts[1];
+            let s = c.solve(Some(dt)).unwrap();
+            c.commit(&s);
+            v = s.volts[1];
         }
         let want = 5.0 * (1.0 - (-1.0f64).exp());
         assert!(close(v, want, 0.02), "{v} vs {want}");
@@ -455,8 +504,65 @@ mod tests {
     }
 
     #[test]
+    fn charge_follows_its_capacitor_when_elements_change() {
+        let key = |u: u32| (u, "1".to_string(), "2".to_string());
+        let cap = |n: usize| Capacitor {
+            a: Some(n),
+            b: None,
+            farads: 1e-6,
+        };
+        let feed = |n: usize, volts: f64| Driver {
+            node: Some(n),
+            volts,
+            ohms: 1.0,
+        };
+        let mut c = Circuit::default();
+        c.update(
+            2,
+            vec![feed(0, 5.0), cap(0), feed(1, 2.0), cap(1)],
+            &[key(1), key(2), key(3), key(4)],
+        );
+        for _ in 0..100 {
+            let s = c.solve(Some(1e-4)).unwrap();
+            c.commit(&s);
+        }
+        // an element appears in front, the feeds vanish: both charges stay
+        let bleed = Resistor {
+            a: Some(0),
+            b: Some(1),
+            ohms: 1e9,
+        };
+        c.update(2, vec![bleed, cap(0), cap(1)], &[key(9), key(2), key(4)]);
+        let s = c.solve(None).unwrap();
+        assert!(close(s.volts[0], 5.0, 0.01), "{:?}", s.volts);
+        assert!(close(s.volts[1], 2.0, 0.01), "{:?}", s.volts);
+        c.discharge();
+        let s = c.solve(None).unwrap();
+        assert!(s.volts[0].abs() < 0.01, "{:?}", s.volts);
+    }
+
+    #[test]
+    fn floating_capacitors_solve_at_any_size() {
+        for farads in [1e-12, 1e-4, 10.0] {
+            let mut c = circuit(
+                2,
+                vec![Capacitor {
+                    a: Some(0),
+                    b: Some(1),
+                    farads,
+                }],
+            );
+            for dt in [Some(1e-7), Some(1e-3), None] {
+                let s = c.solve(dt).unwrap_or_else(|e| panic!("{farads} F: {e}"));
+                assert!(s.volts.iter().all(|v| v.abs() < 1e-3), "{:?}", s.volts);
+                c.commit(&s);
+            }
+        }
+    }
+
+    #[test]
     fn parallel_ideal_sources_are_reported() {
-        let mut c = Circuit::new(
+        let mut c = circuit(
             1,
             vec![
                 Source {
@@ -471,13 +577,13 @@ mod tests {
                 },
             ],
         );
-        assert!(c.solve(None, false).is_err());
+        assert!(c.solve(None).is_err());
     }
 
     #[test]
     fn gpio_driver_with_pullup() {
         // pin driven low through 25 Ω against a 35 kΩ pull-up to 5 V
-        let mut c = Circuit::new(
+        let mut c = circuit(
             1,
             vec![
                 Driver {
@@ -492,7 +598,7 @@ mod tests {
                 },
             ],
         );
-        let s = c.solve(None, false).unwrap();
+        let s = c.solve(None).unwrap();
         assert!(s.volts[0] < 0.01);
     }
 }

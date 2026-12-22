@@ -473,6 +473,10 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 
 #tool-panel{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
 #tool-panel aside button{padding:.8em .5em;text-align:left}
+/* Selected rows: "▸ " and a fill readable on every theme, as in lowlvl-cli. */
+#tool-panel aside>button:before{content:"\00a0\00a0"}
+#tool-panel aside>button[aria-pressed=true]:before{content:"▸ "}
+#tool-panel aside>button[aria-pressed=true]{background:color-mix(in srgb,var(--t-accent) 32%,var(--t-bg));color:var(--t-fg);border-color:var(--t-accent);font-weight:700}
 #panel-6 aside button{text-align:left}
 #panel-6 aside button:before{content:"▸ ";color:var(--t-muted)}
 #panel-6 aside button[aria-pressed=true]:before{content:"▾ ";color:var(--t-accent)}
@@ -533,6 +537,8 @@ select { background: var(--panel); color: var(--fg); border: 1px solid var(--lin
 .edition .ed-tag { margin: .2rem 0 .6rem; color: var(--fg2); font-size: .9rem; }
 .edition ul { margin: 0 0 .9rem; padding-left: 1.1rem; color: var(--fg2); font-size: .93rem; }
 .ed-links { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ed-tip { margin: .55rem 0 0; color: var(--fg2); font-size: .8rem; line-height: 1.45; }
+.ed-tip code { white-space: nowrap; user-select: all; }
 .ed-links .btn { font-size: .82rem; padding: .35rem .6rem; }
 .ed-shot { margin: 1.2rem 0 0; }
 .ed-shot img { width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--line); }

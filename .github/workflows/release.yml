@@ -9,6 +9,9 @@
 # Required repository secrets:
 #   MINISIGN_SECRET_KEY  contents of the minisign secret key file
 #   MINISIGN_PASSWORD    its password (empty for a key made with `minisign -G -W`)
+# Optional, for notarized macOS apps (see scripts/sign-macos.sh):
+#   APPLE_SIGNING_CERT_P12, APPLE_SIGNING_CERT_PASSWORD,
+#   APPLE_NOTARY_KEY, APPLE_NOTARY_KEY_ID, APPLE_NOTARY_ISSUER
 # The key may be minisign 2's default SLH-DSA (post-quantum) or Ed25519 (`-E`).
 name: Release
 
@@ -201,9 +204,18 @@ jobs:
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
+      # macOS bundles are signed last, inside package-desktop.sh. Without the
+      # APPLE_* secrets they get a complete ad-hoc signature; with them they
+      # are signed with a Developer ID, notarized and stapled.
       - name: Package
         id: pkg
         shell: bash
+        env:
+          APPLE_SIGNING_CERT_P12: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_CERT_P12 || '' }}
+          APPLE_SIGNING_CERT_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_CERT_PASSWORD || '' }}
+          APPLE_NOTARY_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_NOTARY_KEY || '' }}
+          APPLE_NOTARY_KEY_ID: ${{ runner.os == 'macOS' && secrets.APPLE_NOTARY_KEY_ID || '' }}
+          APPLE_NOTARY_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_NOTARY_ISSUER || '' }}
         run: |
           v="${{ needs.version.outputs.version }}"
           ext=""; [ -f "target/${{ matrix.target }}/release/lowlvl-desktop.exe" ] && ext=".exe"
@@ -329,6 +341,14 @@ jobs:
             on && /^## \[/ { exit }
             on { print }' CHANGELOG.md > notes.md
           {
+            echo
+            echo "### macOS apps"
+            echo
+            echo 'macOS browser download? Install via curl or run: `xattr -cr lowlvl-sim.app` (or `xattr -cr lowlvl-desktop.app`).'
+            echo
+            echo '```sh'
+            echo "curl -fsSL https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/install.sh | sh -s -- --with-desktop --with-sim"
+            echo '```'
             echo
             echo "### Verify your download"
             echo

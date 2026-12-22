@@ -31,11 +31,25 @@ pub enum Key {
     F(u8),
 }
 
+/// How far the pointer may move during a click, in logical pixels.
+const CLICK_SLOP: f32 = 3.0;
+
 impl App {
     pub fn mouse_move(&mut self, x: f32, y: f32) {
-        let (dx, dy) = (x - self.mouse.0, y - self.mouse.1);
         self.mouse = (x, y);
         let (wx, wy) = self.to_world(x, y);
+        // a click that trembles must not snap a part, note or corner elsewhere
+        if let Some((px, py)) = self.press {
+            if (x - px).hypot(y - py) <= CLICK_SLOP
+                && matches!(
+                    self.drag,
+                    Drag::Move { .. } | Drag::MoveNote { .. } | Drag::Bend { .. }
+                )
+            {
+                return;
+            }
+            self.press = None;
+        }
         match self.drag.clone() {
             Drag::Pan { from, cam } => {
                 self.cam.x = cam.0 - (x - from.0) / self.cam.z;
@@ -43,39 +57,30 @@ impl App {
                 return;
             }
             Drag::Move { uid, grab, .. } => {
-                let snap = self.settings.snap && !self.alt;
-                if let Some(p) = self.project.part_mut(uid) {
-                    let (nx, ny) = (wx - grab.0, wy - grab.1);
-                    let (nx, ny) = if snap {
-                        (nx.round(), ny.round())
-                    } else {
-                        (nx, ny)
-                    };
-                    if (nx, ny) != (p.x, p.y) {
-                        p.x = nx;
-                        p.y = ny;
-                        if let Drag::Move { moved, .. } = &mut self.drag {
-                            *moved = true;
-                        }
-                        self.changed();
+                let (nx, ny) = (self.snap(wx - grab.0), self.snap(wy - grab.1));
+                if let Some(p) = self.project.part_mut(uid)
+                    && (nx, ny) != (p.x, p.y)
+                {
+                    p.x = nx;
+                    p.y = ny;
+                    if let Drag::Move { moved, .. } = &mut self.drag {
+                        *moved = true;
                     }
+                    self.changed();
                 }
                 return;
             }
             Drag::MoveNote { uid, grab, .. } => {
+                let (nx, ny) = (self.snap(wx - grab.0), self.snap(wy - grab.1));
                 if let Some(n) = self.project.notes.iter_mut().find(|n| n.uid == uid) {
-                    n.x = (wx - grab.0).round();
-                    n.y = (wy - grab.1).round();
+                    n.x = nx;
+                    n.y = ny;
                     self.generation += 1;
                 }
                 return;
             }
             Drag::Bend { wire, index, .. } => {
-                let (bx, by) = if self.settings.snap {
-                    (wx.round(), wy.round())
-                } else {
-                    (wx, wy)
-                };
+                let (bx, by) = (self.snap(wx), self.snap(wy));
                 if let Some(w) = self.project.wires.iter_mut().find(|w| w.uid == wire)
                     && let Some(b) = w.bends.get_mut(index)
                 {
@@ -119,8 +124,8 @@ impl App {
             Drag::ScopeResize { from, start } => {
                 let r = self.scope_rect();
                 let c = self.canvas_rect();
-                let w = (start.0 + x - from.0).clamp(260.0, c.2 - 16.0);
-                let h = (start.1 + y - from.1).clamp(110.0, c.3 - 16.0);
+                let w = (start.0 + x - from.0).clamp(260.0, (c.2 - 16.0).max(260.0));
+                let h = (start.1 + y - from.1).clamp(110.0, (c.3 - 16.0).max(110.0));
                 self.scope_size = (w, h);
                 // keep the top-left corner where it is
                 self.scope_at = (r.0 - (c.0 + c.2), r.1 - (c.1 + c.3));
@@ -128,7 +133,6 @@ impl App {
             }
             Drag::Palette { .. } | Drag::None => {}
         }
-        let _ = (dx, dy);
         let over_scope = self.settings.scope_dock && inside(self.scope_rect(), x, y);
         if self.tab == Tab::Breadboard && inside(self.canvas_rect(), x, y) && !over_scope {
             self.hover_pin = self.pin_at(wx, wy);
@@ -166,6 +170,39 @@ impl App {
     pub fn mouse_down(&mut self, b: Button) {
         let (x, y) = self.mouse;
         let (wx, wy) = self.to_world(x, y);
+        match self.button {
+            // one gesture at a time
+            Some(held) if held != b => return,
+            // its release got lost (outside the window, behind a dialog)
+            Some(_) => self.mouse_up(b),
+            None => {}
+        }
+        self.button = Some(b);
+        self.press = Some((x, y));
+        if self.confirm.is_some() {
+            let hit = self
+                .hits
+                .buttons
+                .iter()
+                .find(|r| inside((r.0, r.1, r.2, r.3), x, y))
+                .map(|r| r.4);
+            if let (Button::Left, Some(a)) = (b, hit) {
+                self.action(a);
+            }
+            return;
+        }
+        if b != Button::Left {
+            return self.secondary_down(b);
+        }
+        // a click anywhere else finishes the text being edited
+        let same_field =
+            self.hits.fields.iter().any(|f| {
+                self.focus == Focus::Field(f.4.clone()) && inside((f.0, f.1, f.2, f.3), x, y)
+            });
+        if same_field {
+            return;
+        }
+        self.commit_focus();
         // open menus and popups take the click first
         if let Some(item) = self
             .hits
@@ -245,14 +282,14 @@ impl App {
             self.wiring = None;
             return;
         }
-        if b == Button::Left && inside(self.hits.splitter, x, y) {
+        if inside(self.hits.splitter, x, y) {
             self.drag = Drag::Splitter {
                 from: x,
                 start: self.dock_w(),
             };
             return;
         }
-        if b == Button::Left && inside(self.hits.dock_split, x, y) {
+        if inside(self.hits.dock_split, x, y) {
             self.drag = Drag::DockSplit {
                 from: y,
                 start: self.settings.palette_frac,
@@ -260,14 +297,14 @@ impl App {
             return;
         }
         if self.tab == Tab::Breadboard && self.settings.scope_dock {
-            if b == Button::Left && inside(self.hits.scope_grip, x, y) {
+            if inside(self.hits.scope_grip, x, y) {
                 self.drag = Drag::ScopeResize {
                     from: (x, y),
                     start: self.scope_size,
                 };
                 return;
             }
-            if b == Button::Left && inside(self.hits.scope_header, x, y) {
+            if inside(self.hits.scope_header, x, y) {
                 let r = self.scope_rect();
                 self.drag = Drag::ScopeMove {
                     grab: (x - r.0, y - r.1),
@@ -347,41 +384,26 @@ impl App {
             return;
         }
         if inside(self.hits.palette_area, x, y) {
-            if b == Button::Left {
-                self.drag = Drag::Scroll {
-                    from: y,
-                    start: self.palette_scroll,
-                };
-            }
+            self.drag = Drag::Scroll {
+                from: y,
+                start: self.palette_scroll,
+            };
             return;
         }
-        self.commit_focus();
         if !inside(self.canvas_rect(), x, y) || self.tab != Tab::Breadboard {
             return;
         }
-        if b == Button::Middle || (b == Button::Left && self.space) {
+        if self.space {
             self.drag = Drag::Pan {
                 from: (x, y),
                 cam: (self.cam.x, self.cam.y),
             };
             return;
         }
-        if b == Button::Right {
-            // right-click cancels a wire, or deletes what is under the cursor
-            if self.wiring.take().is_some() {
-                return;
-            }
-            if let Some(w) = self.wire_at(wx, wy) {
-                self.edit(|p| p.wires.retain(|x| x.uid != w));
-                self.sel = Sel::None;
-            }
-            return;
-        }
-        let double = b == Button::Left
-            && self.last_click.is_some_and(|(t, p)| {
-                t.elapsed().as_millis() < 400 && (p.0 - x).abs() + (p.1 - y).abs() < 6.0
-            });
-        self.last_click = (b == Button::Left).then(|| (std::time::Instant::now(), (x, y)));
+        let double = self.last_click.is_some_and(|(t, p)| {
+            t.elapsed().as_millis() < 400 && (p.0 - x).abs() + (p.1 - y).abs() < 6.0
+        });
+        self.last_click = Some((std::time::Instant::now(), (x, y)));
         // probe tool: a pin or wire gets the next free scope channel
         if self.probe_tool {
             let target = self.pin_at(wx, wy).or_else(|| {
@@ -399,15 +421,11 @@ impl App {
         }
         // wiring in progress: a pin ends it, empty space adds a bend
         if self.wiring.is_some() {
+            let corner = (self.snap(wx), self.snap(wy));
             if let Some(pin) = self.pin_at(wx, wy) {
                 self.finish_wire(pin);
             } else if let Some(w) = &mut self.wiring {
-                let p = if self.settings.snap {
-                    (wx.round(), wy.round())
-                } else {
-                    (wx, wy)
-                };
-                w.bends.push(p);
+                w.bends.push(corner);
             }
             return;
         }
@@ -517,9 +535,6 @@ impl App {
             let Some(p) = self.project.part(u) else {
                 return;
             };
-            if self.def(&p.part).is_some_and(|d| d.mcu.is_some()) {
-                self.runner.send(Cmd::Active(Some(u)));
-            }
             if !p.locked {
                 // raise to the top so it draws over the breadboard
                 let grab = (wx - p.x, wy - p.y);
@@ -546,7 +561,71 @@ impl App {
         };
     }
 
-    pub fn mouse_up(&mut self, _b: Button) {
+    /// Middle button: pan. Right button: cancel a wire, or delete the one
+    /// under the cursor. Either closes an open popup.
+    fn secondary_down(&mut self, b: Button) {
+        let (x, y) = self.mouse;
+        if self.menu.is_some() || self.dropdown.is_some() || self.theme_picker || self.shortcuts {
+            self.close_popups();
+            return;
+        }
+        let over_scope = self.settings.scope_dock && inside(self.hits.scope_body, x, y);
+        if self.tab != Tab::Breadboard || !inside(self.canvas_rect(), x, y) || over_scope {
+            return;
+        }
+        self.commit_focus();
+        if b == Button::Middle {
+            self.drag = Drag::Pan {
+                from: (x, y),
+                cam: (self.cam.x, self.cam.y),
+            };
+            return;
+        }
+        if self.wiring.take().is_some() {
+            return;
+        }
+        let (wx, wy) = self.to_world(x, y);
+        if let Some(w) = self.wire_at(wx, wy) {
+            self.edit(|p| p.wires.retain(|x| x.uid != w));
+            self.sel = Sel::None;
+        }
+    }
+
+    fn close_popups(&mut self) {
+        self.menu = None;
+        self.dropdown = None;
+        self.theme_picker = false;
+        self.shortcuts = false;
+        self.preview_theme(None);
+    }
+
+    /// Put back what the drag in progress has changed.
+    fn cancel_drag(&mut self) {
+        match std::mem::replace(&mut self.drag, Drag::None) {
+            Drag::Move { before, .. }
+            | Drag::MoveNote { before, .. }
+            | Drag::Bend { before, .. }
+            | Drag::Knob { before, .. } => {
+                self.project = *before;
+                self.changed();
+            }
+            _ => {}
+        }
+    }
+
+    /// The window lost the keyboard and mouse: nothing is held any more.
+    pub fn release_all(&mut self) {
+        (self.ctrl, self.shift, self.alt, self.space) = (false, false, false, false);
+        if let Some(b) = self.button {
+            self.mouse_up(b);
+        }
+    }
+
+    pub fn mouse_up(&mut self, b: Button) {
+        if self.button != Some(b) {
+            return;
+        }
+        self.button = None;
         let (x, y) = self.mouse;
         let (wx, wy) = self.to_world(x, y);
         if let Some(u) = self.pressed.take() {
@@ -581,6 +660,9 @@ impl App {
             }
             _ => {}
         }
+        if b != Button::Left {
+            return;
+        }
         // press-drag-release onto a pin finishes the wire in one gesture
         if let Some(w) = &self.wiring {
             let moved = (x - w.pressed_at.0).abs() + (y - w.pressed_at.1).abs() > 6.0;
@@ -597,6 +679,13 @@ impl App {
     pub fn wheel(&mut self, dx: f32, dy: f32, pixels: bool) {
         let (x, y) = self.mouse;
         let step = if pixels { 1.0 } else { 40.0 };
+        if self.confirm.is_some() {
+            return;
+        }
+        if self.theme_picker {
+            self.theme_scroll = (self.theme_scroll - dy * step / 24.0).max(0.0);
+            return;
+        }
         if inside(self.hits.palette_area, x, y) {
             self.palette_scroll = (self.palette_scroll - dy * step).max(0.0);
             return;
@@ -673,14 +762,13 @@ impl App {
             "bands" => self.set_prop("bands", cycle(&get("bands"), &["4", "5"])),
             "color" => {
                 let next = cycle(&get("color"), &["red", "green", "blue", "yellow", "white"]);
-                let vf = match next.as_str() {
-                    "green" => "2.1",
-                    "yellow" => "2.0",
-                    "blue" | "white" => "3.0",
-                    _ => "1.8",
-                };
-                self.set_prop("color", next);
-                self.set_prop("vf", vf.into());
+                self.edit(|p| {
+                    if let Some(x) = p.part_mut(u) {
+                        x.props.insert("color".into(), next);
+                        // back to the forward voltage of the new color
+                        x.props.remove("vf");
+                    }
+                });
             }
             "channel" => self.set_prop("channel", cycle(&get("channel"), &["1", "2", "3", "4"])),
             "position" if d.kind == Kind::Switch => {
@@ -689,24 +777,40 @@ impl App {
             "common" => self.set_prop("common", cycle(&get("common"), &["cathode", "anode"])),
             "chip" => self.set_prop("chip", cycle(&get("chip"), &["L298N", "DRV8833"])),
             "active" => {
-                self.runner.send(Cmd::Active(Some(u)));
+                self.runner.send(Cmd::Active(u));
                 self.toast(
                     format!(
-                        "{} is now the simulated board (sent to lowlvl-cli)",
+                        "{} is now the simulated board: flash it from lowlvl-cli",
                         d.title
                     ),
                     false,
                 );
             }
             _ => {
-                let current = match key {
-                    "x" => format!("{}", p.x),
-                    "y" => format!("{}", p.y),
-                    k => get(k),
-                };
                 self.focus = Focus::Field(key.to_string());
-                self.edit = current;
+                self.edit = self.field_text(key);
             }
+        }
+    }
+
+    /// What a field of the selected part contains.
+    fn field_text(&self, key: &str) -> String {
+        let Sel::Part(u) = self.sel else {
+            return String::new();
+        };
+        let Some(p) = self.project.part(u) else {
+            return String::new();
+        };
+        let Some(d) = self.def(&p.part) else {
+            return String::new();
+        };
+        match key {
+            "x" => p.x.to_string(),
+            "y" => p.y.to_string(),
+            "vf" => lowlvl_sim_core::sim::led_vf(p, d).to_string(),
+            k => lowlvl_sim_core::project::prop(p, d, k)
+                .unwrap_or("")
+                .to_string(),
         }
     }
 
@@ -715,7 +819,9 @@ impl App {
         match std::mem::replace(&mut self.focus, Focus::None) {
             Focus::Field(k) => {
                 let v = std::mem::take(&mut self.edit);
-                self.set_prop(&k, v);
+                if v != self.field_text(&k) {
+                    self.set_prop(&k, v);
+                }
             }
             Focus::Note(u) => {
                 let text = std::mem::take(&mut self.edit);
@@ -734,6 +840,14 @@ impl App {
     /// A key press. `text` is the typed character(s), if any.
     pub fn key(&mut self, k: Key) {
         let cmd = self.ctrl;
+        if self.confirm.is_some() {
+            match k {
+                Key::Enter => self.action(Action::ConfirmSave),
+                Key::Escape => self.action(Action::ConfirmCancel),
+                _ => {}
+            }
+            return;
+        }
         // text fields first
         if self.focus != Focus::None {
             match (&self.focus, &k) {
@@ -779,12 +893,18 @@ impl App {
             return;
         }
         if self.menu.is_some() || self.dropdown.is_some() || self.theme_picker || self.shortcuts {
+            if k == Key::Escape || (k == Key::F(1) && self.shortcuts) {
+                self.close_popups();
+            }
+            return;
+        }
+        // the circuit is changing under the mouse: only Escape, to undo that
+        if matches!(
+            self.drag,
+            Drag::Move { .. } | Drag::MoveNote { .. } | Drag::Bend { .. } | Drag::Knob { .. }
+        ) {
             if k == Key::Escape {
-                self.menu = None;
-                self.dropdown = None;
-                self.theme_picker = false;
-                self.shortcuts = false;
-                self.preview_theme(None);
+                self.cancel_drag();
             }
             return;
         }
@@ -814,7 +934,7 @@ impl App {
                     let c = self.canvas_rect();
                     self.zoom_at(0.8, c.0 + c.2 / 2.0, c.1 + c.3 / 2.0);
                 }
-                "q" => self.quit = true,
+                "q" => self.action(Action::Exit),
                 _ => {}
             }
             return;
@@ -867,11 +987,16 @@ impl App {
 
     fn nudge(&mut self, k: &Key) {
         let Sel::Part(u) = self.sel else { return };
+        let step = if self.settings.snap && self.settings.fine {
+            0.5
+        } else {
+            1.0
+        };
         let (dx, dy) = match k {
-            Key::Up => (0.0, -1.0),
-            Key::Down => (0.0, 1.0),
-            Key::Left => (-1.0, 0.0),
-            _ => (1.0, 0.0),
+            Key::Up => (0.0, -step),
+            Key::Down => (0.0, step),
+            Key::Left => (-step, 0.0),
+            _ => (step, 0.0),
         };
         self.edit(|p| {
             if let Some(x) = p.part_mut(u)
@@ -887,8 +1012,354 @@ impl App {
         let lower = path.to_string_lossy().to_ascii_lowercase();
         if lower.ends_with(".hex") || lower.ends_with(".elf") || lower.ends_with(".ino") {
             self.flash_file(path);
+        } else if lower.ends_with(".lsim") {
+            self.open_asking(path);
         } else {
             self.open(path);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::Settings;
+    use lowlvl_core::simlink::{CliToSim, FirmwareFormat, PROTOCOL, Role, SimSession};
+    use std::io::Write;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn app_in(cache: Option<std::path::PathBuf>, notify: Box<dyn Fn() + Send>) -> App {
+        let mut a = App::new(Settings::default(), None, None, cache, None, notify);
+        a.size = (1280.0, 720.0);
+        a.settings.scope_dock = false;
+        a
+    }
+
+    fn app() -> App {
+        app_in(None, Box::new(|| {}))
+    }
+
+    /// Lay out the window, so that buttons and fields can be clicked.
+    fn draw(a: &mut App) {
+        let mut pix = tiny_skia::Pixmap::new(a.size.0 as u32, a.size.1 as u32).unwrap();
+        a.render(&mut pix, 1.0);
+    }
+
+    fn screen(a: &App, w: (f32, f32)) -> (f32, f32) {
+        let c = a.canvas_rect();
+        (
+            (w.0 - a.cam.x) * a.cam.z + c.0,
+            (w.1 - a.cam.y) * a.cam.z + c.1,
+        )
+    }
+
+    fn at(a: &mut App, w: (f32, f32)) {
+        let (x, y) = screen(a, w);
+        a.mouse_move(x, y);
+    }
+
+    fn place(a: &mut App, part: &str, x: f32, y: f32) -> u32 {
+        a.place(part, Some((x, y)));
+        a.project.parts.last().unwrap().uid
+    }
+
+    fn pos(a: &App, uid: u32) -> (f32, f32) {
+        let p = a.project.part(uid).unwrap();
+        (p.x, p.y)
+    }
+
+    fn click_field(a: &mut App, key: &str) {
+        let f = a.hits.fields.iter().find(|f| f.4 == key).cloned().unwrap();
+        a.mouse_move(f.0 + 4.0, f.1 + 4.0);
+        a.mouse_down(Button::Left);
+        a.mouse_up(Button::Left);
+    }
+
+    fn click_button(a: &mut App, action: Action) {
+        let b = a.hits.buttons.iter().find(|b| b.4 == action).copied();
+        let b = b.unwrap_or_else(|| panic!("no button {action:?}"));
+        a.mouse_move(b.0 + 4.0, b.1 + 4.0);
+        a.mouse_down(Button::Left);
+        a.mouse_up(Button::Left);
+    }
+
+    #[test]
+    fn dragging_snaps_to_the_grid_setting_and_escape_puts_it_back() {
+        let mut a = app();
+        let u = place(&mut a, "servo-sg90", 20.0, 10.0);
+        let from = pos(&a, u);
+        let grab = (from.0 + 4.5, from.1 + 1.0);
+        let drag = |a: &mut App, dx: f32| {
+            at(a, grab);
+            a.mouse_down(Button::Left);
+            at(a, (grab.0 + dx, grab.1));
+        };
+        drag(&mut a, 1.45);
+        assert_eq!(pos(&a, u).0, from.0 + 1.0);
+        a.key(Key::Escape);
+        a.mouse_up(Button::Left);
+        assert_eq!(pos(&a, u), from);
+        a.settings.fine = true;
+        drag(&mut a, 1.45);
+        assert_eq!(pos(&a, u).0, from.0 + 1.5);
+        a.mouse_up(Button::Left);
+        a.undo();
+        assert_eq!(pos(&a, u), from);
+        // Alt held: free
+        a.alt = true;
+        drag(&mut a, 1.3);
+        assert!((pos(&a, u).0 - from.0 - 1.3).abs() < 0.06);
+        // the window loses focus: the drag ends where it is
+        a.release_all();
+        assert!(matches!(a.drag, Drag::None) && !a.alt);
+    }
+
+    #[test]
+    fn only_the_left_button_presses_buttons() {
+        let mut a = app();
+        draw(&mut a);
+        let grid = a.settings.grid;
+        let b = a.hits.buttons.iter().find(|b| b.4 == Action::Themes);
+        let b = b.copied().unwrap();
+        a.mouse_move(b.0 + 4.0, b.1 + 4.0);
+        for other in [Button::Right, Button::Middle] {
+            a.mouse_down(other);
+            a.mouse_up(other);
+            assert!(!a.theme_picker);
+        }
+        a.mouse_down(Button::Left);
+        // another button in the middle of a click changes nothing
+        a.mouse_down(Button::Right);
+        a.mouse_up(Button::Right);
+        a.mouse_up(Button::Left);
+        assert!(a.theme_picker);
+        assert_eq!(a.settings.grid, grid);
+    }
+
+    #[test]
+    fn a_trembling_click_does_not_move_a_note() {
+        let mut a = app();
+        a.project = crate::templates::build(0).0;
+        a.changed();
+        a.fit();
+        draw(&mut a);
+        let y = a.project.notes[0].y;
+        assert_eq!(y, 23.5, "between two grid lines");
+        let at = screen(&a, (10.0, 26.0));
+        a.mouse_move(at.0, at.1);
+        a.mouse_down(Button::Left);
+        a.mouse_move(at.0 + 1.0, at.1 + 1.0);
+        a.mouse_up(Button::Left);
+        assert_eq!(a.project.notes[0].y, y);
+        assert!(!a.dirty);
+        // not a double-click
+        a.last_click = None;
+        a.mouse_down(Button::Left);
+        a.mouse_move(at.0 + 60.0, at.1 + 60.0);
+        a.mouse_up(Button::Left);
+        assert!(a.project.notes[0].y > y);
+        assert!(a.dirty);
+    }
+
+    #[test]
+    fn template_wires_of_different_nets_never_overlap() {
+        let mut a = app();
+        for i in 0..crate::templates::NAMES.len() {
+            a.project = crate::templates::build(i).0;
+            let defs = lowlvl_sim_core::part::catalog();
+            let nets = lowlvl_sim_core::project::Netlist::build(&a.project, &|id: &str| {
+                defs.iter().find(|d| d.id == id).cloned()
+            });
+            a.fit();
+            let c = a.canvas_rect();
+            for bend in a.project.wires.iter().flat_map(|w| &w.bends) {
+                let (x, y) = screen(&a, *bend);
+                let shown = x > c.0 && x < c.0 + c.2 && y > c.1 && y < c.1 + c.3;
+                assert!(shown, "template {i}: {bend:?} is out of view");
+            }
+            // (net, start, end) of every straight piece
+            let mut segs = Vec::new();
+            for w in &a.project.wires {
+                let pts = a.wire_points(w).unwrap();
+                for s in pts.windows(2) {
+                    let square = (s[0].0 - s[1].0).abs() < 0.05 || (s[0].1 - s[1].1).abs() < 0.05;
+                    assert!(square, "template {i}: slanted wire {s:?}");
+                    segs.push((nets.net(w.a.uid, &w.a.pin), s[0], s[1]));
+                }
+            }
+            let shared = |a0: f32, a1: f32, b0: f32, b1: f32| {
+                a0.max(a1).min(b0.max(b1)) - a0.min(a1).max(b0.min(b1))
+            };
+            for (k, a) in segs.iter().enumerate() {
+                for b in &segs[k + 1..] {
+                    let (x, y) = (
+                        shared(a.1.0, a.2.0, b.1.0, b.2.0),
+                        shared(a.1.1, a.2.1, b.1.1, b.2.1),
+                    );
+                    // closer than 0.6 (a wire's width) along more than 0.6
+                    let on_top = x.min(y) > -0.6 && x.max(y) > 0.6;
+                    assert!(a.0 == b.0 || !on_top, "template {i}: {a:?} on {b:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_tab_draws_below_the_minimum_window_size() {
+        let mut a = app();
+        let r = place(&mut a, "resistor", 10.0, 10.0);
+        a.sel = Sel::Part(r);
+        for tab in Tab::ALL {
+            a.tab = tab;
+            for (w, h) in [(60, 40), (200, 200), (500, 400), (800, 440), (800, 480)] {
+                a.size = (w as f32, h as f32);
+                draw(&mut a);
+            }
+        }
+    }
+
+    #[test]
+    fn a_field_is_saved_when_the_next_thing_is_clicked() {
+        let mut a = app();
+        // room for every field of the inspector
+        a.size.1 = 1080.0;
+        a.settings.palette_frac = 0.3;
+        let r = place(&mut a, "resistor", 10.0, 10.0);
+        let led = place(&mut a, "led", 30.0, 10.0);
+        a.sel = Sel::Part(r);
+        draw(&mut a);
+        // looking at a value is not an edit
+        a.dirty = false;
+        click_field(&mut a, "watts");
+        click_field(&mut a, "ohms");
+        assert!(!a.dirty);
+        a.edit = "4.7k".into();
+        // a second click into the field keeps the text
+        click_field(&mut a, "ohms");
+        assert_eq!(a.edit, "4.7k");
+        click_field(&mut a, "watts");
+        assert_eq!(a.project.part(r).unwrap().props["ohms"], "4.7k");
+        // the color brings its own forward voltage
+        a.focus = Focus::None;
+        a.sel = Sel::Part(led);
+        draw(&mut a);
+        click_field(&mut a, "color");
+        click_field(&mut a, "color");
+        let p = a.project.part(led).unwrap().clone();
+        assert_eq!(p.props["color"], "blue");
+        let vf = lowlvl_sim_core::sim::led_vf(&p, a.def("led").unwrap());
+        assert_eq!(vf, 3.0);
+        a.undo();
+        assert_eq!(a.project.part(led).unwrap().props["color"], "green");
+    }
+
+    #[test]
+    fn unsaved_changes_are_asked_about() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app();
+        place(&mut a, "led", 10.0, 10.0);
+        a.action(Action::New);
+        draw(&mut a);
+        assert_eq!(a.project.parts.len(), 1, "nothing is lost yet");
+        click_button(&mut a, Action::ConfirmCancel);
+        assert!(a.confirm.is_none() && a.project.parts.len() == 1);
+        // Save, then go on
+        let file = dir.path().join("mine.lsim");
+        a.path = Some(file.clone());
+        a.action(Action::Exit);
+        assert!(!a.quit);
+        draw(&mut a);
+        click_button(&mut a, Action::ConfirmSave);
+        assert!(a.quit && file.is_file());
+        a.quit = false;
+        // a file that cannot be written keeps the circuit open
+        place(&mut a, "led", 20.0, 10.0);
+        a.path = Some(dir.path().join("missing/mine.lsim"));
+        a.action(Action::New);
+        a.key(Key::Enter);
+        assert_eq!(a.project.parts.len(), 2);
+        a.action(Action::New);
+        draw(&mut a);
+        click_button(&mut a, Action::ConfirmDiscard);
+        assert!(a.project.parts.is_empty() && !a.dirty);
+        // nothing to lose: no question
+        a.dropped(&file);
+        assert_eq!(a.project.parts.len(), 1);
+        assert!(a.confirm.is_none());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn saving_keeps_part_definitions_that_only_the_file_has() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app();
+        let mut d = a.def("led").unwrap().clone();
+        d.id = "from-a-friend".into();
+        let mut p = lowlvl_sim_core::project::Project::default();
+        p.embedded.push(d);
+        a.load_project(p, None);
+        place(&mut a, "from-a-friend", 5.0, 5.0);
+        place(&mut a, "resistor", 9.0, 5.0);
+        let file = dir.path().join("c.lsim");
+        a.save(Some(file.clone()));
+        let saved = std::fs::read_to_string(&file).unwrap();
+        let p = lowlvl_sim_core::project::Project::parse(&saved).unwrap();
+        let ids: Vec<&str> = p.embedded.iter().map(|d| d.id.as_str()).collect();
+        assert_eq!(ids, ["from-a-friend"]);
+    }
+
+    /// lowlvl-cli's Ctrl+U reaches a paused simulator whose window sleeps.
+    #[test]
+    fn a_frame_from_the_link_wakes_the_window() {
+        let dir = tempfile::tempdir().unwrap();
+        let woken = Arc::new(AtomicUsize::new(0));
+        let w = woken.clone();
+        let mut a = app_in(
+            Some(dir.path().into()),
+            Box::new(move || {
+                w.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        place(&mut a, "arduino-uno-r3", 0.0, 0.0);
+        let wait = |what: &str, f: &mut dyn FnMut() -> bool| {
+            let t = std::time::Instant::now();
+            while !f() {
+                assert!(t.elapsed().as_secs() < 10, "timed out: {what}");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        };
+        let file = SimSession::path(dir.path());
+        let s = SimSession::parse(&std::fs::read_to_string(file).unwrap()).unwrap();
+        let mut c = std::net::TcpStream::connect(("127.0.0.1", s.port)).unwrap();
+        let hello = CliToSim::Hello {
+            token: s.session_token,
+            client: "test".into(),
+            role: Role::Control,
+            protocol: PROTOCOL,
+        };
+        c.write_all(hello.to_line().as_bytes()).unwrap();
+        wait("the client", &mut || {
+            a.tick();
+            a.link.as_ref().unwrap().clients() == 1
+        });
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        a.tick();
+        let before = woken.load(Ordering::SeqCst);
+        let hex = dir.path().join("blink.hex");
+        std::fs::write(&hex, crate::templates::BLINK_HEX).unwrap();
+        let flash = CliToSim::FlashFirmware {
+            format: FirmwareFormat::Hex,
+            path: hex,
+            board_fqbn: "arduino:avr:uno".into(),
+            reset: true,
+        };
+        c.write_all(flash.to_line().as_bytes()).unwrap();
+        wait("the wake-up", &mut || woken.load(Ordering::SeqCst) > before);
+        wait("the firmware", &mut || {
+            a.tick();
+            a.view.running && a.view.serial.contains("ready")
+        });
+        a.disconnect();
     }
 }

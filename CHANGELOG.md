@@ -7,6 +7,45 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-22
+
+### Fixed: macOS says the app "is damaged"
+
+- The 1.4.0 **lowlvl-desktop** and **lowlvl-sim** apps carried a broken signature (Apple Silicon) or none (Intel). The whole `.app` is now signed as the last step, and the finished archive is unpacked and verified before it is published.
+- `install.sh` can install both apps: `--with-desktop`, `--with-sim`, or the add-ons menu. It checks the SHA-256, removes the quarantine flag and verifies the signature.
+- The apps are not notarized by Apple yet, so a **browser** download is still blocked the first time. Install with `install.sh`, or run `xattr -cr lowlvl-sim.app`. The release workflow signs with a Developer ID and notarizes once those secrets exist.
+
+### Fixed: lists, tabs and shortcuts
+
+- The selected row is clearly visible in every list and theme: a stronger fill, bold text and a `▸` marker. In the RTOS Manager the highlight was painted over, and in Tokyo Night, Solarized Light and Paper Light it was too faint to see.
+- RTOS Manager: `←` and `→` always switch panels. On **Trace Timeline** they used to pan the trace, which did nothing while it was empty, so **Targets** could not be reached. Pan with `h`/`l` or `Shift+←/→`; zoom with `+`/`-` or the wheel.
+- RTOS Manager: the panel tabs fit an 80-column terminal. Looking for SDKs and tools runs in the background and gives up after 10 seconds, so a slow disk or network folder no longer freezes the program.
+- `Ctrl+Q`, the command palette and the shortcuts to other screens work on Libs & Pkgs, the RTOS Manager and Preferences, which used to ignore them.
+- Long lists that did not scroll with the selection now do, such as tasks, trace lanes and stack frames.
+- Preferences: `Esc` leaves after moving through the sidebar instead of stepping back through every category.
+- Detecting compilers and creating the desktop icon no longer pause the interface.
+
+### Fixed: lowlvl-sim
+
+- Closing the window, opening another circuit or loading a template asks before discarding unsaved changes.
+- Circuit solver: capacitors keep their charge when parts or wires change, motors and LEDs on a PWM pin see the averaged drive, and the stale currents of removed parts are cleared.
+- ATmega328P: A6 and A7 can be read, the ADC's free-running mode works, and inputs and `analogRead` see a circuit solved up to that instant.
+- Virtual HAL: `Serial` output keeps its order around other calls, `tone` stops after its duration, `pulseIn` returns 0 on a timeout, and `shiftOut`, `shiftIn` and `String::remove(i)` exist.
+- MPU-6050 ranges and reset, resizing NeoPixel strips, inverted OLEDs, and I2C parts edited while the simulation runs.
+- The servo's pulse range defaults to 544–2400 µs, as in the Arduino Servo library, and an LED's forward voltage follows its color unless you set one.
+- The I2C, Stepper and Potentiometer templates route each wire in its own lane instead of on top of each other, and zoom-to-fit includes the wires.
+- Adding or clicking a second board no longer moves the running firmware to it. *CLI link → use this board* in the inspector switches boards.
+- Damaged or deeply nested `.fzpz`, `.hex` and project files are rejected with a message instead of stopping the program.
+- Several lowlvl-cli windows can connect at once, and each gets the current state.
+
+### Fixed: lowlvl-cli
+
+- Serial Monitor: sending more text than the port can buffer no longer freezes or closes the connection, and closing never waits on a board that stopped reading.
+- Plotter: a number in an unlabelled line (`tick 47`) gets its own trace instead of landing in the first labelled one, such as the simulator's CH1.
+- Saving a file keeps its permissions and writes through symbolic links instead of replacing them.
+- Help and About no longer crash in terminals under 10 rows, nor does panning an RTOS trace whose oldest events were dropped.
+- The link to lowlvl-sim recovers when the simulator is restarted, and a leftover session file no longer causes repeated connection attempts.
+
 ## [1.4.0]
 
 ### lowlvl-sim: a circuit and microcontroller simulator

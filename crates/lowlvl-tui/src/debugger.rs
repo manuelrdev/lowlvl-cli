@@ -676,12 +676,12 @@ pub fn render(d: &mut DebugUi, f: &mut Term, area: Rect, p: &Palette) {
             .iter()
             .enumerate()
             .map(|(i, fr)| {
-                let st = if i == d.frame_sel {
-                    p.bg(Slot::UiSelectionBg)
-                } else {
-                    p.base()
-                };
-                (format!("#{} {}  {}", fr.level, fr.func, fr.location()), st)
+                let active = i == d.frame_sel;
+                let mark = crate::widgets::mark(active);
+                (
+                    format!("{mark}#{} {}  {}", fr.level, fr.func, fr.location()),
+                    p.row(active, p.base()),
+                )
             })
             .collect(),
         _ => d
@@ -717,7 +717,13 @@ pub fn render(d: &mut DebugUi, f: &mut Term, area: Rect, p: &Palette) {
             );
         }
     }
-    for (i, (text, st)) in rows.into_iter().enumerate() {
+    // keep the selected stack frame in view
+    let first = if d.tab == 2 {
+        crate::widgets::scroll_to(d.frame_sel, left.bottom().saturating_sub(y) as usize)
+    } else {
+        0
+    };
+    for (i, (text, st)) in rows.into_iter().enumerate().skip(first) {
         if y >= left.bottom() {
             break;
         }

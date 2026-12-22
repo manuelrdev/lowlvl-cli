@@ -47,14 +47,11 @@ impl PulseMeter {
 
 // ------------------------------------------------------------------ motors
 
-/// Signed voltage an H-bridge channel applies to its motor.
-pub fn hbridge(in1: bool, in2: bool, enable_duty: f32, vm: f32) -> f32 {
-    let d = enable_duty.clamp(0.0, 1.0) * vm;
-    match (in1, in2) {
-        (true, false) => d,
-        (false, true) => -d,
-        _ => 0.0,
-    }
+/// Average voltages an H-bridge channel puts on its two outputs, for the
+/// duty cycles of its inputs and of its enable pin.
+pub fn hbridge(in1: f32, in2: f32, enable: f32, vm: f32) -> (f32, f32) {
+    let v = enable.clamp(0.0, 1.0) * vm.max(0.0);
+    (in1.clamp(0.0, 1.0) * v, in2.clamp(0.0, 1.0) * v)
 }
 
 /// Unipolar stepper (28BYJ-48 on a ULN2003): half-step position counter.
@@ -248,6 +245,12 @@ impl Ws2812 {
             }
             self.last_fall = t;
         }
+    }
+
+    /// Change the strip length, keeping the pixels that remain.
+    pub fn resize(&mut self, count: usize) {
+        self.count = count;
+        self.pixels.resize(count, [0; 3]);
     }
 
     /// Show pending bits once the line has been low long enough.
@@ -467,33 +470,95 @@ impl I2cDevice for RegisterDevice {
     fn as_any(&self) -> &dyn Any {
         self
     }
+    fn inherit(&mut self, old: &dyn I2cDevice) {
+        // the BME280's settings (the only plain register device): the new
+        // readings stay, what the sketch configured is kept
+        if let Some(o) = old.as_any().downcast_ref::<Self>() {
+            for reg in [0xF2, 0xF4, 0xF5] {
+                self.regs[reg] = o.regs[reg];
+            }
+            (self.ptr, self.first) = (o.ptr, o.first);
+        }
+    }
 }
 
-/// MPU6050 registers for the given acceleration (g) and rotation (°/s).
-pub fn mpu6050(addr: u8, accel: [f32; 3], gyro: [f32; 3], temp_c: f32) -> RegisterDevice {
-    let mut d = RegisterDevice::new(addr);
-    d.regs[0x75] = 0x68; // WHO_AM_I
-    d.regs[0x6B] = 0x40; // asleep after reset
-    let put = |d: &mut RegisterDevice, reg: usize, v: i16| {
-        d.regs[reg] = (v >> 8) as u8;
-        d.regs[reg + 1] = v as u8;
-    };
-    for (i, a) in accel.iter().enumerate() {
-        put(
-            &mut d,
-            0x3B + 2 * i,
-            (a * 16384.0).clamp(-32768.0, 32767.0) as i16,
-        );
+/// MPU6050 accelerometer and gyroscope at a fixed attitude. The data
+/// registers follow the full-scale ranges the sketch selects.
+#[derive(Debug, Clone)]
+pub struct Mpu6050 {
+    pub dev: RegisterDevice,
+    accel: [f32; 3],
+    gyro: [f32; 3],
+    temp_c: f32,
+}
+
+impl Mpu6050 {
+    /// `accel` in g, `gyro` in °/s.
+    pub fn new(addr: u8, accel: [f32; 3], gyro: [f32; 3], temp_c: f32) -> Self {
+        let mut d = Self {
+            dev: RegisterDevice::new(addr),
+            accel,
+            gyro,
+            temp_c,
+        };
+        d.power_on();
+        d
     }
-    put(&mut d, 0x41, ((temp_c - 36.53) * 340.0) as i16);
-    for (i, g) in gyro.iter().enumerate() {
-        put(
-            &mut d,
-            0x43 + 2 * i,
-            (g * 131.0).clamp(-32768.0, 32767.0) as i16,
-        );
+
+    fn power_on(&mut self) {
+        self.dev.regs.fill(0);
+        self.dev.regs[0x6B] = 0x40; // asleep
+        self.refresh();
     }
-    d
+
+    fn refresh(&mut self) {
+        let r = &mut self.dev.regs;
+        r[0x75] = 0x68; // WHO_AM_I
+        // ±2/4/8/16 g and ±250/500/1000/2000 °/s full scale
+        let gyro_scale = 131.0 / (1 << ((r[0x1B] >> 3) & 3)) as f32;
+        let accel_scale = 16384.0 / (1 << ((r[0x1C] >> 3) & 3)) as f32;
+        let mut put = |reg: usize, v: f32| {
+            let v = v.round().clamp(-32768.0, 32767.0) as i16;
+            [r[reg], r[reg + 1]] = v.to_be_bytes();
+        };
+        for i in 0..3 {
+            put(0x3B + 2 * i, self.accel[i] * accel_scale);
+            put(0x43 + 2 * i, self.gyro[i] * gyro_scale);
+        }
+        put(0x41, (self.temp_c - 36.53) * 340.0);
+    }
+}
+
+impl I2cDevice for Mpu6050 {
+    fn address(&self) -> u8 {
+        self.dev.addr
+    }
+    fn start(&mut self, read: bool) {
+        self.dev.start(read);
+    }
+    fn write(&mut self, byte: u8) -> bool {
+        let reg = (!self.dev.first).then_some(self.dev.ptr);
+        self.dev.write(byte);
+        match reg {
+            // PWR_MGMT_1.DEVICE_RESET clears itself with everything else
+            Some(0x6B) if byte & 0x80 != 0 => self.power_on(),
+            Some(_) => self.refresh(),
+            None => {}
+        }
+        true
+    }
+    fn read(&mut self) -> u8 {
+        self.dev.read()
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn inherit(&mut self, old: &dyn I2cDevice) {
+        if let Some(o) = old.as_any().downcast_ref::<Self>() {
+            self.dev = o.dev.clone();
+            self.refresh();
+        }
+    }
 }
 
 /// SparkFun Qwiic Ultrasonic: two bytes of distance in millimetres.
@@ -682,9 +747,12 @@ mod tests {
 
     #[test]
     fn hbridge_and_stepper() {
-        assert_eq!(hbridge(true, false, 1.0, 9.0), 9.0);
-        assert_eq!(hbridge(false, true, 0.5, 9.0), -4.5);
-        assert_eq!(hbridge(true, true, 1.0, 9.0), 0.0);
+        assert_eq!(hbridge(1.0, 0.0, 1.0, 9.0), (9.0, 0.0));
+        assert_eq!(hbridge(0.0, 1.0, 0.5, 9.0), (0.0, 4.5));
+        // both inputs high brakes: no voltage across the motor
+        assert_eq!(hbridge(1.0, 1.0, 1.0, 9.0), (9.0, 9.0));
+        // speed control on an input instead of the enable pin
+        assert_eq!(hbridge(0.25, 0.0, 1.0, 8.0), (2.0, 0.0));
         let mut s = Stepper::default();
         // full-step clockwise: 4 steps = 8 half-steps
         for c in [
@@ -782,10 +850,29 @@ mod tests {
     }
 
     #[test]
-    fn mpu6050_registers() {
-        let d = mpu6050(0x68, [0.0, 0.0, 1.0], [0.0; 3], 25.0);
-        assert_eq!(d.regs[0x75], 0x68);
-        let az = i16::from_be_bytes([d.regs[0x3F], d.regs[0x40]]);
-        assert_eq!(az, 16384);
+    fn mpu6050_registers_ranges_and_reset() {
+        let mut d = Mpu6050::new(0x68, [0.0, 0.0, 1.0], [250.0, 0.0, 0.0], 25.0);
+        let word = |d: &Mpu6050, r: usize| i16::from_be_bytes([d.dev.regs[r], d.dev.regs[r + 1]]);
+        assert_eq!(d.dev.regs[0x75], 0x68);
+        assert_eq!(word(&d, 0x3F), 16384);
+        let set = |d: &mut Mpu6050, reg: u8, v: u8| {
+            d.start(false);
+            d.write(reg);
+            d.write(v);
+            d.stop();
+        };
+        // ±8 g: 4096 counts per g; ±500 °/s: 65.5 per °/s
+        set(&mut d, 0x1C, 0x10);
+        set(&mut d, 0x1B, 0x08);
+        assert_eq!(word(&d, 0x3F), 4096);
+        assert_eq!(word(&d, 0x43), 16375);
+        // a changed prop keeps what the sketch configured
+        let mut n = Mpu6050::new(0x68, [1.0, 0.0, 0.0], [0.0; 3], 25.0);
+        n.inherit(&d);
+        assert_eq!((word(&n, 0x3B), word(&n, 0x3F)), (4096, 0));
+        // libraries set DEVICE_RESET and wait for it to clear
+        set(&mut d, 0x6B, 0x80);
+        assert_eq!(d.dev.regs[0x6B], 0x40);
+        assert_eq!(word(&d, 0x3F), 16384);
     }
 }

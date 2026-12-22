@@ -166,6 +166,16 @@ pub fn popup_block<'a>(title: &'a str, pal: &Palette) -> Block<'a> {
         .style(pal.base())
 }
 
+/// Marker in front of a list row; both forms are two columns wide.
+pub fn mark(selected: bool) -> &'static str {
+    if selected { "▸ " } else { "  " }
+}
+
+/// First visible row that keeps `sel` inside a list of `height` rows.
+pub fn scroll_to(sel: usize, height: usize) -> usize {
+    (sel + 1).saturating_sub(height.max(1))
+}
+
 /// Render a popup with an input line on top and a selectable list below.
 pub struct ListPopup<'a, S = String> {
     pub title: &'a str,
@@ -203,14 +213,10 @@ impl<S: AsRef<str>> ListPopup<'_, S> {
         for (i, (label, hint)) in self.items.iter().enumerate().skip(start).take(list_rows) {
             let (label, hint) = (label.as_ref(), hint.as_ref());
             let hint_w = display_width(hint);
-            let label_c = clip(label, w.saturating_sub(hint_w + 3));
-            let pad = w.saturating_sub(display_width(&label_c) + hint_w + 2);
-            let text = format!(" {label_c}{}{hint} ", " ".repeat(pad));
-            let st = if i == sel {
-                pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiFg))
-            } else {
-                pal.fg(Slot::UiFg)
-            };
+            let label_c = clip(label, w.saturating_sub(hint_w + 4));
+            let pad = w.saturating_sub(display_width(&label_c) + hint_w + 3);
+            let text = format!("{}{label_c}{}{hint} ", mark(i == sel), " ".repeat(pad));
+            let st = pal.row(i == sel, pal.fg(Slot::UiFg));
             lines.push(Line::from(Span::styled(text, st)));
         }
         if !self.items.is_empty() {

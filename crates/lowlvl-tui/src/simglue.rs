@@ -44,7 +44,7 @@ impl App {
             }
             SimEvent::Board(board) => {
                 let live = self.desk.sim.live.clone().map(|mut l| {
-                    l.board = board;
+                    l.set_board(board);
                     l
                 });
                 self.set_sim(live);

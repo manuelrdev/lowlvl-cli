@@ -63,6 +63,7 @@ const TIMSK2: usize = 0x70;
 const ADCL: usize = 0x78;
 const ADCH: usize = 0x79;
 const ADCSRA: usize = 0x7A;
+const ADCSRB: usize = 0x7B;
 const ADMUX: usize = 0x7C;
 const TCCR1A: usize = 0x80;
 const TCCR1B: usize = 0x81;
@@ -153,6 +154,9 @@ pub trait I2cDevice: Send {
     fn stop(&mut self) {}
     /// Lets the simulation downcast to the concrete device for rendering.
     fn as_any(&self) -> &dyn std::any::Any;
+    /// Take over the register state of the device this one replaces (its
+    /// readings changed while the sketch runs).
+    fn inherit(&mut self, _old: &dyn I2cDevice) {}
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -186,8 +190,8 @@ pub struct Atmega328p {
     timer1_temp: u8,
     /// Externally driven pin levels (from the circuit), for input pins.
     ext_level: [bool; PINS],
-    /// Analog voltages on A0–A5, in volts.
-    pub analog: [f32; 6],
+    /// Analog voltages on A0–A7, in volts (A6 and A7: Nano only).
+    pub analog: [f32; 8],
     pub vcc: f32,
     pub aref: f32,
     adc_done_at: Option<u64>,
@@ -199,7 +203,9 @@ pub struct Atmega328p {
     /// Pin edges `(cycle, pin, level)` since the last drain (capped).
     edges: Vec<(u64, u8, bool)>,
     last_out: [PinDrive; PINS],
-    pub i2c: Vec<Box<dyn I2cDevice>>,
+    /// A pin's drive changed since [`take_drive_changed`](Self::take_drive_changed).
+    drive_changed: bool,
+    i2c: Vec<Box<dyn I2cDevice>>,
     twi_phase: TwiPhase,
     twi_dev: Option<usize>,
     twi_started: bool,
@@ -234,7 +240,7 @@ impl Atmega328p {
             }),
             timer1_temp: 0,
             ext_level: [false; PINS],
-            analog: [0.0; 6],
+            analog: [0.0; 8],
             vcc: 5.0,
             aref: 5.0,
             adc_done_at: None,
@@ -244,6 +250,7 @@ impl Atmega328p {
             tx_out: Vec::new(),
             edges: Vec::new(),
             last_out: [NO_DRIVE; PINS],
+            drive_changed: false,
             i2c: Vec::new(),
             twi_phase: TwiPhase::Idle,
             twi_dev: None,
@@ -302,8 +309,10 @@ impl Atmega328p {
         self.tx_out.clear();
         self.edges.clear();
         self.last_out = [NO_DRIVE; PINS];
+        self.drive_changed = true;
         self.twi_phase = TwiPhase::Idle;
         self.twi_dev = None;
+        self.twi_started = false;
         self.fault = None;
         self.refresh_pins();
     }
@@ -428,6 +437,7 @@ impl Atmega328p {
                     self.edges.push((self.cycles, pin as u8, level));
                 }
                 self.last_out[pin] = d;
+                self.drive_changed = true;
             }
         }
     }
@@ -459,6 +469,25 @@ impl Atmega328p {
     /// Drain recorded output edges `(cycle, pin, level)`.
     pub fn take_edges(&mut self) -> Vec<(u64, u8, bool)> {
         std::mem::take(&mut self.edges)
+    }
+
+    /// Has any pin's drive (level, direction, pull-up, PWM) changed since
+    /// the last call? The circuit has to be solved again if so.
+    pub fn take_drive_changed(&mut self) -> bool {
+        std::mem::take(&mut self.drive_changed)
+    }
+
+    pub fn i2c(&self) -> &[Box<dyn I2cDevice>] {
+        &self.i2c
+    }
+
+    /// Replace the I2C bus; a transfer in progress continues with the
+    /// device now at its address.
+    pub fn set_i2c(&mut self, devs: Vec<Box<dyn I2cDevice>>) -> Vec<Box<dyn I2cDevice>> {
+        let addr = self.twi_dev.map(|d| self.i2c[d].address());
+        let old = std::mem::replace(&mut self.i2c, devs);
+        self.twi_dev = addr.and_then(|a| self.i2c.iter().position(|d| d.address() == a));
+        old
     }
 
     pub fn eeprom(&self) -> &[u8] {
@@ -617,7 +646,11 @@ impl Atmega328p {
                     self.data[ADCSRA] & 0x10
                 };
                 self.data[ADCSRA] = (v & !0x10) | adif;
-                if v & 0xC0 == 0xC0 && self.adc_done_at.is_none() {
+                if v & 0x80 == 0 {
+                    // switched off: a running conversion is dropped
+                    self.adc_done_at = None;
+                    self.data[ADCSRA] &= !0x40;
+                } else if v & 0x40 != 0 && self.adc_done_at.is_none() {
                     let presc = 1u64 << (v & 7).max(1);
                     self.adc_done_at = Some(self.cycles + 13 * presc);
                 }
@@ -890,7 +923,7 @@ impl Atmega328p {
                 _ => self.aref,
             };
             let v = match ch {
-                0..=5 => self.analog[ch],
+                0..=7 => self.analog[ch],
                 8 => 0.314, // temperature sensor, about 25 °C
                 14 => 1.1,
                 _ => 0.0,
@@ -903,7 +936,14 @@ impl Atmega328p {
             };
             self.data[ADCL] = val as u8;
             self.data[ADCH] = (val >> 8) as u8;
-            self.data[ADCSRA] = (self.data[ADCSRA] & !0x40) | 0x10;
+            self.data[ADCSRA] |= 0x10;
+            let presc = 1u64 << (self.data[ADCSRA] & 7).max(1);
+            if self.data[ADCSRA] & 0xA0 == 0xA0 && self.data[ADCSRB] & 7 == 0 {
+                // free running: the next conversion starts right away
+                self.adc_done_at = Some(at + 13 * presc);
+            } else {
+                self.data[ADCSRA] &= !0x40;
+            }
         }
         if self.data[UCSR0A] & 0x20 == 0 && self.cycles >= self.usart_tx_free_at {
             self.data[UCSR0A] |= 0x60; // UDRE0 + TXC0
@@ -993,6 +1033,32 @@ impl Atmega328p {
         while self.cycles < end && self.fault.is_none() {
             self.step();
         }
+    }
+
+    /// Run up to clock cycle `end`, but stop early (`false`) before the
+    /// firmware samples a pin while a drive change is still unsolved, so
+    /// that the caller can solve the circuit and feed the inputs first.
+    pub fn run_until(&mut self, end: u64) -> bool {
+        while self.cycles < end && self.fault.is_none() {
+            if self.drive_changed && (self.adc_done_at.is_some() || self.samples_pins()) {
+                return false;
+            }
+            self.step();
+        }
+        true
+    }
+
+    /// Does the next instruction read PINB, PINC or PIND?
+    fn samples_pins(&self) -> bool {
+        let addr = match self.ops[self.pc as usize % self.ops.len()] {
+            Op::In(_, a) | Op::Sbic(a, _) | Op::Sbis(a, _) => a as usize + 0x20,
+            Op::Lds(_, a) => a as usize,
+            Op::Ldd(_, y, q) => self.rw(if y { 28 } else { 30 }) as usize + q as usize,
+            Op::Ld(_, p, PtrMode::PreDec) => self.rw(p).wrapping_sub(1) as usize,
+            Op::Ld(_, p, _) => self.rw(p) as usize,
+            _ => return false,
+        };
+        matches!(addr, PINB | PINC | PIND)
     }
 
     /// Execute one instruction (or take one interrupt).
