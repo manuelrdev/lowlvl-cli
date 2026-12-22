@@ -84,7 +84,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build
         shell: bash
-        run: cargo build --release --locked -p lowlvl-cli --target ${{ matrix.target }}
+        run: cargo build --release --locked -p lowlvl-cli -p lowlvl-learn --target ${{ matrix.target }}
       - name: Smoke test
         shell: bash
         run: |
@@ -92,6 +92,10 @@ jobs:
           [ -f "$exe.exe" ] && exe="$exe.exe"
           "$exe" --version
           grep -q "${{ matrix.target }}" <<<"$("$exe" --version)"
+          learn=target/${{ matrix.target }}/release/lowlvl
+          [ -f "$learn.exe" ] && learn="$learn.exe"
+          "$learn" --version
+          "$learn" roadmap
       # Optional Azure Artifact Signing. Add the AZURE_* secrets in GitHub
       # Settings → Secrets and this signs every Windows .exe with no workflow
       # edits; without them the step is skipped. (Secrets cannot appear in
@@ -110,6 +114,20 @@ jobs:
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
+      - name: Sign lowlvl.exe (Azure Artifact Signing)
+        if: ${{ runner.os == 'Windows' && env.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files: ${{ github.workspace }}\target\${{ matrix.target }}\release\lowlvl.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
       - name: Package
         id: pkg
         shell: bash
@@ -120,10 +138,16 @@ jobs:
           # Relative path: on Windows, Git Bash reports /d/a/... paths that
           # the (Node-based) attestation action cannot resolve.
           echo "archive=dist/$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          learn=target/${{ matrix.target }}/release/lowlvl
+          [ -f "$learn.exe" ] && learn="$learn.exe"
+          archive=$(sh scripts/package.sh "${{ matrix.target }}" "${{ needs.version.outputs.version }}" "$learn" dist lowlvl-learn)
+          echo "learn=dist/$(basename "$archive")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@v2
         if: github.event_name == 'push'
         with:
-          subject-path: ${{ steps.pkg.outputs.archive }}
+          subject-path: |
+            ${{ steps.pkg.outputs.archive }}
+            ${{ steps.pkg.outputs.learn }}
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.target }}
@@ -251,7 +275,7 @@ jobs:
       - name: checksums.txt
         working-directory: dist
         run: |
-          sha256sum lowlvl-cli-* lowlvl-desktop-* lowlvl-sim-* | sort -k2 > checksums.txt
+          sha256sum lowlvl-cli-* lowlvl-desktop-* lowlvl-sim-* lowlvl-learn-* | sort -k2 > checksums.txt
           cat checksums.txt
       - name: Sign checksums.txt with minisign
         working-directory: dist
@@ -369,7 +393,7 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           tag="v$VERSION"
-          assets=(dist/lowlvl-cli-* dist/lowlvl-desktop-* dist/lowlvl-sim-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
+          assets=(dist/lowlvl-cli-* dist/lowlvl-desktop-* dist/lowlvl-sim-* dist/lowlvl-learn-* dist/checksums.txt dist/checksums.txt.minisig packaging-out/*)
           release_ref="$(gh release view "$tag" --json tagName --jq .tagName 2>/dev/null || true)"
           if [[ "$release_ref" != "$tag" ]]; then
             # Deleting a release tag can leave its draft attached to an

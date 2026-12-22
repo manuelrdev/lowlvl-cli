@@ -2651,8 +2651,6 @@
     "lowlvl-sim · DC Motor, Fritzing Classic Light": "lowlvl-sim · DC Motor、Fritzing Classic Light",
     "<0/> prints the frame rate on your own machine. The status bar shows it too, or <1>Paused (0% sim CPU)</1>.": "<0/> を使うと自分のマシンでのフレームレートを表示できます。ステータスバーにもフレームレート、または <1>Paused (0% sim CPU)</1> が表示されます。",
     "<0/> also shows which compilers it has found.": "<0/> は、見つかったコンパイラも表示します。",
-    "<0/> checks again each time you save. <1/> brings the original files back and keeps a copy of yours.": "<0/> は保存するたびに再チェックします。<1/> は元のファイルに戻し、あなたのファイルのコピーを残します。",
-    "<0/> is not part of the installers yet. Build it with <1>Rust</1>:": "<0/> はまだインストーラーに含まれていません。<1>Rust</1> でビルドしてください。",
     "<0>!</0>Real circuits": "<0>!</0>実際の回路",
     "Arduino AVR Boards": "Arduino AVR ボード (Arduino AVR Boards)",
     "C and C++ compiler": "C と C++ のコンパイラ",
@@ -2708,7 +2706,14 @@
     "What you need<0/>": "必要なもの<0/>",
     "Where to get it": "入手方法",
     "Work on an exercise": "演習に取り組む",
-    "Work on an exercise<0/>": "演習に取り組む<0/>"
+    "Work on an exercise<0/>": "演習に取り組む<0/>",
+    "3 to 10": "3〜10",
+    "<0/> shows the circuit of an exercise in the simulator. <1/> checks again each time you save. <2/> brings the original files back and keeps a copy of yours.": "<0/> は演習の回路をシミュレーターで表示します。<1/> は保存するたびに再チェックします。<2/> は元のファイルに戻し、あなたのファイルのコピーを残します。",
+    "If the installer says that the release does not contain <0/> yet, build it with <1>Rust</1>:": "リリースに <0/> がまだ含まれていないと表示された場合は、<1>Rust</1> でビルドします。",
+    "Install <0/> together with the circuit simulator:": "<0/> を回路シミュレーターと一緒にインストールします。",
+    "lowlvl": "lowlvl",
+    "macOS / Linux": "macOS / Linux",
+    "you want the exercises of the <0>Learning Roadmap</0>. Also <1/>": "<0>学習ロードマップ</0>の演習が必要な場合。<1/> でも可"
   },
   "attributes": {
     "alt": {

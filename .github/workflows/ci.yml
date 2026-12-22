@@ -79,7 +79,7 @@ jobs:
           ./target/debug/lowlvl-sim --render sim.png --template 0 --run 0.5
           ./target/debug/lowlvl-sim --render sim-legacy.png --template 3 --run 0.2 --legacy --tab 5
           test -s sim.png && test -s sim-legacy.png
-      - name: Package, sign and install the apps (install.sh --with-desktop --with-sim)
+      - name: Package, sign and install the apps (install.sh --with-desktop --with-sim --with-learn)
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -92,14 +92,17 @@ jobs:
           out="$RUNNER_TEMP/packages"
           mkdir -p "$out"
           sh scripts/package.sh "$cli" 0.0.0 target/debug/lowlvl-cli "$out"
+          cargo build --locked -p lowlvl-learn
+          sh scripts/package.sh "$cli" 0.0.0 target/debug/lowlvl "$out" lowlvl-learn
           for app in lowlvl-desktop lowlvl-sim; do
             sh scripts/package-desktop.sh "$gui" 0.0.0 "target/debug/$app" "$out" "$app"
           done
           (cd "$out" && shasum -a 256 -- *.tar.gz > checksums.txt)
           export LOWLVL_ARCHIVE_DIR="$out" LOWLVL_APPS_DIR="$RUNNER_TEMP/apps"
           for _ in fresh upgrade; do
-            sh scripts/install.sh --yes --no-deps --no-profile --install-dir "$RUNNER_TEMP/lowlvl" --with-desktop --with-sim
+            sh scripts/install.sh --yes --no-deps --no-profile --install-dir "$RUNNER_TEMP/lowlvl" --with-desktop --with-sim --with-learn
           done
+          "$RUNNER_TEMP/lowlvl/bin/lowlvl" --version
           for app in lowlvl-desktop lowlvl-sim; do
             if [ "$RUNNER_OS" = macOS ]; then
               codesign --verify --deep --strict --verbose=2 "$LOWLVL_APPS_DIR/$app.app"
@@ -292,11 +295,18 @@ jobs:
           New-Item -ItemType Directory -Force "dist/$d" | Out-Null
           Copy-Item target/debug/lowlvl-cli.exe, LICENSE, NOTICE, THIRD_PARTY_LICENSES.md, README.md "dist/$d/"
           Compress-Archive -Path "dist/$d" -DestinationPath "dist/$d.zip"
-          $h = (Get-FileHash -Algorithm SHA256 "dist/$d.zip").Hash.ToLowerInvariant()
-          Set-Content dist/checksums.txt "$h  $d.zip"
+          cargo build --locked -p lowlvl-learn
+          if ($LASTEXITCODE -ne 0) { throw 'lowlvl-learn does not build' }
+          $l = 'lowlvl-learn-0.0.0-x86_64-pc-windows-msvc'
+          New-Item -ItemType Directory -Force "dist/$l" | Out-Null
+          Copy-Item target/debug/lowlvl.exe "dist/$l/"
+          Compress-Archive -Path "dist/$l" -DestinationPath "dist/$l.zip"
+          Set-Content dist/checksums.txt ($d, $l | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 "dist/$_.zip").Hash.ToLowerInvariant())  $_.zip" })
           if (Test-Path C:\Developer) { throw 'runner already has C:\Developer' }
-          pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoDeps -NoPathUpdate
+          pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoDeps -NoPathUpdate -WithLearn
           if ($LASTEXITCODE -ne 0) { throw 'install.ps1 -NoDeps failed' }
+          & C:\Developer\lowlvl-cli\bin\lowlvl.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'lowlvl.exe does not run' }
           foreach ($run in 'fresh', 'upgrade') {
             # -WithToolchain: the runner has LLVM already; install WinLibs anyway to test it
             pwsh -NonInteractive -File scripts/install.ps1 -Yes -ArchiveDir dist -NoPathUpdate -WithToolchain

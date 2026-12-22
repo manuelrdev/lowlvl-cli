@@ -1,8 +1,9 @@
 # Learning Roadmap
 
-Exercises for the `lowlvl` program. Students start at
-[docs/wiki/roadmap/start.md](../docs/wiki/roadmap/start.md). This page is for
-people who write exercises.
+Lessons and exercises for the `lowlvl` program.
+
+- **Students** start with [STUDENT_QUICKSTART.md](STUDENT_QUICKSTART.md).
+- **Authors** of exercises read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Folder | Content |
 |---|---|
@@ -12,28 +13,5 @@ people who write exercises.
 | `solutions/<id>/` | Reference solutions; never part of the program |
 | `support/` | `lowlvl_test.h` and the ATmega328P register mock |
 
-The `id` starts with the level: `l5-blink-millis`. An exercise has three hints:
-an idea, a method, and almost the answer.
-
-| `mode` | Checks |
-|---|---|
-| `measurement`, `datasheet` | Numbers with units, or short text, in `answers.toml` |
-| `circuit-sim` | A text netlist (`.cir`) or a lowlvl-sim circuit (`.lsim`) |
-| `host-c`, `host-cpp` | A test program with strict warnings and sanitizers |
-| `firmware-sim` | Firmware on a simulated ATmega328P or RV32I core |
-
-Before you commit, run:
-
-```sh
-cargo run --release -p lowlvl-learn -- verify-solutions
-```
-
-For every exercise, the untouched starter files have to fail and the reference
-solution has to pass.
-
-## Books
-
-Write lessons in your own words and name the book, chapter and page. Never
-commit a book or text copied from one. `scripts/index-books.py` lists the
-chapters and page numbers of your own PDF files; `.gitignore` keeps the PDFs
-and that index out of the repository.
+The lessons are in [docs/wiki/roadmap](../docs/wiki/roadmap/start.md). Texts are
+licensed under CC BY-NC-SA 4.0, code under Apache-2.0: see [LICENSE](LICENSE).

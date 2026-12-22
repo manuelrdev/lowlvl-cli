@@ -123,7 +123,7 @@ lowlvl check l6-register-math
 
 ## Book References
 
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.3 digital I/O, pp. 542.e5-542.e9; UART, pp. 542.e22-542.e29; §9.3.6 timers, pp. 542.e29-542.e30; pulse-width modulation, pp. 542.e34-542.e37; §9.3.8 interrupts, pp. 542.e39-542.e43
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.3 digital I/O, pp. 542.e5-542.e9; UART, pp. 542.e23-542.e29; §9.3.6 timers, pp. 542.e29-542.e30; pulse-width modulation, pp. 542.e34-542.e37; §9.3.8 interrupts, pp. 542.e39-542.e43
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.2 microcontrollers, pp. 844-863; §13.5, pp. 874-892
 - ATmega328P datasheet (Microchip): chapters I/O-Ports, External Interrupts, 16-bit Timer/Counter1, USART0
 

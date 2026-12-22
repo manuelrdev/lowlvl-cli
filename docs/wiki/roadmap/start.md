@@ -8,7 +8,20 @@ It is a free learning tool for students. The lessons and exercises use the CC BY
 
 ## Get started
 
-`lowlvl` is not part of the installers yet. Build it with [Rust](https://rustup.rs/):
+Install `lowlvl` together with the circuit simulator:
+
+::: tabs
+@@ macOS / Linux
+```sh
+curl -fsSL https://manuelrdev.github.io/lowlvl-cli/install.sh | sh -s -- --with-sim --with-learn
+```
+@@ Windows
+```powershell
+$env:LOWLVL_WITH_LEARN = 1; irm https://manuelrdev.github.io/lowlvl-cli/install.ps1 | iex
+```
+:::
+
+If the installer says that the release does not contain `lowlvl-learn` yet, build it with [Rust](https://rustup.rs/):
 
 ```sh
 cargo install --git https://github.com/manuelrdev/lowlvl-cli lowlvl-learn
@@ -37,7 +50,7 @@ lowlvl check l1-led-resistor
 3. Edit the files marked `TODO`, then check them.
 4. If you are stuck, `lowlvl hint` gives you up to three hints.
 
-`lowlvl watch` checks again each time you save. `lowlvl reset` brings the original files back and keeps a copy of yours.
+`lowlvl open` shows the circuit of an exercise in the simulator. `lowlvl watch` checks again each time you save. `lowlvl reset` brings the original files back and keeps a copy of yours.
 
 ## How levels open
 
@@ -50,9 +63,9 @@ Circuits and firmware run in the built-in simulator, so you need no hardware. So
 | Levels | Tool | Where to get it |
 |---|---|---|
 | 1, 2 | `lowlvl-sim` | [Circuit Simulator](wiki:guides/circuit-simulator) |
-| 3, 4 | C and C++ compiler | [C/C++ setup guide](wiki:guides/cpp-ide-guide) |
+| 3 to 10 | C and C++ compiler | [C/C++ setup guide](wiki:guides/cpp-ide-guide) |
 | 5, 6, 7, 9, 10 | Arduino AVR Boards | [Boards Manager](wiki:hardware/boards-drivers) |
-| 8 | RISC-V compiler | The esp32 boards in the Boards Manager, or your package manager |
+| 8, 9 | RISC-V compiler | The esp32 boards in the Boards Manager, or your package manager |
 
 > [!WARNING] Real circuits
 > The exercises use low voltages in a simulator. Never work on circuits that are connected to mains power.

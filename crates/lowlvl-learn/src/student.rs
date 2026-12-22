@@ -50,6 +50,24 @@ impl Student {
         self.root.join("workspace").join(id)
     }
 
+    /// The simulator file in the student's copy of an exercise.
+    pub fn circuit(&self, id: &str) -> Result<PathBuf, String> {
+        let e = self.unlocked(id)?;
+        let name = e
+            .starter_files
+            .iter()
+            .find(|f| f.ends_with(".lsim"))
+            .ok_or_else(|| format!("{id} has no circuit; edit its files in a text editor"))?;
+        let path = self.dir(id).join(name);
+        if path.is_file() {
+            Ok(path)
+        } else {
+            Err(format!(
+                "{id} has not been started; run `lowlvl start {id}`"
+            ))
+        }
+    }
+
     pub fn find(&self, id: &str) -> Result<&Exercise, String> {
         self.catalog
             .get(id)

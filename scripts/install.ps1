@@ -13,7 +13,8 @@
 #             config that keeps cores in arduino-data\, and a C/C++ toolchain:
 #             WinLibs (GCC + LLVM/Clang: gcc, g++, clang, clangd, clang-format,
 #             clang-tidy, gdb), about 420 MB, unpacked into tools\mingw64
-#   optional  cppcheck, OpenOCD, PlatformIO Core, starter board cores (a menu)
+#   optional  cppcheck, OpenOCD, PlatformIO Core, starter board cores, lowlvl
+#             (the Learning Roadmap) (a menu)
 # Nothing needs administrator rights, except cppcheck's own installer (winget
 # may show a UAC prompt; decline it to skip).
 #
@@ -26,9 +27,11 @@
 #   -NoDeps        only lowlvl-cli and the folder layout (offline use)
 #   -NoPathUpdate  leave your user PATH and LOWLVL_HOME alone
 #   -WithToolchain install WinLibs even if another C/C++ toolchain is found
+#   -WithLearn     also install lowlvl (exercises of the Learning Roadmap)
 #   -DesktopIcon   also create Desktop and Start Menu shortcuts (asked otherwise)
 # With `irm | iex`, use environment variables instead: LOWLVL_YES=1,
-# LOWLVL_HOME=<root>, LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_DESKTOP_ICON=1.
+# LOWLVL_HOME=<root>, LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_DESKTOP_ICON=1,
+# LOWLVL_WITH_LEARN=1.
 #
 # The zip's SHA-256 must match checksums.txt from the same release. If
 # minisign.exe is on PATH, checksums.txt.minisig is verified first. Every other
@@ -47,6 +50,7 @@ param(
     # accepted for older command lines: both tools are always installed now
     [switch]$WithArduinoCli,
     [switch]$WithFwUploader,
+    [switch]$WithLearn = [bool]$env:LOWLVL_WITH_LEARN,
     [switch]$NoExtras,
     [switch]$NoPathUpdate,
     [switch]$DesktopIcon = [bool]$env:LOWLVL_DESKTOP_ICON
@@ -220,6 +224,34 @@ try {
     }
     $dest = Join-Path $Bin 'lowlvl-cli.exe'
     Say ("installed " + (& $dest --version | Select-Object -First 1) + " to $dest")
+
+    # the `lowlvl` program: lessons and exercises of the Learning Roadmap
+    function Install-Learn {
+        $zip = "lowlvl-learn-$Version-$Target.zip"
+        $want = $null
+        foreach ($line in Get-Content $sums) {
+            $parts = $line -split '\s+'
+            if ($parts.Count -ge 2 -and $parts[1].TrimStart('*') -eq $zip) { $want = $parts[0].ToLowerInvariant() }
+        }
+        if (-not $want) { Fail "release $Version does not contain lowlvl-learn yet; see https://github.com/$Repo/blob/main/learn/STUDENT_QUICKSTART.md" }
+        $file = Join-Path $tmp $zip
+        if ($ArchiveDir) {
+            Copy-Item (Join-Path $ArchiveDir $zip) $file
+        } else {
+            Say "downloading $zip"
+            Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri "$base/$zip" -OutFile $file
+        }
+        $got = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
+        if ($want -ne $got) { Fail "SHA-256 mismatch for $zip (expected $want, got $got)" }
+        Expand-Archive -Path $file -DestinationPath $tmp -Force
+        $from = Join-Path $tmp "lowlvl-learn-$Version-$Target"
+        Install-Exe (Join-Path $from 'lowlvl.exe') $Bin 'lowlvl.exe'
+        $lowlvl = Join-Path $Bin 'lowlvl.exe'
+        Say ("installed " + (& $lowlvl --version | Select-Object -First 1) + " to $lowlvl (lessons: CC BY-NC-SA 4.0, non-commercial use)")
+    }
+    if ($WithLearn) {
+        try { Install-Learn } catch { Say "lowlvl was not installed; everything else continues: $($_.Exception.Message)" }
+    }
 
     # Bring an existing config and custom themes along (copied, never moved).
     $oldCfg = Join-Path $env:APPDATA 'lowlvl-cli'
@@ -484,12 +516,13 @@ try {
                     }
                     Get-Cores $cores
                 }
+                '5' { try { Install-Learn } catch { Say "lowlvl was not installed: $($_.Exception.Message)" } }
                 default { Say "ignoring '$n'" }
             }
         }
         $picks = @()
         if ($AllOptional) {
-            $picks = @('1', '2', '3', '4')
+            $picks = @('1', '2', '3', '4', '5')
         } elseif (-not $NoExtras -and $Interactive) {
             Write-Host ''
             Write-Host 'Optional add-ons (type numbers separated by spaces, a = all, Enter = skip):'
@@ -497,8 +530,9 @@ try {
             Write-Host '  2  gdb / openocd   Hardware step-by-step debugger for Uno R4, ESP32-S3, RP2040 and SAMD boards.'
             Write-Host '  3  PlatformIO Core Optional bridge to run native pio builds/tests on existing PlatformIO projects.'
             Write-Host '  4  Starter cores   Pre-install Arduino AVR, Uno R4 (renesas_uno) or ESP32 right now.'
+            Write-Host '  5  lowlvl          Learning Roadmap: ten levels of electronics and firmware exercises.'
             $ans = Ask '>' ''
-            if ($ans -match '^[Aa]') { $picks = @('1', '2', '3', '4') } else { $picks = @($ans -split '[\s,]+' | Where-Object { $_ }) }
+            if ($ans -match '^[Aa]') { $picks = @('1', '2', '3', '4', '5') } else { $picks = @($ans -split '[\s,]+' | Where-Object { $_ }) }
         }
         foreach ($n in $picks) { Add-On $n }
     }

@@ -9,7 +9,7 @@ problem = """
 first.lsim holds three loose parts: a 5 V supply, a resistor and a red LED.
 Open it in the simulator:
 
-    lowlvl-sim first.lsim
+    lowlvl open l1-first-circuit
 
 Wire the parts into one loop, so that current flows from the supply's + through
 the resistor and the LED back to -. The resistor is 10 kohm, which leaves the

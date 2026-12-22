@@ -120,6 +120,7 @@ Options go after `sh -s --`, for example
 | `--install-dir DIR` | the lowlvl-cli root folder, e.g. `~/tools/lowlvl-cli` |
 | `--with-desktop` | also install lowlvl-desktop (the IDE in its own window) |
 | `--with-sim` | also install lowlvl-sim (the circuit simulator) |
+| `--with-learn` | also install lowlvl, the program of the [Learning Roadmap](../learn/STUDENT_QUICKSTART.md) |
 | `--no-extras` | skip the optional add-ons menu |
 | `--no-deps` | only lowlvl-cli and the folder layout (offline machines) |
 | `--no-profile` | don't touch your shell profiles |

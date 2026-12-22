@@ -46,7 +46,7 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 
 **App size on Apple Silicon** · about 11 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
 
-**Want a full course?** The [Learning Roadmap](https://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/) goes from Ohm's law to your own firmware in ten levels, with exercises that check themselves. Lessons are free for non-commercial use (CC BY-NC-SA 4.0).
+**Want a full course?** The [Learning Roadmap](https://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/) goes from Ohm's law to your own firmware in ten levels, with exercises that check themselves. Install it with `--with-learn` and start with the [student quickstart](learn/STUDENT_QUICKSTART.md). Lessons are free for non-commercial use (CC BY-NC-SA 4.0).
 
 ## Two editions and a simulator
 

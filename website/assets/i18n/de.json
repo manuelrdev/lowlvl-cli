@@ -2651,8 +2651,6 @@
     "lowlvl-sim · DC Motor, Fritzing Classic Light": "lowlvl-sim · DC Motor, Fritzing Classic Light",
     "<0/> prints the frame rate on your own machine. The status bar shows it too, or <1>Paused (0% sim CPU)</1>.": "<0/> gibt die Bildrate auf dem eigenen Rechner aus. Die Statusleiste zeigt sie ebenfalls an, oder <1>Paused (0% sim CPU)</1>.",
     "<0/> also shows which compilers it has found.": "<0/> zeigt auch, welche Compiler gefunden wurden.",
-    "<0/> checks again each time you save. <1/> brings the original files back and keeps a copy of yours.": "<0/> prüft bei jedem Speichern erneut. <1/> stellt die ursprünglichen Dateien wieder her und bewahrt eine Kopie deiner Dateien auf.",
-    "<0/> is not part of the installers yet. Build it with <1>Rust</1>:": "<0/> ist noch nicht in den Installationsprogrammen enthalten. Kompiliere es mit <1>Rust</1>:",
     "<0>!</0>Real circuits": "<0>!</0>Echte Schaltungen",
     "Arduino AVR Boards": "Arduino-AVR-Boards (Arduino AVR Boards)",
     "C and C++ compiler": "C- und C++-Compiler",
@@ -2708,7 +2706,14 @@
     "What you need<0/>": "Was du brauchst<0/>",
     "Where to get it": "Woher du es bekommst",
     "Work on an exercise": "Eine Übung bearbeiten",
-    "Work on an exercise<0/>": "Eine Übung bearbeiten<0/>"
+    "Work on an exercise<0/>": "Eine Übung bearbeiten<0/>",
+    "3 to 10": "3 bis 10",
+    "<0/> shows the circuit of an exercise in the simulator. <1/> checks again each time you save. <2/> brings the original files back and keeps a copy of yours.": "<0/> zeigt die Schaltung einer Übung im Simulator. <1/> prüft bei jedem Speichern erneut. <2/> stellt die ursprünglichen Dateien wieder her und behält eine Kopie deiner Dateien.",
+    "If the installer says that the release does not contain <0/> yet, build it with <1>Rust</1>:": "Falls das Installationsprogramm meldet, dass die Version <0/> noch nicht enthält, baue es mit <1>Rust</1>:",
+    "Install <0/> together with the circuit simulator:": "Installiere <0/> zusammen mit dem Schaltungssimulator:",
+    "lowlvl": "lowlvl",
+    "macOS / Linux": "macOS / Linux",
+    "you want the exercises of the <0>Learning Roadmap</0>. Also <1/>": "du die Übungen des <0>Lernpfads</0> möchtest. Auch <1/>"
   },
   "attributes": {
     "alt": {

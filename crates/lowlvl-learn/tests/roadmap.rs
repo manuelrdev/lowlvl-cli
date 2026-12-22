@@ -86,6 +86,18 @@ fn start_and_reset_never_lose_work() {
 }
 
 #[test]
+fn a_circuit_can_be_opened_after_the_start() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = student(dir.path());
+    let why = s.circuit("l1-first-circuit").unwrap_err();
+    assert!(why.contains("lowlvl start"), "{why}");
+    s.start("l1-first-circuit").unwrap();
+    assert!(s.circuit("l1-first-circuit").unwrap().is_file());
+    s.start("l1-ohms-law").unwrap();
+    assert!(s.circuit("l1-ohms-law").is_err());
+}
+
+#[test]
 fn hints_come_one_at_a_time() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = student(dir.path());

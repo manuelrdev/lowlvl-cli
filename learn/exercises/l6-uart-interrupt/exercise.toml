@@ -37,7 +37,7 @@ pages = "pp. 884-892"
 [[book_refs]]
 book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
 section = "§9.3 Embedded I/O Systems (UART, interrupts)"
-pages = "pp. 542.e22-542.e29, 542.e39-542.e43 (online chapter)"
+pages = "pp. 542.e23-542.e29, 542.e39-542.e43 (online chapter)"
 
 [[rules]]
 file = "uart.c"

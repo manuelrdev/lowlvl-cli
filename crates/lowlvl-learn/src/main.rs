@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 use clap::{Parser, Subcommand};
+use lowlvl_core::paths::{find_companion_binary, find_known_companion};
 use lowlvl_learn::catalog::Catalog;
 use lowlvl_learn::manifest::{CATEGORIES, LEVELS, level_title};
 use lowlvl_learn::progress::{LevelState, Progress, Status, find_root};
@@ -11,9 +12,10 @@ use lowlvl_learn::tools::Toolbox;
 use lowlvl_learn::verify::Error;
 use std::io::{IsTerminal as _, Write as _};
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, SystemTime};
 
+const SIM: &str = "lowlvl-sim";
 const WIKI: &str = "https://manuelrdev.github.io/lowlvl-cli/wiki/roadmap";
 
 /// `println!` that ends quietly when the output is closed early (`| head`).
@@ -53,6 +55,8 @@ enum Cmd {
     },
     /// Create the files of an exercise in workspace/
     Start { exercise: String },
+    /// Open the circuit of an exercise in lowlvl-sim
+    Open { exercise: String },
     /// Show the next of three hints
     Hint {
         exercise: String,
@@ -161,10 +165,28 @@ fn run(cmd: Cmd, st: Style) -> Result<bool, String> {
             } else {
                 say!("Created: {}", written.join(", "));
             }
-            say!(
-                "\nNext:  lowlvl check {0}\nStuck: lowlvl hint {0}",
-                exercise
-            );
+            let open = s.circuit(&exercise).is_ok();
+            let open = if open {
+                format!("lowlvl open {exercise}   then   ")
+            } else {
+                String::new()
+            };
+            say!("\nNext:  {open}lowlvl check {exercise}\nStuck: lowlvl hint {exercise}");
+            Ok(true)
+        }
+        Cmd::Open { exercise } => {
+            let circuit = Student::open(&here, catalog)?.circuit(&exercise)?;
+            let sim = find_companion_binary(SIM, None).ok_or_else(|| {
+                format!("{SIM} is not installed; {WIKI}/start/ explains how to get it")
+            })?;
+            Command::new(&sim)
+                .arg(&circuit)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| format!("cannot start {}: {e}", sim.display()))?;
+            say!("Opened {} in {SIM}", circuit.display());
             Ok(true)
         }
         Cmd::Hint { exercise, tier } => {
@@ -244,12 +266,12 @@ fn init(here: &Path, catalog: &Catalog, st: Style) -> Result<bool, String> {
         missing
     };
     let mut missing = false;
-    missing |= row("lowlvl-sim", t.which("lowlvl-sim"), "needed for level 1");
+    missing |= row(SIM, find_known_companion(SIM, None), "needed for level 1");
     missing |= row("C compiler", t.host_cc(), "needed from level 3");
     missing |= row("C++ compiler", t.host_cxx(), "needed from level 4");
     missing |= row("avr-gcc", t.avr_gcc(), "needed from level 5");
     missing |= row("Arduino AVR core", core, "needed for level 5");
-    missing |= row("RISC-V gcc", t.riscv_gcc(), "needed for level 8");
+    missing |= row("RISC-V gcc", t.riscv_gcc(), "needed for levels 8 and 9");
     say!("\n{}", st.bold("Optional"));
     for (name, what) in [
         ("ngspice", "compare circuits with another simulator"),

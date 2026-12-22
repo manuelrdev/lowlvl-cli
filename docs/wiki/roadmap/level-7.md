@@ -121,7 +121,7 @@ lowlvl check l7-bus-numbers
 
 ## Book References
 
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.5 serial I/O, SPI pp. 542.e14-542.e22, UART pp. 542.e22-542.e29
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.5 serial I/O, SPI pp. 542.e14-542.e22, UART pp. 542.e23-542.e29
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.5.5 Serial Interfaces, pp. 884-892; §13.5.6 Level Conversion, p. 892
 - *Digital Design*, 6th ed. (Mano, Ciletti): §3.8 parity, PDF pp. 224-233
 - Bosch BME280 and Sensirion SHT3x-DIS datasheets

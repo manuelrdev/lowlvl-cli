@@ -16,8 +16,8 @@
 #   required  lowlvl-cli, arduino-cli, arduino-fwuploader (into bin/, SHA-256
 #             checked), an arduino-cli config that keeps cores in arduino-data/,
 #             a C/C++ compiler, clangd, clang-format and clang-tidy
-#   optional  lowlvl-desktop, lowlvl-sim, cppcheck, gdb/OpenOCD, PlatformIO
-#             Core, starter board cores
+#   optional  lowlvl-desktop, lowlvl-sim, lowlvl (the Learning Roadmap),
+#             cppcheck, gdb/OpenOCD, PlatformIO Core, starter board cores
 #             (a menu; Enter skips them all)
 # A C/C++ toolchain comes from Apple's Command Line Tools on macOS and from
 # your package manager on Linux (sudo only after you say yes, showing the exact
@@ -33,6 +33,7 @@
 #   --no-profile            don't add LOWLVL_HOME/PATH to your shell profiles
 #   --with-desktop          also install lowlvl-desktop (the IDE in its own window)
 #   --with-sim              also install lowlvl-sim (the circuit simulator)
+#   --with-learn            also install lowlvl (exercises of the Learning Roadmap)
 #   --desktop-icon          also create a desktop / app-menu launcher (asked otherwise)
 #
 # Environment overrides:
@@ -40,7 +41,7 @@
 #   LOWLVL_HOME          same as --install-dir
 #   LOWLVL_YES=1         same as --yes
 #   LOWLVL_ALL_OPTIONAL=1, LOWLVL_NO_DEPS=1, LOWLVL_NO_PROFILE=1, LOWLVL_DESKTOP_ICON=1
-#   LOWLVL_WITH_DESKTOP=1, LOWLVL_WITH_SIM=1
+#   LOWLVL_WITH_DESKTOP=1, LOWLVL_WITH_SIM=1, LOWLVL_WITH_LEARN=1
 #   LOWLVL_APPS_DIR      macOS folder for the apps (default: /Applications, or
 #                        ~/Applications when that is not writable)
 #   LOWLVL_INSTALL_DIR   legacy: put only the binary in this directory (no layout)
@@ -71,6 +72,7 @@ icon=${LOWLVL_DESKTOP_ICON:-}
 apps=
 [ -n "${LOWLVL_WITH_DESKTOP:-}" ] && apps="$apps lowlvl-desktop"
 [ -n "${LOWLVL_WITH_SIM:-}" ] && apps="$apps lowlvl-sim"
+learn=${LOWLVL_WITH_LEARN:-}
 while [ $# -gt 0 ]; do
     case "$1" in
         -y | --yes) yes=1 ;;
@@ -87,9 +89,10 @@ while [ $# -gt 0 ]; do
         --desktop-icon) icon=1 ;;
         --with-desktop) apps="$apps lowlvl-desktop" ;;
         --with-sim) apps="$apps lowlvl-sim" ;;
+        --with-learn) learn=1 ;;
         # arduino-cli and arduino-fwuploader are always installed now
         --with-arduino-cli | --with-fwuploader) ;;
-        -h | --help) sed -n '2,53p' "$0" 2>/dev/null || true; exit 0 ;;
+        -h | --help) sed -n '2,54p' "$0" 2>/dev/null || true; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
     shift
@@ -365,6 +368,24 @@ install_app() { # install_app <lowlvl-desktop|lowlvl-sim>
     fi
 }
 for a in $apps; do install_app "$a"; done
+
+install_learn() { # the `lowlvl` program: lessons and exercises
+    learn_name="lowlvl-learn-$version-$target"
+    if [ -n "${LOWLVL_ARCHIVE_DIR:-}" ]; then
+        cp "$LOWLVL_ARCHIVE_DIR/$learn_name.tar.gz" "$tmp/" || die "missing $learn_name.tar.gz in $LOWLVL_ARCHIVE_DIR"
+    else
+        grep -Fq "$learn_name.tar.gz" "$tmp/checksums.txt" ||
+            die "release $version does not contain lowlvl-learn yet; see https://github.com/$REPO/blob/main/learn/STUDENT_QUICKSTART.md"
+        say "downloading $learn_name.tar.gz"
+        fetch "$base/$learn_name.tar.gz" "$tmp/$learn_name.tar.gz"
+    fi
+    check_archive "$learn_name.tar.gz"
+    tar -xzf "$tmp/$learn_name.tar.gz" -C "$tmp"
+    [ -f "$tmp/$learn_name/lowlvl" ] || die "archive does not contain lowlvl"
+    install_file "$tmp/$learn_name/lowlvl" "$root/bin" lowlvl
+    say "installed $("$root/bin/lowlvl" --version | head -n1) to $root/bin/lowlvl (lessons: CC BY-NC-SA 4.0, non-commercial use)"
+}
+[ -z "$learn" ] || (install_learn) || say "lowlvl was not installed; everything else continues"
 
 # Bring an existing config and custom themes along (copied, never moved).
 old_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/lowlvl-cli"
@@ -828,6 +849,7 @@ addon() { # addon <n>
             ;;
         5) (install_app lowlvl-desktop) || say "lowlvl-desktop was not installed" ;;
         6) (install_app lowlvl-sim) || say "lowlvl-sim was not installed" ;;
+        7) (install_learn) || say "lowlvl was not installed" ;;
         3) pio_venv || true ;;
         4)
             cores=are
@@ -842,7 +864,7 @@ addon() { # addon <n>
 
 picks=
 case $optional in
-    all) picks="1 2 3 4 5 6" ;;
+    all) picks="1 2 3 4 5 6 7" ;;
     ask)
         if [ -n "$interactive" ]; then
             cat >/dev/tty <<'MENU'
@@ -854,14 +876,15 @@ Optional add-ons (type numbers separated by spaces, a = all, Enter = skip):
   4  Starter cores   Pre-install Arduino AVR, Uno R4 (renesas_uno) or ESP32 right now.
   5  lowlvl-desktop  The same IDE in its own window.
   6  lowlvl-sim      Circuit and microcontroller simulator that links with lowlvl-cli.
+  7  lowlvl          Learning Roadmap: ten levels of electronics and firmware exercises.
 MENU
             ask ">" ""
-            case $answer in [Aa]*) picks="1 2 3 4 5 6" ;; *) picks=$answer ;; esac
+            case $answer in [Aa]*) picks="1 2 3 4 5 6 7" ;; *) picks=$answer ;; esac
         fi
         ;;
 esac
 for n in $picks; do
-    case $n in [1-6]) addon "$n" ;; *) say "ignoring '$n'" ;; esac
+    case $n in [1-7]) addon "$n" ;; *) say "ignoring '$n'" ;; esac
 done
 
 for t in clang-format clang-tidy; do

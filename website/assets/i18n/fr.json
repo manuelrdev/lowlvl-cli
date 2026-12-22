@@ -2651,8 +2651,6 @@
     "lowlvl-sim · DC Motor, Fritzing Classic Light": "lowlvl-sim · DC Motor, Fritzing Classic Light",
     "<0/> prints the frame rate on your own machine. The status bar shows it too, or <1>Paused (0% sim CPU)</1>.": "<0/> affiche la fréquence d’images sur votre machine. La barre d’état l’affiche aussi, ou bien <1>Paused (0% sim CPU)</1>.",
     "<0/> also shows which compilers it has found.": "<0/> indique aussi les compilateurs trouvés.",
-    "<0/> checks again each time you save. <1/> brings the original files back and keeps a copy of yours.": "<0/> vérifie à nouveau à chaque enregistrement. <1/> rétablit les fichiers d'origine et garde une copie des vôtres.",
-    "<0/> is not part of the installers yet. Build it with <1>Rust</1>:": "<0/> n'est pas encore inclus dans les installateurs. Compilez-le avec <1>Rust</1> :",
     "<0>!</0>Real circuits": "<0>!</0>Circuits réels",
     "Arduino AVR Boards": "Cartes Arduino AVR (Arduino AVR Boards)",
     "C and C++ compiler": "Compilateur C et C++",
@@ -2708,7 +2706,14 @@
     "What you need<0/>": "Ce qu'il vous faut<0/>",
     "Where to get it": "Où l'obtenir",
     "Work on an exercise": "Faire un exercice",
-    "Work on an exercise<0/>": "Faire un exercice<0/>"
+    "Work on an exercise<0/>": "Faire un exercice<0/>",
+    "3 to 10": "3 à 10",
+    "<0/> shows the circuit of an exercise in the simulator. <1/> checks again each time you save. <2/> brings the original files back and keeps a copy of yours.": "<0/> affiche le circuit d'un exercice dans le simulateur. <1/> vérifie à nouveau à chaque enregistrement. <2/> rétablit les fichiers d'origine et garde une copie des vôtres.",
+    "If the installer says that the release does not contain <0/> yet, build it with <1>Rust</1>:": "Si l'installateur indique que la version ne contient pas encore <0/>, compilez-le avec <1>Rust</1> :",
+    "Install <0/> together with the circuit simulator:": "Installez <0/> avec le simulateur de circuits :",
+    "lowlvl": "lowlvl",
+    "macOS / Linux": "macOS / Linux",
+    "you want the exercises of the <0>Learning Roadmap</0>. Also <1/>": "vous voulez les exercices du <0>Parcours d'apprentissage</0>. Aussi <1/>"
   },
   "attributes": {
     "alt": {

@@ -34,7 +34,7 @@ pages = "pp. 884-892"
 [[book_refs]]
 book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
 section = "§9.3.5 Serial I/O (UART)"
-pages = "pp. 542.e22-542.e29 (online chapter)"
+pages = "pp. 542.e23-542.e29 (online chapter)"
 
 [[test_harness.question]]
 id = "byte_time"

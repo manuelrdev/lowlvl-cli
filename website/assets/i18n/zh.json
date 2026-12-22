@@ -2651,8 +2651,6 @@
     "lowlvl-sim · DC Motor, Fritzing Classic Light": "lowlvl-sim · DC Motor，Fritzing Classic Light",
     "<0/> prints the frame rate on your own machine. The status bar shows it too, or <1>Paused (0% sim CPU)</1>.": "<0/> 会输出你自己机器上的帧率。状态栏也会显示帧率，或 <1>Paused (0% sim CPU)</1>。",
     "<0/> also shows which compilers it has found.": "<0/> 还会显示找到了哪些编译器。",
-    "<0/> checks again each time you save. <1/> brings the original files back and keeps a copy of yours.": "<0/> 会在每次保存时重新检查。<1/> 会恢复原始文件，并保留你的文件副本。",
-    "<0/> is not part of the installers yet. Build it with <1>Rust</1>:": "<0/> 尚未包含在安装程序中。请使用 <1>Rust</1> 构建：",
     "<0>!</0>Real circuits": "<0>!</0>真实电路",
     "Arduino AVR Boards": "Arduino AVR 开发板 (Arduino AVR Boards)",
     "C and C++ compiler": "C 和 C++ 编译器",
@@ -2708,7 +2706,14 @@
     "What you need<0/>": "所需工具<0/>",
     "Where to get it": "获取方式",
     "Work on an exercise": "完成练习",
-    "Work on an exercise<0/>": "完成练习<0/>"
+    "Work on an exercise<0/>": "完成练习<0/>",
+    "3 to 10": "3 至 10",
+    "<0/> shows the circuit of an exercise in the simulator. <1/> checks again each time you save. <2/> brings the original files back and keeps a copy of yours.": "<0/> 在模拟器中显示练习的电路。<1/> 会在每次保存时重新检查。<2/> 会恢复原始文件，并保留你的文件副本。",
+    "If the installer says that the release does not contain <0/> yet, build it with <1>Rust</1>:": "如果安装程序提示该版本尚未包含 <0/>，请使用 <1>Rust</1> 自行构建：",
+    "Install <0/> together with the circuit simulator:": "将 <0/> 与电路模拟器一起安装：",
+    "lowlvl": "lowlvl",
+    "macOS / Linux": "macOS / Linux",
+    "you want the exercises of the <0>Learning Roadmap</0>. Also <1/>": "你想使用<0>学习路线图</0>的练习。也可用 <1/>"
   },
   "attributes": {
     "alt": {

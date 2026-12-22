@@ -2651,8 +2651,6 @@
     "lowlvl-sim · DC Motor, Fritzing Classic Light": "lowlvl-sim · DC Motor, Fritzing Classic Light",
     "<0/> prints the frame rate on your own machine. The status bar shows it too, or <1>Paused (0% sim CPU)</1>.": "<0/>는 사용 중인 컴퓨터의 프레임 속도를 출력합니다. 상태 표시줄에도 프레임 속도나 <1>Paused (0% sim CPU)</1>가 표시됩니다.",
     "<0/> also shows which compilers it has found.": "<0/>은 찾은 컴파일러도 보여 줍니다.",
-    "<0/> checks again each time you save. <1/> brings the original files back and keeps a copy of yours.": "<0/>는 저장할 때마다 다시 검사합니다. <1/>은 원본 파일을 복원하고 내 파일의 사본을 보관합니다.",
-    "<0/> is not part of the installers yet. Build it with <1>Rust</1>:": "<0/>은 아직 설치 프로그램에 포함되어 있지 않습니다. <1>Rust</1>로 빌드하세요.",
     "<0>!</0>Real circuits": "<0>!</0>실제 회로",
     "Arduino AVR Boards": "Arduino AVR 보드 (Arduino AVR Boards)",
     "C and C++ compiler": "C 및 C++ 컴파일러",
@@ -2708,7 +2706,14 @@
     "What you need<0/>": "필요한 것<0/>",
     "Where to get it": "구하는 방법",
     "Work on an exercise": "연습 문제 풀기",
-    "Work on an exercise<0/>": "연습 문제 풀기<0/>"
+    "Work on an exercise<0/>": "연습 문제 풀기<0/>",
+    "3 to 10": "3~10",
+    "<0/> shows the circuit of an exercise in the simulator. <1/> checks again each time you save. <2/> brings the original files back and keeps a copy of yours.": "<0/>은(는) 연습 문제의 회로를 시뮬레이터에서 보여 줍니다. <1/>은(는) 저장할 때마다 다시 검사합니다. <2/>은(는) 원본 파일을 되돌리고 작성한 파일의 사본을 보관합니다.",
+    "If the installer says that the release does not contain <0/> yet, build it with <1>Rust</1>:": "설치 프로그램이 릴리스에 <0/>이(가) 아직 없다고 알리면 <1>Rust</1>로 직접 빌드하세요:",
+    "Install <0/> together with the circuit simulator:": "<0/>을(를) 회로 시뮬레이터와 함께 설치하세요:",
+    "lowlvl": "lowlvl",
+    "macOS / Linux": "macOS / Linux",
+    "you want the exercises of the <0>Learning Roadmap</0>. Also <1/>": "<0>학습 로드맵</0>의 연습 문제가 필요한 경우. <1/>도 가능"
   },
   "attributes": {
     "alt": {

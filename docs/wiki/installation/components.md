@@ -42,6 +42,7 @@ Offered in the installer's menu. Skip them unless you need them; you can add the
 | **PlatformIO Core** | you have PlatformIO projects and want to keep building them with PlatformIO itself. Installed in its own folder, separate from the rest of your system |
 | **lowlvl-desktop** (macOS, Linux) | you want the IDE in its own window. Also `--with-desktop` |
 | **lowlvl-sim** (macOS, Linux) | you want the [circuit simulator](wiki:guides/circuit-simulator). Also `--with-sim` |
+| **lowlvl** | you want the exercises of the [Learning Roadmap](wiki:roadmap/start). Also `--with-learn` |
 | **Starter cores** | you want Arduino AVR, UNO R4 or ESP32 ready immediately instead of installing them from the Boards Manager later |
 
 ## System changes (Linux only)

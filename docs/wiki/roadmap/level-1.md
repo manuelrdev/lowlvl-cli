@@ -16,7 +16,7 @@ If you have never built a circuit, build your first one in the simulator. Nothin
 ```sh
 lowlvl start l1-first-circuit
 cd workspace/l1-first-circuit
-lowlvl-sim first.lsim
+lowlvl open l1-first-circuit
 ```
 
 2. Click a pin to start a wire and a second pin to end it. Three wires close the loop: supply `+` to the resistor, resistor to the LED's **anode**, LED's **cathode** to supply `-`. In the drawing, the anode is the lead on the right.
