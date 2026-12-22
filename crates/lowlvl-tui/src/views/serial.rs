@@ -65,6 +65,7 @@ pub fn next_line_ending(le: LineEnding) -> LineEnding {
 pub struct SerialView {
     pub port: String,
     pub baud: u32,
+    pub warning: Option<u32>,
     pub link: Link,
     pub filters: Filters,
     pub line_ending: LineEnding,
@@ -101,6 +102,7 @@ impl SerialView {
         Self {
             port: port.into(),
             baud,
+            warning: None,
             link: Link::Disconnected { auto: false },
             filters,
             line_ending,
@@ -229,13 +231,18 @@ impl SerialView {
 
     pub fn clear(&mut self) {
         self.lines.clear();
+        self.assembler.clear();
         self.scroll_back = 0;
         self.hex.clear();
         self.dropped = 0;
     }
 
+    pub fn clear_partial(&mut self) {
+        self.assembler.clear();
+    }
     pub fn reset_clock(&mut self) {
         self.started = Instant::now();
+        self.hex.clear();
         self.assembler.clear();
     }
 
@@ -324,7 +331,7 @@ impl SerialView {
             Link::Disconnected { auto: false } => ("○", pal.fg(Slot::UiMuted)),
         };
         let mut info = format!(
-            " {} @ {} · {} · {}",
+            " {} @ {} baud · {} · {}",
             self.port,
             self.baud,
             line_ending_label(self.line_ending),
@@ -368,6 +375,7 @@ impl SerialView {
             height: area.height - 3,
             ..area
         };
+        let body = warning_row(f, body, pal, self.baud, self.warning);
         self.view_height = body.height as usize;
         let partial = if self.filters.hexlify {
             self.hex.partial()
@@ -447,6 +455,11 @@ impl SerialView {
 
 pub const HOST: &str = "Host stdout";
 pub struct PlotView {
+    pub baud: u32,
+    pub warning: Option<u32>,
+    pub rate_button: Rect,
+    pub mode_button: Rect,
+    pub chart: Rect,
     pub channel_hits: Vec<Rect>,
     pub scope: super::scope::Scope,
     pub hidden: u16,
@@ -456,11 +469,118 @@ pub struct PlotView {
     assembler: LineAssembler,
 }
 
+fn warning_row(
+    f: &mut Frame,
+    mut r: Rect,
+    p: &Palette,
+    baud: u32,
+    suggestion: Option<u32>,
+) -> Rect {
+    if r.height > 0
+        && let Some(rate) = suggestion
+    {
+        let alt = crate::keybindings::ALT_LABEL;
+        let msg = if r.width >= 89 {
+            format!(
+                "⚠ Garbled serial data at {baud} baud — likely baud mismatch. [{alt}+B] Switch to {rate}"
+            )
+        } else {
+            format!("⚠ Garbled @ {baud} · [{alt}+B] → {rate}")
+        };
+        f.render_widget(
+            Paragraph::new(msg).style(p.fg(Slot::DiagWarning)),
+            Rect { height: 1, ..r },
+        );
+        r.y += 1;
+        r.height -= 1;
+    }
+    r
+}
 impl PlotView {
+    pub fn clear_partial(&mut self) {
+        self.assembler.clear();
+    }
+    pub fn reset_baud(&mut self, baud: u32) {
+        self.baud = baud;
+        self.warning = None;
+        self.clear_partial();
+    }
+    pub fn draw(
+        &mut self,
+        f: &mut Frame,
+        mut area: Rect,
+        pal: &Palette,
+        config: &lowlvl_core::config::Config,
+        connected: bool,
+    ) {
+        let advanced = config.plotter_mode == lowlvl_core::config::PlotMode::Advanced;
+        self.rate_button = Rect::default();
+        self.mode_button = Rect::default();
+        if self.port != HOST && self.port != "RTT" && area.height >= 6 {
+            let alt = crate::keybindings::ALT_LABEL;
+            let mode = if advanced { "Advanced" } else { "Minimal" };
+            let rate = format!("[{alt}+B] Baud");
+            let toggle = if area.width >= 68 {
+                format!("[{alt}+M] Mode: {mode}")
+            } else {
+                format!("[{alt}+M] {mode}")
+            };
+            let mut right = area.right();
+            for (label, hit) in [
+                (toggle, &mut self.mode_button),
+                (rate, &mut self.rate_button),
+            ] {
+                let width = label.len() as u16;
+                if right.saturating_sub(area.x) < width + 16 {
+                    continue;
+                }
+                right -= width;
+                *hit = Rect::new(right, area.y, width, 1);
+                f.render_widget(Paragraph::new(label).style(pal.fg(Slot::UiAccent)), *hit);
+                right -= 1;
+            }
+            let dot = if connected { "●" } else { "○" };
+            let suffix = format!(" @ {} baud", self.baud);
+            let width = (right - area.x) as usize;
+            let label = format!(
+                "{dot} {}{suffix}",
+                clip(&self.port, width.saturating_sub(2 + suffix.len()))
+            );
+            f.render_widget(
+                Paragraph::new(label).style(pal.fg(Slot::UiAccent)),
+                Rect::new(area.x, area.y, right - area.x, 1),
+            );
+            area.y += 1;
+            area.height -= 1;
+            area = warning_row(f, area, pal, self.baud, self.warning);
+        }
+        self.chart = area;
+        if advanced {
+            let studio = &config.studio;
+            if self.data.capacity != studio.samples.clamp(16, 2048) {
+                self.data.set_capacity(studio.samples.clamp(16, 2048));
+            }
+            if self.scope.preset != studio.trigger {
+                self.scope.preset.clone_from(&studio.trigger);
+                self.scope.trigger.clone_from(&self.scope.preset);
+            }
+            self.advanced(f, area, pal, studio);
+        } else {
+            self.scope.preset.clear();
+            self.scope.trigger = "Auto".into();
+            self.render(f, area, pal, connected);
+        }
+    }
+
     pub fn new(port: &str) -> Self {
         Self {
             port: port.into(),
             hidden: 0,
+            baud: 115200,
+            warning: None,
+            rate_button: Rect::default(),
+            mode_button: Rect::default(),
+            chart: Rect::default(),
             channel_hits: Vec::new(),
             scope: Default::default(),
             data: PlotData::new(500),
@@ -678,7 +798,7 @@ impl PlotView {
 
     fn footer(&self, f: &mut Frame, area: Rect, pal: &Palette) {
         let left = format!(
-            " {} samples · Auto-scale Y-Axis • 20 FPS • Zero Canvas Bloat",
+            " {} samples · Auto-scale Y-Axis • up to 30 FPS",
             self.data.samples
         );
         let right = "Keys: [1/2/3] Toggle Traces • [Space] Pause/Resume • +/- zoom ";
@@ -821,6 +941,39 @@ mod tests {
         assert!(s.contains("4096 bytes dropped"));
     }
 
+    #[test]
+    fn live_headers_and_modes() {
+        let mut p = PlotView::new("COM7");
+        p.baud = 921600;
+        p.warning = Some(115200);
+        for i in 0..100 {
+            let x = f64::from(i) / 10.;
+            p.feed(format!("sin:{} cos:{}\r\n", x.sin(), x.cos()).as_bytes());
+        }
+        for plotter_mode in [
+            lowlvl_core::config::PlotMode::Minimal,
+            lowlvl_core::config::PlotMode::Advanced,
+        ] {
+            let cfg = lowlvl_core::config::Config {
+                plotter_mode,
+                ..Default::default()
+            };
+            let s = screen(|f| p.draw(f, f.area(), &pal(), &cfg, true));
+            assert!(
+                s.contains("COM7 @ 921600 baud")
+                    && s.contains("Garbled")
+                    && s.contains("115200")
+                    && s.contains("sin")
+                    && s.contains("cos"),
+                "{s}"
+            );
+            assert!(
+                s.chars().any(|c| ('\u{2801}'..='\u{28ff}').contains(&c)),
+                "{s}"
+            );
+            assert!(p.rate_button.width > 0 && p.mode_button.width > 0);
+        }
+    }
     #[test]
     fn plotter_draws_series_and_legend() {
         let mut p = PlotView::new("COM7");

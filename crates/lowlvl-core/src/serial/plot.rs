@@ -10,14 +10,32 @@ pub const MAX_SERIES: usize = 16;
 /// Parse one line into `(label, value)` fields. Unlabelled values get `None`.
 pub fn parse_line(line: &str) -> Option<Vec<(Option<String>, f64)>> {
     let mut out = Vec::new();
-    for field in line
-        .split([',', '\t', ' '])
-        .map(str::trim)
-        .filter(|f| !f.is_empty())
-    {
-        let (label, value) = match field.rsplit_once([':', '=']) {
-            Some((l, v)) => (Some(l.trim().to_string()), v.trim()),
-            None => (None, field),
+    let mut tokens = line
+        .split(|c: char| c == ',' || c.is_ascii_whitespace())
+        .filter(|s| !s.is_empty())
+        .peekable();
+    while let Some(field) = tokens.next() {
+        let (label, value) = if let Some((label, value)) = field.rsplit_once([':', '=']) {
+            (
+                Some(label.to_string()),
+                if value.is_empty() {
+                    tokens.next().unwrap_or_default()
+                } else {
+                    value
+                },
+            )
+        } else if let Some(rest) = tokens.peek().and_then(|s| s.strip_prefix([':', '='])) {
+            tokens.next();
+            (
+                Some(field.to_string()),
+                if rest.is_empty() {
+                    tokens.next().unwrap_or_default()
+                } else {
+                    rest
+                },
+            )
+        } else {
+            (None, field)
         };
         match value.parse::<f64>() {
             Ok(v) if v.is_finite() => out.push((label.filter(|l| !l.is_empty()), v)),
@@ -170,8 +188,8 @@ mod tests {
         );
         assert_eq!(
             parse_line("temp: 21.5"),
-            Some(vec![(None, 21.5)]),
-            "space splits the label off"
+            Some(vec![(Some("temp".into()), 21.5)]),
+            "retain a label separated from its value by whitespace"
         );
         assert_eq!(parse_line("Booting..."), None);
         assert_eq!(parse_line("a b c"), None);
@@ -212,4 +230,26 @@ mod tests {
         assert_eq!(p.series.len(), MAX_SERIES);
         assert_eq!(p.series[0].name, "value 1");
     }
+}
+
+#[test]
+fn arduino_stream_formats() {
+    for (line, a, b, x, y) in [
+        (" sin:0.482 cos:0.876\r\n", "sin", "cos", 0.482, 0.876),
+        ("temp:21.5,hum:40", "temp", "hum", 21.5, 40.),
+        ("V_bus=3.28 I_load=142", "V_bus", "I_load", 3.28, 142.),
+        ("a = -3.5, b: 2.0\n", "a", "b", -3.5, 2.),
+    ] {
+        assert_eq!(
+            parse_line(line).unwrap(),
+            [(Some(a.into()), x), (Some(b.into()), y)]
+        );
+    }
+    for line in ["1 2 3", "1, 2, 3\r\n", "1\t2\t3"] {
+        assert_eq!(
+            parse_line(line).unwrap(),
+            [(None, 1.), (None, 2.), (None, 3.)]
+        );
+    }
+    assert_eq!(parse_line("3.28"), Some(vec![(None, 3.28)]));
 }

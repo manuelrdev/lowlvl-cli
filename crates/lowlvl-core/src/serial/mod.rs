@@ -4,9 +4,11 @@
 
 pub mod esp_trace;
 pub mod plot;
+mod signal;
+pub use signal::{NoiseWindow, sketch_baud};
 
 /// Longest line kept before a forced break (protects memory and layout).
-pub const MAX_LINE_BYTES: usize = 4096;
+pub const MAX_LINE_BYTES: usize = 512;
 
 /// Turns a raw byte stream into lines. Handles `\n`, `\r\n` and lone `\r`
 /// (including a `\r` / `\n` pair split across two reads) and decodes UTF-8
@@ -36,7 +38,21 @@ impl LineAssembler {
                 _ => {
                     self.buf.push(b);
                     if self.buf.len() >= MAX_LINE_BYTES {
-                        out.push(self.take());
+                        let mut end = self.buf.len();
+                        // Carry a partial UTF-8 scalar across a forced break.
+                        let start = end - 4;
+                        for i in (start..end).rev() {
+                            if self.buf[i] & 0xc0 != 0x80 {
+                                if std::str::from_utf8(&self.buf[i..])
+                                    .is_err_and(|e| e.error_len().is_none())
+                                {
+                                    end = i;
+                                }
+                                break;
+                            }
+                        }
+                        out.push(String::from_utf8_lossy(&self.buf[..end]).into_owned());
+                        self.buf.drain(..end);
                     }
                 }
             }

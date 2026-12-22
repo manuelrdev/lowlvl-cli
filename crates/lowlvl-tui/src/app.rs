@@ -300,7 +300,8 @@ impl App {
         {
             return Duration::from_millis(80);
         }
-        let needs_timer = self.restart_trigger.pending()
+        let needs_timer = self.desk.detached_port.is_some()
+            || self.restart_trigger.pending()
             || self.diags.toast_until.is_some()
             || self.lsp.as_ref().is_some_and(LspState::has_pending)
             || self.status.is_some();
@@ -316,6 +317,7 @@ impl App {
             self.watch_plot();
             return;
         }
+        self.poll_detached_rate();
         self.poll_package();
         self.maybe_check_boards();
         self.frame = self.frame.wrapping_add(1);
@@ -389,6 +391,10 @@ impl App {
 
     pub fn handle_event(&mut self, ev: AppEvent) {
         self.dirty = true;
+        if let AppEvent::Serial(ev) = ev {
+            self.serial_event(ev);
+            return;
+        }
         if matches!(ev, AppEvent::Term(Event::Mouse(_) | Event::Paste(_))) {
             self.desk.last_escape = None;
         }
@@ -410,6 +416,7 @@ impl App {
         }
         if self.ws.active().id != from {
             self.switch_context();
+            self.sync_sketch();
             if !matches!(self.ws.active().content, Content::Editor(_)) {
                 self.desk.bridge.disconnect();
             }
@@ -987,11 +994,7 @@ impl App {
         {
             self.screen = f.area();
             let connected = self.serial.contains_key(&v.port);
-            if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
-                v.advanced(f, f.area(), &self.pal, &self.config.studio);
-            } else {
-                v.render(f, f.area(), &self.pal, connected);
-            }
+            v.draw(f, f.area(), &self.pal, &self.config, connected);
             if !connected {
                 f.render_widget(
                     ratatui::widgets::Paragraph::new(if w.paused {
@@ -1225,23 +1228,7 @@ impl App {
             Content::Doctor(view) => view.render(f, area, &pal),
             Content::Manager(m) => m.render(f, area, &pal, focused, spinner),
             Content::Serial(v) => v.render(f, area, &pal, focused),
-            Content::Plot(p) => {
-                if self.config.plotter_mode == lowlvl_core::config::PlotMode::Advanced {
-                    if p.data.capacity != self.config.studio.samples.clamp(16, 2048) {
-                        p.data
-                            .set_capacity(self.config.studio.samples.clamp(16, 2048));
-                    }
-                    if p.scope.preset != self.config.studio.trigger {
-                        p.scope.preset.clone_from(&self.config.studio.trigger);
-                        p.scope.trigger.clone_from(&p.scope.preset);
-                    }
-                    p.advanced(f, area, &pal, &self.config.studio);
-                } else {
-                    p.scope.preset.clear();
-                    p.scope.trigger = "Auto".into();
-                    p.render(f, area, &pal, plot_connected);
-                }
-            }
+            Content::Plot(p) => p.draw(f, area, &pal, &self.config, plot_connected),
             Content::Memory(m) => m.render(f, area, &pal, focused),
         }
     }
@@ -1383,7 +1370,12 @@ impl App {
             let board = self.board_name(info);
             lines.push((format!("Board: {board}"), Health::Ok));
             lines.push((
-                format!("Port: {port} @ {}", self.config.serial.default_baud),
+                format!(
+                    "Port: {port} @ {}",
+                    self.serial
+                        .get(&port)
+                        .map_or_else(|| self.monitor_settings().0, |c| c.session.baud)
+                ),
                 Health::Ok,
             ));
         }
@@ -1443,7 +1435,7 @@ impl App {
         }
         let active_serial = match &self.ws.active().content {
             Content::Serial(serial) => Some((serial.port.as_str(), Some(serial.baud))),
-            Content::Plot(plot) => Some((plot.port.as_str(), None)),
+            Content::Plot(plot) => Some((plot.port.as_str(), Some(plot.baud))),
             _ => None,
         };
         let port = self

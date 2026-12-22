@@ -595,7 +595,7 @@ int main() {
       }
       if(S.win===4&&"pmgrabd".includes(c)){
         e.preventDefault();if(c==="d")return detach();
-        if(c==="p")paused=!paused;else if(c==="m")scope.advanced=!scope.advanced;
+        if(c==="b")return cycleBaud();if(c==="p")paused=!paused;else if(c==="m")scope.advanced=!scope.advanced;
         else{scope.advanced=true;scopeAction(c);}renderPlot();return;
       }
       if([5,6].includes(S.win)&&c==="f"){e.preventDefault();root.querySelector(".t-win:not([hidden]) input")?.focus();return;}
@@ -829,7 +829,7 @@ int main() {
     if(!detached){inlinePlot=true;split=false;setWin(2);return;}
     const doc=detached.document;doc.title="lowlvl-cli · "+t("Browser simulation");
     const pre=doc.createElement("pre");pre.style="font:16px/20px monospace;height:95vh;overflow:hidden;white-space:pre";
-    doc.body.style="background:#141622;color:#b8e2ff";doc.body.append(pre);
+    doc.body.style="background:#141622;color:#b8e2ff";doc.body.append(pre);pre.onclick=$("st-plot").onclick;
     doc.onkeydown=e=>{if(e.key==="Escape")detached.close();};
     renderPlot();
   }
@@ -984,7 +984,7 @@ int main() {
       case "serial":setWin(3);$("st-term").focus({preventScroll:true});return;
       case "packages":setWin(5);$("st-term").focus({preventScroll:true});return;
       case "probe":probe=(probe+1)%3;break;
-      case "baud":S.baud=S.baud===115200?9600:115200;$("st-port").textContent=S.ex.port+" · "+S.baud+" baud";break;
+      case "baud":cycleBaud();break;
       case "update":check=`v${model.version} → ${$("version-text").textContent}`;break;
       case "about":check=`lowlvl-cli v${model.version}\nApache-2.0 · $LOWLVL_HOME\n${t("Browser simulation")}`;break;
       case "meter":cycleMeter();break;
@@ -1205,7 +1205,7 @@ int main() {
       serialPush(line);
       plotLine(line);
     }
-    if (S.partial.length > 2000) { serialPush(S.partial); S.partial = ""; }
+    while(S.partial.length>=512){serialPush(S.partial.slice(0,512));S.partial=S.partial.slice(512);}
   }
   function renderSerial(force) {
     const el = $("st-serial");
@@ -1316,7 +1316,16 @@ int main() {
     else hiddenSeries.add(i);
     renderPlot();
   }
+  function cycleBaud(){
+    const rates=[9600,19200,38400,57600,115200,230400,460800,921600];
+    S.baud=rates.find(n=>n>S.baud)||9600;
+    S.partial="";
+    $("st-port").textContent=`${S.ex.port} · ${S.baud} baud`;
+    renderStatus();renderPlot();
+  }
   $("st-plot").onclick = e => {
+    if(e.target.dataset.plotControl==="baud")cycleBaud();
+    if(e.target.dataset.plotControl==="mode"){scope.advanced=!scope.advanced;renderPlot();}
     const b = e.target.closest("[data-trace]");
     if (b) toggleTrace(b.dataset.trace);
     if (e.target.dataset.scope) scopeAction(e.target.dataset.scope);
@@ -1325,11 +1334,13 @@ int main() {
   const sampleTimes = new Map();
   function plotLine(line) {
     if (paused) return;
-    const pairs = line.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/g);
-    if (!pairs) return;
-    for (const p of pairs) {
-      const m = p.match(/([A-Za-z_][\w ]*?)[:=]\s*(-?\d+(?:\.\d+)?)/);
-      const name = m[1].trim();
+    const tokens=line.trim().replace(/\s*([:=])\s*/g,"$1").split(/[\s,]+/);
+    let index=0;
+    for(const token of tokens){
+      const m=token.match(/^(?:([^:=]+)[:=])?([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)$/);
+      if(!m||!Number.isFinite(Number(m[2])))continue;
+      const name=m[1]||S.plotOrder[index]||"value "+(index+1);
+      index++;
       if (!S.plot.has(name)) { if (S.plotOrder.length >= 4) continue; S.plot.set(name, []); sampleTimes.set(name, []); S.plotOrder.push(name); }
       const arr = S.plot.get(name);
       arr.push(Number(m[2]));
@@ -1399,7 +1410,7 @@ int main() {
     const keys=advanced?["+","-","r","a","b","x","g","p"]:["p"];
     const controls=keys.map(key=>`<button data-scope="${key}">${key.toUpperCase()} ${tr(({p:"Preferences",g:"Grid",r:"Reset"})[key]||"")}</button>`).join(" ");
     const legend=names.map((name,i)=>`<button data-trace="${i+1}" aria-pressed="${!hiddenSeries.has(i)}" class="c-s${i}">${i+1} ${esc(name)} ${S.plot.get(name).at(-1)}</button>`).join(" ");
-    const header=`<span class="scope-menu">${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
+    const header=`<span class="scope-menu">● ${esc(S.ex.port)} @ ${S.baud||115200} baud <button data-plot-control="baud">[${altLabel()}+B] ${tr("Baud")}</button> <button data-plot-control="mode">[${altLabel()}+M] ${tr("Mode")}: ${tr(advanced?"Advanced":"Minimal")}</button></span>\n<span class="scope-menu">${legend} <button data-trace=" ">[Space] ${tr(paused?"Resume":"Pause")}</button> ${controls}</span>`;
     if(!names.length){el.innerHTML=header+"\n"+tr("Run a sketch to plot values");return;}
     const axes=advanced&&scope.axes;
     const w=Math.max(20,Math.min(cols(el),132)-(axes?11:2)), h=Math.max(6,Math.floor(el.clientHeight/(parseFloat(getComputedStyle(el).lineHeight)||19))-7);
@@ -1498,7 +1509,7 @@ int main() {
     digitalRead(p) { if (p === 2) return S.button ? 0 : 1; const s = S.pins.get(p); return s ? s.v : 0; },
     analogRead(p) { return p === 14 ? Math.max(0, Math.min(1023, S.pot + Math.round((Math.random() - 0.5) * 6))) : 300 + Math.round(Math.random() * 20); },
     tone() {},
-    serialBegin(baud) { S.baud = baud; renderStatus(); $("st-port").textContent = `${S.ex.port} · ${baud} baud`; },
+    serialBegin(baud) { S.baud = baud; renderStatus();renderPlot(); $("st-port").textContent = `${S.ex.port} · ${baud} baud`; },
     serialWrite: (s) => serialWrite(s),
   };
 
@@ -1700,6 +1711,9 @@ int main() {
     S.ex = EXAMPLES.find((x) => x.id === id) || EXAMPLES[0];
     if(!retain)buffers.delete(id);
     code.value = textFor(id);
+    const src=code.value.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"/g," ");
+    S.baud=Number(src.match(/\bSerial\s*\.\s*begin\s*\(\s*(\d+)[uUlL]*\s*[,)]/)?.[1])||115200;
+    $("st-port").textContent=`${S.ex.port} · ${S.baud} baud`;
     if(id===secondary)secondary=id==="header"?"sensor":"header";
     fileTabs();
     $("console").textContent="";
@@ -1708,7 +1722,7 @@ int main() {
     S.serial = []; S.partial = ""; S.plot = new Map(); S.plotOrder = []; sampleTimes.clear();
     $("st-tab-editor").textContent = "2: "+t("Code Studio");
     $("st-board-name").textContent = S.ex.board;
-    $("st-port").textContent = `${S.ex.port} · 115200 baud`;
+    $("st-port").textContent = `${S.ex.port} · ${S.baud} baud`;
     root.querySelector(".board-pcb").hidden = S.ex.kind === "cpp";
     setStep(S.ex.hint || "Ready. Press Upload / Run.", 0);
     setMem(0, 0);

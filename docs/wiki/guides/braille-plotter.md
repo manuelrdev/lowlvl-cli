@@ -17,6 +17,18 @@ Open **Preferences → Braille Plotter** or press [[P]] on the graph. Choose **M
 
 Call `Serial.begin(115200);` once in `setup()`. Use the same port and baud in the monitor. Close other programs using that port. Open the plotter after upload and check that the board resumed sending data.
 
+The monitor and plotter follow the numeric rate in Serial.begin when you switch sketches or upload. Check the port and baud above the graph. Opt+M on macOS or Alt+M on Windows and Linux changes the plot mode.
+
+A garbled data warning suggests a baud mismatch. Press Opt+B or Alt+B to reconnect at the suggested rate. F3 in Serial lets you choose another rate. Hex mode disables this warning for binary data.
+
+```text
+sin:0.482 cos:0.876
+temp:21.5,hum:40
+V_bus=3.28 I_load=142
+1 2 3
+-3.28
+```
+
 ## 2. Send a complete sample on every line
 
 Use one of these patterns inside `loop()`. Keep the number, order and spelling of channels stable. Finish each record with a newline. For a standalone Arduino C++ source file, include `<Arduino.h>`.

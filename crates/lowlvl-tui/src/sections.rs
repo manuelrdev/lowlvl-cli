@@ -19,7 +19,7 @@ Code Studio   Alt+1..9 tabs · Alt+W close · Alt+N new · Alt+O open · Alt+E e
               Alt+S / Alt+F4 split · Alt+P plot · Alt+L link · Alt+F8 problems
               Ctrl+S save · Ctrl+R verify · Ctrl+U run
 Serial        Alt+P pause · Alt+C clear · Alt+H hex · Alt+T time · Alt+B baud · Alt+D decode
-Plotter       Alt+P pause · Alt+M mode · Alt+G grid · Alt+R reset · Alt+A/B cursors · Alt+D detach
+Plotter       Alt+P pause · Alt+M mode · Alt+G grid · Alt+R reset · Alt+B baud · A/B cursors · Alt+D detach
 Packages      Alt+I install · Alt+D remove · Alt+1/2/3 presets · Alt+F filter
 Preferences   Alt+T themes · Alt+D doctor · Alt+U update · Alt+P plot · Alt+F search
 
@@ -45,12 +45,20 @@ impl App {
             2 => "Alt+1..9 Tabs · Alt+W Close · Alt+P Plot · Alt+F8 Problems",
             3 => "Alt+P Pause · Alt+C Clear · Alt+H Hex · Alt+T Time · Alt+B Baud · Alt+D Decode",
             4 => {
-                "Alt+P Pause · Alt+M Mode · Alt+G Grid · Alt+R Reset · Alt+A/B Cursors · Alt+D Detach"
+                "Alt+P Pause · Alt+M Mode · Alt+G Grid · Alt+R Reset · Alt+B Baud · A/B Cursors · Alt+D Detach"
             }
             5 => "Alt+I Install · Alt+D Remove · Alt+1/2/3 Presets · Alt+F Filter",
             6 => "Alt+T Themes · Alt+D Doctor · Alt+U Update · Alt+P Plot · Alt+F Search",
             _ => return None,
         })
+    }
+
+    pub(crate) fn toggle_plot_mode(&mut self) {
+        self.config.plotter_mode = if self.config.plotter_mode == PlotMode::Advanced {
+            PlotMode::Minimal
+        } else {
+            PlotMode::Advanced
+        };
     }
     pub(crate) fn section_key(&mut self, k: &KeyEvent) -> bool {
         if let Some(mut choice) = self.desk.choice.take() {
@@ -114,6 +122,9 @@ impl App {
         {
             self.workspace_tab(c as u8 - b'0');
             return true;
+        }
+        if solo && k.code == K::F(3) {
+            return self.section_key(&KeyEvent::new(K::Char('b'), M::ALT));
         }
         if k.modifiers != M::ALT {
             if solo {
@@ -190,24 +201,20 @@ impl App {
                 'd' => v.filters.esp_decoder = !v.filters.esp_decoder,
                 'b' => {
                     let port = v.port.clone();
-                    let baud = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600]
-                        .into_iter()
-                        .find(|b| *b > v.baud)
-                        .unwrap_or(9600);
-                    self.set_baud(&port, &baud.to_string());
+                    let (baud, suggestion) = (v.baud, v.warning);
+                    self.baud_shortcut(&port, baud, suggestion);
                 }
                 _ => return false,
             },
             Content::Plot(v) => match key {
                 'p' => v.paused = !v.paused,
-                'm' => {
-                    self.config.plotter_mode = if self.config.plotter_mode == PlotMode::Advanced {
-                        PlotMode::Minimal
-                    } else {
-                        PlotMode::Advanced
-                    }
+                'm' => self.toggle_plot_mode(),
+                'b' => {
+                    let port = v.port.clone();
+                    let (baud, suggestion) = (v.baud, v.warning);
+                    self.baud_shortcut(&port, baud, suggestion);
                 }
-                'g' | 'a' | 'b' | 'r' => {
+                'g' | 'a' | 'r' => {
                     if key == 'r' && self.config.plotter_mode == PlotMode::Minimal {
                         v.data.set_capacity(512);
                     } else {

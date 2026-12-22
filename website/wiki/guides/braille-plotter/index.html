@@ -128,6 +128,13 @@
 <p>Open <strong>Preferences → Braille Plotter</strong> or press <kbd>P</kbd> on the graph. Choose <strong>Minimal</strong> for live trends and <strong>Advanced</strong> for axes, a graticule and cursors. Set the sample interval to match the firmware before reading timing. Choose channel units and scales that match the values you send.</p>
 <h2 id="1-start-the-serial-connection">1. Start the serial connection<a class="anchor" href="#1-start-the-serial-connection" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Call <code translate="no">Serial.begin(115200);</code> once in <code translate="no">setup()</code>. Use the same port and baud in the monitor. Close other programs using that port. Open the plotter after upload and check that the board resumed sending data.</p>
+<p>The monitor and plotter follow the numeric rate in Serial.begin when you switch sketches or upload. Check the port and baud above the graph. Opt+M on macOS or Alt+M on Windows and Linux changes the plot mode.</p>
+<p>A garbled data warning suggests a baud mismatch. Press Opt+B or Alt+B to reconnect at the suggested rate. F3 in Serial lets you choose another rate. Hex mode disables this warning for binary data.</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">sin:0.482 cos:0.876
+temp:21.5,hum:40
+V_bus=3.28 I_load=142
+1 2 3
+-3.28</code></pre></div>
 <h2 id="2-send-a-complete-sample-on-every-line">2. Send a complete sample on every line<a class="anchor" href="#2-send-a-complete-sample-on-every-line" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Use one of these patterns inside <code translate="no">loop()</code>. Keep the number, order and spelling of channels stable. Finish each record with a newline. For a standalone Arduino C++ source file, include <code translate="no">&lt;Arduino.h&gt;</code>.</p>
 <div class="code" data-lang="cpp"><div class="code-head"><span>Single channel</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">int val = analogRead(A0);

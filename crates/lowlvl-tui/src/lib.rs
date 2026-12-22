@@ -143,11 +143,12 @@ pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std
         let mut stop_signal = std::pin::pin!(stop_signal());
         let mut next_plot = std::time::Instant::now();
         loop {
-            // Drain bursty input immediately but draw at most one plot frame per 50 ms.
+            // Drain bursty input immediately but draw at most one streaming frame per 33 ms.
             let now = std::time::Instant::now();
-            if app.dirty && (!app.live_plot() || now >= next_plot) {
-                if app.live_plot() {
-                    next_plot = now + Duration::from_millis(50);
+            let streaming = app.live_plot() || !app.serial.is_empty();
+            if app.dirty && (!streaming || now >= next_plot) {
+                if streaming {
+                    next_plot = now + Duration::from_millis(33);
                 }
                 tui.terminal.draw(|f| app.render(f))?;
                 app.dirty = false;
@@ -164,7 +165,7 @@ pub fn run_with_plotter(opts: LaunchOptions, plot: Option<(String, u32)>) -> std
             if !enabled && let Some(task) = meter.take() {
                 task.abort();
             }
-            let timeout = if app.live_plot() && app.dirty {
+            let timeout = if streaming && app.dirty {
                 next_plot.saturating_duration_since(std::time::Instant::now())
             } else {
                 app.tick_interval()

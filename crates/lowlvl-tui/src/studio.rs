@@ -22,6 +22,10 @@ use ratatui::{
 };
 #[derive(Default)]
 pub struct Desk {
+    pub sketch_baud: Option<u32>,
+    pub detached_port: Option<(String, std::time::Instant)>,
+    pub upload_baud: Option<u32>,
+
     pub(crate) choice: Option<crate::sections::Choice>,
     pub choice_area: Rect,
     pub plot_button: Rect,
@@ -105,6 +109,9 @@ impl App {
         }
     }
     pub(crate) fn workspace_tab(&mut self, n: u8) {
+        if matches!(n, 3 | 4) {
+            self.sync_sketch();
+        }
         if matches!(self.ws.active().content, Content::Manager(_))
             && ((1..=6).contains(&n) || ((7..=8).contains(&n) && self.unlocked((n - 7) as usize)))
         {
@@ -383,11 +390,7 @@ impl App {
             let right = Rect::new(r.x + r.width / 2, r.y, r.width - r.width / 2, r.height);
             r.width /= 2;
             self.desk.plot_area = right;
-            if self.config.plotter_mode == PlotMode::Advanced {
-                v.advanced(f, right, p, &self.config.studio);
-            } else {
-                v.render(f, right, p, self.serial.contains_key(port));
-            }
+            v.draw(f, right, p, &self.config, self.serial.contains_key(port));
         }
         if self.code_split()
             && r.width >= 56
@@ -471,9 +474,36 @@ impl App {
             }
             return;
         }
+        if click && self.overlays.is_empty() && self.desk.dialog.is_none() {
+            let plot = if self.desk.plot_area.contains(pt) {
+                self.desk
+                    .inline
+                    .as_ref()
+                    .and_then(|port| {
+                        self.ws
+                            .index_of(&crate::workspace::WindowKey::Plot(port.clone()))
+                    })
+                    .map(|i| &self.ws.windows()[i].content)
+            } else {
+                Some(&self.ws.active().content)
+            };
+            if let Some(Content::Plot(v)) = plot {
+                if v.mode_button.contains(pt) {
+                    self.toggle_plot_mode();
+                    return;
+                }
+                if v.rate_button.contains(pt) {
+                    let port = v.port.clone();
+                    let baud = v.baud;
+                    let suggestion = v.warning;
+                    self.baud_shortcut(&port, baud, suggestion);
+                    return;
+                }
+            }
+        }
         if self.desk.standalone.is_some() {
             if let Content::Plot(v) = &mut self.ws.active_mut().content {
-                v.pointer(self.screen, m, &self.config.studio);
+                v.pointer(v.chart, m, &self.config.studio);
             }
             return;
         }
@@ -485,7 +515,7 @@ impl App {
                 .index_of(&crate::workspace::WindowKey::Plot(port.clone()))
             && let Content::Plot(v) = &mut self.ws.windows_mut()[i].content
         {
-            v.pointer(self.desk.plot_area, m, &self.config.studio);
+            v.pointer(v.chart, m, &self.config.studio);
             return;
         }
         if self.desk.dialog.is_some() {
@@ -689,6 +719,10 @@ impl App {
             return;
         }
         if let Content::Plot(v) = &mut self.ws.active_mut().content {
+            let main = v.chart;
+            if !main.contains(pt) {
+                return;
+            }
             if self.config.plotter_mode == PlotMode::Advanced {
                 if click && y == main.y && x >= main.x {
                     let mut col = main.x;

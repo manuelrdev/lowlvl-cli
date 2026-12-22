@@ -13,7 +13,7 @@ Ctrl+1 through Ctrl+8 switch workspaces. Esc goes back. Press Esc twice for Home
 | Code Studio | Tabs, close, new, open, examples | `Opt+1..9` `Opt+W` `Opt+N` `Opt+O` `Opt+E` | `Alt+1..9` `Alt+W` `Alt+N` `Alt+O` `Alt+E` |
 | Code Studio | Split, alternate split, plotter, link, problems | `Opt+S` `Opt+F4` `Opt+P` `Opt+L` `Opt+F8` | `Alt+S` `Alt+F4` `Alt+P` `Alt+L` `Alt+F8` |
 | Serial | Pause, clear, hex, timestamps, baud, decoder | `Opt+P` `Opt+C` `Opt+H` `Opt+T` `Opt+B` `Opt+D` | `Alt+P` `Alt+C` `Alt+H` `Alt+T` `Alt+B` `Alt+D` |
-| Plotter | Pause, mode, grid, reset, cursor A, cursor B, detach | `Opt+P` `Opt+M` `Opt+G` `Opt+R` `Opt+A` `Opt+B` `Opt+D` | `Alt+P` `Alt+M` `Alt+G` `Alt+R` `Alt+A` `Alt+B` `Alt+D` |
+| Plotter | Pause, mode, grid, reset, cursor A, baud, detach | `Opt+P` `Opt+M` `Opt+G` `Opt+R` `Opt+A` `Opt+B` `Opt+D` | `Alt+P` `Alt+M` `Alt+G` `Alt+R` `Alt+A` `Alt+B` `Alt+D` |
 | Packages | Install, remove, Student, Firmware, Pro Probe, filter | `Opt+I` `Opt+D` `Opt+1` `Opt+2` `Opt+3` `Opt+F` | `Alt+I` `Alt+D` `Alt+1` `Alt+2` `Alt+3` `Alt+F` |
 | Preferences | Themes, doctor, update, plotter, search | `Opt+T` `Opt+D` `Opt+U` `Opt+P` `Opt+F` | `Alt+T` `Alt+D` `Alt+U` `Alt+P` `Alt+F` |
 

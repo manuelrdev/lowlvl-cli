@@ -24,6 +24,7 @@ use std::time::Duration;
 
 pub struct SerialConn {
     pub session: SerialSession,
+    noise: lowlvl_core::serial::NoiseWindow,
 }
 
 /// A port released so an upload can use it.
@@ -53,16 +54,87 @@ impl App {
             .map(|p| p.name.clone())
     }
 
-    fn monitor_settings(&self) -> (u32, Filters) {
+    pub(crate) fn sync_sketch(&mut self) {
+        let Content::Editor(ed) = &self.ws.active().content else {
+            return;
+        };
+        let rate = lowlvl_core::serial::sketch_baud(ed.rope().chars());
+        self.desk.sketch_baud = rate;
+        if let Some(port) = self.monitor_port() {
+            let baud = rate.unwrap_or_else(|| self.monitor_settings().0);
+            self.change_baud(&port, baud, false);
+        }
+    }
+    pub(crate) fn baud_shortcut(&mut self, port: &str, baud: u32, suggested: Option<u32>) {
+        let next = suggested.unwrap_or_else(|| {
+            BAUD_RATES
+                .iter()
+                .copied()
+                .find(|b| *b > baud)
+                .unwrap_or(9600)
+        });
+        self.change_baud(port, next, true);
+    }
+    pub(crate) fn change_baud(&mut self, port: &str, baud: u32, force: bool) {
+        if !(300..=5_000_000).contains(&baud) {
+            return;
+        }
+        let connected = self.serial.get(port).map(|c| c.session.baud);
+        let reconnect = connected.is_some_and(|old| old != baud || force);
+        if reconnect {
+            self.disconnect(port, false, "");
+        }
+        for v in self.serial_views(port) {
+            if v.baud != baud || force {
+                v.baud = baud;
+                v.reset_clock();
+                v.warning = None;
+            }
+        }
+        for v in self.plot_views(port) {
+            if v.baud != baud || force {
+                v.reset_baud(baud);
+            }
+        }
+        if self.desk.standalone.is_some()
+            || self
+                .desk
+                .detached_port
+                .as_ref()
+                .is_some_and(|(p, _)| p == port)
+        {
+            crate::detach::publish_rate(&self.package_root(), port, baud);
+        }
+        if let Some(w) = &mut self.desk.standalone {
+            w.baud = baud;
+            w.last_rate = Some(baud.to_string());
+        }
+        if reconnect {
+            self.connect(port, baud);
+        }
+    }
+    pub(crate) fn monitor_settings(&self) -> (u32, Filters) {
         let env = self
             .project
             .as_ref()
             .and_then(|p| p.env(self.env_name.as_deref()))
             .map(|(_, e)| e);
-        let baud = env
-            .as_ref()
-            .and_then(|e| e.monitor_baud)
-            .unwrap_or(self.config.serial.default_baud);
+        let baud = self
+            .desk
+            .sketch_baud
+            .or_else(|| env.as_ref().and_then(|e| e.monitor_baud))
+            .unwrap_or({
+                if self.config.serial.default_baud == 921600
+                    && !self
+                        .monitor_port()
+                        .and_then(|p| self.board_target(&p))
+                        .is_some_and(|b| b.starts_with("esp32:"))
+                {
+                    115200
+                } else {
+                    self.config.serial.default_baud
+                }
+            });
         let names = env
             .as_ref()
             .map(|e| e.monitor_filters.clone())
@@ -129,7 +201,11 @@ impl App {
     }
 
     pub fn open_serial_on(&mut self, port: &str, plot: bool) {
-        let (baud, filters) = self.monitor_settings();
+        if matches!(self.ws.active().content, Content::Editor(_)) {
+            self.sync_sketch();
+        }
+        let (default, filters) = self.monitor_settings();
+        let baud = self.serial.get(port).map_or(default, |c| c.session.baud);
         let key = if plot {
             WindowKey::Plot(port.into())
         } else {
@@ -139,7 +215,9 @@ impl App {
             self.open_window(key, Content::Home);
         } else {
             let content = if plot {
-                Content::Plot(Box::new(PlotView::new(port)))
+                let mut view = PlotView::new(port);
+                view.baud = baud;
+                Content::Plot(Box::new(view))
             } else {
                 let mut v = SerialView::new(
                     port,
@@ -159,7 +237,6 @@ impl App {
             }
         }
         if !self.serial.contains_key(port) {
-            let baud = self.serial_views(port).next().map_or(baud, |v| v.baud);
             self.connect(port, baud);
         }
     }
@@ -223,14 +300,32 @@ impl App {
         self.next_session += 1;
         match SerialSession::open(id, port, baud, self.serial_tx.clone()) {
             Ok(session) => {
-                self.serial.insert(port.to_string(), SerialConn { session });
+                self.serial.insert(
+                    port.to_string(),
+                    SerialConn {
+                        session,
+                        noise: Default::default(),
+                    },
+                );
                 let log = self.log_path(port);
                 let mut log_err = None;
+                let suffix = if self.desk.sketch_baud == Some(baud) {
+                    " (matched Serial.begin)"
+                } else {
+                    ""
+                };
+                for v in self.plot_views(port) {
+                    v.reset_baud(baud);
+                }
                 for v in self.serial_views(port) {
                     v.link = Link::Connected;
                     v.baud = baud;
                     v.reset_clock();
-                    v.note(format!("── connected to {port} at {baud} baud ──"), false);
+                    v.warning = None;
+                    v.note(
+                        format!("— connected to {port} at {baud} baud{suffix} —"),
+                        false,
+                    );
                     if v.filters.log2file
                         && v.log_path().is_none()
                         && let Err(e) = v.set_log(Some(log.clone()))
@@ -305,11 +400,26 @@ impl App {
                 let Some(port) = session_port(self, session) else {
                     return;
                 };
+                let suggested = self.desk.sketch_baud.unwrap_or(115200);
+                let garbled = self.serial.get_mut(&port).unwrap().noise.feed(&bytes);
                 let mut traces: Vec<Trace> = Vec::new();
+                let mut hex = false;
                 for v in self.serial_views(&port) {
+                    hex = v.filters.hexlify;
+                    v.warning = (garbled && !hex).then_some(suggested);
+                    if v.warning.is_some() {
+                        v.clear_partial();
+                        v.rx_bytes += bytes.len() as u64;
+                        continue;
+                    }
                     traces.extend(v.feed(&bytes));
                 }
                 for p in self.plot_views(&port) {
+                    p.warning = (garbled && !hex).then_some(suggested);
+                    if garbled {
+                        p.clear_partial();
+                        continue;
+                    }
                     p.feed(&bytes);
                 }
                 if !traces.is_empty() {
@@ -474,14 +584,19 @@ impl App {
                     _ => {}
                 }
             }
+            if self.desk.inline.as_deref() == Some(old) {
+                self.desk.inline = Some(new.name.clone());
+            }
             if self.selected_port.as_deref() == Some(old) {
                 self.selected_port = Some(new.name.clone());
             }
         }
         let baud = self.serial_views(&new.name).next().map(|v| v.baud);
         let has_plot = self.plot_views(&new.name).next().is_some();
-        let default = self.config.serial.default_baud;
+        let default = self.monitor_settings().0;
+        let target = self.desk.upload_baud.take();
         if let Some(b) = baud.or(has_plot.then_some(default)) {
+            let b = target.unwrap_or(b);
             self.connect(&new.name, b);
         }
     }
@@ -593,7 +708,7 @@ impl App {
         if self.serial.contains_key(port) {
             self.disconnect(port, false, "disconnected");
         } else {
-            let default = self.config.serial.default_baud;
+            let default = self.monitor_settings().0;
             let baud = self.serial_views(port).next().map_or(default, |v| v.baud);
             self.connect(port, baud);
         }
@@ -637,14 +752,7 @@ impl App {
         let Ok(baud) = value.parse::<u32>() else {
             return;
         };
-        if let Some(c) = self.serial.get_mut(port) {
-            c.session.set_baud(baud);
-        }
-        for v in self.serial_views(port) {
-            v.baud = baud;
-            v.note(format!("── baud rate {baud} ──"), false);
-        }
-        self.set_status(format!("{port}: {baud} baud"), false);
+        self.change_baud(port, baud, true);
     }
 
     // ---- memory inspector ---------------------------------------------------
@@ -884,9 +992,8 @@ impl App {
 
 /// Every way a Monitor or Plotter stops using a port must really close it:
 /// ports open in exclusive mode, so a leaked session would keep an upload (or
-/// the Arduino IDE) from opening the board. Linux only, like the engine's
-/// pty test: macOS ptys reject the speed ioctl serialport uses (`ENOTTY`).
-#[cfg(all(test, target_os = "linux"))]
+/// the Arduino IDE) from opening the board.
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod release_tests {
     use super::*;
     use crate::app::LaunchOptions;
@@ -977,6 +1084,56 @@ mod release_tests {
         });
     }
 
+    #[test]
+    fn sketch_sync_and_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_master, path) = board();
+        runtime().block_on(async {
+            let (mut a, _rx) = app(dir.path());
+            a.selected_port = Some(path.clone());
+            a.config.serial.default_baud = 921600;
+            a.open_serial_on(&path, false);
+            assert_eq!(a.serial[&path].session.baud, 115200);
+            a.open_serial_on(&path, true);
+            a.untitled("// Serial.begin(300);\nvoid setup(){Serial.begin(9600);}");
+            a.sync_sketch();
+            let id = a.serial[&path].session.id;
+            assert_eq!(a.serial[&path].session.baud, 9600);
+            a.serial_event(SerialEvent::Data {
+                session: id,
+                bytes: vec![0xff; 1024],
+            });
+            assert_eq!(a.serial_views(&path).next().unwrap().warning, Some(9600));
+            assert_eq!(a.plot_views(&path).next().unwrap().warning, Some(9600));
+            a.handle_key(KeyEvent::new(KeyCode::Char('4'), KeyModifiers::CONTROL));
+            a.handle_key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::ALT));
+            assert!(a.plot_views(&path).next().unwrap().warning.is_none());
+            assert_ne!(id, a.serial[&path].session.id);
+            a.set_baud(&path, "115200");
+            let next = a.serial[&path].session.id;
+            assert_ne!(id, next);
+            a.serial_event(SerialEvent::Data {
+                session: id,
+                bytes: b"stale:5\n".to_vec(),
+            });
+            a.serial_event(SerialEvent::Data {
+                session: next,
+                bytes: b"sin:0.482 cos:0.876\r\n".to_vec(),
+            });
+            let p = a.plot_views(&path).next().unwrap();
+            assert_eq!(p.baud, 115200);
+            assert!(p.warning.is_none());
+            assert_eq!(p.data.series[0].name, "sin");
+            assert_eq!(p.data.series[1].name, "cos");
+            a.serial_views(&path).next().unwrap().filters.hexlify = true;
+            a.serial_event(SerialEvent::Data {
+                session: next,
+                bytes: vec![0xff; 1024],
+            });
+            assert!(a.serial_views(&path).next().unwrap().warning.is_none());
+            assert!(a.plot_views(&path).next().unwrap().warning.is_none());
+        });
+    }
     #[test]
     fn an_upload_handoff_releases_the_port() {
         let dir = tempfile::tempdir().unwrap();

@@ -271,6 +271,8 @@ impl App {
     }
     pub(crate) fn build_selected(&mut self, intent: Intent) {
         self.switch_context();
+        self.sync_sketch();
+        self.desk.upload_baud = self.desk.sketch_baud;
         let home = self.package_root();
         self.desk.example = None;
         self.desk.staged = None;
@@ -986,6 +988,9 @@ impl App {
         ) else {
             return;
         };
+        if let Some(rate) = self.desk.upload_baud {
+            crate::detach::publish_rate(&self.package_root(), &port, rate);
+        }
         self.release_port(&port);
         let home = self.package_root();
         let task = tokio::spawn(async move {

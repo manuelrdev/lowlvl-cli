@@ -13,6 +13,38 @@ use std::{
     process::Command,
     time::{Duration, Instant},
 };
+fn port_key(port: &str) -> String {
+    port.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+pub(crate) fn read_rate(home: &Path, port: &str) -> Option<String> {
+    let path = home
+        .join("cache/port-locks")
+        .join(format!("{}.baud", port_key(port)));
+    if path.metadata().ok()?.len() > 12 {
+        return None;
+    }
+    std::fs::read_to_string(path).ok()
+}
+pub(crate) fn publish_rate(home: &Path, port: &str, rate: u32) {
+    use std::io::Write;
+    let dir = home.join("cache/port-locks");
+    if !dir.is_dir() {
+        return;
+    }
+    if let Ok(mut f) = tempfile::NamedTempFile::new_in(&dir)
+        && write!(f, "{rate}").is_ok()
+    {
+        let _ = f.persist(dir.join(format!("{}.baud", port_key(port))));
+    }
+}
 struct Locks {
     pause: File,
     reader: File,
@@ -21,16 +53,7 @@ impl Locks {
     fn new(home: &Path, port: &str) -> io::Result<Self> {
         let dir = home.join("cache/port-locks");
         std::fs::create_dir_all(&dir)?;
-        let name: String = port
-            .chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || c == '-' {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .collect();
+        let name = port_key(port);
         let open = |ext: &str| {
             File::options()
                 .read(true)
@@ -74,13 +97,48 @@ pub(crate) async fn reserve(home: &Path, port: &str) -> io::Result<Reservation> 
 }
 pub(crate) struct Watcher {
     port: String,
-    baud: u32,
+    pub(crate) baud: u32,
     locks: Locks,
+    pub(crate) last_rate: Option<String>,
     held: bool,
     next: Instant,
     pub paused: bool,
 }
 impl App {
+    pub(crate) fn poll_detached_rate(&mut self) {
+        let Some((port, next)) = &mut self.desk.detached_port else {
+            return;
+        };
+        if Instant::now() < *next {
+            return;
+        }
+        *next = Instant::now() + Duration::from_millis(250);
+        let port = port.clone();
+        if self.serial.contains_key(&port) {
+            self.desk.detached_port = None;
+            return;
+        }
+        if let Some(rate) = read_rate(&self.package_root(), &port)
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|r| (300..=5_000_000).contains(r))
+        {
+            for w in self.ws.windows_mut() {
+                match &mut w.content {
+                    Content::Serial(v) if v.port == port && v.baud != rate => {
+                        v.baud = rate;
+                        v.reset_clock();
+                        v.warning = None;
+                        self.dirty = true;
+                    }
+                    Content::Plot(v) if v.port == port && v.baud != rate => {
+                        v.reset_baud(rate);
+                        self.dirty = true;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
     pub(crate) fn start_plot(&mut self, port: String, baud: u32) -> io::Result<()> {
         let locks = Locks::new(&self.package_root(), &port)?;
         self.overlays.clear();
@@ -88,7 +146,12 @@ impl App {
             WindowKey::Plot(port.clone()),
             Content::Plot(Box::new(PlotView::new(&port))),
         );
+        let last_rate = read_rate(&self.package_root(), &port);
+        if last_rate.as_deref().and_then(|s| s.parse().ok()) == Some(baud) {
+            self.desk.sketch_baud = Some(baud);
+        }
         self.desk.standalone = Some(Watcher {
+            last_rate,
             port,
             baud,
             locks,
@@ -109,6 +172,20 @@ impl App {
         let mut w = self.desk.standalone.take().unwrap();
         w.next = Instant::now() + Duration::from_millis(80);
         w.paused = w.locks.paused();
+        if let Some(value) = read_rate(&self.package_root(), &w.port)
+            && Some(&value) != w.last_rate.as_ref()
+        {
+            if let Ok(rate) = value.trim().parse::<u32>()
+                && (300..=5_000_000).contains(&rate)
+            {
+                if rate != w.baud {
+                    self.disconnect(&w.port, false, "");
+                }
+                w.baud = rate;
+                self.desk.sketch_baud = Some(rate);
+            }
+            w.last_rate = Some(value);
+        }
         if w.paused && w.held {
             self.disconnect(&w.port, false, "");
             let _ = w.locks.reader.unlock();
@@ -137,7 +214,7 @@ impl App {
         let baud = self
             .serial
             .get(&port)
-            .map_or(self.config.serial.default_baud, |c| c.session.baud);
+            .map_or_else(|| self.monitor_settings().0, |c| c.session.baud);
         let args = [
             std::env::current_exe().and_then(|p| {
                 p.into_os_string()
@@ -167,6 +244,8 @@ impl App {
         match result {
             Ok(()) => {
                 self.disconnect(&port, false, "Detached plotter");
+                self.desk.detached_port = Some((port.clone(), Instant::now()));
+                publish_rate(&self.package_root(), &port, baud);
                 self.desk.inline = None;
                 self.set_status("Plotter launched in another terminal", false);
             }
