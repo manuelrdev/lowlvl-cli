@@ -4,6 +4,9 @@
 
 use lowlvl_core::paths::AppPaths;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
+use std::time::Duration;
 
 #[derive(Debug, Clone, Default)]
 pub struct Toolbox {
@@ -11,6 +14,8 @@ pub struct Toolbox {
     /// Arduino data folders (each has `packages/`).
     arduino: Vec<PathBuf>,
     pub cache: PathBuf,
+    cc: OnceLock<Option<PathBuf>>,
+    cxx: OnceLock<Option<PathBuf>>,
 }
 
 /// The Arduino AVR core: `Arduino.h`, `wiring*.c` and the bundled libraries.
@@ -81,6 +86,7 @@ impl Toolbox {
                 .map(|p| p.cache_dir)
                 .unwrap_or_else(std::env::temp_dir)
                 .join("learn"),
+            ..Self::default()
         }
     }
 
@@ -107,9 +113,7 @@ impl Toolbox {
     }
 
     fn compiler(&self, var: &str, names: &[&str]) -> Option<PathBuf> {
-        if let Some(p) = std::env::var_os(var).map(PathBuf::from)
-            && p.is_file()
-        {
+        if let Some(p) = chosen(var) {
             return Some(p);
         }
         names
@@ -118,12 +122,27 @@ impl Toolbox {
             .or_else(|| names.iter().find_map(|n| self.packaged(n)))
     }
 
+    /// The first compiler for this computer that works, or else the first.
+    fn host(&self, var: &str, names: &[&str], file: &str, source: &str) -> Option<PathBuf> {
+        chosen(var).or_else(|| {
+            let found: Vec<_> = names.iter().filter_map(|n| self.which(n)).collect();
+            // On Windows, clang borrows the headers of Visual Studio. They may
+            // be missing, or refuse this version of clang.
+            pick(found, |p| !cfg!(windows) || compiles(p, file, source))
+        })
+    }
+
     pub fn host_cc(&self) -> Option<PathBuf> {
-        self.compiler("LOWLVL_CC", &["clang", "gcc", "cc"])
+        let names = ["clang", "gcc", "cc"];
+        let find = || self.host("LOWLVL_CC", &names, "try.c", "#include <stdio.h>\n");
+        self.cc.get_or_init(find).clone()
     }
 
     pub fn host_cxx(&self) -> Option<PathBuf> {
-        self.compiler("LOWLVL_CXX", &["clang++", "g++", "c++"])
+        let names = ["clang++", "g++", "c++"];
+        let source = "#include <cstdio>\n#include <type_traits>\n";
+        let find = || self.host("LOWLVL_CXX", &names, "try.cpp", source);
+        self.cxx.get_or_init(find).clone()
     }
 
     pub fn avr_gcc(&self) -> Option<PathBuf> {
@@ -167,6 +186,30 @@ impl Toolbox {
     }
 }
 
+/// The compiler named by an environment variable.
+fn chosen(var: &str) -> Option<PathBuf> {
+    let path = std::env::var_os(var).map(PathBuf::from)?;
+    path.is_file().then_some(path)
+}
+
+fn pick(found: Vec<PathBuf>, works: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let good = found.iter().position(|p| works(p)).unwrap_or(0);
+    found.into_iter().nth(good)
+}
+
+fn compiles(compiler: &Path, file: &str, source: &str) -> bool {
+    let Ok(dir) = tempfile::tempdir() else {
+        return false;
+    };
+    let path = dir.path().join(file);
+    if std::fs::write(&path, source).is_err() {
+        return false;
+    }
+    let mut cmd = Command::new(compiler);
+    cmd.arg("-fsyntax-only").arg(&path);
+    crate::proc::run(&mut cmd, Duration::from_secs(20)).is_ok_and(|o| o.ok())
+}
+
 /// `avr-gcc` → its sibling `avr-ar` or `avr-g++`.
 pub fn sibling(gcc: &Path, tool: &str) -> PathBuf {
     let name = gcc.file_name().unwrap_or_default().to_string_lossy();
@@ -191,6 +234,21 @@ mod tests {
             Path::new("/x/avr-ar.exe")
         );
         assert!(version_key(Path::new("1.8.10")) > version_key(Path::new("1.8.8")));
+    }
+
+    #[test]
+    fn a_compiler_that_works_comes_first() {
+        let found = || vec![PathBuf::from("clang++"), PathBuf::from("g++")];
+        let only = |name: &'static str| move |p: &Path| p == Path::new(name);
+        assert_eq!(pick(found(), only("g++")), Some("g++".into()));
+        assert_eq!(pick(found(), only("clang++")), Some("clang++".into()));
+        // none works: its error message is more useful than "not found"
+        assert_eq!(pick(found(), |_| false), Some("clang++".into()));
+        assert_eq!(pick(Vec::new(), |_| true), None);
+        if let Some(cc) = Toolbox::detect().host_cc() {
+            assert!(compiles(&cc, "try.c", "int main(void) { return 0; }\n"));
+            assert!(!compiles(&cc, "try.c", "#error no\n"));
+        }
     }
 
     #[test]

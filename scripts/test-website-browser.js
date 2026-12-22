@@ -69,8 +69,19 @@ async function setLanguage(page, lang) {
 }
 
 async function checkImages(page) {
-  const broken = await page.locator("img").evaluateAll((images) =>
-    images.filter((image) => !image.complete || !image.naturalWidth).map((image) => image.src));
+  // Lazy images may not have started yet: ask for them all and wait.
+  const broken = await page.locator("img").evaluateAll(async (images) => {
+    const loaded = (image) => new Promise((resolve) => {
+      image.loading = "eager";
+      const done = () => resolve(image.naturalWidth > 0);
+      if (image.complete) return done();
+      image.addEventListener("load", done, { once: true });
+      image.addEventListener("error", done, { once: true });
+      setTimeout(done, 15000);
+    });
+    const ok = await Promise.all(images.map(loaded));
+    return images.filter((_, i) => !ok[i]).map((image) => image.src);
+  });
   assert.deepEqual(broken, [], "screenshots and icons must load");
 }
 
