@@ -1,0 +1,6 @@
+byte_time = "86.8 us"
+bytes_per_s = "11520"
+error = "3.5"
+address = "0xED"
+i2c_time = "810 us"
+spi_time = "18 us"

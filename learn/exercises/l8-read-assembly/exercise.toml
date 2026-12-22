@@ -1,0 +1,83 @@
+id = "l8-read-assembly"
+title = "Read a disassembled function"
+level = 8
+order = 5
+category = "processors"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+objdump -d shows what the compiler made of a function. This one is called with
+a0 = address of an array of int, a1 = number of elements, a2 = a limit.
+
+    80000100 <mystery>:
+    80000100:  00000293    li    t0,0
+    80000104:  00058e63    beqz  a1,80000120
+    80000108:  00052303    lw    t1,0(a0)
+    8000010c:  00665463    bge   a2,t1,80000114
+    80000110:  00128293    addi  t0,t0,1
+    80000114:  00450513    addi  a0,a0,4
+    80000118:  fff58593    addi  a1,a1,-1
+    8000011c:  fe9ff06f    j     80000104
+    80000120:  00028513    mv    a0,t0
+    80000124:  00008067    ret
+
+1. The array is 5, 12, 7, 30 and the limit is 7. What does the function return?
+2. What does it return when a1 is 0?
+3. Which instruction is skipped when the branch at 8000010c is taken? Give its
+   address.
+4. How many bytes of program memory does the function take?
+5. How many instructions run in the call from question 1? Count from the first
+   li to ret.
+6. Which register holds the address that ret jumps to?
+"""
+hints = [
+  "Follow the registers with pencil and paper, one row for each pass of the loop.",
+  "The branch skips the counting instruction when limit >= element. So the function counts the elements above the limit.",
+  "5: li runs once. Each of the four passes runs beqz, lw, bge, addi, addi and j, plus the counting addi for 12 and 30. The end adds beqz, mv and ret.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3 Programming (branches, loops, arrays)"
+pages = "pp. 308-320"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.4.7 Interpreting Machine Language Code"
+pages = "pp. 342-343"
+
+[[test_harness.question]]
+id = "result"
+name = "1. Return value"
+accept = ["2"]
+nudge = "Which elements are larger than 7?"
+
+[[test_harness.question]]
+id = "empty"
+name = "2. Return value for a1 = 0"
+accept = ["0"]
+nudge = "The first branch is taken at once"
+
+[[test_harness.question]]
+id = "skipped"
+name = "3. Skipped instruction"
+accept = ["0x80000110"]
+nudge = "It is the one between the branch and its target"
+
+[[test_harness.question]]
+id = "size"
+name = "4. Size in bytes"
+accept = ["40"]
+nudge = "Every RV32I instruction has 4 bytes"
+
+[[test_harness.question]]
+id = "count"
+name = "5. Instructions executed"
+accept = ["30"]
+nudge = "Four passes, and two of them count"
+
+[[test_harness.question]]
+id = "return_register"
+name = "6. Register with the return address"
+accept = ["ra", "x1"]
+nudge = "call stores it there"

@@ -1,0 +1,40 @@
+id = "l7-crc8"
+title = "Protect data with a CRC"
+level = 7
+order = 40
+category = "protocols"
+mode = "host-c"
+starter_files = ["crc.h", "crc.c"]
+problem = """
+Many sensors send a checksum after their data. A CRC finds every single wrong bit
+and nearly all other errors. Sensirion's sensors use this one:
+
+- width 8 bits, polynomial 0x31, start value 0xFF
+- the highest bit first, no inversion at the end
+
+For each byte: XOR it into the CRC. Then do this eight times: shift the CRC left
+by one, and if a 1 fell out on the left, XOR the result with 0x31.
+
+Complete crc.c:
+
+- crc8(data, n)
+- crc8_ok(data, n): true if the last of the n bytes is the CRC of those before
+  it. n is at least 2.
+"""
+references = [
+  "Sensirion SHT3x-DIS datasheet: section Checksum Calculation",
+]
+hints = [
+  "Work in a uint8_t, and look at the highest bit before you shift, because it is gone afterwards.",
+  "Inner step: if (crc & 0x80) crc = (crc << 1) ^ 0x31; else crc = crc << 1; both cast to uint8_t.",
+  "crc8: crc = 0xFF; for each byte { crc ^= byte; eight inner steps } return crc. crc8_ok: return crc8(data, n - 1) == data[n - 1]. Test value: the bytes BE EF give 92.",
+]
+
+[[book_refs]]
+book = "Digital Design, 6th ed. (Mano, Ciletti)"
+section = "§3.8 Exclusive-OR Function (parity, the simplest check)"
+pages = "PDF pp. 224-233"
+
+[test_harness]
+sources = ["crc.c"]
+tests = ["test_crc.c"]

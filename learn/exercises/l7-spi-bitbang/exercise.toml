@@ -1,0 +1,42 @@
+id = "l7-spi-bitbang"
+title = "Make SPI with four pins"
+level = 7
+order = 20
+category = "protocols"
+mode = "host-c"
+starter_files = ["pins.h", "spi.h", "spi.c"]
+problem = """
+If a chip has no SPI unit, or yours is in use, ordinary pins can do the job. Write
+spi.c for SPI mode 0:
+
+- the clock rests at 0
+- the master sets MOSI while the clock is 0
+- both sides read on the rising edge, and change their output on the falling edge
+- the highest bit goes first
+
+spi_transfer(out) sends one byte and returns the byte that arrives meanwhile.
+spi_read_register(reg) selects the chip, sends reg with bit 7 set, reads one byte
+and releases the chip. The chip is selected while its select pin is 0.
+
+pins.h has the pin functions. The checker supplies them, together with a chip that
+watches your signals.
+"""
+hints = [
+  "SPI always sends and receives at the same time. For each of the eight bits: set MOSI, clock up, read MISO, clock down.",
+  "The bit to send is (out >> 7) & 1, then out <<= 1. The received bits enter from the right: in = in << 1 | pin_miso().",
+  "spi_read_register: pin_select(0); spi_transfer(reg | 0x80); value = spi_transfer(0); pin_select(1); return value;",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O (SPI)"
+pages = "pp. 542.e14-542.e22 (online chapter)"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[test_harness]
+sources = ["spi.c"]
+tests = ["test_spi.c"]

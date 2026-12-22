@@ -1,7 +1,7 @@
 id = "l7-bme280-id"
 title = "Read a chip ID over SPI and I2C"
 level = 7
-order = 10
+order = 30
 category = "protocols"
 mode = "firmware-sim"
 starter_files = ["bus.c", "bus.h"]

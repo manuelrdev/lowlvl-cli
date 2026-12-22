@@ -182,34 +182,94 @@
 <p class="english-only">This lesson is available in English only.</p>
 <div class="lesson" lang="en" translate="no">
 <p class="lead">What a CPU does with each instruction, and how C becomes RV32I assembly.</p>
-<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>Outline</p><p>This page is a summary. The full lesson and more exercises are being written.</p></aside>
 <h2 id="prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement<a class="anchor" href="#prerequisites-unlock-requirement" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Pass every required exercise of <a href="../../roadmap/level-7/">Level 7</a>.</p>
+<p>You need a RISC-V compiler. It comes with the ESP32 boards in the Boards Manager of <code translate="no">lowlvl-cli</code>, or as <code translate="no">riscv64-unknown-elf-gcc</code> from your system's package manager. The program then runs on a small simulated RV32I machine, so you need no board.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
-<p>A RISC-V core has 32 registers and a program counter. RV32I computes only between registers, and only <code translate="no">lw</code> and <code translate="no">sw</code> (with their byte and half-word versions) touch memory. The calling convention says which registers a function may overwrite. <code translate="no">objdump</code>, <code translate="no">nm</code> and <code translate="no">size</code> show what the compiler made of your code.</p>
+<h3 id="what-a-processor-does">What a processor does<a class="anchor" href="#what-a-processor-does" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A processor repeats five steps, billions of times:</p>
+<ol>
+<li><strong>Fetch</strong> the instruction at the address in the program counter (<code translate="no">pc</code>).</li>
+<li><strong>Decode</strong> it: which operation, which registers?</li>
+<li><strong>Execute</strong> the calculation.</li>
+<li><strong>Access memory</strong>, if it is a load or a store.</li>
+<li><strong>Write back</strong> the result and move <code translate="no">pc</code> on.</li>
+</ol>
+<p>A <strong>single-cycle</strong> processor does all of this in one long clock cycle. A <strong>pipelined</strong> one works on several instructions at once, each in a different step. That is faster, but a taken branch throws away work that has already begun.</p>
+<p>RISC-V is an open instruction set. <strong>RV32I</strong> is its base: 32-bit registers, integers only, no multiplication. Every instruction is 32 bits long. Extensions add more: M multiplies, C has short instructions, F calculates with floating point.</p>
+<h3 id="registers">Registers<a class="anchor" href="#registers" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Register</th><th>Name</th><th>Purpose</th><th>Kept by a function?</th></tr></thead><tbody><tr><td>x0</td><td><code translate="no">zero</code></td><td>Always 0</td><td></td></tr><tr><td>x1</td><td><code translate="no">ra</code></td><td>Return address</td><td>No</td></tr><tr><td>x2</td><td><code translate="no">sp</code></td><td>Stack pointer</td><td>Yes</td></tr><tr><td>x5-x7, x28-x31</td><td><code translate="no">t0</code>-<code translate="no">t6</code></td><td>Temporary values</td><td>No</td></tr><tr><td>x8, x9, x18-x27</td><td><code translate="no">s0</code>-<code translate="no">s11</code></td><td>Saved values</td><td>Yes</td></tr><tr><td>x10-x17</td><td><code translate="no">a0</code>-<code translate="no">a7</code></td><td>Arguments, result in <code translate="no">a0</code></td><td>No</td></tr></tbody></table></div>
+<p>The last column is a contract between caller and function. If you need a value after a call, keep it in an <code translate="no">s</code> register or on the stack. If you use an <code translate="no">s</code> register, restore it before you return.</p>
+<h3 id="the-most-important-instructions">The most important instructions<a class="anchor" href="#the-most-important-instructions" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Group</th><th>Examples</th><th>Meaning</th></tr></thead><tbody><tr><td>Calculate</td><td><code translate="no">add a0, a1, a2</code></td><td>a0 = a1 + a2</td></tr><tr><td>With a constant</td><td><code translate="no">addi a0, a0, -1</code></td><td>Constants from -2048 to 2047</td></tr><tr><td>Shift</td><td><code translate="no">slli t0, a1, 2</code></td><td>t0 = a1 x 4</td></tr><tr><td>Load</td><td><code translate="no">lw t1, 8(a0)</code></td><td>t1 = word at address a0 + 8</td></tr><tr><td>Store</td><td><code translate="no">sw t1, 8(a0)</code></td><td>Word at address a0 + 8 = t1</td></tr><tr><td>Branch</td><td><code translate="no">bne t0, t1, loop</code></td><td>If they differ, go to loop</td></tr><tr><td>Call, return</td><td><code translate="no">call f</code>, <code translate="no">ret</code></td><td>Address of the next instruction goes to <code translate="no">ra</code></td></tr></tbody></table></div>
+<p>Only loads and stores touch the memory. <code translate="no">lb</code> and <code translate="no">lbu</code> read one byte, with and without sign. <strong>Pseudoinstructions</strong> such as <code translate="no">li</code>, <code translate="no">mv</code>, <code translate="no">j</code> and <code translate="no">ret</code> are short names that the assembler translates: <code translate="no">mv a0, t0</code> is <code translate="no">addi a0, t0, 0</code>.</p>
+<h3 id="from-c-to-instructions">From C to instructions<a class="anchor" href="#from-c-to-instructions" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">while (n &gt; 0) {
+    n--;
+}</code></pre></div>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">loop:
+    blez a0, done       # leave when n &lt;= 0
+    addi a0, a0, -1
+    j    loop
+done:</code></pre></div>
+<p>A function that calls others saves <code translate="no">ra</code> first, because the call overwrites it:</p>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">f:
+    addi sp, sp, -16    # sp stays a multiple of 16
+    sw   ra, 12(sp)
+    call g
+    lw   ra, 12(sp)
+    addi sp, sp, 16
+    ret</code></pre></div>
+<h3 id="looking-into-a-program">Looking into a program<a class="anchor" href="#looking-into-a-program" aria-label="Link to this section" translate="no">#</a></h3>
+<div class="table"><table><thead><tr><th>Tool</th><th>Shows</th></tr></thead><tbody><tr><td><code translate="no">objdump -d file.elf</code></td><td>The instructions</td></tr><tr><td><code translate="no">objdump -S file.elf</code></td><td>Instructions with the C lines, if compiled with <code translate="no">-g</code></td></tr><tr><td><code translate="no">nm -S --size-sort file.elf</code></td><td>Every function and variable with address and size</td></tr><tr><td><code translate="no">size file.elf</code></td><td>Bytes for text, data and bss</td></tr><tr><td><code translate="no">addr2line -e file.elf 0x800001a4</code></td><td>The C line for an address</td></tr></tbody></table></div>
+<p>The names begin with the compiler's prefix, for example <code translate="no">riscv64-unknown-elf-objdump</code>. <code translate="no">gcc -S</code> writes the assembly instead of a program. Compare <code translate="no">-O0</code> with <code translate="no">-Os</code>, and you see what the optimizer does.</p>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
-<p><code translate="no">x = a[i]</code> with the address of <code translate="no">a</code> in <code translate="no">a0</code> and <code translate="no">i</code> in <code translate="no">a1</code> becomes <code translate="no">slli t0, a1, 2</code>, <code translate="no">add t0, a0, t0</code>, <code translate="no">lw a0, 0(t0)</code>. The shift multiplies by 4, the size of an <code translate="no">int</code>.</p>
+<p><strong>What does the compiler make of <code translate="no">x = a[i]</code>, if <code translate="no">a</code> is an array of <code translate="no">int</code>, its address is in <code translate="no">a0</code>, and <code translate="no">i</code> is in <code translate="no">a1</code>?</strong></p>
+<ol>
+<li><strong>Offset.</strong> An <code translate="no">int</code> has 4 bytes, so element i is at 4 x i. <code translate="no">slli t0, a1, 2</code> multiplies by 4.</li>
+<li><strong>Address.</strong> <code translate="no">add t0, a0, t0</code></li>
+<li><strong>Load.</strong> <code translate="no">lw a0, 0(t0)</code></li>
+<li><strong>As a number.</strong> <code translate="no">lw</code> has opcode <code translate="no">0000011</code> and funct3 <code translate="no">010</code>. The register numbers are rd = 10 (a0) and rs1 = 5 (t0), and the offset is 0:</li>
+</ol>
+<div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">offset 12 bits   rs1    funct3  rd     opcode
+000000000000     00101  010     01010  0000011   = 0x0002a503</code></pre></div>
+<ol start="5">
+<li><strong>Cost.</strong> Three instructions. On a simple processor a load can take longer than a calculation, because it has to wait for the memory.</li>
+</ol>
+<p>If the loop runs over the whole array, a good compiler keeps a pointer instead, adds 4 in each pass and saves the first two instructions.</p>
 <h2 id="common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes<a class="anchor" href="#common-pitfalls-safety-notes" aria-label="Link to this section" translate="no">#</a></h2>
+<aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>The contract is not checked</p><p>If you overwrite an <code translate="no">s</code> register without restoring it, your own function works perfectly. The caller fails later, in a place that has nothing to do with the mistake.</p></aside>
 <ul>
-<li>A function may overwrite <code translate="no">t0</code>-<code translate="no">t6</code> and <code translate="no">a0</code>-<code translate="no">a7</code>, but has to restore <code translate="no">s0</code>-<code translate="no">s11</code>.</li>
-<li>A function that calls another one must save <code translate="no">ra</code> first.</li>
-<li><code translate="no">sp</code> stays a multiple of 16.</li>
+<li>Words are 4 bytes apart. Adding 1 to a word pointer in assembly moves by one byte.</li>
+<li><code translate="no">lb</code> extends the sign: the byte 0xF0 becomes 0xFFFFFFF0. For text and registers of devices use <code translate="no">lbu</code>.</li>
+<li><code translate="no">blt</code> compares with sign, <code translate="no">bltu</code> without. For addresses and sizes use the unsigned one.</li>
+<li>A function that calls another one has to save <code translate="no">ra</code>, or it returns to itself forever.</li>
+<li>Test the count <strong>before</strong> the first load. An empty array is a valid argument.</li>
+<li><code translate="no">size</code> shows only what the linker knows. Stack and heap come on top.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
+<li><code translate="no">l8-read-assembly</code>: Read a disassembled function</li>
 <li><code translate="no">l8-sum-array</code>: Sum an array in RISC-V assembly</li>
+<li><code translate="no">l8-uppercase</code>: Change text byte by byte</li>
+<li><code translate="no">l8-multiply</code>: Multiply without a multiplier</li>
+<li><code translate="no">l8-uart</code>: Talk to a serial port in assembly</li>
+<li><code translate="no">l8-call-function</code>: Call a function from assembly</li>
+<li><code translate="no">l8-binary-tools</code>: Find out what fills the memory</li>
+<li><code translate="no">l8-tiny-cpu</code>: Build a processor in C</li>
 </ul>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l8-sum-array
-lowlvl check l8-sum-array</code></pre></div>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l8-read-assembly
+lowlvl check l8-read-assembly</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): Chapter 6, arrays and functions pp. 316-330, compiling and linking pp. 350-354</li>
+<li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §6.2 assembly language, pp. 300-308; §6.3 programming, pp. 308-332; §6.4 machine language, pp. 332-343; §6.5 compiling and linking, pp. 344-355; §7.3 single-cycle processor, pp. 397-413; §7.5 pipelined processor, from p. 438</li>
+<li><em>The RISC-V Instruction Set Manual, Volume I</em> (riscv.org): chapter RV32I</li>
 </ul>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-7/"><span>← Previous</span><b>Level 7: Serial Buses &amp; Sensor Drivers</b></a><a class="next" href="../../roadmap/level-9/"><span>Next →</span><b>Level 9: Startup Code, Linker Scripts &amp; Concurrency</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-a-processor-does">What a processor does</a></li><li class="l3"><a href="#registers">Registers</a></li><li class="l3"><a href="#the-most-important-instructions">The most important instructions</a></li><li class="l3"><a href="#from-c-to-instructions">From C to instructions</a></li><li class="l3"><a href="#looking-into-a-program">Looking into a program</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-8.md" rel="noopener">Edit page on GitHub</a>

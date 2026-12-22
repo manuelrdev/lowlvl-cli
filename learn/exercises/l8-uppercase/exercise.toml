@@ -1,0 +1,48 @@
+id = "l8-uppercase"
+title = "Change text byte by byte"
+level = 8
+order = 20
+category = "processors"
+mode = "firmware-sim"
+starter_files = ["upper.S"]
+problem = """
+Write this function in RV32I assembly:
+
+    void to_upper(char *text);
+
+It changes the letters a to z of the text into A to Z and leaves everything else
+as it is. The text ends with a zero byte.
+"""
+hints = [
+  "Characters are bytes, so use lbu and sb, and move on by 1. A small letter is 32 above its capital.",
+  "Two branches skip a character that is not a small letter: one for values below 'a', one for values above 'z'. The assembler accepts li t1, 'a'.",
+  "loop: lbu t0, 0(a0) / beqz t0, done / li t1, 'a' / bltu t0, t1, next / li t1, 'z' / bgtu t0, t1, next / addi t0, t0, -32 / sb t0, 0(a0) / next: addi a0, a0, 1 / j loop / done: ret",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.3 Branching to §6.3.6 Arrays (bytes and characters)"
+pages = "pp. 311-320"
+
+[test_harness]
+target = "rv32i"
+sources = ["upper.S"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "the program returns normally"
+run_cycles = 20000
+exit_code = 0
+
+[[test_harness.step]]
+name = "three texts are changed correctly"
+serial_equals = "HELLO, RISC-V 32!\n@[`{AZ|\n\n"
+
+[[test_harness.step]]
+name = "the byte before the text is unchanged"
+memory = { at = "before", size = 1, value = 0x61 }
+
+[[test_harness.step]]
+name = "the byte after the zero is unchanged"
+memory = { at = "after", size = 1, value = 0x7A }

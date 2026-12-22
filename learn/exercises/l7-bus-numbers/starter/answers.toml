@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+byte_time = "TODO"            # question 1
+bytes_per_s = "TODO"          # question 2, digits only
+error = "TODO"                # question 3, percent, digits only
+address = "TODO"              # question 4, 0x...
+i2c_time = "TODO"             # question 5
+spi_time = "TODO"             # question 6

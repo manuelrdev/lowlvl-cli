@@ -1,0 +1,68 @@
+id = "l8-call-function"
+title = "Call a function from assembly"
+level = 8
+order = 50
+category = "processors"
+mode = "firmware-sim"
+starter_files = ["apply.S"]
+problem = """
+Write this function in RV32I assembly:
+
+    void apply(int32_t *values, uint32_t count, int32_t (*f)(int32_t));
+
+It replaces each value by f(value). The address of f arrives in a2, and jalr a2
+calls it.
+
+f is an ordinary C function. It may overwrite ra, all t registers and all a
+registers. It keeps the s registers, and it expects a stack pointer that is a
+multiple of 16. Your function has the same duties towards its own caller.
+"""
+hints = [
+  "Everything you still need after the call has to be in an s register. Before you use an s register, save its old value on the stack, and ra as well.",
+  "Four values must survive: ra, the pointer, the count and the address of f. That is 16 bytes of stack: addi sp, sp, -16, then four sw.",
+  "Prologue: sw ra, 12(sp) / sw s0, 8(sp) / sw s1, 4(sp) / sw s2, 0(sp) / mv s0, a0 / mv s1, a1 / mv s2, a2. Loop: beqz s1, done / lw a0, 0(s0) / jalr s2 / sw a0, 0(s0) / addi s0, s0, 4 / addi s1, s1, -1 / j loop. done: four lw, addi sp, sp, 16, ret.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.7 Function Calls"
+pages = "pp. 320-330"
+
+[test_harness]
+target = "rv32i"
+sources = ["apply.S"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "the program returns normally"
+run_cycles = 5000
+exit_code = 0
+
+[[test_harness.step]]
+name = "first value: 3 becomes 7"
+memory = { at = "numbers", size = 4, value = 7 }
+
+[[test_harness.step]]
+name = "last value: -5 becomes -9"
+memory = { at = "last", size = 4, value = 0xFFFFFFF7 }
+
+[[test_harness.step]]
+name = "f was called once for each value"
+memory = { at = "calls", size = 4, value = 4 }
+
+[[test_harness.step]]
+name = "the stack pointer was a multiple of 16 in f"
+memory = { at = "misaligned", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "a count of 0 calls nothing"
+memory = { at = "calls_empty", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "s0 to s11 are preserved for the caller"
+memory = { at = "damaged", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "sp is restored"
+memory = { at = "sp_change", size = 4, value = 0 }

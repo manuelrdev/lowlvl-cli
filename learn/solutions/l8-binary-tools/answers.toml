@@ -1,0 +1,6 @@
+flash = "5152"
+ram = "936"
+stack = "1112"
+largest = "log_lines"
+crash = "uart_send"
+static_function = "update_display"

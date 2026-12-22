@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+flash = "TODO"                # question 1, digits only
+ram = "TODO"                  # question 2, digits only
+stack = "TODO"                # question 3, digits only
+largest = "TODO"              # question 4, its name
+crash = "TODO"                # question 5, its name
+static_function = "TODO"      # question 6, its name

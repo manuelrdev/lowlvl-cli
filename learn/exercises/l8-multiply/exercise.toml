@@ -1,0 +1,62 @@
+id = "l8-multiply"
+title = "Multiply without a multiplier"
+level = 8
+order = 30
+category = "processors"
+mode = "firmware-sim"
+starter_files = ["multiply.S"]
+problem = """
+RV32I has no multiply instruction. The compiler calls a function instead, and
+this is your version of it:
+
+    uint32_t multiply(uint32_t a, uint32_t b);
+
+It returns the lowest 32 bits of a x b. Adding a b times would take minutes for
+large numbers, so work like you do on paper: go through b bit by bit.
+"""
+hints = [
+  "If the lowest bit of b is 1, add a to the result. Then b moves right by one bit and a moves left by one.",
+  "andi picks the lowest bit, srli and slli shift. The loop ends when b is 0, so it needs at most 32 passes.",
+  "li t0, 0 / loop: beqz a1, done / andi t1, a1, 1 / beqz t1, skip / add t0, t0, a0 / skip: slli a0, a0, 1 / srli a1, a1, 1 / j loop / done: mv a0, t0 / ret",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.2 Logical, Shift, and Multiply Instructions"
+pages = "pp. 308-311"
+
+[[book_refs]]
+book = "Digital Design, 6th ed. (Mano, Ciletti)"
+section = "§4.5 Binary Adder-Subtractor"
+pages = "PDF pp. 293-299"
+
+[test_harness]
+target = "rv32i"
+sources = ["multiply.S"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "the program returns normally"
+run_cycles = 4000
+exit_code = 0
+
+[[test_harness.step]]
+name = "6 x 7"
+memory = { at = "small", size = 4, value = 42 }
+
+[[test_harness.step]]
+name = "0 x 12345"
+memory = { at = "zero", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "1 x 0xFFFFFFFF"
+memory = { at = "one", size = 4, value = 0xFFFFFFFF }
+
+[[test_harness.step]]
+name = "100000 x 100000, lowest 32 bits"
+memory = { at = "large", size = 4, value = 1410065408 }
+
+[[test_harness.step]]
+name = "0xFFFFFFFF x 0xFFFFFFFF, lowest 32 bits"
+memory = { at = "wrap", size = 4, value = 1 }

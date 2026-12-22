@@ -1,0 +1,7 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+result = "TODO"               # question 1
+empty = "TODO"                # question 2
+skipped = "TODO"              # question 3, 0x...
+size = "TODO"                 # question 4, digits only
+count = "TODO"                # question 5, digits only
+return_register = "TODO"      # question 6, its name

@@ -1,0 +1,50 @@
+id = "l8-tiny-cpu"
+title = "Build a processor in C"
+level = 8
+order = 70
+category = "processors"
+mode = "host-c"
+starter_files = ["cpu.h", "cpu.c"]
+problem = """
+Write the heart of a RISC-V simulator. cpu_step() executes one instruction and
+returns true. For an instruction it does not know it returns false and changes
+nothing.
+
+    Name   Effect                          opcode  funct3  funct7  Format
+    addi   rd = rs1 + imm                  0x13    0               I
+    add    rd = rs1 + rs2                  0x33    0       0x00    R
+    sub    rd = rs1 - rs2                  0x33    0       0x20    R
+    lw     rd = memory[rs1 + imm]          0x03    2               I
+    sw     memory[rs1 + imm] = rs2         0x23    2               S
+    beq    if rs1 == rs2: pc = pc + imm    0x63    0               B
+
+Where the fields are in the 32 bits:
+
+    opcode 6:0    rd 11:7    funct3 14:12    rs1 19:15    rs2 24:20    funct7 31:25
+
+    I: imm = bits 31:20
+    S: imm = bits 31:25, then 11:7
+    B: imm = bit 31, bit 7, bits 30:25, bits 11:8, and a 0 at the end
+
+Immediates are signed. After each instruction pc grows by 4, unless a branch is
+taken. x[0] is always 0. cpu.h has functions for the memory.
+"""
+hints = [
+  "One step has five parts: fetch the instruction, take it apart, read the registers, calculate, write the result back. Do not write to x[0].",
+  "To extend the sign, shift the highest bit into bit 31 and shift back as a signed number: (int32_t)i >> 20 is the finished I immediate.",
+  "S: ((int32_t)(i & 0xFE000000) >> 20) | (i >> 7 & 0x1F). B: ((int32_t)(i & 0x80000000) >> 19) | (i << 4 & 0x800) | (i >> 20 & 0x7E0) | (i >> 7 & 0x1E).",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.4 Machine Language"
+pages = "pp. 332-343"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§7.3 Single-Cycle Processor"
+pages = "pp. 397-413"
+
+[test_harness]
+sources = ["cpu.c"]
+tests = ["test_cpu.c"]

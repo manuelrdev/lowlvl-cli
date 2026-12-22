@@ -1,0 +1,43 @@
+id = "l7-uart-decode"
+title = "Decode a UART signal"
+level = 7
+order = 10
+category = "protocols"
+mode = "host-c"
+starter_files = ["uart.h", "uart.c"]
+problem = """
+A logic analyzer has sampled a serial line. There are 8 samples for each bit, and
+the line rests at 1. A frame is: start bit 0, eight data bits with the lowest bit
+first, stop bit 1.
+
+Complete uart_decode(s, n, pos). It starts at sample *pos, looks for the next
+frame and returns
+
+- the byte, 0 to 255
+- UART_NONE if no complete frame follows
+- UART_FRAMING if the stop bit is not 1
+
+After a byte or a framing error, *pos is the sample just after the middle of the
+stop bit. Look at each bit in its middle, 4 samples after its beginning. If the
+start bit is no longer 0 in its middle, it was only a disturbance: go on
+searching behind it.
+"""
+hints = [
+  "The first 0 marks the start bit. From its first sample on, every bit has a fixed place.",
+  "If the start bit begins at i, its middle is at i + 4. Data bit k is at i + 12 + 8 x k and the stop bit at i + 76. Check first that i + 76 is still inside the recording.",
+  "for (i = *pos; i < n; i++) { if (s[i]) continue; if (i + 76 >= n) break; if (s[i + 4]) { i += 4; continue; } collect the bits with byte |= s[i + 12 + 8 * k] << k; *pos = i + 77; return s[i + 76] ? byte : UART_FRAMING; } return UART_NONE;",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O (UART)"
+pages = "pp. 542.e22-542.e29 (online chapter)"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[test_harness]
+sources = ["uart.c"]
+tests = ["test_uart.c"]

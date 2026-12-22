@@ -1,0 +1,52 @@
+id = "l7-sht31-driver"
+title = "Write a sensor driver from its datasheet"
+level = 7
+order = 50
+category = "protocols"
+mode = "host-c"
+starter_files = ["bus.h", "crc.h", "sht31.h", "sht31.c"]
+problem = """
+Write a driver for the SHT31 temperature and humidity sensor. This is what its
+datasheet says:
+
+- I2C address 0x44
+- Write the two bytes 24 00 to start one measurement with high repeatability. It
+  takes up to 15 ms. Until it is done, the sensor does not answer a read.
+- Then read 6 bytes: temperature high, low, CRC, humidity high, low, CRC. Each
+  CRC covers the two bytes before it (polynomial 0x31, start value 0xFF).
+- Temperature in degrees C = -45 + 175 x St / 65535
+- Humidity in % = 100 x Srh / 65535
+
+sht31_read() stores hundredths: 2350 means 23.50. Round to the nearest. It
+returns SHT31_OK, SHT31_NO_ANSWER if a bus function returns false, or
+SHT31_BAD_CRC. On an error the result stays unchanged.
+
+bus.h has the bus functions, crc.h the CRC. No float or double.
+"""
+references = [
+  "Sensirion SHT3x-DIS datasheet: sections Measurement Commands for Single Shot, Checksum Calculation, Conversion of Signal Output",
+]
+hints = [
+  "A driver is a sequence with a check after each step: command, wait, read, compare the checksums, convert, store.",
+  "Return at once when a bus function fails. Convert only when both CRCs are right, and write *out at the very end.",
+  "centi_c = (17500 * (int32_t)st + 32767) / 65535 - 4500. The product is up to 1,146,862,500 and fits into an int32_t. Humidity: (10000 * (uint32_t)srh + 32767) / 65535.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.5 Usando Estruturas com Funções"
+pages = "PDF pp. 468-469"
+
+[[rules]]
+file = "sht31.c"
+forbid = ["float", "double"]
+why = "integer math only"
+
+[test_harness]
+sources = ["sht31.c"]
+tests = ["test_sht31.c"]

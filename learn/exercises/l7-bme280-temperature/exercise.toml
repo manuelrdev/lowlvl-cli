@@ -1,0 +1,81 @@
+id = "l7-bme280-temperature"
+title = "Read a calibrated temperature"
+level = 7
+order = 60
+category = "protocols"
+mode = "firmware-sim"
+starter_files = ["i2c.h", "bme280.h", "bme280.c"]
+problem = """
+Read the temperature of a BME280 over I2C (address 0x77) on an ATmega328P. The
+sensor delivers a raw number, and every chip has its own calibration values.
+
+    Register      Contents
+    0x88, 0x89    T1, unsigned, low byte first
+    0x8A, 0x8B    T2, signed, low byte first
+    0x8C, 0x8D    T3, signed, low byte first
+    0xF4          control: write 0x27 to measure all the time
+    0xFA to 0xFC  raw temperature, 20 bits, high byte first. The lowest four
+                  bits are the upper half of 0xFC.
+
+The temperature in degrees C is (a + b) / 5120 with
+
+    a = (raw / 16384 - T1 / 1024) x T2
+    b = (raw / 131072 - T1 / 8192) squared x T3
+
+Complete bme280.c: bme280_init() reads the calibration and writes the control
+register, bme280_centi_c() returns hundredths of a degree. You may use float. The
+bus functions in i2c.h are finished: i2c_read() reads several registers in a row.
+"""
+references = [
+  "Bosch BME280 datasheet: sections Trimming parameter readout, Register ctrl_meas, Compensation formulas",
+]
+hints = [
+  "Read all calibration bytes once in bme280_init() and keep them in static variables. The raw value has to be read each time.",
+  "Read registers that belong together in one transfer, so that they come from the same measurement. raw = (uint32_t)d[0] << 12 | (uint16_t)d[1] << 4 | d[2] >> 4.",
+  "t1 = d[1] << 8 | d[0] as uint16_t, t2 and t3 as int16_t. Then calculate a and b in float, and return (int16_t)((a + b) * 100 / 5120), rounded by adding or subtracting 0.5.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.9 Operadores de Manipulação de Bits"
+pages = "PDF pp. 477-486"
+
+[test_harness]
+target = "atmega328p"
+sources = ["bme280.c"]
+tests = ["main.c"]
+circuit = "uno-bme280.lsim"
+
+[[test_harness.step]]
+name = "24.0 degrees C"
+run_ms = 150
+serial_contains = "T 240\n"
+
+[[test_harness.step]]
+name = "the control register holds 0x27"
+serial_contains = "control 39\n"
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "temp_c", value = "-10" }
+run_ms = 200
+
+[[test_harness.step]]
+name = "-10.0 degrees C"
+clear = true
+run_ms = 150
+serial_contains = "T -100\n"
+
+[[test_harness.step]]
+set = { part = "adafruit-bme280", prop = "temp_c", value = "61.5" }
+run_ms = 200
+
+[[test_harness.step]]
+name = "61.5 degrees C"
+clear = true
+run_ms = 150
+serial_contains = "T 615\n"

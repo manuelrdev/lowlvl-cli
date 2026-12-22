@@ -1,0 +1,72 @@
+id = "l8-uart"
+title = "Talk to a serial port in assembly"
+level = 8
+order = 40
+category = "processors"
+mode = "firmware-sim"
+starter_files = ["uart.S"]
+problem = """
+Devices are addresses, in assembly just as in C. The serial port of the simulated
+RISC-V machine has two byte-wide registers:
+
+    0x10000000   data: write to send a byte, read to receive one
+    0x10000005   status: bit 0 is 1 when a byte has arrived,
+                 bit 5 is 1 when the port can take a byte
+
+Write two functions in RV32I assembly:
+
+    uint32_t send_text(const char *text);   sends the text, returns its length
+    uint32_t receive(void);                 waits for a byte and returns it
+
+Test the status bit before each byte you send.
+"""
+hints = [
+  "li t0, 0x10000000 loads the base address. Then lbu t1, 5(t0) reads the status and sb writes the data.",
+  "Waiting is a loop: read the status, andi with the bit's mask, and branch back while the result is 0. The masks are 0x20 for sending and 0x01 for receiving.",
+  "receive: li t0, 0x10000000 / wait: lbu t1, 5(t0) / andi t1, t1, 1 / beqz t1, wait / lbu a0, 0(t0) / ret. send_text keeps the start address in another register and returns the difference.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.2 Memory-Mapped I/O, §9.3.5 UART"
+pages = "pp. 542.e1-542.e3, 542.e22-542.e29 (online chapter)"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.6 Arrays (bytes and characters)"
+pages = "pp. 317-320"
+
+[[rules]]
+file = "uart.S"
+require = ["andi"]
+why = "the status register is tested"
+
+[test_harness]
+target = "rv32i"
+sources = ["uart.S"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "send_text() sends the text"
+run_cycles = 2000
+serial_equals = "ready\n"
+
+[[test_harness.step]]
+name = "it returns the length"
+memory = { at = "length", size = 4, value = 6 }
+
+[[test_harness.step]]
+name = "receive() waits for a byte"
+memory = { at = "received", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "received bytes come back"
+clear = true
+send = "ok!"
+run_cycles = 4000
+serial_equals = "[o][k][!]"
+
+[[test_harness.step]]
+name = "the program returns normally"
+exit_code = 0

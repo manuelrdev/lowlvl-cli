@@ -3,37 +3,127 @@ title: "Level 7: Serial Buses & Sensor Drivers"
 description: "UART, SPI and I2C at the signal level, and a sensor driver written from its datasheet."
 translate: no
 ---
-> [!NOTE] Outline
-> This page is a summary. The full lesson and more exercises are being written.
-
 ## Prerequisites & Unlock Requirement
 
 Pass every required exercise of [Level 6](wiki:roadmap/level-6).
 
+You need `avr-gcc` from Level 5 and the C compiler from Level 3.
+
 ## Core Concept
 
-UART has no clock wire, so both sides agree on a speed. SPI has a clock and one select wire per chip. I2C has two wires for all chips and an address for each. A driver turns the register map of a datasheet into functions, and checks every answer before using it.
+### Three buses
+
+| | UART | SPI | I2C |
+|---|---|---|---|
+| Wires | TX, RX | SCK, MOSI, MISO, one select per chip | SCL, SDA |
+| Clock | None, both sides agree on a speed | From the master | From the master |
+| Chips | 2 | Several | Up to about 100 |
+| Typical speed | 9600 baud to 1 Mbaud | 1 MHz to 50 MHz | 100 kHz or 400 kHz |
+| Bits per byte | 10 (8N1) | 8 | 9 |
+| Bit order | Lowest first | Usually highest first | Highest first |
+| Chip answers | No | No | Yes, with an acknowledge bit |
+
+Every bus also needs a common ground. It is the most frequently forgotten wire.
+
+### UART
+
+The line rests at 1. A **start bit** 0 announces the byte, eight data bits follow, and a **stop bit** 1 ends it:
+
+```text
+idle  start  b0  b1  b2  b3  b4  b5  b6  b7  stop  idle
+ 1      0    1   0   0   0   0   0   1   0    1     1      'A' = 0x41
+```
+
+The receiver starts its own clock at the falling edge and looks at each bit in its middle. By the stop bit, both clocks may have drifted apart by less than half a bit. In practice, keep the difference below about 2 % on each side. If the stop bit is not 1, that is a **framing error**, and usually the speed is wrong.
+
+### SPI
+
+The master selects a chip by pulling its select line to 0 and then sends clock pulses. With each pulse one bit goes out on MOSI, and one comes in on MISO at the same time. To read, you send a byte that does not matter.
+
+The **mode** says how clock and data belong together:
+
+| Mode | Clock at rest | Data is read on |
+|---|---|---|
+| 0 | 0 | The rising edge |
+| 1 | 0 | The falling edge |
+| 2 | 1 | The falling edge |
+| 3 | 1 | The rising edge |
+
+Many sensors accept modes 0 and 3. The datasheet shows it as a timing diagram.
+
+### I2C
+
+All chips share two wires, and nobody ever drives them to 1. A chip can only pull a line to 0, and **pull-up resistors** (often 4.7 kΩ) bring it back to 1. This is how several chips can share a wire without a short circuit.
+
+To read a register, the master sends:
+
+```text
+START  address+0  register  START  address+1  data ... data  STOP
+```
+
+The address has 7 bits. It is shifted left by one, and the lowest bit says read (1) or write (0). After each byte the receiver pulls SDA to 0: **ACK**. If nobody does, the line stays at 1: **NACK**. After the address byte that means there is no chip with this address, or it is busy. The master itself sends NACK after the last byte it wants to read.
+
+### From the datasheet to a driver
+
+1. **Address and bus mode.** Find them, and whether a pin changes the address.
+2. **Identity.** Read a chip ID register first. If it is right, wiring, address and mode are right too.
+3. **Set-up.** Which registers switch the measurement on, and how long does it take?
+4. **Reading.** Read values that belong together in one transfer. Note the byte order.
+5. **Checking.** Test every answer from the bus and the checksum, if there is one.
+6. **Converting.** Use the formula from the datasheet. Watch the size of intermediate results.
+
+A driver reports errors to its caller. It never returns old or damaged values as if they were good.
+
+### Checksums
+
+Long wires, motors and loose plugs change bits. A **parity bit** finds one wrong bit, but not two. A **CRC** treats the data as one long binary number, divides it by a fixed polynomial and sends the remainder. The division uses XOR instead of subtraction, so it needs only shifts. An 8-bit CRC lets through about one in 256 random errors, and with a suitable polynomial it finds every single wrong bit.
+
+A CRC finds errors. It does not protect against intent, because anybody can calculate it.
 
 ## Worked Example
 
-At 115200 baud, a byte takes 10 bits with start and stop: 86.8 µs. Reading 8 sensor bytes over I2C at 100 kHz costs 9 clocks per byte plus 3 address and register bytes: about 1 ms.
+**A weather sensor on I2C at 100 kHz delivers 8 bytes. The program reads it 10 times per second. How much time does the bus need, and is that a problem?**
+
+1. **Bytes on the bus.** Address, register, address again, 8 data bytes: 11 bytes.
+2. **Clocks.** 11 x 9 = 99, plus about 3 for the two STARTs and the STOP: 102.
+3. **Time.** 102 / 100 kHz = 1.02 ms.
+4. **Load.** 10 x 1.02 ms = 10.2 ms per second, about 1 %.
+5. **In the program.** If the driver waits for each byte, `loop()` stands still for 1 ms, 10 times per second. A button or a blinking LED will not notice. A motor controller with a cycle of 0.5 ms would, and there an interrupt driver or SPI is the better choice.
+
+At 400 kHz the same transfer takes 0.26 ms.
 
 ## Common Pitfalls & Safety Notes
 
-- I2C needs pull-up resistors. Without them the bus stays low.
-- A 5 V output can destroy a 3.3 V sensor.
-- SPI has four modes. The wrong one gives values shifted by one bit.
+> [!CAUTION] 5 V destroys 3.3 V parts
+> Most modern sensors work with 3.3 V. A 5 V output on their pins can destroy them. Use a level shifter, or a breakout board that has one.
+
+- On UART, connect TX to RX and RX to TX.
+- Datasheets sometimes give the I2C address already shifted (0xEE instead of 0x77). If a chip does not answer, try half the number.
+- No pull-up resistors, no I2C. With too many boards in parallel, all with their own resistors, the lines may no longer reach 0.
+- A wrong SPI mode often gives values that are almost right, shifted by one bit.
+- Do not wait forever for a flag. If a wire is loose, the program hangs. Count the passes and return an error.
+- Calculate the CRC over exactly the bytes the datasheet names, in the order in which they arrive.
 
 ## Hands-On Exercises
 
+- `l7-bus-numbers`: Calculate bus timing
+- `l7-uart-decode`: Decode a UART signal
+- `l7-spi-bitbang`: Make SPI with four pins
 - `l7-bme280-id`: Read a chip ID over SPI and I2C
+- `l7-crc8`: Protect data with a CRC
+- `l7-sht31-driver`: Write a sensor driver from its datasheet
+- `l7-bme280-temperature`: Read a calibrated temperature
 
 ```sh
-lowlvl start l7-bme280-id
-lowlvl check l7-bme280-id
+lowlvl start l7-bus-numbers
+lowlvl check l7-bus-numbers
 ```
 
 ## Book References
 
-- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §9.3, SPI, pp. 542.e15-542.e22 (online chapter)
-- *Practical Electronics for Inventors*, 4th ed.: §13.5, pp. 888-892
+- *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.5 serial I/O, SPI pp. 542.e14-542.e22, UART pp. 542.e22-542.e29
+- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.5.5 Serial Interfaces, pp. 884-892; §13.5.6 Level Conversion, p. 892
+- *Digital Design*, 6th ed. (Mano, Ciletti): §3.8 parity, PDF pp. 224-233
+- Bosch BME280 and Sensirion SHT3x-DIS datasheets
+
+The books do not explain CRCs. That part was written for this roadmap.

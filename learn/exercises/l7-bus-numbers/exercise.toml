@@ -1,0 +1,76 @@
+id = "l7-bus-numbers"
+title = "Calculate bus timing"
+level = 7
+order = 5
+category = "protocols"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Before you connect a chip, a few numbers tell you whether it will work.
+
+1. A UART runs at 115200 baud, 8N1 (one start bit, 8 data bits, one stop bit).
+   How long does one byte take?
+2. How many bytes per second is that at most?
+3. An ATmega328P at 16 MHz uses UBRR0 = 8 for 115200 baud. The real speed is
+   16 MHz / (16 x 9). How many percent does it differ? Give the size without a
+   sign.
+4. A sensor has the 7-bit I2C address 0x76. Which byte does the master send after
+   START in order to read from it?
+5. On I2C each byte takes 9 clocks. How long do 9 bytes take at 100 kHz? Ignore
+   START and STOP.
+6. SPI runs at 4 MHz. How long do 9 bytes take without gaps?
+"""
+hints = [
+  "A UART byte is 10 bits long on the wire: start and stop bit count too. I2C adds one acknowledge bit to each byte, SPI adds nothing.",
+  "The address byte is the 7-bit address shifted left by one. The lowest bit is 1 for reading and 0 for writing.",
+  "1: 10 / 115200. 2: 115200 / 10. 3: 16 MHz / 144 = 111111, compared with 115200. 4: 0x76 << 1 | 1. 5: 81 clocks of 10 us. 6: 72 clocks of 0.25 us.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O (UART)"
+pages = "pp. 542.e22-542.e29 (online chapter)"
+
+[[test_harness.question]]
+id = "byte_time"
+name = "1. One UART byte"
+value = 8.681e-5
+unit = "s"
+nudge = "Ten bits, not eight"
+
+[[test_harness.question]]
+id = "bytes_per_s"
+name = "2. Bytes per second"
+accept = ["11520"]
+nudge = "Baud rate divided by the bits for one byte"
+
+[[test_harness.question]]
+id = "error"
+name = "3. Baud rate error in percent"
+accept = ["3.5", "3.55", "3.5%", "3.5 %", "3.549", "3.6"]
+nudge = "Difference divided by the wanted speed"
+
+[[test_harness.question]]
+id = "address"
+name = "4. Address byte for reading"
+accept = ["0xed"]
+nudge = "Shift the address left and set bit 0"
+
+[[test_harness.question]]
+id = "i2c_time"
+name = "5. 9 bytes over I2C"
+value = 8.1e-4
+unit = "s"
+nudge = "9 clocks for each byte"
+
+[[test_harness.question]]
+id = "spi_time"
+name = "6. 9 bytes over SPI"
+value = 1.8e-5
+unit = "s"
+nudge = "8 clocks for each byte"
