@@ -7,6 +7,10 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Board logs and saved Plotter captures always get a readable UTC date in their file name. On Windows a slow PowerShell could leave a plain number instead.
+
 ## [1.4.2] - 2026-12-22
 
 A fix release for the circuit simulator, **lowlvl-sim**. lowlvl-cli and lowlvl-desktop change only in how they find it.

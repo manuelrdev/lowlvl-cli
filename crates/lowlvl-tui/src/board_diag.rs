@@ -74,29 +74,15 @@ pub async fn translated() -> bool {
             .await
             .is_some()
 }
-pub async fn timestamp() -> String {
-    let stamp = if cfg!(windows) {
-        probe(
-            "powershell.exe",
-            &[
-                "-NoProfile",
-                "-NonInteractive",
-                "-Command",
-                "(Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')",
-            ],
-        )
-        .await
-    } else {
-        probe("date", &["-u", "+%Y%m%d-%H%M%S"]).await
-    };
-    stamp.unwrap_or_else(|| lowlvl_engine::updater::now_secs().to_string())
+pub fn timestamp() -> String {
+    lowlvl_engine::project::utc_stamp(lowlvl_engine::updater::now_secs())
 }
 async fn context() -> (String, String, String, String) {
-    let (stamp, local, os, status) = if cfg!(windows) {
-        let result=probe("powershell.exe",&["-NoProfile","-NonInteractive","-Command","(Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss'); (Get-Date).ToString('o'); [Environment]::OSVersion.VersionString; [System.IO.Ports.SerialPort]::GetPortNames() -join ','"]).await.unwrap_or_default();
+    let stamp = timestamp();
+    let (local, os, status) = if cfg!(windows) {
+        let result=probe("powershell.exe",&["-NoProfile","-NonInteractive","-Command","(Get-Date).ToString('o'); [Environment]::OSVersion.VersionString; [System.IO.Ports.SerialPort]::GetPortNames() -join ','"]).await.unwrap_or_default();
         let mut it = result.lines();
         (
-            it.next().map(str::to_owned),
             it.next().map(str::to_owned),
             it.next().map(str::to_owned),
             format!(
@@ -106,7 +92,6 @@ async fn context() -> (String, String, String, String) {
         )
     } else {
         (
-            probe("date", &["-u", "+%Y%m%d-%H%M%S"]).await,
             probe("date", &["+%Y-%m-%dT%H:%M:%S%z"]).await,
             probe("uname", &["-sr"]).await,
             if SILICON {
@@ -121,23 +106,9 @@ async fn context() -> (String, String, String, String) {
             },
         )
     };
-    (
-        stamp
-            .filter(|s| {
-                s.len() == 15
-                    && s.bytes().enumerate().all(|(i, b)| {
-                        if i == 8 {
-                            b == b'-'
-                        } else {
-                            b.is_ascii_digit()
-                        }
-                    })
-            })
-            .unwrap_or_else(|| lowlvl_engine::updater::now_secs().to_string()),
-        local.unwrap_or_default(),
-        os.unwrap_or_default(),
-        status,
-    )
+    // The system's own clock text can be missing when its tool is slow.
+    let local = local.unwrap_or_else(|| format!("{stamp} UTC"));
+    (stamp, local, os.unwrap_or_default(), status)
 }
 
 fn diagnose(s: &str, install: bool, silicon: bool) -> (&'static str, &'static str, bool) {

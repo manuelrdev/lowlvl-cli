@@ -22,10 +22,12 @@ use ratatui::crossterm::event::{
 };
 use ratatui::style::Color;
 use ratatui::{Terminal, backend::TestBackend};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 const LIMIT: Duration = Duration::from_millis(50);
+const TRIES: usize = 3;
 
 fn app(dir: &Path) -> App {
     let paths = AppPaths::resolve(
@@ -535,10 +537,26 @@ async fn shortcuts_work_on_every_tab() {
 /// must answer every event and draw every frame within [`LIMIT`]; CI runs this
 /// file with `--release`. A debug build shares the machine with the rest of
 /// the tests, so there only a real hang fails.
+///
+/// A busy machine can pause any single event, so a slow screen is measured
+/// again: the same event must be slow in all [`TRIES`] runs to fail.
 fn hammer(what: &str, open: Open, w: u16, h: u16) {
+    let mut slow = hammer_once(what, open, w, h);
+    for _ in 1..TRIES {
+        if slow.is_empty() {
+            return;
+        }
+        let again = hammer_once(what, open, w, h);
+        slow.retain(|event, _| again.contains_key(event));
+    }
+    assert!(slow.is_empty(), "{what}: slow in {TRIES} runs: {slow:?}");
+}
+
+/// One run over a screen: the events that took longer than the limit.
+fn hammer_once(what: &str, open: Open, w: u16, h: u16) -> BTreeMap<String, Duration> {
     let d = tempfile::tempdir().unwrap();
     let mut a = app(d.path());
-    let mut times: std::collections::BTreeMap<String, Vec<Duration>> = Default::default();
+    let mut times: BTreeMap<String, Vec<Duration>> = Default::default();
     let mut timed = |label: String, a: &mut App, f: &mut dyn FnMut(&mut App)| {
         let t = Instant::now();
         f(a);
@@ -613,18 +631,19 @@ fn hammer(what: &str, open: Open, w: u16, h: u16) {
         }
         assert!(home(&a), "{what}: stuck (mouse: {by_mouse})");
     }
-    let mut worst = Duration::ZERO;
-    for (event, t) in times {
-        let max = t.into_iter().max().unwrap();
-        worst = worst.max(max);
-        let limit = if cfg!(debug_assertions) {
-            LIMIT * 20
-        } else {
-            LIMIT
-        };
-        assert!(max < limit, "{what}: {event} took {max:?}");
-    }
+    let limit = if cfg!(debug_assertions) {
+        LIMIT * 20
+    } else {
+        LIMIT
+    };
+    let mut slowest: BTreeMap<String, Duration> = times
+        .into_iter()
+        .map(|(event, t)| (event, t.into_iter().max().unwrap()))
+        .collect();
+    let worst = slowest.values().max().unwrap();
     println!("{what:<26} slowest event or frame {worst:?}");
+    slowest.retain(|_, t| *t >= limit);
+    slowest
 }
 
 const SCREENS: &[(&str, Open)] = &[

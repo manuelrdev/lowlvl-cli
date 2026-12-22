@@ -402,15 +402,10 @@ fn write_new(path: &Path, text: &str) -> Result<(), String> {
     f.write_all(text.as_bytes()).map_err(|e| e.to_string())
 }
 
-/// `YYMMDD` for today (UTC), without a date library.
-fn yymmdd() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let days = (secs / 86_400) as i64;
+/// Year, month and day (UTC) of a Unix time, without a date library.
+fn civil(secs: u64) -> (i64, i64, i64) {
     // civil_from_days (Howard Hinnant)
-    let z = days + 719_468;
+    let z = (secs / 86_400) as i64 + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
@@ -418,8 +413,25 @@ fn yymmdd() -> String {
     let mp = (5 * doy + 2) / 153;
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + i64::from(m <= 2);
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+/// `YYMMDD` for today (UTC).
+fn yymmdd() -> String {
+    let (y, m, d) = civil(crate::updater::now_secs());
     format!("{:02}{m:02}{d:02}", y % 100)
+}
+
+/// `YYYYMMDD-HHMMSS` (UTC) of a Unix time: safe in a file name on every system.
+pub fn utc_stamp(secs: u64) -> String {
+    let (y, m, d) = civil(secs);
+    let t = secs % 86_400;
+    format!(
+        "{y:04}{m:02}{d:02}-{:02}{:02}{:02}",
+        t / 3600,
+        t / 60 % 60,
+        t % 60
+    )
 }
 
 /// Zip the project next to itself as `name-YYMMDDa.zip` (skipping build output).
@@ -475,6 +487,15 @@ pub fn archive(project: &Project) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn utc_stamps() {
+        assert_eq!(utc_stamp(0), "19700101-000000");
+        assert_eq!(utc_stamp(951_782_399), "20000228-235959");
+        assert_eq!(utc_stamp(951_782_400), "20000229-000000");
+        assert_eq!(utc_stamp(1_798_761_599), "20261231-235959");
+        assert_eq!(utc_stamp(1_798_761_600), "20270101-000000");
+    }
 
     #[test]
     fn globbing() {

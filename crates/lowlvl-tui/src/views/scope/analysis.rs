@@ -76,7 +76,7 @@ pub(crate) fn export(app: &crate::app::App, data: PlotData) {
     let dir = app.package_root().join("exports");
     let tx = app.tx.clone();
     tokio::spawn(async move {
-        let stamp = crate::board_diag::timestamp().await;
+        let stamp = crate::board_diag::timestamp();
         let result = tokio::task::spawn_blocking(move || -> io::Result<String> {
             std::fs::create_dir_all(&dir)?;
             let path = dir.join(format!("plot-{stamp}.csv"));
