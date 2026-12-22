@@ -42,6 +42,14 @@ NAV = [
         "reference/language-reference", "guides/programming-start", "guides/learn-electronics",
         "guides/board-hardware-essentials", "guides/stm32-arm-programming", "guides/braille-plotter",
         "guides/updates-and-feedback"]),
+    ("roadmap", "Learning Roadmap", [
+        "roadmap/start",
+        ("Electronics Foundations & Bench Mastery", ["roadmap/level-1", "roadmap/level-2"]),
+        ("Digital Logic & Embedded C/C++", ["roadmap/level-3", "roadmap/level-4"]),
+        ("Microcontrollers & Arduino", ["roadmap/level-5", "roadmap/level-6"]),
+        ("Interfacing & Protocols", ["roadmap/level-7"]),
+        ("Processors & RISC-V", ["roadmap/level-8"]),
+        ("Firmware Architecture & Capstone", ["roadmap/level-9", "roadmap/level-10"])]),
     ("cpp-rtos", "C/C++ & RTOS", [
         "guides/cpp-ide-guide", "guides/rtos-overview", "guides/rtos-board-catalog",
         "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks",
@@ -75,6 +83,11 @@ LABELS = {
 }
 
 
+# Lessons are written in English only (front matter "translate: no"). Their
+# title and everything around them is translated like any other page.
+ENGLISH_ONLY = re.compile(r"roadmap/level-\d+/")
+
+
 def paths(items):
     for item in items:
         if isinstance(item, tuple):
@@ -102,6 +115,9 @@ class Page:
         self.nav_title = self.meta.get("nav", self.title)
         self.description = self.meta.get("description", "")
         self.path = f"{group}/{slug}/"  # relative to the wiki root
+        self.translate = self.meta.get("translate", "yes") != "no"
+        if not self.translate and not ENGLISH_ONLY.fullmatch(self.path):
+            sys.exit(f"{self.src}: only roadmap lessons may set translate: no")
 
 
 def front_matter(text: str, path: Path) -> tuple[dict, str]:
@@ -445,6 +461,9 @@ class Renderer:
 
 
 # --------------------------------------------------------------------------- layout
+ONLY_EN = ' lang="en" translate="no"'
+
+
 def sidebar(pages: list[Page], current: Page | None, here: str) -> str:
     out = ['<nav class="sidebar" id="sidebar" aria-label="Wiki pages">']
     out.append(f'<a class="side-home{" active" if current is None else ""}" href="{rel(here, "") or "./"}">Wiki home</a>')
@@ -482,7 +501,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
     if toc:
         items = "".join(f'<li class="l{lv}"><a href="#{hid}">{txt}</a></li>' for lv, hid, txt in toc)
         toc_html = (f'<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p>'
-                    f"<ul>{items}</ul></aside>")
+                    f"<ul{ONLY_EN if current and not current.translate else ''}>{items}</ul></aside>")
     full_title = f"{title} · lowlvl-cli Wiki" if current else "lowlvl-cli Wiki"
     return f"""<!DOCTYPE html>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
@@ -576,6 +595,10 @@ def article(page: Page, body: str, prev: Page | None, nxt: Page | None) -> str:
         pn.append(f'<a class="next" href="{rel(here, nxt.path)}"><span>Next →</span><b>{html.escape(nxt.nav_title)}</b></a>')
     pn.append("</nav>")
     lead = f'<p class="lead">{inline(page.description, here, set())}</p>' if page.description else ""
+    if not page.translate:
+        body = (f'<p class="english-only">This lesson is available in English only.</p>\n'
+                f'<div class="lesson"{ONLY_EN}>\n{lead}\n{body}\n</div>')
+        lead = ""
     return (f'<article class="doc">\n<p class="crumb">{html.escape(page.group_title)}</p>\n'
             f"<h1>{html.escape(page.title)}</h1>\n{lead}\n{body}\n"
             f'{"".join(pn)}\n</article>')

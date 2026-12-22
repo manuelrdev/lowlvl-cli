@@ -109,6 +109,21 @@ jobs:
             fi
           done
 
+  learn:
+    name: learning roadmap (every solution passes, no starter does)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilers for AVR and RISC-V, and the Arduino core
+        run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc arduino-core-avr gcc-riscv64-unknown-elf
+      - name: Reference solutions (a missing compiler is an error here)
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: cargo run --release --locked -p lowlvl-learn -- verify-solutions
+
   msrv:
     name: MSRV (1.89)
     runs-on: ubuntu-latest

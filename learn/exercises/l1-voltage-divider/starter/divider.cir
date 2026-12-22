@@ -1,0 +1,5 @@
+# One part per line:  name  node  node  value
+# Ground is node 0. Values: 330, 4.7k, 1M, 100n
+V1  in   0    5
+R1  in   out  TODO
+R2  out  0    TODO

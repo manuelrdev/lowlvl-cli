@@ -1,0 +1,21 @@
+Learning Roadmap: lessons and exercises
+Copyright 2026 Emanuel Ramos and lowlvl-cli contributors
+
+The lessons (docs/wiki/roadmap/) and the exercise texts (problem statements,
+hints and questions in learn/exercises/*/exercise.toml) are licensed under the
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+License (CC BY-NC-SA 4.0). You may share and adapt them for non-commercial
+purposes, with attribution and under the same license.
+
+  Summary:    https://creativecommons.org/licenses/by-nc-sa/4.0/
+  Legal text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+SPDX-License-Identifier: CC-BY-NC-SA-4.0
+
+Program code is licensed under the Apache License 2.0 like the rest of
+lowlvl-cli (see ../LICENSE). This covers the `lowlvl` program, learn/support/,
+and the starter files, test programs, circuits and solutions in learn/.
+
+The books named under "Book References" are not part of this project. Lessons
+are original explanations; they name a book, a chapter and a page, and contain
+no text from it.

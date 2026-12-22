@@ -1695,6 +1695,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "lowlvl-learn"
+version = "1.4.2"
+dependencies = [
+ "clap",
+ "lowlvl-core",
+ "lowlvl-sim-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "lowlvl-sim"
 version = "1.4.2"
 dependencies = [

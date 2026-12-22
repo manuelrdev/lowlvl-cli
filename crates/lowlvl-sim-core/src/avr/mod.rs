@@ -6,7 +6,8 @@
 //! Timer0/1/2 (normal, CTC and PWM modes, compare/overflow interrupts),
 //! USART0 with real byte timing, the 10-bit ADC (voltages come from the
 //! circuit solver), INT0/INT1, pin-change interrupts, a TWI (I2C) master
-//! talking to virtual I2C devices, an SPI master and the 1 KiB EEPROM.
+//! talking to virtual I2C devices, an SPI master with virtual SPI devices, the
+//! watchdog and the 1 KiB EEPROM.
 
 pub mod cpu;
 pub mod load;
@@ -51,9 +52,11 @@ const OCR0B: usize = 0x48;
 const SPCR: usize = 0x4C;
 const SPSR: usize = 0x4D;
 const SPDR: usize = 0x4E;
+const MCUSR: usize = 0x54;
 const SPL: usize = 0x5D;
 const SPH: usize = 0x5E;
 const SREG: usize = 0x5F;
+const WDTCSR: usize = 0x60;
 const PCICR: usize = 0x68;
 const EICRA: usize = 0x69;
 const PCMSK0: usize = 0x6B;
@@ -92,6 +95,7 @@ const UDR0: usize = 0xC6;
 mod vec {
     pub const INT0: u8 = 1;
     pub const PCINT0: u8 = 3;
+    pub const WDT: u8 = 6;
     pub const TIMER2_COMPA: u8 = 7;
     pub const TIMER2_COMPB: u8 = 8;
     pub const TIMER2_OVF: u8 = 9;
@@ -159,6 +163,20 @@ pub trait I2cDevice: Send {
     fn inherit(&mut self, _old: &dyn I2cDevice) {}
 }
 
+/// An SPI peripheral with its own chip-select pin (active low).
+pub trait SpiDevice: Send {
+    /// Chip select went low (`true`) or high.
+    fn select(&mut self, _on: bool) {}
+    /// Exchange one byte. `mode` is the SPI mode (0–3) of the master.
+    fn transfer(&mut self, byte: u8, mode: u8) -> u8;
+}
+
+struct SpiSlot {
+    cs: usize,
+    selected: bool,
+    dev: Box<dyn SpiDevice>,
+}
+
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 enum TwiPhase {
     #[default]
@@ -214,6 +232,12 @@ pub struct Atmega328p {
     twi_started: bool,
     /// Bytes clocked out over SPI.
     pub spi_out: Vec<u8>,
+    spi: Vec<SpiSlot>,
+    /// Watchdog: when it was last reset, and until when WDTCSR is unlocked.
+    wdt_from: u64,
+    wdt_unlocked_until: u64,
+    /// How often the watchdog has reset the program.
+    pub wdt_resets: u32,
     pub fault: Option<String>,
     pcint_last: [u8; 3],
 }
@@ -260,6 +284,10 @@ impl Atmega328p {
             twi_dev: None,
             twi_started: false,
             spi_out: Vec::new(),
+            spi: Vec::new(),
+            wdt_from: 0,
+            wdt_unlocked_until: 0,
+            wdt_resets: 0,
             fault: None,
             pcint_last: [0; 3],
         };
@@ -297,8 +325,37 @@ impl Atmega328p {
     /// Power-on reset (flash and EEPROM are kept).
     pub fn reset(&mut self) {
         self.data.fill(0);
-        self.pc = 0;
+        self.data[MCUSR] = 1; // PORF
         self.cycles = 0;
+        self.usart_tx_free_at = 0;
+        self.usart_rx_next = 0;
+        self.usart_rx.clear();
+        self.tx_out.clear();
+        self.edges.clear();
+        self.wdt_from = 0;
+        self.wdt_unlocked_until = 0;
+        self.wdt_resets = 0;
+        self.fault = None;
+        self.restart();
+    }
+
+    /// Reset by the watchdog: registers return to their defaults, SRAM and
+    /// time carry on. As on the real chip the watchdog stays on, at its
+    /// shortest timeout, until the program turns it off.
+    fn watchdog_reset(&mut self) {
+        let flags = self.data[MCUSR] | 0x08; // WDRF
+        self.data[..0x100].fill(0);
+        self.data[MCUSR] = flags;
+        self.data[WDTCSR] = 0x08; // WDE
+        self.wdt_from = self.cycles;
+        self.wdt_unlocked_until = 0;
+        self.wdt_resets = self.wdt_resets.saturating_add(1);
+        self.restart();
+    }
+
+    /// What every kind of reset does.
+    fn restart(&mut self) {
+        self.pc = 0;
         self.irq_hold = false;
         self.sleeping = false;
         for t in &mut self.timers {
@@ -308,16 +365,11 @@ impl Atmega328p {
         self.set_sp(RAMEND);
         self.data[UCSR0A] = 0x20; // UDRE0
         self.adc_done_at = None;
-        self.usart_tx_free_at = 0;
-        self.usart_rx.clear();
-        self.tx_out.clear();
-        self.edges.clear();
         self.last_out = [NO_DRIVE; PINS];
         self.drive_changed = true;
         self.twi_phase = TwiPhase::Idle;
         self.twi_dev = None;
         self.twi_started = false;
-        self.fault = None;
         self.refresh_pins();
     }
 
@@ -444,6 +496,13 @@ impl Atmega328p {
                 self.drive_changed = true;
             }
         }
+        for slot in &mut self.spi {
+            let on = self.last_out[slot.cs] == PinDrive::Output(false);
+            if on != slot.selected {
+                slot.selected = on;
+                slot.dev.select(on);
+            }
+        }
     }
 
     fn pin_changes(&mut self, port: usize, old: u8, new: u8) {
@@ -492,6 +551,23 @@ impl Atmega328p {
         let old = std::mem::replace(&mut self.i2c, devs);
         self.twi_dev = addr.and_then(|a| self.i2c.iter().position(|d| d.address() == a));
         old
+    }
+
+    /// Connect an SPI device whose chip select is Arduino pin `cs`.
+    pub fn attach_spi(&mut self, cs: usize, dev: Box<dyn SpiDevice>) {
+        if cs < PINS {
+            self.spi.push(SpiSlot {
+                cs,
+                selected: false,
+                dev,
+            });
+            self.refresh_pins();
+        }
+    }
+
+    /// Data space (registers, I/O and SRAM) without read side effects.
+    pub fn peek(&self, addr: usize, len: usize) -> Option<&[u8]> {
+        self.data.get(addr..addr.checked_add(len)?)
     }
 
     pub fn eeprom(&self) -> &[u8] {
@@ -678,17 +754,68 @@ impl Atmega328p {
                 self.data[UCSR0A] = (cur & !0x03) | (v & 0x03);
             }
             SPDR => {
+                // MISO idles high when no device is selected
                 self.data[SPDR] = 0xFF;
                 if self.data[SPCR] & 0x40 != 0 {
+                    let mode = self.data[SPCR] >> 2 & 3;
+                    for slot in self.spi.iter_mut().filter(|s| s.selected) {
+                        self.data[SPDR] &= slot.dev.transfer(v, mode);
+                    }
                     if self.spi_out.len() < 1 << 16 {
                         self.spi_out.push(v);
                     }
                     self.data[SPSR] |= 0x80;
                 }
             }
+            WDTCSR => self.watchdog_control(v),
             TWCR => self.twi_control(v),
             TWDR => self.data[TWDR] = v,
             _ => self.data[a] = v,
+        }
+    }
+
+    /// WDE can only be cleared, and the timeout only changed, within four
+    /// cycles of writing WDCE and WDE together.
+    fn watchdog_control(&mut self, v: u8) {
+        const WDIF: u8 = 0x80;
+        const WDE: u8 = 0x08;
+        const WDCE: u8 = 0x10;
+        const TIMEOUT: u8 = 0x27;
+        let cur = self.data[WDTCSR];
+        if cur & (WDE | 0x40) == 0 {
+            self.wdt_from = self.cycles; // it was off
+        }
+        let mut next = cur & WDIF & !v | v & 0x40;
+        if v & WDCE == 0 && self.cycles <= self.wdt_unlocked_until {
+            next |= v & (WDE | TIMEOUT);
+            self.wdt_unlocked_until = 0;
+        } else {
+            next |= (cur | v) & WDE | cur & TIMEOUT;
+            if v & (WDCE | WDE) == WDCE | WDE {
+                self.wdt_unlocked_until = self.cycles + 4;
+            }
+        }
+        if self.data[MCUSR] & 0x08 != 0 {
+            next |= WDE; // WDRF holds the watchdog on until it is cleared
+        }
+        self.data[WDTCSR] = next;
+    }
+
+    /// 2048 periods of the 128 kHz watchdog oscillator (16 ms), times 2^WDP.
+    fn watchdog_tick(&mut self) {
+        let c = self.data[WDTCSR];
+        if c & 0x48 == 0 {
+            return;
+        }
+        let wdp = (c & 7 | c >> 2 & 8).min(9);
+        if self.cycles - self.wdt_from < (2048 * CLOCK_HZ / 128_000) << wdp {
+            return;
+        }
+        self.wdt_from = self.cycles;
+        if c & 0x40 != 0 {
+            self.data[WDTCSR] |= 0x80; // interrupt first
+        } else {
+            self.watchdog_reset();
         }
     }
 
@@ -916,6 +1043,7 @@ impl Atmega328p {
 
     fn tick_peripherals(&mut self, cycles: u32) {
         self.tick_timers(cycles);
+        self.watchdog_tick();
         if let Some(at) = self.adc_done_at
             && self.cycles >= at
         {
@@ -966,12 +1094,13 @@ impl Atmega328p {
     /// The highest-priority (lowest-numbered) pending, enabled interrupt.
     fn pending_interrupt(&self) -> Option<u8> {
         let d = &self.data;
-        let checks: [(u8, bool); 18] = [
+        let checks: [(u8, bool); 19] = [
             (vec::INT0, d[EIFR] & d[EIMSK] & 1 != 0),
             (vec::INT0 + 1, d[EIFR] & d[EIMSK] & 2 != 0),
             (vec::PCINT0, d[PCIFR] & d[PCICR] & 1 != 0),
             (vec::PCINT0 + 1, d[PCIFR] & d[PCICR] & 2 != 0),
             (vec::PCINT0 + 2, d[PCIFR] & d[PCICR] & 4 != 0),
+            (vec::WDT, d[WDTCSR] & 0xC0 == 0xC0),
             (vec::TIMER2_COMPA, d[TIFR2] & d[TIMSK2] & 2 != 0),
             (vec::TIMER2_COMPB, d[TIFR2] & d[TIMSK2] & 4 != 0),
             (vec::TIMER2_OVF, d[TIFR2] & d[TIMSK2] & 1 != 0),
@@ -1013,6 +1142,12 @@ impl Atmega328p {
         match v {
             1 | 2 => d[EIFR] &= !(1 << (v - 1)),
             3..=5 => d[PCIFR] &= !(1 << (v - 3)),
+            vec::WDT => {
+                d[WDTCSR] &= !0x80;
+                if d[WDTCSR] & 0x08 != 0 {
+                    d[WDTCSR] &= !0x40; // the next timeout resets
+                }
+            }
             vec::TIMER2_COMPA => d[TIFR2] &= !2,
             vec::TIMER2_COMPB => d[TIFR2] &= !4,
             vec::TIMER2_OVF => d[TIFR2] &= !1,
@@ -1431,7 +1566,11 @@ impl Atmega328p {
                 }
                 1
             }
-            Op::Break | Op::Wdr | Op::Spm => 1,
+            Op::Wdr => {
+                self.wdt_from = self.cycles;
+                1
+            }
+            Op::Break | Op::Spm => 1,
             Op::Ijmp => {
                 self.pc = self.rw(30) as u32;
                 2
@@ -1702,6 +1841,43 @@ mod firmware_tests {
             }
             d => panic!("D9 not PWM: {d:?}"),
         }
+    }
+
+    #[test]
+    fn spi_and_i2c_firmware_reads_the_same_sensor() {
+        // testdata/buses.c: chip id and raw temperature over both buses
+        let elf = include_bytes!("../../testdata/buses.elf");
+        let mut m = Atmega328p::new();
+        m.load(&load::parse_elf(elf).unwrap()).unwrap();
+        let dev = || crate::devices::bme280(0x77, 24.0, 45.0, 1013.25);
+        let raw = &dev().regs[0xFA..0xFD];
+        let raw = (raw[0] as u32) << 12 | (raw[1] as u32) << 4 | raw[2] as u32 >> 4;
+        let id = dev().regs[0xD0];
+        m.set_i2c(vec![Box::new(dev())]);
+        m.attach_spi(10, Box::new(crate::devices::SpiRegisters::new(dev())));
+        m.run(CLOCK_HZ / 20);
+        assert_eq!(
+            String::from_utf8_lossy(&m.take_serial()),
+            // the last line: wrong SPI mode, then chip select left high
+            format!("I2C {id:x} {raw:x}\nSPI {id:x} {raw:x}\nBAD ff ff\n")
+        );
+    }
+
+    #[test]
+    fn watchdog_resets_a_hung_program_and_keeps_sram() {
+        // testdata/watchdog.c: feeds it for a while, then hangs once
+        let elf = include_bytes!("../../testdata/watchdog.elf");
+        let mut m = Atmega328p::new();
+        m.load(&load::parse_elf(elf).unwrap()).unwrap();
+        m.run(CLOCK_HZ / 10);
+        assert_eq!(m.wdt_resets, 0, "a fed watchdog stays quiet");
+        m.run(CLOCK_HZ / 2);
+        assert_eq!(m.wdt_resets, 1);
+        assert_eq!(
+            String::from_utf8_lossy(&m.take_serial()),
+            "power-on\nhang\nwatchdog 1\n"
+        );
+        assert!(m.fault.is_none());
     }
 
     #[test]

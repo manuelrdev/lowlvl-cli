@@ -1,0 +1,37 @@
+id = "l3-parity"
+title = "Compute a parity bit"
+level = 3
+order = 10
+category = "digital"
+mode = "host-c"
+starter_files = ["parity.c", "parity.h"]
+problem = """
+A serial link can add one parity bit to each byte. With even parity, the bit is
+chosen so that the total number of 1s, parity bit included, is even.
+
+Write `even_parity()` in parity.c. It returns 1 or 0.
+"""
+hints = [
+  "A chain of XOR gates outputs 1 when an odd number of its inputs are 1.",
+  "Look at one bit at a time: `data & 1` is the lowest bit, and `data >>= 1` brings the next one down. Combine the bits with ^.",
+  "Start with p = 0. While data is not 0: p ^= data & 1; data >>= 1. Then return p.",
+]
+
+[[book_refs]]
+book = "Digital Design, 6th ed. (Mano, Ciletti)"
+section = "§3.8 Exclusive-OR Function"
+pages = "PDF pp. 224-233"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§1.5 Logic Gates"
+pages = "pp. 20-21"
+
+[[rules]]
+file = "parity.c"
+forbid = ["__builtin"]
+why = "the parity is computed by your own code"
+
+[test_harness]
+sources = ["parity.c"]
+tests = ["test_parity.c"]

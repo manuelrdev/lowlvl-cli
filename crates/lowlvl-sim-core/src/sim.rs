@@ -144,6 +144,9 @@ pub struct Sim {
     /// Parts that listen to pin edges.
     listeners: Arc<Vec<(u32, Kind, Placed)>>,
     has_drivers: bool,
+    /// Every output edge `(time, pin, level)` of an AVR board, when recording
+    /// was switched on by setting this to `Some`.
+    pub edge_log: Option<Vec<(f64, u8, bool)>>,
 }
 
 /// An I2C device as wired and configured in the project.
@@ -235,6 +238,7 @@ impl Sim {
             probes: Vec::new(),
             probe_t: 0.0,
             listeners: Arc::default(),
+            edge_log: None,
             has_drivers: false,
         }
     }
@@ -498,6 +502,21 @@ impl Sim {
         self.solve();
     }
 
+    /// The ATmega328P running on the active board.
+    pub fn avr(&self) -> Option<&Atmega328p> {
+        match &self.engine {
+            Engine::Avr { cpu, .. } => Some(cpu),
+            _ => None,
+        }
+    }
+
+    pub fn avr_mut(&mut self) -> Option<&mut Atmega328p> {
+        match &mut self.engine {
+            Engine::Avr { cpu, .. } => Some(cpu),
+            _ => None,
+        }
+    }
+
     pub fn has_firmware(&self) -> bool {
         !matches!(self.engine, Engine::Idle)
     }
@@ -642,6 +661,11 @@ impl Sim {
             self.running = false;
         }
         self.device_edges(&edges);
+        if let Some(log) = &mut self.edge_log
+            && log.len() < 1 << 20
+        {
+            log.extend_from_slice(&edges);
+        }
         if probing {
             seen.extend_from_slice(&edges);
         }

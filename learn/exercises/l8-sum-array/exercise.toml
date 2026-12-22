@@ -1,0 +1,52 @@
+id = "l8-sum-array"
+title = "Sum an array in RISC-V assembly"
+level = 8
+order = 10
+category = "processors"
+mode = "firmware-sim"
+starter_files = ["sum.S"]
+problem = """
+Write `sum_array` in RV32I assembly. C calls it like this:
+
+    int32_t sum_array(const int32_t *values, uint32_t count);
+
+`values` arrives in a0 and `count` in a1. Return the sum in a0. A count of 0
+gives 0. The function calls nothing, so it needs no stack frame.
+"""
+hints = [
+  "You need a running total, a pointer that moves through the array, and a loop that ends when the count reaches 0.",
+  "lw reads one 32-bit word. Words are 4 bytes apart, so add 4 to the pointer each time. Test the count before the first lw.",
+  "li t0, 0 / loop: beqz a1, done / lw t1, 0(a0) / add t0, t0, t1 / addi a0, a0, 4 / addi a1, a1, -1 / j loop / done: mv a0, t0 / ret",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3 Programming (arrays, function calls)"
+pages = "pp. 316-330"
+
+[test_harness]
+target = "rv32i"
+sources = ["sum.S"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "the program returns normally"
+run_cycles = 20000
+exit_code = 0
+
+[[test_harness.step]]
+name = "four values"
+memory = { at = "four", size = 4, value = 100 }
+
+[[test_harness.step]]
+name = "negative values (10 - 30 = -20)"
+memory = { at = "negative", size = 4, value = 0xFFFFFFEC }
+
+[[test_harness.step]]
+name = "an empty array gives 0"
+memory = { at = "empty", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "s0 is preserved for the caller"
+memory = { at = "saved", size = 4, value = 0x5A5A }

@@ -1,0 +1,62 @@
+id = "l7-bme280-id"
+title = "Read a chip ID over SPI and I2C"
+level = 7
+order = 10
+category = "protocols"
+mode = "firmware-sim"
+starter_files = ["bus.c", "bus.h"]
+problem = """
+Two BME280 sensors are connected to an ATmega328P: one on SPI with its chip
+select on PB2 (pin 10), one on I2C at address 0x77. Register 0xD0 of each
+holds the chip ID, 0x60.
+
+Write `spi_read_reg()` and `i2c_read_reg()` in bus.c with the hardware
+registers. The set-up functions are given. The test program prints both IDs.
+"""
+references = [
+  "Bosch BME280 datasheet: register 0xD0 (id), I2C read, SPI read",
+  "ATmega328P datasheet: chapters SPI and 2-wire Serial Interface",
+]
+hints = [
+  "Both buses do the same two things: say which register you want, then clock one byte back. They differ in how you address the chip.",
+  "SPI: pull chip select low, send the register with bit 7 set, send a dummy byte and keep what arrives, release chip select. I2C: START, address + write, register, repeated START, address + read, one byte with NACK, STOP.",
+  "SPI: PORTB &= ~_BV(PB2); xfer(reg | 0x80); v = xfer(0); PORTB |= _BV(PB2). I2C: each step writes TWCR with TWINT and TWEN (plus TWSTA for START) and waits for TWINT. Bytes go through TWDR, the address byte is 0x77 << 1, plus 1 to read. End with TWSTO and do not wait.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (SPI)"
+pages = "pp. 555-562"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed."
+section = "§13.5 Interfacing with Microcontrollers (I2C, SPI)"
+pages = "pp. 888-892"
+
+[test_harness]
+target = "atmega328p"
+sources = ["bus.c"]
+tests = ["main.c"]
+circuit = "uno-bme280.lsim"
+bme280_spi_cs = 10
+
+[[test_harness.step]]
+name = "the program starts"
+run_ms = 20
+serial_contains = "start"
+
+[[test_harness.step]]
+name = "SPI reads the chip ID"
+serial_contains = "SPI 60"
+
+[[test_harness.step]]
+name = "SPI releases chip select afterwards"
+level = { pin = 10, high = true }
+
+[[test_harness.step]]
+name = "I2C reads the chip ID"
+serial_contains = "I2C 60"
+
+[[test_harness.step]]
+name = "both can be read again"
+serial_contains = "SPI 60\nI2C 60\nSPI 60\nI2C 60\n"

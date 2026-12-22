@@ -30,3 +30,11 @@ bench-*.md
 !docs/benchmarks/bench-macos-arm64.json
 !docs/benchmarks/bench-windows-x64.json
 !docs/benchmarks/bench-linux-x64.json
+
+# The learning roadmap: textbooks and their index stay private, and so do a
+# student's progress and answers.
+*.pdf
+/books/
+.lowlvl-cache/
+.lowlvl/
+/workspace/

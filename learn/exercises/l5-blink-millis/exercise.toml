@@ -1,0 +1,50 @@
+id = "l5-blink-millis"
+title = "Blink without delay()"
+level = 5
+order = 10
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["blink.ino"]
+problem = """
+The LED on pin 13 has to toggle every 250 ms while the sketch keeps answering
+the serial port: each received byte is sent straight back.
+
+`delay()` would stop everything else, so use `millis()` instead.
+"""
+hints = [
+  "Let loop() run as often as it can. Each time, ask whether enough time has passed since the last toggle.",
+  "Keep the time of the last toggle in a static unsigned long. The test `millis() - last >= 250` stays correct when millis() wraps around.",
+  "if (millis() - last >= 250) { last += 250; digitalWrite(13, !digitalRead(13)); } and, separately, if (Serial.available()) Serial.write(Serial.read());",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed."
+section = "§13.4 Arduino"
+pages = "pp. 864-873"
+
+[[rules]]
+file = "blink.ino"
+forbid = ["delay(", "delayMicroseconds("]
+require = ["millis("]
+why = "timing without blocking"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["blink.ino"]
+
+[[test_harness.step]]
+run_ms = 300
+
+[[test_harness.step]]
+name = "the LED toggles every 250 ms"
+clear = true
+run_ms = 2000
+period = { pin = 13, ms = 500, tolerance = 0.02 }
+
+[[test_harness.step]]
+name = "received bytes come back at once"
+clear = true
+send = "ping"
+run_ms = 20
+serial_equals = "ping"

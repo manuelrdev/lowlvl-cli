@@ -1,0 +1,55 @@
+id = "l1-led-resistor"
+title = "Choose an LED resistor"
+level = 1
+order = 10
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A 5 V supply feeds a red LED through one series resistor. The LED drops 2.0 V
+and should carry 15 mA.
+
+Work out the resistor's voltage, its value and its power, then write them into
+answers.toml with their units, for example "4.7 kohm" or "20 mA".
+"""
+hints = [
+  "The supply voltage is shared: whatever the LED does not drop is left for the resistor.",
+  "The parts are in series, so the same 15 mA flows through both. Use Ohm's law on the resistor alone, with the resistor's own voltage.",
+  "V_R = V_supply - V_LED. Then R = V_R / I, and P = V_R x I. Keep amperes and volts, and convert at the end.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§4.2 Ohm's Law, §4.4 Power"
+pages = "pp. 107-115"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed."
+section = "Chapter 5, Optoelectronics"
+pages = "pp. 503-505"
+
+[[test_harness.question]]
+id = "resistor_voltage"
+name = "Voltage across the resistor"
+value = 3.0
+unit = "V"
+nudge = "Subtract the LED's drop from the supply"
+
+[[test_harness.question]]
+id = "resistance"
+name = "Resistor value"
+value = 200
+unit = "ohm"
+nudge = "Did you use the resistor's voltage, not the supply's?"
+
+[[test_harness.question]]
+id = "resistor_power"
+name = "Power in the resistor"
+value = 0.045
+unit = "W"
+
+[[test_harness.question]]
+id = "quarter_watt_ok"
+name = "Is a 1/4 W resistor enough?"
+accept = ["yes"]
+nudge = "Compare the power with 250 mW"

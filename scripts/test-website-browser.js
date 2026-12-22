@@ -103,9 +103,9 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     }
     if (isWiki) {
       const groups = page.locator(".sidebar details");
-      assert.equal(await groups.count(), 9);
       const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json")));
-      const labels = ["Getting Started","Installers","Beginner Guides","C/C++ & RTOS","Installation","Guides","lowlvl-cli Features","Support","Policy"];
+      const labels = ["Getting Started","Installers","Beginner Guides","Learning Roadmap","Electronics Foundations & Bench Mastery","Digital Logic & Embedded C/C++","Microcontrollers & Arduino","Interfacing & Protocols","Processors & RISC-V","Firmware Architecture & Capstone","C/C++ & RTOS","Installation","Guides","lowlvl-cli Features","Support","Policy"];
+      assert.equal(await groups.count(), labels.length);
       await groups.evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
       assert.deepEqual(await page.locator(".sidebar summary").allTextContents(), labels.map(s => bundle.strings[s]));
       await checkWidth(page);
@@ -140,6 +140,8 @@ async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
   const keys = await page.evaluate(() => window.lowlvlI18n.keys());
   assert.ok(keys.length > 10, `${route}: expected translatable text, found ${keys.length} strings`);
   assert.ok(codeBefore.length > 0, `${route}: expected code blocks`);
+  // Roadmap lessons stay in English in every language.
+  const lesson = /roadmap\/level-/.test(route) ? await page.locator(".lesson").innerText() : null;
 
   for (const lang of LANGUAGES.filter((code) => code !== "en")) {
     const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "assets", "i18n", `${lang}.json`), "utf8"));
@@ -152,6 +154,10 @@ async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
     await checkImages(page);
     assert.equal(await page.title(), bundle.strings[titleBefore], `${route}: ${lang} title not translated`);
     assert.deepEqual(await codeText(), codeBefore, `${route}: ${lang} changed a code block`);
+    if (lesson !== null) {
+      assert.equal(await page.locator(".lesson").innerText(), lesson, `${route}: ${lang} changed an English-only lesson`);
+      assert.ok(await page.locator(".english-only").isVisible(), `${route}: ${lang} does not say that the lesson is in English`);
+    }
   }
   await checkImages(page);
   assert.deepEqual(errors, [], `${route} emitted browser errors`);

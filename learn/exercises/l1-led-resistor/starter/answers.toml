@@ -1,0 +1,5 @@
+# Replace each TODO. Keep the quotes and give the unit.
+resistor_voltage = "TODO"   # V
+resistance = "TODO"         # ohm
+resistor_power = "TODO"     # W or mW
+quarter_watt_ok = "TODO"    # yes or no

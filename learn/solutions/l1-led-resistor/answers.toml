@@ -1,0 +1,4 @@
+resistor_voltage = "3 V"
+resistance = "200 ohm"
+resistor_power = "45 mW"
+quarter_watt_ok = "yes"

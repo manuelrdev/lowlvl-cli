@@ -1,0 +1,60 @@
+id = "l1-voltage-divider"
+title = "Divide 5 V down to 3.3 V"
+level = 1
+order = 20
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["divider.cir"]
+problem = """
+A 5 V sensor output has to reach a 3.3 V input. Build a voltage divider in
+divider.cir so that the node `out` sits at 3.3 V (within 3 %) and the divider
+draws less than 1 mA.
+
+Your parts drawer has these resistors, in ohms:
+1000, 2200, 3300, 4700, 5100, 6800, 10000, 22000.
+"""
+hints = [
+  "Two resistors in series carry the same current, so they share the voltage in proportion to their values.",
+  "V_out = V_in x R2 / (R1 + R2), with R2 between `out` and ground. You need R2 / (R1 + R2) close to 0.66.",
+  "R2 has to be about twice R1. Then check the current: 5 V / (R1 + R2) must stay below 1 mA, so the sum has to be above 5 kohm.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.7 Voltage Division in a Series Circuit"
+pages = "pp. 150-153"
+
+[test_harness]
+file = "divider.cir"
+
+[[test_harness.parts]]
+kind = "R"
+min = 2
+max = 2
+values = [1000, 2200, 3300, 4700, 5100, 6800, 10000, 22000]
+
+[[test_harness.parts]]
+kind = "V"
+min = 1
+max = 1
+
+[[test_harness.expect]]
+name = "the supply is 5 V"
+quantity = "volts"
+at = "in"
+value = 5.0
+tolerance = 0.001
+
+[[test_harness.expect]]
+name = "out is 3.3 V"
+quantity = "volts"
+at = "out"
+value = 3.3
+tolerance = 0.03
+
+[[test_harness.expect]]
+name = "the divider draws less than 1 mA"
+quantity = "amps"
+at = "V1"
+min = 1e-6
+max = 1e-3

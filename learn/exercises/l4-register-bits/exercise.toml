@@ -1,0 +1,28 @@
+id = "l4-register-bits"
+title = "Set and clear register bits"
+level = 4
+order = 10
+category = "digital"
+mode = "host-cpp"
+starter_files = ["pin.hpp"]
+problem = """
+Complete the `Pin` template in pin.hpp. Each function changes one bit of a
+register of port B and leaves the other seven as they are.
+
+The registers here are ordinary memory, so the code runs on your computer. The
+same source works on an ATmega328P.
+"""
+hints = [
+  "A mask with a single 1 selects your bit. OR sets it, AND with the inverted mask clears it, XOR flips it.",
+  "DDRB decides the direction and PORTB the output level. Never assign the whole register: read it, change one bit, write it back.",
+  "output(): DDRB |= mask. high(): PORTB |= mask. low(): PORTB &= ~mask, cast to uint8_t. toggle(): PORTB ^= mask. read(): PINB & mask is not 0.",
+]
+
+[[book_refs]]
+book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+section = "§10.9 Operadores de Manipulação de Bits"
+pages = "PDF pp. 477-486"
+
+[test_harness]
+sources = []
+tests = ["test_pin.cpp"]

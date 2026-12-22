@@ -1,0 +1,58 @@
+---
+title: Learning Roadmap
+description: Ten levels from Ohm's law to your own firmware. A command-line checker tests every exercise.
+---
+The roadmap teaches embedded systems in ten levels. Each level has one lesson and a set of exercises. The `lowlvl` program creates the exercise files, checks your work and opens the next level.
+
+It is a free learning tool for students. The lessons and exercises use the CC BY-NC-SA 4.0 license, so they may not be used commercially.
+
+## Get started
+
+`lowlvl` is not part of the installers yet. Build it with [Rust](https://rustup.rs/):
+
+```sh
+cargo install --git https://github.com/manuelrdev/lowlvl-cli lowlvl-learn
+```
+
+Then choose a folder for your work and set it up:
+
+```sh
+mkdir embedded-course
+cd embedded-course
+lowlvl init
+```
+
+`lowlvl init` also shows which compilers it has found.
+
+## Work on an exercise
+
+```sh
+lowlvl read 1
+lowlvl start l1-led-resistor
+lowlvl check l1-led-resistor
+```
+
+1. Read the lesson of the level.
+2. Start an exercise. Its files appear in `workspace/`.
+3. Edit the files marked `TODO`, then check them.
+4. If you are stuck, `lowlvl hint` gives you up to three hints.
+
+`lowlvl watch` checks again each time you save. `lowlvl reset` brings the original files back and keeps a copy of yours.
+
+## How levels open
+
+Level 1 is open. Every other level opens when you have passed all required exercises of the level before it. `lowlvl roadmap` shows your progress, which is stored only on your computer.
+
+## What you need
+
+Circuits and firmware run in the built-in simulator, so you need no hardware. Some levels need a compiler:
+
+| Levels | Tool | Where to get it |
+|---|---|---|
+| 1, 2 | None | Everything is built in |
+| 3, 4 | C and C++ compiler | [C/C++ setup guide](wiki:guides/cpp-ide-guide) |
+| 5, 6, 7, 9, 10 | Arduino AVR Boards | [Boards Manager](wiki:hardware/boards-drivers) |
+| 8 | RISC-V compiler | The esp32 boards in the Boards Manager, or your package manager |
+
+> [!WARNING] Real circuits
+> The exercises use low voltages in a simulator. Never work on circuits that are connected to mains power.

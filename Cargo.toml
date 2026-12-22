@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/lowlvl-core", "crates/lowlvl-engine", "crates/lowlvl-tui", "crates/lowlvl-desktop", "crates/lowlvl-sim-core", "crates/lowlvl-sim"]
+members = ["crates/lowlvl-core", "crates/lowlvl-engine", "crates/lowlvl-tui", "crates/lowlvl-desktop", "crates/lowlvl-sim-core", "crates/lowlvl-sim", "crates/lowlvl-learn"]
 resolver = "3"
 
 [workspace.package]

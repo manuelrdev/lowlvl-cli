@@ -58,6 +58,7 @@ If you change default keys or themes, regenerate the generated files:
 | Processes, serial, LSP, network, filesystem | `crates/lowlvl-engine` |
 | UI, windows, key handling | `crates/lowlvl-tui` |
 | PlatformIO board id → FQBN | `crates/lowlvl-core/src/manifest/boardmap.toml` (keep sorted) |
+| Learning Roadmap exercises | `learn/` (see [learn/README.md](learn/README.md)) |
 | Community themes | `themes/` (see [themes/README.md](themes/README.md)) |
 
 Parsers get unit tests with real tool output, and property tests where input

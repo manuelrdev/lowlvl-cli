@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Behavioural models of actuators, displays and I2C sensors.
 
-use crate::avr::I2cDevice;
+use crate::avr::{I2cDevice, SpiDevice};
 use std::any::Any;
 
 // ------------------------------------------------------------------ servo
@@ -478,6 +478,49 @@ impl I2cDevice for RegisterDevice {
                 self.regs[reg] = o.regs[reg];
             }
             (self.ptr, self.first) = (o.ptr, o.first);
+        }
+    }
+}
+
+/// A register device on SPI, with the BME280's protocol: the first byte is the
+/// register (bit 7 set = read, clear = write), and reads advance by
+/// themselves. Works in SPI modes 0 and 3; other modes read as `0xFF`.
+#[derive(Debug, Clone)]
+pub struct SpiRegisters {
+    pub dev: RegisterDevice,
+    /// The register the next byte belongs to; `None` before the first byte.
+    reg: Option<(u8, bool)>,
+}
+
+impl SpiRegisters {
+    pub fn new(dev: RegisterDevice) -> Self {
+        Self { dev, reg: None }
+    }
+}
+
+impl SpiDevice for SpiRegisters {
+    fn select(&mut self, _on: bool) {
+        self.reg = None;
+    }
+    fn transfer(&mut self, byte: u8, mode: u8) -> u8 {
+        if mode != 0 && mode != 3 {
+            return 0xFF;
+        }
+        match self.reg {
+            None => {
+                self.reg = Some((byte | 0x80, byte & 0x80 != 0));
+                0xFF
+            }
+            Some((reg, true)) => {
+                self.reg = Some((reg.wrapping_add(1), true));
+                self.dev.regs[reg as usize]
+            }
+            Some((reg, false)) => {
+                // writes come in register, value pairs
+                self.dev.regs[reg as usize] = byte;
+                self.reg = None;
+                0xFF
+            }
         }
     }
 }

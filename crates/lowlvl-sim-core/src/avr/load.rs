@@ -2,6 +2,7 @@
 //! Firmware loaders: Intel HEX and 32-bit little-endian AVR ELF.
 
 use super::FLASH_BYTES;
+use crate::elf::{EM_AVR, Elf};
 
 /// Parse Intel HEX into a flash image.
 pub fn parse_hex(src: &str) -> Result<Vec<u8>, String> {
@@ -61,55 +62,23 @@ pub fn parse_hex(src: &str) -> Result<Vec<u8>, String> {
 
 /// Load the flash-resident segments of an AVR ELF.
 pub fn parse_elf(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let u16le = |o: usize| -> Result<u16, String> {
-        bytes
-            .get(o..o + 2)
-            .map(|b| u16::from_le_bytes([b[0], b[1]]))
-            .ok_or_else(|| "truncated ELF".to_string())
-    };
-    let u32le = |o: usize| -> Result<u32, String> {
-        bytes
-            .get(o..o + 4)
-            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-            .ok_or_else(|| "truncated ELF".to_string())
-    };
-    if bytes.get(..4) != Some(b"\x7fELF") {
-        return Err("not an ELF file".into());
-    }
-    if bytes.get(4) != Some(&1) || bytes.get(5) != Some(&1) {
-        return Err("not a 32-bit little-endian ELF".into());
-    }
-    if u16le(18)? != 83 {
+    let elf = Elf::parse(bytes)?;
+    if elf.machine != EM_AVR {
         return Err("ELF is not for AVR (e_machine ≠ 83)".into());
-    }
-    let phoff = u32le(28)? as usize;
-    let phentsize = u16le(42)? as usize;
-    let phnum = u16le(44)? as usize;
-    if phentsize < 32 || phnum > 64 {
-        return Err("malformed ELF program headers".into());
     }
     let mut image = vec![0xFFu8; FLASH_BYTES];
     let mut used = 0usize;
-    for i in 0..phnum {
-        let h = phoff + i * phentsize;
-        if u32le(h)? != 1 {
-            continue; // PT_LOAD only
-        }
-        let offset = u32le(h + 4)? as usize;
-        let paddr = u32le(h + 12)? as usize;
-        let filesz = u32le(h + 16)? as usize;
+    for seg in &elf.segments {
+        let start = seg.paddr as usize;
         // flash lives below 0x800000; RAM and EEPROM images are above it
-        if paddr >= 0x80_0000 || filesz == 0 {
+        if start >= 0x80_0000 || seg.data.is_empty() {
             continue;
         }
-        let end = paddr
-            .checked_add(filesz)
+        let end = start
+            .checked_add(seg.data.len())
             .filter(|e| *e <= FLASH_BYTES)
             .ok_or("ELF segment beyond the 32 KiB flash")?;
-        let src = bytes
-            .get(offset..offset + filesz)
-            .ok_or("truncated ELF segment")?;
-        image[paddr..end].copy_from_slice(src);
+        image[start..end].copy_from_slice(seg.data);
         used = used.max(end);
     }
     if used == 0 {

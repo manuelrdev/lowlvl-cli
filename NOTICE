@@ -21,6 +21,15 @@ lowlvl-cli is intended strictly for lawful educational, hobbyist, research and
 engineering use. The authors do not endorse or support any illegal activity.
 
 -------------------------------------------------------------------------------
+LEARNING ROADMAP
+-------------------------------------------------------------------------------
+
+The lessons in docs/wiki/roadmap/ and the exercise texts in learn/exercises/
+are licensed under CC BY-NC-SA 4.0 (see learn/LICENSE), not under the Apache
+License. They are a free learning tool for students and may not be used
+commercially. The program code around them is licensed under Apache-2.0.
+
+-------------------------------------------------------------------------------
 THIRD-PARTY SOFTWARE
 -------------------------------------------------------------------------------
 

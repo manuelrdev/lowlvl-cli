@@ -189,7 +189,9 @@ td code { white-space: nowrap; }
 .card li:first-child { border-top: 0; }
 .card li a { font-weight: 600; }
 .card li span { color: var(--muted); font-size: .88rem; line-height: 1.45; }
-.doc > p, .welcome-intro > p { max-width: 82ch; }
+.doc > p, .lesson > p, .welcome-intro > p { max-width: 82ch; }
+html[lang="en"] .english-only { display: none; }
+.english-only { color: var(--muted); }
 .w-main, .welcome-hero > *, .welcome-card, .pager > * { min-width: 0; }
 .doc img { max-width: 100%; height: auto; }
 .welcome-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .7fr); align-items: center; gap: 2rem; padding: 1.5rem 0 2rem; }
