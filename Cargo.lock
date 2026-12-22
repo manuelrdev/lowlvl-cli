@@ -3,6 +3,22 @@
 version = 4
 
 [[package]]
+name = "ab_glyph"
+version = "0.2.33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9"
+dependencies = [
+ "ab_glyph_rasterizer",
+ "owned_ttf_parser",
+]
+
+[[package]]
+name = "ab_glyph_rasterizer"
+version = "0.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1614,7 +1630,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lowlvl-cli"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "clap",
  "lowlvl-core",
@@ -1626,7 +1642,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-core"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "directories",
  "proptest",
@@ -1639,7 +1655,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-desktop"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "arboard",
  "clap",
@@ -1659,7 +1675,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-engine"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "flate2",
  "lowlvl-core",
@@ -1680,12 +1696,16 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-sim"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
+ "ab_glyph",
+ "bytemuck",
  "clap",
- "fontdue",
  "lowlvl-core",
  "lowlvl-sim-core",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "resvg",
  "rfd",
  "serde",
@@ -1700,7 +1720,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-sim-core"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "flate2",
  "getrandom 0.4.4",
@@ -1714,7 +1734,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-tui"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "getrandom 0.4.4",
  "lowlvl-core",
@@ -2236,6 +2256,15 @@ checksum = "5df339f526ea9a60e371768d50efc2f2508c7203290731565d1f7a6f71d21747"
 dependencies = [
  "libc",
  "libredox",
+]
+
+[[package]]
+name = "owned_ttf_parser"
+version = "0.25.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
+dependencies = [
+ "ttf-parser",
 ]
 
 [[package]]

@@ -7,6 +7,43 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-22
+
+A fix release for the circuit simulator, **lowlvl-sim**. lowlvl-cli and lowlvl-desktop change only in how they find it.
+
+### Fixed: the breadboard and its parts
+
+- Moving a breadboard takes its parts, probes and wire bends along. Hold `Shift` to move the board alone.
+- Parts can be resized: drag a corner of the selected part, press `+` or `-`, or type a *Size %* in the inspector. A plugged-in part keeps its leads in their holes.
+- Clicking a small part on a breadboard selects the part instead of starting a wire from the hole beneath it.
+
+### Changed: startup and examples
+
+- lowlvl-sim starts with an empty, paused circuit and a quick-start card, instead of a running demo. *File → Open Last Circuit* reopens the previous one.
+- An **Examples** menu, button and browser with six wired circuits that include their firmware: Blink, Servo Sweep, Pushbutton Toggle, DC Motor, Voltage Divider and I2C OLED. They open paused.
+
+### Changed: schematic and PCB
+
+- The schematic uses standard symbols, supply and ground flags, and probe tags. Wires run at right angles around the symbols, and labels do not overlap. Symbols can be dragged and rotated, and *Auto-Layout Schematic* starts over.
+- The PCB tab shows a compact two-layer board with through-hole footprints, pads, silkscreen and routed 45° traces with vias. Breadboards, probes and notes stay off it. Footprints can be dragged and rotated, and the ratsnest, traces and layers switched on and off.
+
+### Changed: oscilloscope and Logic Analyzer
+
+- A real edge trigger, so PWM signals stand still: rising or falling edge, CH1–CH4, auto, single-shot or free-run, at half the signal's height or a fixed level.
+- Both have controls for time per division (100 µs to 500 ms, or auto-fit), Single, Hold, Clear and simulation speed (0.05× to 1×).
+
+### Fixed: CPU and memory
+
+- Paused or idle, the window draws nothing and uses no CPU. It used to redraw all the time.
+- Running Blink in High quality on an Apple Silicon Mac at 2720×1654 pixels takes 63% of one core instead of 123%, and 72 MB of memory instead of 145 MB. Legacy mode takes 54% and 64 MB.
+- High quality is capped at 30 FPS, and readings are refreshed 18 times a second.
+
+### Fixed: starting the other programs
+
+- *Launch lowlvl-cli* and *Launch lowlvl-desktop* find programs installed in more places on macOS, Windows and Linux, including the login shell's `PATH`, and ask for the location once if they are nowhere. The answer is saved as `cli_path` or `desktop_path` in `sim.toml`.
+- lowlvl-cli opens in Ghostty, iTerm2 or Terminal on macOS, Windows Terminal or a console on Windows, and the installed terminal on Linux.
+- Messages wrap to the window's width instead of running off its right edge.
+
 ## [1.4.1] - 2026-12-22
 
 ### Fixed: macOS says the app "is damaged"

@@ -17,6 +17,9 @@ mod gfx;
 mod input;
 mod library;
 mod link;
+mod pcb;
+mod schematic;
+mod sheet;
 mod telemetry;
 mod templates;
 mod theme;
@@ -33,7 +36,7 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use theme::{Performance, Settings};
-use tiny_skia::Pixmap;
+use tiny_skia::{Pixmap, PixmapMut};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
@@ -66,7 +69,7 @@ struct Cli {
     /// Render one frame to a PNG and exit (no window; for screenshots and CI)
     #[arg(long, value_name = "PNG")]
     render: Option<PathBuf>,
-    /// With --render: open this starter template first (0-7)
+    /// With --render: open this example circuit first (0-10)
     #[arg(long, value_name = "N")]
     template: Option<usize>,
     /// With --render: simulated seconds to run first
@@ -115,6 +118,8 @@ struct Shell {
     prev_start: Option<Instant>,
     error: Option<String>,
     cursor: CursorIcon,
+    /// The window shows an older state than the app has.
+    behind: bool,
     stats: Option<Stats>,
 }
 
@@ -123,6 +128,21 @@ fn parse_size(s: &str) -> (f64, f64) {
         .and_then(|(w, h)| Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?)))
         .map(|(w, h)| (w.clamp(800.0, 7680.0), h.clamp(560.0, 4320.0)))
         .unwrap_or((1360.0, 840.0))
+}
+
+/// Tell macOS our pixels are sRGB, like the window. Otherwise it converts
+/// every frame to the screen's colour space on the CPU, which cost more than
+/// drawing the frame; this way the GPU does it while compositing.
+#[cfg(target_os = "macos")]
+fn match_colours() {
+    use objc2_app_kit::{NSApplication, NSColorSpace};
+    let Some(main) = objc2::MainThreadMarker::new() else {
+        return;
+    };
+    let cs = NSColorSpace::sRGBColorSpace();
+    for w in NSApplication::sharedApplication(main).windows() {
+        w.setColorSpace(Some(&cs));
+    }
 }
 
 impl Shell {
@@ -156,14 +176,6 @@ impl Shell {
             size.width.div_ceil(factor as u32),
             size.height.div_ceil(factor as u32),
         );
-        if self
-            .pix
-            .as_ref()
-            .is_none_or(|p| p.width() != pw || p.height() != ph)
-        {
-            self.pix = Pixmap::new(pw, ph);
-        }
-        let Some(pix) = &mut self.pix else { return };
         // smoothed frames per second; a pause of half a second reads as idle
         let since = self.prev_start.map(|t| started - t);
         self.prev_start = Some(started);
@@ -179,20 +191,39 @@ impl Shell {
             _ => 0.0,
         };
         let draw_scale = pw as f32 / self.app.size.0;
-        self.app.render(pix, draw_scale);
         if win.surface.resize(w, h).is_err() {
             return;
         }
         let Ok(mut buf) = win.surface.buffer_mut() else {
             return;
         };
-        gfx::present(
-            pix,
-            &mut buf,
-            size.width as usize,
-            size.height as usize,
-            factor,
-        );
+        if factor == 1 {
+            // straight into the window's buffer: no second frame in memory
+            self.pix = None;
+            let bytes = bytemuck::cast_slice_mut(&mut buf);
+            let Some(pix) = PixmapMut::from_bytes(bytes, pw, ph) else {
+                return;
+            };
+            self.app.render(pix, draw_scale);
+            gfx::to_softbuffer(&mut buf);
+        } else {
+            if self
+                .pix
+                .as_ref()
+                .is_none_or(|p| p.width() != pw || p.height() != ph)
+            {
+                self.pix = Pixmap::new(pw, ph);
+            }
+            let Some(pix) = &mut self.pix else { return };
+            self.app.render(pix.as_mut(), draw_scale);
+            gfx::present(
+                pix,
+                &mut buf,
+                size.width as usize,
+                size.height as usize,
+                factor,
+            );
+        }
         let _ = buf.present();
         // pace from the frame's start, so a frame that takes 17 ms still
         // leaves room for 60 FPS instead of adding a full interval after it
@@ -264,14 +295,28 @@ impl Shell {
         Duration::from_secs(1) / self.app.settings.performance.fps().max(1)
     }
 
-    /// Keep animating while the simulation runs or a toast is up.
+    /// Sleep until something happens; at the latest until a frame that was
+    /// held back is due, or a message has to go away.
     fn schedule(&mut self, el: &ActiveEventLoop) {
-        let animating = self.app.view.running || self.app.toast.is_some() || self.app.view.building;
-        if animating {
-            let next = self.last_frame + self.frame_interval();
-            el.set_control_flow(ControlFlow::WaitUntil(next));
+        let due = self.last_frame + self.frame_interval();
+        let next = if self.behind {
+            Some(due)
         } else {
-            el.set_control_flow(ControlFlow::Wait);
+            self.app.next_deadline().map(|t| t.max(due))
+        };
+        el.set_control_flow(match next {
+            Some(t) => ControlFlow::WaitUntil(t),
+            None => ControlFlow::Wait,
+        });
+    }
+
+    /// Take over the simulation's newest state and draw it if it looks
+    /// different, at most once per frame interval.
+    fn update(&mut self) {
+        self.behind |= self.app.tick();
+        if self.behind && self.last_frame.elapsed() >= self.frame_interval() {
+            self.behind = false;
+            self.request();
         }
     }
 }
@@ -297,6 +342,8 @@ impl ApplicationHandler<UserEvent> for Shell {
             .and_then(|ctx| softbuffer::Surface::new(&ctx, window.clone()));
         match surface {
             Ok(surface) => {
+                #[cfg(target_os = "macos")]
+                match_colours();
                 self.scale = window.scale_factor();
                 self.win = Some(Win { window, surface });
                 self.app.size = (w as f32, h as f32);
@@ -311,24 +358,13 @@ impl ApplicationHandler<UserEvent> for Shell {
     }
 
     fn user_event(&mut self, el: &ActiveEventLoop, _e: UserEvent) {
-        // Draw a new view now unless the last frame is under one interval
-        // old; then the WaitUntil timer set by `schedule` draws it.
-        if self.app.tick() {
-            if self.last_frame.elapsed() >= self.frame_interval() {
-                self.request();
-            } else {
-                let next = self.last_frame + self.frame_interval();
-                el.set_control_flow(ControlFlow::WaitUntil(next));
-                return;
-            }
-        }
+        self.update();
         self.schedule(el);
     }
 
     fn new_events(&mut self, el: &ActiveEventLoop, cause: winit::event::StartCause) {
         if matches!(cause, winit::event::StartCause::ResumeTimeReached { .. }) {
-            self.app.tick();
-            self.request();
+            self.update();
             self.schedule(el);
         }
     }
@@ -344,6 +380,7 @@ impl ApplicationHandler<UserEvent> for Shell {
             }
             WindowEvent::RedrawRequested => {
                 self.app.tick();
+                self.behind = false;
                 self.redraw();
                 redraw = false;
             }
@@ -392,8 +429,11 @@ impl ApplicationHandler<UserEvent> for Shell {
                     position.x as f32 / self.scale as f32,
                     position.y as f32 / self.scale as f32,
                 );
+                let before = self.app.hover_key();
                 self.app.mouse_move(x, y);
                 self.update_cursor();
+                let now = self.app.hover_key();
+                redraw = now.is_none() || now != before;
             }
             WindowEvent::CursorLeft { .. } => {
                 self.app.hover_pin = None;
@@ -445,7 +485,7 @@ fn render_png(mut app: App, cli: &Cli) -> Result<String, String> {
     let (w, h) = parse_size(&cli.size);
     app.size = (w as f32, h as f32);
     if let Some(t) = cli.template {
-        app.load_template(t.min(templates::NAMES.len() - 1));
+        app.load_template(t.min(templates::EXAMPLES.len() - 1));
         app.toast = None;
     }
     app.tab = app::Tab::ALL[cli.tab.clamp(1, 5) - 1];
@@ -484,10 +524,10 @@ fn render_png(mut app: App, cli: &Cli) -> Result<String, String> {
     let mut pix =
         Pixmap::new((w as f32 * scale) as u32, (h as f32 * scale) as u32).ok_or("bad size")?;
     let t = Instant::now();
-    app.render(&mut pix, scale);
+    app.render(pix.as_mut(), scale);
     let first = t.elapsed();
     let t = Instant::now();
-    app.render(&mut pix, scale);
+    app.render(pix.as_mut(), scale);
     let cached = t.elapsed();
     let out = cli.render.as_ref().ok_or("no output")?;
     pix.save_png(out).map_err(|e| e.to_string())?;
@@ -568,7 +608,6 @@ fn main() -> ExitCode {
     let notify = Box::new(move || {
         let _ = proxy.send_event(UserEvent::Frame);
     });
-    let last = settings.last_project.clone();
     let mut app = App::new(
         settings,
         settings_path,
@@ -577,9 +616,9 @@ fn main() -> ExitCode {
         themes,
         notify,
     );
-    match cli.path.clone().or(last.filter(|p| p.is_file())) {
-        Some(p) => app.open(&p),
-        None => app.load_template(0),
+    // always an empty, paused canvas; the last circuit is in the File menu
+    if let Some(p) = cli.path.clone() {
+        app.open(&p);
     }
     let stats = cli.stats.then(|| Stats {
         since: Instant::now(),
@@ -597,6 +636,7 @@ fn main() -> ExitCode {
         prev_start: None,
         error: None,
         cursor: CursorIcon::Default,
+        behind: false,
     };
     let result = event_loop.run_app(&mut shell);
     shell.app.disconnect();

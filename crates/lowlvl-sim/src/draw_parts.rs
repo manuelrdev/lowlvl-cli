@@ -7,7 +7,7 @@
 
 use crate::gfx::{Align, Gfx, Rgb};
 use lowlvl_sim_core::part::{Kind, PartDef};
-use lowlvl_sim_core::project::{Placed, prop, prop_f32};
+use lowlvl_sim_core::project::{Placed, body_pos, prop, prop_f32};
 use lowlvl_sim_core::sim::PartState;
 use lowlvl_sim_core::{art, color};
 use resvg::usvg;
@@ -26,11 +26,9 @@ pub const CHANNEL: [Rgb; 4] = [
 
 /// Placement transform: local part units → world units.
 pub fn part_transform(p: &Placed, d: &PartDef) -> Transform {
-    let (w, h) = d.size;
-    Transform::from_translate(p.x + w / 2.0, p.y + h / 2.0)
-        .pre_concat(Transform::from_rotate(90.0 * (p.rot % 4) as f32))
-        .pre_scale(if p.flip { -1.0 } else { 1.0 }, 1.0)
-        .pre_translate(-w / 2.0, -h / 2.0)
+    let at = |x, y| body_pos(p, d, x, y);
+    let (o, x, y) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1.0));
+    Transform::from_row(x.0 - o.0, x.1 - o.1, y.0 - o.0, y.1 - o.1, o.0, o.1)
 }
 
 pub fn led_rgb(name: &str) -> Rgb {
@@ -102,9 +100,9 @@ pub struct ArtCache {
 }
 
 /// Rasters unused in the current frame go once the cache passes this size.
-const RASTER_BUDGET: usize = 96 << 20;
+const RASTER_BUDGET: usize = 12 << 20;
 const MAX_SIDE: f32 = 4096.0;
-const MAX_PIXELS: f32 = 6.0e6;
+const MAX_PIXELS: f32 = 4.0e6;
 
 /// The SVG source of a part as placed: built-in art with its variant
 /// (LED colour, driver chip) applied, or an imported part's own SVG.
@@ -137,12 +135,20 @@ fn source<'a>(d: &'a PartDef, p: Option<&Placed>) -> Option<(Cow<'a, str>, Strin
 }
 
 impl ArtCache {
-    /// Start a frame; drops rasters the last frame did not use when over budget.
+    /// Start a frame; over budget, the rasters unused for longest go first.
     pub fn next_frame(&mut self) {
-        if self.bytes > RASTER_BUDGET {
-            let frame = self.frame;
-            self.rasters.retain(|_, r| r.used == frame);
-            self.bytes = self.rasters.values().map(|r| r.pix.data().len()).sum();
+        while self.bytes > RASTER_BUDGET {
+            let old = self.rasters.iter().min_by_key(|(_, r)| r.used);
+            // what the last frame drew is needed again
+            let Some(k) = old
+                .filter(|(_, r)| r.used < self.frame)
+                .map(|o| o.0.clone())
+            else {
+                break;
+            };
+            if let Some(r) = self.rasters.remove(&k) {
+                self.bytes -= r.pix.data().len();
+            }
         }
         self.frame += 1;
     }
@@ -403,7 +409,7 @@ fn plain(g: &mut Gfx, d: &PartDef) {
     }
 }
 
-fn farads(f: f32) -> String {
+pub fn farads(f: f32) -> String {
     if f >= 1e-6 {
         format!("{:.0}µF", f * 1e6)
     } else if f >= 1e-9 {
@@ -725,6 +731,7 @@ mod tests {
             flip: false,
             locked: false,
             props: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -818,7 +825,7 @@ mod tests {
         pix.fill(tiny_skia::Color::BLACK);
         let mut fonts = Fonts::new();
         let mut cache = ArtCache::default();
-        let mut g = Gfx::new(&mut pix, &mut fonts, 1.0, true);
+        let mut g = Gfx::new(pix.as_mut(), &mut fonts, 1.0, true);
         g.xf = Transform::from_scale(20.0, 20.0).pre_concat(part_transform(&p, &d));
         draw_part(&mut g, &p, &d, &mut cache, true);
         for pin in ["1", "2"] {

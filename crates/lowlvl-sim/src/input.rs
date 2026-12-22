@@ -3,8 +3,9 @@
 
 use crate::app::{Action, App, Drag, Focus, Sel, Tab, Wiring, inside};
 use crate::theme::Performance;
+use lowlvl_sim_core::moves;
 use lowlvl_sim_core::part::Kind;
-use lowlvl_sim_core::project::prop_f32;
+use lowlvl_sim_core::project::{body_pos, prop_f32};
 use lowlvl_sim_core::runner::Cmd;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,7 +44,11 @@ impl App {
             if (x - px).hypot(y - py) <= CLICK_SLOP
                 && matches!(
                     self.drag,
-                    Drag::Move { .. } | Drag::MoveNote { .. } | Drag::Bend { .. }
+                    Drag::Move { .. }
+                        | Drag::MoveNote { .. }
+                        | Drag::Bend { .. }
+                        | Drag::Resize { .. }
+                        | Drag::Sheet { .. }
                 )
             {
                 return;
@@ -58,15 +63,52 @@ impl App {
             }
             Drag::Move { uid, grab, .. } => {
                 let (nx, ny) = (self.snap(wx - grab.0), self.snap(wy - grab.1));
-                if let Some(p) = self.project.part_mut(uid)
-                    && (nx, ny) != (p.x, p.y)
+                let Some(at) = self.project.part(uid).map(|p| (p.x, p.y)) else {
+                    return;
+                };
+                if (nx, ny) != at
+                    && let Drag::Move {
+                        moved, base, set, ..
+                    } = &mut self.drag
+                    && let Some(p) = base.part(uid)
                 {
-                    p.x = nx;
-                    p.y = ny;
-                    if let Drag::Move { moved, .. } = &mut self.drag {
-                        *moved = true;
-                    }
+                    *moved = true;
+                    let (dx, dy) = (nx - p.x, ny - p.y);
+                    let (base, set) = (base.clone(), set.clone());
+                    self.project = moves::shifted(&base, &|id| self.def(id), &set, dx, dy);
                     self.changed();
+                }
+                return;
+            }
+            Drag::Resize {
+                uid,
+                anchor,
+                from,
+                reach,
+                before,
+            } => {
+                let to = (wx - from.0).hypot(wy - from.1) / reach;
+                // 5 % steps; Alt held: free
+                let to = if self.alt {
+                    (to * 100.0).round() / 100.0
+                } else {
+                    (to * 20.0).round() / 20.0
+                };
+                let p = moves::resized(&before, &|id| self.def(id), uid, to, anchor);
+                if p != self.project {
+                    self.project = p;
+                    self.changed();
+                }
+                return;
+            }
+            Drag::Sheet { uid, grab, .. } => {
+                self.sheet_drag(uid, grab);
+                return;
+            }
+            Drag::SheetPan { from, cam } => {
+                if let Some(c) = self.sheet_cam() {
+                    c.x = cam.0 - (x - from.0) / c.z;
+                    c.y = cam.1 - (y - from.1) / c.z;
                 }
                 return;
             }
@@ -243,6 +285,20 @@ impl App {
             }
             return;
         }
+        if self.examples {
+            if let Some(b) = self
+                .hits
+                .modal
+                .iter()
+                .find(|b| inside((b.0, b.1, b.2, b.3), x, y))
+            {
+                let a = b.4;
+                self.action(a);
+            } else if !inside(self.hits.modal_area, x, y) {
+                self.examples = false;
+            }
+            return;
+        }
         if self.theme_picker {
             if let Some(t) = self
                 .hits
@@ -390,6 +446,10 @@ impl App {
             };
             return;
         }
+        if inside(self.canvas_rect(), x, y) && matches!(self.tab, Tab::Schematic | Tab::Pcb) {
+            self.sheet_down();
+            return;
+        }
         if !inside(self.canvas_rect(), x, y) || self.tab != Tab::Breadboard {
             return;
         }
@@ -433,6 +493,39 @@ impl App {
             self.drag = Drag::Bend {
                 wire,
                 index,
+                before: Box::new(self.project.clone()),
+            };
+            return;
+        }
+        if let Some((uid, corner)) = self.handle_at(wx, wy)
+            && let Some((_, corners)) = self.handles()
+            && let Some(p) = self.project.part(uid)
+            && let Some(d) = self.def(&p.part)
+        {
+            let defs = |id: &str| self.def(id);
+            let mut probe = p.clone();
+            probe.grip = moves::grips(&self.project, &defs, uid);
+            // plugged in: grow around the pins; free: the far corner stays
+            let (anchor, from) = if probe.grip {
+                probe.scale = 1.0;
+                let n = d.pins.len().max(1) as f32;
+                let c = d
+                    .pins
+                    .iter()
+                    .fold((0.0, 0.0), |a, q| (a.0 + q.x / n, a.1 + q.y / n));
+                (None, body_pos(&probe, d, c.0, c.1))
+            } else {
+                let far = corners[(corner + 2) % 4];
+                let l = lowlvl_sim_core::project::body_local(p, d, far.0, far.1);
+                (Some(l), far)
+            };
+            let c = corners[corner];
+            let reach = ((c.0 - from.0).hypot(c.1 - from.1) / p.scale).max(0.5);
+            self.drag = Drag::Resize {
+                uid,
+                anchor,
+                from,
+                reach,
                 before: Box::new(self.project.clone()),
             };
             return;
@@ -545,10 +638,18 @@ impl App {
                     let item = self.project.parts.remove(i);
                     self.project.parts.push(item);
                 }
+                // Shift: the part alone, out of what it is plugged into
+                let set = if self.shift {
+                    [u].into()
+                } else {
+                    moves::carried(&self.project, &|id| self.def(id), u)
+                };
                 self.drag = Drag::Move {
                     uid: u,
                     grab,
                     before,
+                    base: Box::new(self.project.clone()),
+                    set,
                     moved: false,
                 };
             }
@@ -565,8 +666,14 @@ impl App {
     /// under the cursor. Either closes an open popup.
     fn secondary_down(&mut self, b: Button) {
         let (x, y) = self.mouse;
-        if self.menu.is_some() || self.dropdown.is_some() || self.theme_picker || self.shortcuts {
+        if self.popup_open() {
             self.close_popups();
+            return;
+        }
+        if matches!(self.tab, Tab::Schematic | Tab::Pcb) && inside(self.canvas_rect(), x, y) {
+            if b == Button::Middle {
+                self.sheet_pan();
+            }
             return;
         }
         let over_scope = self.settings.scope_dock && inside(self.hits.scope_body, x, y);
@@ -591,7 +698,16 @@ impl App {
         }
     }
 
+    fn popup_open(&self) -> bool {
+        self.menu.is_some()
+            || self.dropdown.is_some()
+            || self.theme_picker
+            || self.shortcuts
+            || self.examples
+    }
+
     fn close_popups(&mut self) {
+        self.examples = false;
         self.menu = None;
         self.dropdown = None;
         self.theme_picker = false;
@@ -605,6 +721,8 @@ impl App {
             Drag::Move { before, .. }
             | Drag::MoveNote { before, .. }
             | Drag::Bend { before, .. }
+            | Drag::Resize { before, .. }
+            | Drag::Sheet { before, .. }
             | Drag::Knob { before, .. } => {
                 self.project = *before;
                 self.changed();
@@ -632,8 +750,13 @@ impl App {
             self.runner.send(Cmd::Press(u, false));
         }
         match std::mem::replace(&mut self.drag, Drag::None) {
-            Drag::Move { before, moved, .. } => {
+            Drag::Move {
+                before, moved, uid, ..
+            } => {
                 if moved {
+                    let mut p = self.project.clone();
+                    moves::regrip(&mut p, &|id| self.def(id), uid);
+                    self.project = p;
                     self.commit(*before);
                 } else {
                     // a click: keep the raised order without an undo step
@@ -642,6 +765,8 @@ impl App {
             }
             Drag::MoveNote { before, .. }
             | Drag::Bend { before, .. }
+            | Drag::Resize { before, .. }
+            | Drag::Sheet { before, .. }
             | Drag::Knob { before, .. } => self.commit(*before),
             Drag::Splitter { .. } | Drag::DockSplit { .. } => self.save_settings(),
             Drag::Palette { part } => {
@@ -679,7 +804,7 @@ impl App {
     pub fn wheel(&mut self, dx: f32, dy: f32, pixels: bool) {
         let (x, y) = self.mouse;
         let step = if pixels { 1.0 } else { 40.0 };
-        if self.confirm.is_some() {
+        if self.confirm.is_some() || self.examples {
             return;
         }
         if self.theme_picker {
@@ -698,8 +823,7 @@ impl App {
             && self.settings.scope_dock
             && inside(self.hits.scope_body, x, y)
         {
-            let f = if dy > 0.0 { 0.8 } else { 1.25 };
-            self.scope_ms = (self.scope_ms * f).clamp(0.05, 500.0);
+            self.scope_wheel(dy * step);
             return;
         }
         if self.tab == Tab::Bridge {
@@ -708,8 +832,18 @@ impl App {
             return;
         }
         if self.tab == Tab::Scope {
-            let f = if dy > 0.0 { 0.8 } else { 1.25 };
-            self.scope_ms = (self.scope_ms * f).clamp(0.05, 500.0);
+            self.scope_wheel(dy * step);
+            return;
+        }
+        if inside(self.canvas_rect(), x, y) && matches!(self.tab, Tab::Schematic | Tab::Pcb) {
+            let zoom = !pixels || self.ctrl;
+            let steps = if pixels { dy / 50.0 } else { dy };
+            if zoom {
+                self.sheet_zoom(1.15f32.powf(steps), x, y);
+            } else if let Some(c) = self.sheet_cam() {
+                c.x -= dx / c.z;
+                c.y -= dy / c.z;
+            }
             return;
         }
         if !inside(self.canvas_rect(), x, y) || self.tab != Tab::Breadboard {
@@ -729,6 +863,19 @@ impl App {
         let (x, y) = self.mouse;
         if self.tab == Tab::Breadboard && inside(self.canvas_rect(), x, y) {
             self.zoom_at(1.0 + delta, x, y);
+        } else if inside(self.canvas_rect(), x, y) {
+            self.sheet_zoom(1.0 + delta, x, y);
+        }
+    }
+
+    /// The wheel over the scope steps through the timebases; a trackpad
+    /// sends many small deltas for one step.
+    fn scope_wheel(&mut self, dy: f32) {
+        self.scope_scroll += dy;
+        while self.scope_scroll.abs() >= 40.0 {
+            let up = self.scope_scroll > 0.0;
+            self.scope_scroll -= if up { 40.0 } else { -40.0 };
+            self.step_timebase(if up { -1 } else { 1 });
         }
     }
 
@@ -807,6 +954,7 @@ impl App {
         match key {
             "x" => p.x.to_string(),
             "y" => p.y.to_string(),
+            "scale" => format!("{:.0}", p.scale * 100.0),
             "vf" => lowlvl_sim_core::sim::led_vf(p, d).to_string(),
             k => lowlvl_sim_core::project::prop(p, d, k)
                 .unwrap_or("")
@@ -892,7 +1040,7 @@ impl App {
             }
             return;
         }
-        if self.menu.is_some() || self.dropdown.is_some() || self.theme_picker || self.shortcuts {
+        if self.popup_open() {
             if k == Key::Escape || (k == Key::F(1) && self.shortcuts) {
                 self.close_popups();
             }
@@ -901,7 +1049,12 @@ impl App {
         // the circuit is changing under the mouse: only Escape, to undo that
         if matches!(
             self.drag,
-            Drag::Move { .. } | Drag::MoveNote { .. } | Drag::Bend { .. } | Drag::Knob { .. }
+            Drag::Move { .. }
+                | Drag::MoveNote { .. }
+                | Drag::Bend { .. }
+                | Drag::Resize { .. }
+                | Drag::Sheet { .. }
+                | Drag::Knob { .. }
         ) {
             if k == Key::Escape {
                 self.cancel_drag();
@@ -925,7 +1078,7 @@ impl App {
                 } else {
                     Action::Run
                 }),
-                "0" => self.fit(),
+                "0" => self.action(Action::ResetZoom),
                 "=" | "+" => {
                     let c = self.canvas_rect();
                     self.zoom_at(1.25, c.0 + c.2 / 2.0, c.1 + c.3 / 2.0);
@@ -960,6 +1113,10 @@ impl App {
             }
             Key::Up | Key::Down | Key::Left | Key::Right => self.nudge(&k),
             Key::Char(c) => match c.as_str() {
+                "r" | "R" if matches!(self.tab, Tab::Schematic | Tab::Pcb) => self.sheet_rotate(),
+                "+" | "=" => self.action(Action::Resize(1)),
+                "-" => self.action(Action::Resize(-1)),
+                "e" | "E" => self.action(Action::Examples),
                 "r" | "R" => self.rotate_selection(false),
                 "f" | "F" => self.rotate_selection(true),
                 "n" | "N" => self.add_note(),
@@ -998,14 +1155,9 @@ impl App {
             Key::Left => (-step, 0.0),
             _ => (step, 0.0),
         };
-        self.edit(|p| {
-            if let Some(x) = p.part_mut(u)
-                && !x.locked
-            {
-                x.x += dx;
-                x.y += dy;
-            }
-        });
+        if self.project.part(u).is_some_and(|p| !p.locked) {
+            self.move_part(u, dx, dy);
+        }
     }
 
     pub fn dropped(&mut self, path: &std::path::Path) {
@@ -1043,7 +1195,7 @@ mod tests {
     /// Lay out the window, so that buttons and fields can be clicked.
     fn draw(a: &mut App) {
         let mut pix = tiny_skia::Pixmap::new(a.size.0 as u32, a.size.1 as u32).unwrap();
-        a.render(&mut pix, 1.0);
+        a.render(pix.as_mut(), 1.0);
     }
 
     fn screen(a: &App, w: (f32, f32)) -> (f32, f32) {
@@ -1140,7 +1292,7 @@ mod tests {
     #[test]
     fn a_trembling_click_does_not_move_a_note() {
         let mut a = app();
-        a.project = crate::templates::build(0).0;
+        a.project = crate::templates::build(0);
         a.changed();
         a.fit();
         draw(&mut a);
@@ -1165,8 +1317,8 @@ mod tests {
     #[test]
     fn template_wires_of_different_nets_never_overlap() {
         let mut a = app();
-        for i in 0..crate::templates::NAMES.len() {
-            a.project = crate::templates::build(i).0;
+        for i in 0..crate::templates::EXAMPLES.len() {
+            a.project = crate::templates::build(i);
             let defs = lowlvl_sim_core::part::catalog();
             let nets = lowlvl_sim_core::project::Netlist::build(&a.project, &|id: &str| {
                 defs.iter().find(|d| d.id == id).cloned()
@@ -1361,5 +1513,314 @@ mod tests {
             a.view.running && a.view.serial.contains("ready")
         });
         a.disconnect();
+    }
+
+    /// Where every pin that sits in a breadboard hole or carries a wire is
+    /// connected, as sets of pins.
+    fn nets(a: &App) -> std::collections::BTreeSet<Vec<String>> {
+        a.netlist
+            .nets
+            .iter()
+            .map(|n| {
+                let mut v: Vec<String> = n.iter().map(|r| format!("{}.{}", r.uid, r.pin)).collect();
+                v.sort();
+                v
+            })
+            .collect()
+    }
+
+    #[test]
+    fn dragging_the_breadboard_takes_its_parts_along() {
+        for example in [0, 2, 4] {
+            let mut a = app();
+            a.load_template(example);
+            a.toast = None;
+            draw(&mut a);
+            let before = a.project.clone();
+            let connected = nets(&a);
+            let bb = a
+                .project
+                .parts
+                .iter()
+                .find(|p| p.part.starts_with("breadboard"));
+            let bb = bb.unwrap().uid;
+            // the empty middle channel
+            let p = a.project.part(bb).unwrap();
+            let grab = (p.x + 58.5, p.y + 9.5);
+            let at = screen(&a, grab);
+            a.mouse_move(at.0, at.1);
+            a.mouse_down(Button::Left);
+            for k in 1..=8 {
+                a.mouse_move(at.0 - k as f32 * 9.0, at.1 + k as f32 * 6.0);
+            }
+            a.mouse_up(Button::Left);
+            let d = |uid: u32| {
+                let (p, q) = (before.part(uid).unwrap(), a.project.part(uid).unwrap());
+                (q.x - p.x, q.y - p.y)
+            };
+            let moved = d(bb);
+            assert!(moved.0 < -2.0 && moved.1 > 2.0, "{moved:?}");
+            for p in &before.parts {
+                let probe_on_board = p.part == "scope-probe" && p.x < 30.0;
+                let stays = p.part.starts_with("arduino") || probe_on_board;
+                let want = if stays { (0.0, 0.0) } else { moved };
+                let got = d(p.uid);
+                let near = (got.0 - want.0).abs() < 1e-3 && (got.1 - want.1).abs() < 1e-3;
+                assert!(near, "example {example}: {} {got:?} {want:?}", p.part);
+            }
+            assert_eq!(nets(&a), connected, "example {example}");
+            // the arrow keys, turning and the X field do the same
+            a.sel = Sel::Part(bb);
+            a.key(Key::Right);
+            assert_eq!(nets(&a), connected);
+            a.action(Action::Rotate);
+            assert_eq!(nets(&a), connected, "example {example} turned");
+            a.undo();
+            a.undo();
+            a.undo();
+            assert_eq!(a.project.parts, before.parts);
+        }
+    }
+
+    #[test]
+    fn a_click_on_a_part_over_the_holes_selects_the_part() {
+        for (example, id) in [(0, "resistor"), (0, "led"), (2, "pushbutton")] {
+            let mut a = app();
+            a.load_template(example);
+            a.toast = None;
+            draw(&mut a);
+            let p = a.project.parts.iter().find(|p| p.part.contains(id));
+            let p = p.unwrap_or_else(|| panic!("no {id}")).clone();
+            let d = a.def(&p.part).unwrap().clone();
+            let mid = lowlvl_sim_core::project::body_pos(&p, &d, d.size.0 / 2.0, d.size.1 / 2.0);
+            at(&mut a, mid);
+            a.mouse_down(Button::Left);
+            a.mouse_up(Button::Left);
+            assert_eq!(a.sel, Sel::Part(p.uid), "{id}");
+            assert!(a.wiring.is_none(), "{id}");
+            // its own pins and free holes still start a wire
+            let pin = lowlvl_sim_core::project::pin_pos(&p, &d, &d.pins[0].id).unwrap();
+            assert_eq!(a.pin_at(pin.0, pin.1).map(|r| r.uid), Some(p.uid), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_corner_handle_resizes_a_part_and_keeps_it_plugged_in() {
+        let mut a = app();
+        a.load_template(0);
+        a.toast = None;
+        a.settings.scope_dock = false;
+        let connected = nets(&a);
+        for id in ["led", "resistor", "arduino-uno-r3"] {
+            let uid = a.project.parts.iter().find(|p| p.part == id).unwrap().uid;
+            a.sel = Sel::Part(uid);
+            a.fit();
+            draw(&mut a);
+            let (u, corners) = a.handles().unwrap();
+            assert_eq!(u, uid);
+            let c = screen(&a, corners[2]);
+            let far = screen(&a, corners[0]);
+            a.mouse_move(c.0, c.1);
+            a.mouse_down(Button::Left);
+            assert!(matches!(a.drag, Drag::Resize { .. }), "{id}");
+            let to = (c.0 + (c.0 - far.0) * 0.25, c.1 + (c.1 - far.1) * 0.25);
+            a.mouse_move(to.0, to.1);
+            draw(&mut a);
+            a.mouse_up(Button::Left);
+            let s = a.project.part(uid).unwrap().scale;
+            assert!(s > 1.1 && s < 2.0, "{id}: {s}");
+            if id != "arduino-uno-r3" {
+                assert_eq!(nets(&a), connected, "{id}");
+            }
+            // a second drag starts where the first ended
+            draw(&mut a);
+            let c = screen(&a, a.handles().unwrap().1[2]);
+            a.mouse_move(c.0, c.1);
+            a.mouse_down(Button::Left);
+            a.mouse_move(c.0 + 0.2, c.1);
+            a.mouse_up(Button::Left);
+            assert_eq!(a.project.part(uid).unwrap().scale, s, "{id} jumps");
+            a.undo();
+            assert_eq!(a.project.part(uid).unwrap().scale, 1.0);
+        }
+    }
+
+    #[test]
+    fn size_by_key_and_field_and_never_for_a_breadboard() {
+        let mut a = app();
+        let r = place(&mut a, "resistor", 10.0, 10.0);
+        a.sel = Sel::Part(r);
+        a.key(Key::Char("+".into()));
+        assert!((a.project.part(r).unwrap().scale - 1.1).abs() < 1e-4);
+        a.key(Key::Char("-".into()));
+        a.key(Key::Char("-".into()));
+        assert!((a.project.part(r).unwrap().scale - 0.9).abs() < 1e-4);
+        a.set_prop("scale", "250 %".into());
+        assert_eq!(a.project.part(r).unwrap().scale, 2.5);
+        a.set_prop("scale", "900".into());
+        assert_eq!(a.project.part(r).unwrap().scale, 2.5);
+        a.action(Action::Resize(0));
+        assert_eq!(a.project.part(r).unwrap().scale, 1.0);
+        let b = place(&mut a, "breadboard-400", 30.0, 10.0);
+        a.sel = Sel::Part(b);
+        a.key(Key::Char("+".into()));
+        assert_eq!(a.project.part(b).unwrap().scale, 1.0);
+        assert!(a.handles().is_none());
+    }
+
+    #[test]
+    fn it_starts_empty_paused_and_with_the_quick_start() {
+        let mut a = app();
+        a.tick();
+        assert!(a.project.parts.is_empty() && a.project.wires.is_empty());
+        assert_eq!(a.project.name, "Untitled");
+        assert!(!a.view.running && a.quick_start());
+        draw(&mut a);
+        for x in [Action::Blank, Action::Examples, Action::Open] {
+            assert!(a.hits.buttons.iter().any(|b| b.4 == x), "{x:?}");
+        }
+        // a click beside the card reaches the canvas; a part closes it
+        let mut b = app();
+        place(&mut b, "led", 10.0, 10.0);
+        assert!(!b.quick_start());
+        click_button(&mut a, Action::Blank);
+        assert!(!a.quick_start() && a.project.parts.is_empty());
+    }
+
+    #[test]
+    fn every_example_opens_from_the_browser_paused_and_runs() {
+        for i in 0..crate::templates::EXAMPLES.len() {
+            let mut a = app();
+            draw(&mut a);
+            click_button(&mut a, Action::Examples);
+            assert!(a.examples);
+            draw(&mut a);
+            let r = a.hits.modal.iter().find(|b| b.4 == Action::Template(i));
+            let r = *r.unwrap();
+            a.mouse_move(r.0 + 60.0, r.1 + 8.0);
+            a.mouse_down(Button::Left);
+            a.mouse_up(Button::Left);
+            assert!(!a.examples && !a.project.parts.is_empty());
+            let wait = |a: &mut App, what: &str, f: &dyn Fn(&App) -> bool| {
+                let t = std::time::Instant::now();
+                while !f(a) {
+                    assert!(t.elapsed().as_secs() < 20, "example {i}: {what}");
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                    a.tick();
+                }
+            };
+            let board = a
+                .project
+                .parts
+                .iter()
+                .any(|p| a.def(&p.part).is_some_and(|d| d.mcu.is_some()));
+            wait(&mut a, "the board", &|a| a.view.board.is_some() == board);
+            assert!(!a.view.running, "example {i} runs by itself");
+            a.action(Action::Run);
+            wait(&mut a, "running", &|a| a.view.running);
+            if i < 6 {
+                wait(&mut a, "sign of life", &|a| {
+                    !a.view.serial.is_empty() || a.view.states.values().any(|s| s.oled.is_some())
+                });
+            }
+            assert!(
+                !a.view.faults.iter().any(|f| f.severe),
+                "{:?}",
+                a.view.faults
+            );
+        }
+    }
+
+    #[test]
+    fn a_paused_window_asks_for_no_frames() {
+        let mut a = app();
+        a.load_template(0);
+        a.toast = None;
+        let settle = |a: &mut App| {
+            for _ in 0..40 {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                a.tick();
+            }
+        };
+        settle(&mut a);
+        for _ in 0..200 {
+            assert!(!a.tick(), "nothing changed");
+        }
+        assert_eq!(a.next_deadline(), None);
+        // running, then paused again
+        a.action(Action::Run);
+        settle(&mut a);
+        assert!(a.view.running);
+        a.action(Action::Pause);
+        settle(&mut a);
+        std::thread::sleep(crate::app::FLASH);
+        a.tick();
+        for _ in 0..200 {
+            assert!(!a.tick());
+        }
+        assert_eq!(a.next_deadline(), None);
+        // moving over bare canvas changes nothing either
+        draw(&mut a);
+        let c = a.canvas_rect();
+        a.mouse_move(c.0 + 4.0, c.1 + 4.0);
+        let key = a.hover_key();
+        a.mouse_move(c.0 + 7.0, c.1 + 6.0);
+        assert!(key.is_some() && a.hover_key() == key);
+    }
+
+    #[test]
+    fn schematic_symbols_and_footprints_can_be_dragged_and_turned() {
+        for tab in [Tab::Schematic, Tab::Pcb] {
+            let mut a = app();
+            a.load_template(0);
+            a.toast = None;
+            a.tab = tab;
+            draw(&mut a);
+            let led = a
+                .project
+                .parts
+                .iter()
+                .find(|p| p.part == "led")
+                .unwrap()
+                .uid;
+            let (cam, at) = if tab == Tab::Pcb {
+                let f = a.board.layout.parts.iter().find(|p| p.uid == led).unwrap();
+                let c = f.court;
+                (a.board.view.cam, ((c.0 + c.2) / 2.0, (c.1 + c.3) / 2.0))
+            } else {
+                let s = a.schematic.spot(led).unwrap();
+                (a.schematic.view.cam, (s.x, s.y))
+            };
+            let c = a.canvas_rect();
+            let p = ((at.0 - cam.x) * cam.z + c.0, (at.1 - cam.y) * cam.z + c.1);
+            a.mouse_move(p.0, p.1);
+            a.mouse_down(Button::Left);
+            a.mouse_move(p.0 + 40.0, p.1 + 30.0);
+            draw(&mut a);
+            a.mouse_up(Button::Left);
+            assert!(a.dirty && a.sel == Sel::Part(led));
+            let spots = |a: &App| {
+                if tab == Tab::Pcb {
+                    a.project.pcb.clone()
+                } else {
+                    a.project.schematic.clone()
+                }
+            };
+            let s = spots(&a)[&led];
+            a.key(Key::Char("r".into()));
+            assert_eq!(spots(&a)[&led].rot, (s.rot + 1) % 4);
+            // saved with the circuit
+            let p = lowlvl_sim_core::project::Project::parse(&a.project.to_json()).unwrap();
+            assert_eq!(
+                (p.pcb, p.schematic),
+                (a.project.pcb.clone(), a.project.schematic.clone())
+            );
+            a.action(if tab == Tab::Pcb {
+                Action::PcbLayout
+            } else {
+                Action::SchematicLayout
+            });
+            assert!(spots(&a).is_empty());
+        }
     }
 }

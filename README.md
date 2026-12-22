@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.4.1): try it and report feedback
+## Public test (v1.4.2): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 
@@ -52,12 +52,12 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 |---|---|---|---|
 | What | the IDE, in a terminal | the same IDE in its own native window | circuit and microcontroller simulator |
 | Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX | CPU-only (tiny-skia + softbuffer), no GPU API |
-| Binary (Apple Silicon, v1.4.1) | 11.9 MB | 12.4 MB | 6.0 MB |
-| Memory on macOS (measured) | 9.7 MB RSS idle | 61 MB footprint at 1280×720, 84 MB at 1920×1080 | 145 MB footprint (High) / 116 MB (Legacy), running, 2720×1654 px |
-| Frame rate (measured) | n/a | n/a | about 52 FPS High · 29 FPS Legacy |
+| Binary (Apple Silicon, v1.4.2) | 12.0 MB | 12.5 MB | 6.6 MB |
+| Memory on macOS (measured) | 9.7 MB RSS idle | 61 MB footprint at 1280×720, 84 MB at 1920×1080 | 72 MB footprint (High) / 64 MB (Legacy), running, 2720×1654 px |
+| CPU (measured) | n/a | n/a | 0% paused · 63% of one core running (High), 54% (Legacy) |
 | Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` | `lowlvl-sim-<version>-<target>` |
 
-All three are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings, themes and Developer folder. lowlvl-sim links with lowlvl-cli over loopback only (`127.0.0.1`, token-checked): `Ctrl+U` flashes the simulated board, and its serial output and probes reach the Serial Monitor and Plotter. The lowlvl-sim figures come from a Blink circuit running on Apple Silicon. `lowlvl-sim --stats` prints them on your machine.
+All three are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings, themes and Developer folder. lowlvl-sim links with lowlvl-cli over loopback only (`127.0.0.1`, token-checked): `Ctrl+U` flashes the simulated board, and its serial output and probes reach the Serial Monitor and Plotter. The lowlvl-sim figures come from a Blink circuit running on Apple Silicon. `lowlvl-sim --stats` prints the frame rate on your machine.
 
 > **macOS browser download?** Install via curl or run: `xattr -cr lowlvl-sim.app` (or `xattr -cr lowlvl-desktop.app`). The apps are signed but not notarized by Apple yet, so macOS blocks a browser download until you do. The installer adds both apps for you:
 >

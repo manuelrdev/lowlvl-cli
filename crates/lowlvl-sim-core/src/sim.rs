@@ -9,12 +9,15 @@
 
 use crate::avr::{self, Atmega328p, PinDrive};
 use crate::circuit::{self, Circuit, Element, Node, Solution};
+use crate::demo::Demo;
 use crate::devices::{self, Hd44780, PulseMeter, Ssd1306, Stepper, Ws2812};
 use crate::hal::{self, HalMsg, HalProcess};
 use crate::part::{Kind, McuDef, PartDef};
 use crate::project::{NetId, Netlist, PinRef, Placed, Project, prop, prop_f32};
+use crate::scope::Sample;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// Slice length while devices need fine timing (ultrasonic echo, HAL replies).
 const SLICE: f64 = 100e-6;
@@ -58,6 +61,8 @@ pub enum Firmware {
     Image(Vec<u8>),
     /// A built virtual-HAL executable.
     Native(PathBuf),
+    /// A built-in program for a virtual-HAL board.
+    Demo(Demo),
 }
 
 struct HalRun {
@@ -71,7 +76,7 @@ struct HalRun {
     sync_until: Option<f64>,
     attach: HashMap<u8, u8>,
     epoch: f64,
-    exe: PathBuf,
+    firmware: Firmware,
 }
 
 enum Engine {
@@ -96,8 +101,8 @@ struct DeviceRt {
 
 pub struct Sim {
     pub project: Project,
-    defs: HashMap<String, PartDef>,
-    pub netlist: Netlist,
+    defs: HashMap<String, Arc<PartDef>>,
+    pub netlist: Arc<Netlist>,
     pub time: f64,
     pub running: bool,
     pub speed: f32,
@@ -130,9 +135,14 @@ pub struct Sim {
     burnt: HashSet<u32>,
     last_inputs: HashMap<u8, bool>,
     pub log: Vec<String>,
-    probe_buf: Vec<(f64, [Option<f32>; 4])>,
-    next_probe: f64,
-    has_probes: bool,
+    /// Scope readings since the last [`take_probes`](Self::take_probes).
+    probe_buf: Vec<Sample>,
+    /// Channel, net and driving pin of every connected probe.
+    probes: Vec<ProbeAt>,
+    /// Up to when the probes were read.
+    probe_t: f64,
+    /// Parts that listen to pin edges.
+    listeners: Arc<Vec<(u32, Kind, Placed)>>,
     has_drivers: bool,
 }
 
@@ -163,8 +173,16 @@ impl I2cSpec {
     }
 }
 
-/// Scope sampling rate (samples per second of simulated time).
-pub const PROBE_HZ: f64 = 20_000.0;
+/// A connected scope probe.
+struct ProbeAt {
+    ch: usize,
+    net: NetId,
+    /// The MCU pin on that net.
+    pin: Option<u8>,
+    last: Option<f32>,
+    /// The net's voltage when the pin was last low and high.
+    rails: [f32; 2],
+}
 
 fn arduino_pin(name: &str, mcu: &McuDef) -> Option<u8> {
     if let Some(n) = name.strip_prefix('D') {
@@ -180,8 +198,11 @@ impl Sim {
     pub fn new(defs: Vec<PartDef>) -> Self {
         Self {
             project: Project::default(),
-            defs: defs.into_iter().map(|d| (d.id.clone(), d)).collect(),
-            netlist: Netlist::default(),
+            defs: defs
+                .into_iter()
+                .map(|d| (d.id.clone(), Arc::new(d)))
+                .collect(),
+            netlist: Arc::default(),
             time: 0.0,
             running: false,
             speed: 1.0,
@@ -211,18 +232,19 @@ impl Sim {
             last_inputs: HashMap::new(),
             log: Vec::new(),
             probe_buf: Vec::new(),
-            next_probe: 0.0,
-            has_probes: false,
+            probes: Vec::new(),
+            probe_t: 0.0,
+            listeners: Arc::default(),
             has_drivers: false,
         }
     }
 
     pub fn def(&self, id: &str) -> Option<&PartDef> {
-        self.defs.get(id)
+        self.defs.get(id).map(|d| &**d)
     }
 
     pub fn add_def(&mut self, d: PartDef) {
-        self.defs.insert(d.id.clone(), d);
+        self.defs.insert(d.id.clone(), Arc::new(d));
     }
 
     /// The board firmware runs on: the chosen one, else the first MCU.
@@ -257,12 +279,14 @@ impl Sim {
     /// Replace the circuit (after an edit). Keeps firmware and time.
     pub fn set_project(&mut self, project: Project) {
         for d in &project.embedded {
-            self.defs.entry(d.id.clone()).or_insert_with(|| d.clone());
+            self.defs
+                .entry(d.id.clone())
+                .or_insert_with(|| Arc::new(d.clone()));
         }
         let board_before = self.active_board().map(|(p, _)| p.uid);
         self.project = project;
         let defs = &self.defs;
-        self.netlist = Netlist::build(&self.project, &|id| defs.get(id).cloned());
+        self.netlist = Arc::new(Netlist::build(&self.project, &|id| defs.get(id).cloned()));
         let alive: HashSet<u32> = self.project.parts.iter().map(|p| p.uid).collect();
         self.devices.retain(|u, _| alive.contains(u));
         self.states.retain(|u, _| alive.contains(u));
@@ -275,9 +299,10 @@ impl Sim {
             self.i2c_specs.clear();
             self.hal_i2c.clear();
         }
-        self.has_probes = self.has_kind(&[Kind::Probe]);
         self.has_drivers = self.has_kind(&[Kind::MotorDriver]);
         self.index_board();
+        self.index_listeners();
+        self.index_probes();
         self.attach_i2c();
         self.dirty = true;
         self.solve();
@@ -289,6 +314,52 @@ impl Sim {
                 .get(&p.part)
                 .is_some_and(|d| kinds.contains(&d.kind))
         })
+    }
+
+    fn index_listeners(&mut self) {
+        let listens = |k: Kind| {
+            matches!(
+                k,
+                Kind::Servo
+                    | Kind::Buzzer
+                    | Kind::NeoPixel
+                    | Kind::Ultrasonic
+                    | Kind::Lcd1602
+                    | Kind::Stepper
+            )
+        };
+        self.listeners = Arc::new(
+            self.project
+                .parts
+                .iter()
+                .filter_map(|p| Some((p.uid, self.defs.get(&p.part)?.kind, p.clone())))
+                .filter(|(_, k, _)| listens(*k))
+                .collect(),
+        );
+    }
+
+    fn index_probes(&mut self) {
+        self.probes = self
+            .project
+            .parts
+            .iter()
+            .filter_map(|p| {
+                let def = self.defs.get(&p.part)?;
+                if def.kind != Kind::Probe {
+                    return None;
+                }
+                let net = self.netlist.net(p.uid, "tip")?;
+                // a probe that touches nothing has no trace
+                (self.netlist.nets.get(net)?.len() >= 2).then(|| ProbeAt {
+                    ch: (prop_f32(p, def, "channel", 1.0) as usize).clamp(1, 4) - 1,
+                    net,
+                    pin: self.pin_on_net(Some(net)),
+                    last: None,
+                    rails: [0.0, self.board_vcc() as f32],
+                })
+            })
+            .collect();
+        self.probe_t = self.time;
     }
 
     fn index_board(&mut self) {
@@ -322,7 +393,8 @@ impl Sim {
 
     pub fn reset(&mut self) {
         self.time = 0.0;
-        self.next_probe = 0.0;
+        self.probe_t = 0.0;
+        self.probes.iter_mut().for_each(|p| p.last = None);
         self.probe_buf.clear();
         self.burnt.clear();
         self.runtime_faults.clear();
@@ -341,10 +413,10 @@ impl Sim {
                 self.power_cycle_i2c();
             }
             Engine::Hal(run) => {
-                let exe = run.exe.clone();
+                let firmware = run.firmware.clone();
                 let was = self.running;
                 self.engine = Engine::Idle;
-                if let Err(e) = self.load(Firmware::Native(exe)) {
+                if let Err(e) = self.load(firmware) {
                     self.runtime_fault(e);
                 }
                 // a reset restarts the program, not a paused simulation
@@ -362,7 +434,7 @@ impl Sim {
             Some((_, d)) => (d.title.clone(), d.mcu.clone().ok_or("not a board")?),
             None => return Err("place a microcontroller board first".into()),
         };
-        match fw {
+        match &fw {
             Firmware::Image(img) => {
                 if mcu.engine != "avr8" {
                     return Err(format!(
@@ -372,7 +444,7 @@ impl Sim {
                 let mut cpu = Box::new(Atmega328p::new());
                 cpu.vcc = mcu.voltage;
                 cpu.aref = mcu.voltage;
-                cpu.load(&img)?;
+                cpu.load(img)?;
                 let bytes = img.len();
                 self.engine = Engine::Avr {
                     cpu,
@@ -383,8 +455,16 @@ impl Sim {
                     "{name}: flashed {bytes} bytes, running on the ATmega328P core"
                 ))
             }
-            Firmware::Native(exe) => {
-                let proc = HalProcess::spawn(&exe)?;
+            Firmware::Native(_) | Firmware::Demo(_) => {
+                let proc = match &fw {
+                    Firmware::Demo(d) => HalProcess::demo(*d, mcu.a0)?,
+                    Firmware::Native(exe) => HalProcess::spawn(exe)?,
+                    Firmware::Image(_) => return Err("not a virtual-HAL program".into()),
+                };
+                let what = match &fw {
+                    Firmware::Demo(d) => format!("the built-in {} program", d.name()),
+                    _ => "the sketch".into(),
+                };
                 self.engine = Engine::Hal(Box::new(HalRun {
                     proc,
                     drives: HashMap::new(),
@@ -395,12 +475,10 @@ impl Sim {
                     sync_until: None,
                     attach: HashMap::new(),
                     epoch: self.time,
-                    exe,
+                    firmware: fw,
                 }));
                 self.after_load();
-                Ok(format!(
-                    "{name}: running the sketch through the virtual HAL"
-                ))
+                Ok(format!("{name}: running {what} through the virtual HAL"))
             }
         }
     }
@@ -471,9 +549,7 @@ impl Sim {
             || matches!(self.engine, Engine::Hal(_));
         // a fault stops the program: time stops with it
         while self.running && self.time < end - 1e-12 {
-            let mut slice = (end - self.time).min(if self.has_probes {
-                1.0 / PROBE_HZ
-            } else if fine || !self.scheduled.is_empty() {
+            let mut slice = (end - self.time).min(if fine || !self.scheduled.is_empty() {
                 SLICE
             } else {
                 1e-3
@@ -484,23 +560,17 @@ impl Sim {
                 slice = slice.min(t - self.time);
             }
             let slice = slice.max(1e-7);
-            self.run_engine(slice);
+            let edges = self.run_engine(slice);
             self.time += slice;
             self.fire_scheduled();
+            let sharp = self.dirty;
             if reactive {
                 self.dirty = true;
             }
             if self.dirty {
                 self.solve_step(if reactive { Some(slice) } else { None });
             }
-            if self.has_probes {
-                self.next_probe = self.next_probe.max(self.time - slice);
-                while self.next_probe <= self.time && self.probe_buf.len() < 200_000 {
-                    let v = self.probe_values_at(self.next_probe);
-                    self.probe_buf.push((self.next_probe, v));
-                    self.next_probe += 1.0 / PROBE_HZ;
-                }
-            }
+            self.read_probes(self.time, &edges, sharp);
         }
         self.update_visuals(dt);
     }
@@ -523,29 +593,40 @@ impl Sim {
         self.scheduled.insert(i, (t, uid, level));
     }
 
-    fn run_engine(&mut self, slice: f64) {
+    /// Returns the edges the probes have not been shown yet.
+    fn run_engine(&mut self, slice: f64) -> Vec<(f64, u8, bool)> {
+        let mut edges = Vec::new();
         match self.engine {
             Engine::Idle => {}
             // stopping at every point where the firmware is about to sample
             // a pin whose circuit it has just changed
-            Engine::Avr { .. } => while !self.run_avr(slice) {},
+            Engine::Avr { .. } => while !self.run_avr(slice, &mut edges) {},
             Engine::Hal(_) => {
-                let mut edges = Vec::new();
                 self.run_hal(slice, &mut edges);
                 self.device_edges(&edges);
             }
         }
+        edges
     }
 
     /// Run the AVR core to the end of the slice; `false` if it stopped for
     /// a new solution of the circuit and has to go on.
-    fn run_avr(&mut self, slice: f64) -> bool {
+    fn run_avr(&mut self, slice: f64, seen: &mut Vec<(f64, u8, bool)>) -> bool {
+        let probing = !self.probes.is_empty();
         let Engine::Avr { cpu, epoch } = &mut self.engine else {
             return true;
         };
         let ep = *epoch;
         let target = ((self.time + slice - ep) * avr::CLOCK_HZ as f64) as u64;
+        // solve at every edge for the scope, but at most every 20 µs
+        cpu.stop_from = if probing {
+            let last = ((self.probe_t - ep).max(0.0) * avr::CLOCK_HZ as f64) as u64;
+            last + avr::CLOCK_HZ / 50_000
+        } else {
+            u64::MAX
+        };
         let done = cpu.run_until(target);
+        let now = ep + cpu.cycles.min(target) as f64 / avr::CLOCK_HZ as f64;
         let edges: Vec<(f64, u8, bool)> = cpu
             .take_edges()
             .into_iter()
@@ -561,8 +642,13 @@ impl Sim {
             self.running = false;
         }
         self.device_edges(&edges);
+        if probing {
+            seen.extend_from_slice(&edges);
+        }
         if !done {
             self.solve_step(None);
+            self.read_probes(now, seen, true);
+            seen.clear();
         }
         done
     }
@@ -853,13 +939,9 @@ impl Sim {
         if edges.is_empty() {
             return;
         }
-        let parts: Vec<(u32, Kind, Placed)> = self
-            .project
-            .parts
-            .iter()
-            .filter_map(|p| Some((p.uid, self.defs.get(&p.part)?.kind, p.clone())))
-            .collect();
-        for (uid, kind, placed) in parts {
+        let parts = self.listeners.clone();
+        for (uid, kind, placed) in parts.iter() {
+            let (uid, kind) = (*uid, *kind);
             let pin_of = |sim: &Sim, name: &str| sim.pin_on_net(sim.net_of(uid, name));
             match kind {
                 Kind::Servo | Kind::Buzzer => {
@@ -881,7 +963,7 @@ impl Sim {
                     let count = self
                         .defs
                         .get(&placed.part)
-                        .map(|d| prop_f32(&placed, d, "count", 8.0) as usize)
+                        .map(|d| prop_f32(placed, d, "count", 8.0) as usize)
                         .unwrap_or(8)
                         .clamp(1, 256);
                     let rt = self.devices.entry(uid).or_default();
@@ -902,7 +984,7 @@ impl Sim {
                     let echo = self
                         .defs
                         .get(&placed.part)
-                        .map_or(0.0, |d| echo_us(&placed, d))
+                        .map_or(0.0, |d| echo_us(placed, d))
                         * 1e-6;
                     let mut echoes = Vec::new();
                     let rt = self.devices.entry(uid).or_default();
@@ -1813,47 +1895,120 @@ impl Sim {
         }
     }
 
-    /// Voltage of each probe channel (1–4) right now. Hardware-PWM nets are
-    /// reconstructed as a square wave so the scope shows the waveform.
-    pub fn probe_values(&self) -> [Option<f32>; 4] {
-        self.probe_values_at(self.time)
+    /// What a pin puts out over time: servo pulses and tones of a
+    /// virtual-HAL program are waves as well.
+    fn wave(&self, pin: u8) -> PinDrive {
+        if let Engine::Hal(run) = &self.engine {
+            if let Some(&us) = run.servo_us.get(&pin).filter(|u| **u > 0) {
+                return PinDrive::Pwm {
+                    duty: us as f32 / 20_000.0,
+                    hz: 50.0,
+                };
+            }
+            if let Some(&(hz, _)) = run.tone.get(&pin).filter(|t| t.0 > 0 && self.time < t.1) {
+                return PinDrive::Pwm {
+                    duty: 0.5,
+                    hz: hz as f32,
+                };
+            }
+        }
+        self.drive(pin)
     }
 
-    /// Probe samples recorded while advancing, `(seconds, channels)`.
-    pub fn take_probes(&mut self) -> Vec<(f64, [Option<f32>; 4])> {
+    /// Voltage of each probe channel (1–4) right now. Hardware-PWM nets are
+    /// shown as the pin's waveform, not as their average.
+    pub fn probe_values(&self) -> [Option<f32>; 4] {
+        let mut out = [None; 4];
+        for p in &self.probes {
+            out[p.ch] = Some(self.probe_volts(p, self.time));
+        }
+        out
+    }
+
+    fn probe_volts(&self, p: &ProbeAt, t: f64) -> f32 {
+        match p.pin.map(|pin| self.wave(pin)) {
+            Some(PinDrive::Pwm { duty, hz }) => {
+                if (t * hz as f64).fract() < duty as f64 {
+                    self.board_vcc() as f32
+                } else {
+                    0.0
+                }
+            }
+            _ => self.net_volts.get(p.net).copied().unwrap_or(0.0),
+        }
+    }
+
+    pub fn take_probes(&mut self) -> Vec<Sample> {
         std::mem::take(&mut self.probe_buf)
     }
 
-    fn probe_values_at(&self, t: f64) -> [Option<f32>; 4] {
-        let mut out = [None; 4];
-        for p in &self.project.parts {
-            let Some(def) = self.defs.get(&p.part) else {
-                continue;
+    /// Read every probe from the last reading up to `now`. Edges get their
+    /// exact time: from the wave of a PWM pin, from the program (`edges`), or
+    /// because the circuit was just solved for one (`sharp`).
+    fn read_probes(&mut self, now: f64, edges: &[(f64, u8, bool)], sharp: bool) {
+        if self.probes.is_empty() || self.probe_buf.len() > 200_000 {
+            return;
+        }
+        let mut probes = std::mem::take(&mut self.probes);
+        let from = self.probe_t.min(now);
+        let vcc = self.board_vcc() as f32;
+        let mut buf = std::mem::take(&mut self.probe_buf);
+        let mut end = [None; 4];
+        for p in &mut probes {
+            let mut mark = |t: f64, last: &mut Option<f32>, v: f32| {
+                let t = t.clamp(from, now);
+                for v in [last.replace(v).unwrap_or(v), v] {
+                    let mut volts = [None; 4];
+                    volts[p.ch] = Some(v);
+                    buf.push(Sample {
+                        t,
+                        volts,
+                        edge: true,
+                    });
+                }
             };
-            if def.kind != Kind::Probe {
-                continue;
-            }
-            let ch = (prop_f32(p, def, "channel", 1.0) as usize).clamp(1, 4) - 1;
-            let Some(net) = self.netlist.net(p.uid, "tip") else {
-                continue;
-            };
-            if self.netlist.nets.get(net).is_none_or(|pins| pins.len() < 2) {
-                continue;
-            }
-            let v = match self.pin_on_net(Some(net)).map(|pin| self.drive(pin)) {
-                Some(PinDrive::Pwm { duty, hz }) => {
-                    let phase = (t * hz as f64).fract();
-                    if phase < duty as f64 {
-                        self.board_vcc() as f32
-                    } else {
-                        0.0
+            let wave = p.pin.map(|pin| self.wave(pin));
+            if let Some(PinDrive::Pwm { duty, hz }) = wave
+                && hz > 0.0
+            {
+                let hz = hz as f64;
+                let mut k = (from * hz).floor();
+                while k / hz <= now {
+                    for (t, v) in [(k / hz, vcc), ((k + duty as f64) / hz, 0.0)] {
+                        if t > from && t <= now {
+                            mark(t, &mut p.last, v);
+                        }
+                    }
+                    k += 1.0;
+                }
+            } else {
+                for &(t, pin, level) in edges {
+                    let v = p.rails[level as usize];
+                    if Some(pin) == p.pin && p.last.is_none_or(|l| (l - v).abs() > 1e-3) {
+                        mark(t, &mut p.last, v);
                     }
                 }
-                _ => self.net_volts.get(net).copied().unwrap_or(0.0),
-            };
-            out[ch] = Some(v);
+                let v = self.probe_volts(p, now);
+                if let Some(PinDrive::Output(level)) = wave {
+                    p.rails[level as usize] = v;
+                }
+                if sharp && p.last.is_some_and(|l| (l - v).abs() > 1e-3) {
+                    mark(now, &mut p.last, v);
+                }
+            }
+            if !matches!(wave, Some(PinDrive::Pwm { .. })) || p.last.is_none() {
+                p.last = Some(self.probe_volts(p, now));
+            }
+            end[p.ch] = p.last;
         }
-        out
+        buf.push(Sample {
+            t: now,
+            volts: end,
+            edge: false,
+        });
+        self.probe_t = now;
+        self.probe_buf = buf;
+        self.probes = probes;
     }
 
     /// Take serial output for the UI and the lowlvl-cli link.

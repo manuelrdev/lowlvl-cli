@@ -36,6 +36,7 @@ fn cli_flashes_and_monitors_a_simulated_uno() {
         flip: false,
         locked: false,
         props: Default::default(),
+        ..Default::default()
     });
     runner.send(Cmd::SetProject(p));
     runner.send(Cmd::Active(uid));

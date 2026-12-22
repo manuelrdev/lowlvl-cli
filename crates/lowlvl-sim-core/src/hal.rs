@@ -4,6 +4,7 @@
 //! with the host C++ compiler against `hal/*.h` and runs as a child process
 //! that exchanges one text line per GPIO/serial/I2C event over its stdio.
 
+use crate::demo::{Board, Demo};
 use crate::part::McuDef;
 use lowlvl_core::process::no_console;
 use std::io::{BufRead, BufReader, Write};
@@ -339,12 +340,31 @@ pub fn parse_line(line: &str) -> Option<HalMsg> {
 
 /// A running virtual-HAL program.
 pub struct HalProcess {
-    child: Child,
-    stdin: ChildStdin,
+    program: Program,
     pub rx: mpsc::Receiver<HalMsg>,
 }
 
+enum Program {
+    Child(Child, ChildStdin),
+    /// A built-in program; it ends when this sender is dropped.
+    Demo(Option<mpsc::Sender<String>>),
+}
+
 impl HalProcess {
+    /// Start a built-in program.
+    pub fn demo(demo: Demo, a0: u8) -> Result<Self, String> {
+        let (tx, rx) = mpsc::sync_channel(4096);
+        let (reply, replies) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("demo program".into())
+            .spawn(move || crate::demo::run(demo, a0, Board { tx, rx: replies }))
+            .map_err(|e| e.to_string())?;
+        Ok(Self {
+            program: Program::Demo(Some(reply)),
+            rx,
+        })
+    }
+
     pub fn spawn(exe: &Path) -> Result<Self, String> {
         let mut cmd = Command::new(exe);
         cmd.stdin(Stdio::piped())
@@ -395,19 +415,36 @@ impl HalProcess {
                 }
             })
             .map_err(|e| e.to_string())?;
-        Ok(Self { child, stdin, rx })
+        Ok(Self {
+            program: Program::Child(child, stdin),
+            rx,
+        })
     }
 
     /// Send one reply line.
     pub fn reply(&mut self, line: &str) {
-        let _ = self.stdin.write_all(line.as_bytes());
-        let _ = self.stdin.write_all(b"\n");
-        let _ = self.stdin.flush();
+        match &mut self.program {
+            Program::Child(_, stdin) => {
+                let _ = stdin.write_all(line.as_bytes());
+                let _ = stdin.write_all(b"\n");
+                let _ = stdin.flush();
+            }
+            Program::Demo(tx) => {
+                if let Some(tx) = tx {
+                    let _ = tx.send(line.into());
+                }
+            }
+        }
     }
 
     pub fn kill(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        match &mut self.program {
+            Program::Child(child, _) => {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+            Program::Demo(tx) => *tx = None,
+        }
     }
 }
 

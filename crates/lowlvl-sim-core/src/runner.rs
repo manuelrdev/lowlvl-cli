@@ -6,17 +6,18 @@
 
 use crate::avr::load;
 use crate::part::{McuDef, PartDef};
-use crate::project::{NetId, PinRef, Project};
+use crate::project::{Netlist, PinRef, Project};
+use crate::scope::{CHANNELS, Capture, Panel, Settings};
 use crate::sim::{Fault, Firmware, PartState, Sim};
 use lowlvl_core::simlink::{BoardInfo, FirmwareFormat};
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// Samples kept per scope channel.
-pub const SCOPE_SAMPLES: usize = 2000;
+/// The scope is redrawn at most this often.
+const SCOPE_REFRESH: Duration = Duration::from_millis(55);
 
 pub enum Cmd {
     /// The open project was edited.
@@ -43,8 +44,12 @@ pub enum Cmd {
         image: Vec<u8>,
         fqbn: String,
     },
+    /// Put firmware on the board without starting it (an example circuit).
+    Load(Firmware),
+    Scope(Settings),
+    ScopeClear,
     Active(u32),
-    /// Frame-rate cap while running (25–60).
+    /// Frame-rate cap while running (10–60).
     MaxFps(u32),
     Shutdown,
     /// A virtual-HAL build finished.
@@ -80,13 +85,18 @@ pub struct View {
     pub fps: f32,
     pub states: HashMap<u32, PartState>,
     pub net_volts: Vec<f32>,
-    pub net_of: HashMap<PinRef, NetId>,
+    pub netlist: Arc<Netlist>,
     pub pin_amps: HashMap<PinRef, f32>,
     pub faults: Vec<Fault>,
-    pub serial: String,
+    pub serial: Arc<String>,
     /// Serial bytes the board has sent since the start (`serial` is capped).
     pub serial_total: u64,
-    pub scope: [VecDeque<(f64, f32)>; 4],
+    pub scope: Arc<Capture>,
+    /// The probes' newest readings.
+    pub probes: [Option<f32>; CHANNELS],
+    pub scope_set: Settings,
+    /// A single sweep is armed and has not seen its edge.
+    pub scope_waiting: bool,
     pub board: Option<BoardInfo>,
     /// The placed part that is the simulated board.
     pub board_uid: Option<u32>,
@@ -210,8 +220,11 @@ struct Loop {
     build_fqbn: String,
     /// The newest sketch flashed while another was still compiling.
     queued: Option<(PathBuf, McuDef)>,
-    scope: [VecDeque<(f64, f32)>; 4],
+    panel: Panel,
+    scope_at: Instant,
     serial: String,
+    /// What the view shows of it.
+    serial_shown: Arc<String>,
     serial_pending: Vec<u8>,
     serial_total: u64,
     board: Option<BoardInfo>,
@@ -232,13 +245,15 @@ fn run(
         build_dir,
         self_tx,
         events,
-        max_fps: 60,
+        max_fps: 30,
         status: None,
         building: false,
         build_fqbn: String::new(),
         queued: None,
-        scope: Default::default(),
+        panel: Panel::default(),
+        scope_at: Instant::now(),
         serial: String::new(),
+        serial_shown: Arc::default(),
         serial_pending: Vec::new(),
         serial_total: 0,
         board: None,
@@ -300,6 +315,7 @@ fn run(
             fps_at = Instant::now();
         }
         if changed {
+            l.refresh_scope();
             l.emit_link(fps);
             generation += 1;
             if let Ok(mut v) = view.lock() {
@@ -359,6 +375,17 @@ impl Loop {
                     Err(e) => self.flashed(false, e),
                 }
             }
+            Cmd::Load(fw) => {
+                if let Err(e) = self.sim.load(fw) {
+                    self.flashed(false, e);
+                }
+                self.sim.running = false;
+            }
+            Cmd::Scope(set) => {
+                self.panel.apply(set);
+                self.panel.refresh();
+            }
+            Cmd::ScopeClear => self.panel.clear(),
             Cmd::Built(r) => {
                 self.building = false;
                 if let Some((sketch, mcu)) = self.queued.take() {
@@ -387,7 +414,7 @@ impl Loop {
     }
 
     fn clear_output(&mut self) {
-        self.scope = Default::default();
+        self.panel.clear();
         self.serial.clear();
         self.serial_pending.clear();
     }
@@ -466,20 +493,14 @@ impl Loop {
     }
 
     fn sample(&mut self) {
-        for (t, probes) in self.sim.take_probes() {
-            for (ch, v) in probes.iter().enumerate() {
-                if let Some(v) = v {
-                    let q = &mut self.scope[ch];
-                    if q.len() == SCOPE_SAMPLES {
-                        q.pop_front();
-                    }
-                    q.push_back((t, *v));
-                }
+        for s in self.sim.take_probes() {
+            self.panel.scope.push(&s);
+            if !s.edge {
+                let _ = self.events.send(Event::Probe {
+                    t_ms: s.t * 1000.0,
+                    channels: s.volts,
+                });
             }
-            let _ = self.events.send(Event::Probe {
-                t_ms: t * 1000.0,
-                channels: probes,
-            });
         }
         let out = self.sim.take_serial();
         if !out.is_empty() {
@@ -493,6 +514,16 @@ impl Loop {
                 self.serial.drain(..cut);
             }
             let _ = self.events.send(Event::Serial(out));
+        }
+    }
+
+    fn refresh_scope(&mut self) {
+        if !self.sim.running || self.scope_at.elapsed() >= SCOPE_REFRESH {
+            self.scope_at = Instant::now();
+            self.panel.refresh();
+        }
+        if *self.serial_shown != self.serial {
+            self.serial_shown = Arc::new(self.serial.clone());
         }
     }
 
@@ -522,12 +553,15 @@ impl Loop {
         v.fps = fps;
         v.states = self.sim.states.clone();
         v.net_volts = self.sim.net_volts.clone();
-        v.net_of = self.sim.netlist.net_of.clone();
+        v.netlist = self.sim.netlist.clone();
         v.pin_amps = self.sim.pin_amps.clone();
         v.faults = self.sim.faults.clone();
-        v.serial = self.serial.clone();
+        v.serial = self.serial_shown.clone();
         v.serial_total = self.serial_total;
-        v.scope = self.scope.clone();
+        v.scope = self.panel.shown.clone();
+        v.probes = std::array::from_fn(|c| self.panel.scope.latest_of(c));
+        v.scope_set = self.panel.set;
+        v.scope_waiting = self.panel.waiting;
         v.board = self.board.clone();
         v.board_uid = self.sim.active_board().map(|(p, _)| p.uid);
         v.engine = self.sim.engine_name();
@@ -601,6 +635,7 @@ mod tests {
             flip: false,
             locked: false,
             props: Default::default(),
+            ..Default::default()
         });
         p
     }
@@ -656,7 +691,7 @@ mod tests {
         r.send(Cmd::Run);
         r.send(Cmd::Step(0.3));
         let v = wait_view(&r, "a step", |v| v.time >= 0.3);
-        assert_eq!(v.serial, "");
+        assert_eq!(v.serial.as_str(), "");
     }
 
     #[test]

@@ -32,6 +32,7 @@ impl Bench {
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.to_string()))
                 .collect::<BTreeMap<_, _>>(),
+            ..Default::default()
         });
         uid
     }
@@ -515,7 +516,7 @@ fn the_scope_shows_fast_software_toggling() {
         .sim
         .take_probes()
         .iter()
-        .filter_map(|s| s.1[0])
+        .filter_map(|s| s.volts[0])
         .map(|v| v > 2.5)
         .collect();
     let flips = levels.windows(2).filter(|w| w[0] != w[1]).count();
@@ -730,4 +731,89 @@ fn a_second_board_leaves_the_firmware_where_it_is() {
     b.project.parts.retain(|p| p.uid != nano);
     b.commit();
     assert_eq!(active(&b), Some(uno));
+}
+
+#[test]
+fn the_scope_gets_exact_edges_of_pwm_and_downstream_nets() {
+    let mut b = Bench::new();
+    let uno = b.add("arduino-uno-r3", &[]);
+    let r = b.add("resistor", &[("ohms", "1000")]);
+    let load = b.add("resistor", &[("ohms", "1000")]);
+    let p1 = b.add("scope-probe", &[]);
+    let p2 = b.add("scope-probe", &[("channel", "2")]);
+    b.wire((uno, "D13"), (r, "1"));
+    b.wire((r, "2"), (load, "1"));
+    b.wire((load, "2"), (uno, "GND"));
+    b.wire((p1, "tip"), (uno, "D9"));
+    b.wire((p2, "tip"), (r, "2"));
+    b.commit();
+    b.blink();
+    b.sim.advance(0.25);
+    b.sim.take_probes();
+    b.sim.advance(0.25);
+    let s = b.sim.take_probes();
+    // the 490 Hz PWM: rising edges exactly one period apart
+    let rises = |ch: usize| -> Vec<f64> {
+        let v: Vec<(f64, f32)> = s.iter().filter_map(|s| Some((s.t, s.volts[ch]?))).collect();
+        v.windows(2)
+            .filter(|w| w[0].1 < 1.0 && w[1].1 > 2.0)
+            .map(|w| {
+                assert!(w[1].0 - w[0].0 < 1e-9, "a slanted edge at {}", w[1].0);
+                w[1].0
+            })
+            .collect()
+    };
+    let pwm = rises(0);
+    assert!((110..=125).contains(&pwm.len()), "{}", pwm.len());
+    for w in pwm.windows(2) {
+        assert!((w[1] - w[0] - 1.0 / 490.196).abs() < 1e-6, "{w:?}");
+    }
+    // the middle of the divider behind D13 follows it at once: 2.45 V
+    let led = rises(1);
+    assert_eq!(led.len(), 1, "{led:?}");
+    assert!((led[0] - 0.4).abs() < 0.02, "{led:?}");
+}
+
+#[test]
+fn demo_programs_run_without_a_compiler() {
+    use crate::demo::Demo;
+    let mut b = Bench::new();
+    let xiao = b.add("seeed-xiao-esp32s3", &[]);
+    let oled = b.add("adafruit-ssd1306", &[]);
+    for (a, c) in [("3V3", "VCC"), ("GND", "GND"), ("D4", "SDA"), ("D5", "SCL")] {
+        b.wire((xiao, a), (oled, c));
+    }
+    b.commit();
+    let run = |b: &mut Bench, d: Demo| {
+        b.sim.load(Firmware::Demo(d)).unwrap();
+        for _ in 0..400 {
+            b.sim.advance(0.002);
+            std::thread::sleep(std::time::Duration::from_micros(200));
+        }
+        assert!(b.sim.running, "{:?}", b.sim.faults);
+        String::from_utf8_lossy(&b.sim.serial_log).to_string()
+    };
+    assert!(run(&mut b, Demo::Oled).contains("found"));
+    let ram = b.sim.states[&oled].oled.clone().expect("the display is on");
+    let lit: u32 = ram.iter().map(|b| b.count_ones()).sum();
+    assert!(lit > 500, "{lit}");
+    // restarting it works, and the thread ends with the board
+    b.sim.reset();
+    assert!(run(&mut b, Demo::Oled).contains("found"));
+
+    let mut b = Bench::new();
+    let xiao = b.add("seeed-xiao-esp32c6", &[]);
+    let servo = b.add("servo-sg90", &[]);
+    b.wire((xiao, "5V"), (servo, "VCC"));
+    b.wire((xiao, "GND"), (servo, "GND"));
+    b.wire((xiao, "D9"), (servo, "SIG"));
+    b.commit();
+    b.sim.load(Firmware::Demo(Demo::ServoSweep)).unwrap();
+    let mut angles = std::collections::BTreeSet::new();
+    for _ in 0..400 {
+        b.sim.advance(0.005);
+        std::thread::sleep(std::time::Duration::from_micros(200));
+        angles.insert(b.sim.states[&servo].angle as i32);
+    }
+    assert!(angles.len() > 10, "{angles:?}");
 }

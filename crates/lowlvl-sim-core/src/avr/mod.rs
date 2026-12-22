@@ -205,6 +205,9 @@ pub struct Atmega328p {
     last_out: [PinDrive; PINS],
     /// A pin's drive changed since [`take_drive_changed`](Self::take_drive_changed).
     drive_changed: bool,
+    /// Stop [`run_until`](Self::run_until) at the first changed drive from
+    /// this cycle on, so that a scope sees the circuit right at the edge.
+    pub stop_from: u64,
     i2c: Vec<Box<dyn I2cDevice>>,
     twi_phase: TwiPhase,
     twi_dev: Option<usize>,
@@ -251,6 +254,7 @@ impl Atmega328p {
             edges: Vec::new(),
             last_out: [NO_DRIVE; PINS],
             drive_changed: false,
+            stop_from: u64::MAX,
             i2c: Vec::new(),
             twi_phase: TwiPhase::Idle,
             twi_dev: None,
@@ -1040,7 +1044,11 @@ impl Atmega328p {
     /// that the caller can solve the circuit and feed the inputs first.
     pub fn run_until(&mut self, end: u64) -> bool {
         while self.cycles < end && self.fault.is_none() {
-            if self.drive_changed && (self.adc_done_at.is_some() || self.samples_pins()) {
+            if self.drive_changed
+                && (self.cycles >= self.stop_from
+                    || self.adc_done_at.is_some()
+                    || self.samples_pins())
+            {
                 return false;
             }
             self.step();

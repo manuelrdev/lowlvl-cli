@@ -8,17 +8,20 @@ use crate::templates;
 use crate::theme::{Palette, Performance, Settings, theme_names};
 use lowlvl_core::simlink::{CliToSim, FirmwareFormat, SimAction, SimToCli};
 use lowlvl_core::theme::ThemeRegistry;
+use lowlvl_sim_core::moves;
 use lowlvl_sim_core::part::{Brand, Kind, PartDef, safe_id};
 use lowlvl_sim_core::project::{
-    Netlist, Note, PinRef, Placed, Project, Wire, WireColor, pin_pos, untransform,
+    Netlist, Note, PinRef, Placed, Project, Wire, WireColor, body_local, body_rect, pin_pos,
+    untransform,
 };
 use lowlvl_sim_core::runner::{Cmd, Event, Runner, View};
+use lowlvl_sim_core::scope;
 use lowlvl_sim_core::server::{Inbound, LinkServer, LinkSlot};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub const MENU_H: f32 = 26.0;
 pub const TAB_H: f32 = 32.0;
@@ -29,6 +32,8 @@ pub const DOCK_MIN: f32 = 320.0;
 pub const DOCK_MAX: f32 = 400.0;
 /// Camera zoom shown as 100 % (logical pixels per 0.1").
 pub const ZOOM_100: f32 = 12.0;
+/// Pixels per 0.1" on the PCB tab at 100 %.
+pub const PCB_100: f32 = 20.0;
 pub const ZOOM_STEPS: [u16; 6] = [50, 75, 100, 125, 150, 200];
 const UNDO_LIMIT: usize = 100;
 
@@ -79,8 +84,33 @@ pub enum Drag {
     Move {
         uid: u32,
         grab: (f32, f32),
+        /// To undo the drag.
         before: Box<Project>,
+        /// The project the drag starts from (the part raised to the top).
+        base: Box<Project>,
+        /// The part and everything plugged into it.
+        set: BTreeSet<u32>,
         moved: bool,
+    },
+    /// A corner of the selected part.
+    Resize {
+        uid: u32,
+        /// Part-local point that stays where it is.
+        anchor: Option<(f32, f32)>,
+        /// Its place on the canvas, and the corner's distance from it at 100 %.
+        from: (f32, f32),
+        reach: f32,
+        before: Box<Project>,
+    },
+    /// A symbol or footprint on the Schematic or PCB tab.
+    Sheet {
+        uid: u32,
+        grab: (f32, f32),
+        before: Box<Project>,
+    },
+    SheetPan {
+        from: (f32, f32),
+        cam: (f32, f32),
     },
     MoveNote {
         uid: u32,
@@ -131,6 +161,9 @@ pub enum Drag {
 pub enum Dropdown {
     Zoom,
     Grid,
+    Timebase,
+    Trigger,
+    Speed,
 }
 
 /// What waits for an answer to "Save your changes?".
@@ -185,13 +218,21 @@ pub enum Action {
     SaveAs,
     ImportPart,
     ExportPart,
+    /// Open example circuit `n`.
     Template(usize),
+    /// Show or hide the examples browser.
+    Examples,
+    /// The quick-start card's "Start Blank Canvas".
+    Blank,
+    OpenLast,
     Exit,
     Undo,
     Redo,
     Duplicate,
     Rotate,
     Flip,
+    /// Draw the selected part larger (1), smaller (-1) or at real size (0).
+    Resize(i8),
     Delete,
     Lock,
     AddNote,
@@ -216,7 +257,20 @@ pub enum Action {
     Pause,
     Step,
     Reset,
+    /// Simulation speed in percent of real time.
     Speed(u8),
+    /// Index into [`TIMEBASES`]; past its end = fit the signal.
+    Timebase(u8),
+    Trigger(TriggerSet),
+    ScopeSingle,
+    ScopeHold,
+    ScopeClear,
+    SchematicLayout,
+    Ratsnest,
+    Autoroute,
+    /// Copper layers shown: 0 = both, 1 = top, 2 = bottom.
+    Layers(u8),
+    PcbLayout,
     LoadFirmware,
     /// The answers to "Save your changes?".
     ConfirmSave,
@@ -229,6 +283,20 @@ pub enum Action {
     Shortcuts,
     About,
 }
+
+/// One change to the scope's trigger.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TriggerSet {
+    Channel(u8),
+    Slope(scope::Slope),
+    Sweep(scope::Sweep),
+    /// Threshold in millivolts; 0 = halfway up the signal.
+    Level(u16),
+}
+
+/// Scope timebases in milliseconds per division (10 divisions a sweep).
+pub const TIMEBASES: [f32; 10] = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0, 500.0];
+pub const SPEEDS: [u8; 5] = [5, 10, 25, 50, 100];
 
 pub struct MenuItem {
     pub label: String,
@@ -260,6 +328,9 @@ pub struct Hits {
     /// Where the open control-bar dropdown hangs from.
     pub dropdown_at: (f32, f32),
     pub serial_input: (f32, f32, f32, f32),
+    /// The examples browser: its box and what can be clicked in it.
+    pub modal: Vec<(f32, f32, f32, f32, Action)>,
+    pub modal_area: (f32, f32, f32, f32),
     pub palette_area: (f32, f32, f32, f32),
 }
 
@@ -332,6 +403,13 @@ pub struct App {
     pub audit: Option<Vec<crate::gfx::Overflow>>,
     pub serial_scroll: f32,
     pub toast: Option<(String, Instant, bool)>,
+    /// A running search for lowlvl-cli or lowlvl-desktop.
+    looking: Option<(&'static str, Receiver<Option<PathBuf>>)>,
+    pub examples: bool,
+    /// The quick-start card was closed.
+    pub started_blank: bool,
+    pub schematic: crate::schematic::Sheet,
+    pub board: crate::pcb::Board,
     pub runner: Runner,
     pub view: View,
     pub link: Option<Arc<LinkServer>>,
@@ -344,7 +422,11 @@ pub struct App {
     pub fonts: Fonts,
     pub art: ArtCache,
     pub static_layer: Option<(StaticKey, tiny_skia::Pixmap)>,
-    pub scope_ms: f32,
+    /// Fingerprint of the last picture, see [`App::picture`].
+    last_picture: u64,
+    pub scope: scope::Settings,
+    /// Wheel travel not yet turned into a timebase step.
+    pub scope_scroll: f32,
     pub pressed: Option<u32>,
     pub quit: bool,
     pub started: Instant,
@@ -352,6 +434,8 @@ pub struct App {
     pub tx_flash: Option<Instant>,
     pub rx_flash: Option<Instant>,
     pub last_view_gen: u64,
+    /// When the voltages and the scope were last taken over.
+    last_reading: Instant,
     pub qemu: Vec<PathBuf>,
 }
 
@@ -447,8 +531,8 @@ impl App {
             shortcuts: false,
             dropdown: None,
             probe_tool: false,
-            scope_at: (-392.0, -162.0),
-            scope_size: (380.0, 150.0),
+            scope_at: (-452.0, -212.0),
+            scope_size: (440.0, 200.0),
             scope_collapsed: false,
             last_click: None,
             fps: 0.0,
@@ -463,6 +547,7 @@ impl App {
             audit: None,
             serial_scroll: 0.0,
             toast: None,
+            looking: None,
             runner,
             view: View::default(),
             link: None,
@@ -476,13 +561,20 @@ impl App {
             fonts: Fonts::new(),
             art: ArtCache::default(),
             static_layer: None,
-            scope_ms: 2.0,
+            last_picture: 0,
+            scope: scope::Settings::default(),
+            scope_scroll: 0.0,
+            examples: false,
+            started_blank: false,
+            schematic: Default::default(),
+            board: Default::default(),
             pressed: None,
             quit: false,
             started: Instant::now(),
             tx_flash: None,
             rx_flash: None,
             last_view_gen: 0,
+            last_reading: Instant::now(),
             qemu: lowlvl_sim_core::hal::find_qemu(),
         };
         for w in app.lib.warnings.clone() {
@@ -585,9 +677,7 @@ impl App {
         let lib = &self.lib;
         let embedded = &self.project.embedded;
         self.netlist = Netlist::build(&self.project, &|id| {
-            lib.get(id)
-                .or_else(|| embedded.iter().find(|d| d.id == id))
-                .cloned()
+            lib.get(id).or_else(|| embedded.iter().find(|d| d.id == id))
         });
         if let Some(l) = &self.link {
             l.set_project_name(&self.project.name);
@@ -648,6 +738,9 @@ impl App {
         self.pressed = None;
         self.focus = Focus::None;
         self.serial_scroll = 0.0;
+        self.examples = false;
+        self.schematic.refit();
+        self.board.refit();
         self.rebuild();
         self.runner.send(Cmd::Open(self.project.clone()));
         self.fit();
@@ -688,7 +781,7 @@ impl App {
             .filter(|id| !builtin.iter().any(|b| b.id == *id))
             .filter_map(|id| self.def(id).cloned())
             .collect();
-        if p.name.is_empty() || p.name == "untitled" {
+        if p.name.is_empty() || p.name.eq_ignore_ascii_case("untitled") {
             p.name = path
                 .file_stem()
                 .map(|s| s.to_string_lossy().to_string())
@@ -771,7 +864,12 @@ impl App {
     }
 
     pub fn zoom_pct(&self) -> u16 {
-        (self.cam.z / ZOOM_100 * 100.0).round() as u16
+        let of = match self.tab {
+            Tab::Schematic => self.schematic.view.cam.z,
+            Tab::Pcb => self.board.view.cam.z / PCB_100,
+            _ => self.cam.z / ZOOM_100,
+        };
+        (of * 100.0).round() as u16
     }
 
     pub fn to_world(&self, x: f32, y: f32) -> (f32, f32) {
@@ -787,18 +885,8 @@ impl App {
         let mut b = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
         for p in &self.project.parts {
             let Some(d) = self.def(&p.part) else { continue };
-            let (w, h) = if p.rot % 2 == 1 {
-                (d.size.1, d.size.0)
-            } else {
-                d.size
-            };
-            let (cx, cy) = (p.x + d.size.0 / 2.0, p.y + d.size.1 / 2.0);
-            b = (
-                b.0.min(cx - w / 2.0),
-                b.1.min(cy - h / 2.0),
-                b.2.max(cx + w / 2.0),
-                b.3.max(cy + h / 2.0),
-            );
+            let r = body_rect(p, d);
+            b = (b.0.min(r.0), b.1.min(r.1), b.2.max(r.2), b.3.max(r.3));
         }
         for n in &self.project.notes {
             b = (
@@ -875,14 +963,27 @@ impl App {
                 }
             }
         }
-        best.map(|b| b.1)
+        // a hole under a part's body is covered: there the part is meant
+        best.filter(|b| !b.2 || !self.covered(wx, wy)).map(|b| b.1)
+    }
+
+    /// Whether a part other than a breadboard is drawn over a point.
+    fn covered(&self, wx: f32, wy: f32) -> bool {
+        self.project.parts.iter().any(|p| {
+            self.def(&p.part).is_some_and(|d| {
+                let (lx, ly) = body_local(p, d, wx, wy);
+                d.kind != Kind::Breadboard
+                    && (0.0..=d.size.0).contains(&lx)
+                    && (0.0..=d.size.1).contains(&ly)
+            })
+        })
     }
 
     pub fn part_at(&self, wx: f32, wy: f32) -> Option<u32> {
         self.project.parts.iter().rev().find_map(|p| {
             let d = self.def(&p.part)?;
-            let (lx, ly) = untransform(p, d, wx, wy);
-            let m = 0.5;
+            let (lx, ly) = body_local(p, d, wx, wy);
+            let m = 0.5 / p.scale;
             (lx >= -m && ly >= -m && lx <= d.size.0 + m && ly <= d.size.1 + m).then_some(p.uid)
         })
     }
@@ -943,7 +1044,8 @@ impl App {
             t.sx * local.0 + t.kx * local.1,
             t.ky * local.0 + t.sy * local.1,
         );
-        Some((v.0.round(), v.1.round()))
+        let unit = |v: f32| if v.abs() < 1e-3 { 0.0 } else { v.signum() };
+        Some((unit(v.0), unit(v.1)))
     }
 
     /// Turn a wire's route into editable corners and insert one at `at`;
@@ -1019,6 +1121,7 @@ impl App {
                 flip: false,
                 locked: false,
                 props: Default::default(),
+                ..Default::default()
             });
         });
         self.sel = Sel::Part(uid);
@@ -1083,6 +1186,7 @@ impl App {
                 props: [("channel".to_string(), ch.to_string())]
                     .into_iter()
                     .collect(),
+                ..Default::default()
             });
         });
         self.settings.scope_dock = true;
@@ -1114,15 +1218,63 @@ impl App {
         if self.project.part(u).is_some_and(|p| p.locked) {
             return;
         }
-        self.edit(|p| {
-            if let Some(x) = p.part_mut(u) {
-                if flip {
-                    x.flip = !x.flip;
-                } else {
-                    x.rot = (x.rot + 1) % 4;
-                }
-            }
-        });
+        let before = self.project.clone();
+        self.project = moves::turned(&before, &|id| self.def(id), u, flip);
+        self.commit(before);
+    }
+
+    /// Move the selected part and what is plugged into it.
+    pub fn move_part(&mut self, uid: u32, dx: f32, dy: f32) {
+        let before = self.project.clone();
+        let defs = |id: &str| self.def(id);
+        let set = moves::carried(&before, &defs, uid);
+        let mut p = moves::shifted(&before, &defs, &set, dx, dy);
+        moves::regrip(&mut p, &defs, uid);
+        self.project = p;
+        self.commit(before);
+    }
+
+    /// Draw a part at `scale` (1.0 = real size) around its middle.
+    pub fn resize_part(&mut self, uid: u32, scale: f32) {
+        let Some(d) = self.project.part(uid).and_then(|p| self.def(&p.part)) else {
+            return;
+        };
+        if d.kind == Kind::Breadboard {
+            self.toast(
+                "A breadboard keeps its size: its holes have to match the parts' pins",
+                true,
+            );
+            return;
+        }
+        let middle = (d.size.0 / 2.0, d.size.1 / 2.0);
+        let before = self.project.clone();
+        self.project = moves::resized(&before, &|id| self.def(id), uid, scale, Some(middle));
+        self.commit(before);
+    }
+
+    /// The selected part's corners on the canvas, if it can be resized.
+    pub fn handles(&self) -> Option<(u32, [(f32, f32); 4])> {
+        let Sel::Part(u) = self.sel else { return None };
+        let p = self.project.part(u)?;
+        let d = self.def(&p.part)?;
+        if p.locked || d.kind == Kind::Breadboard {
+            return None;
+        }
+        let r = body_rect(p, d);
+        // on the selection outline
+        let m = 0.6 * p.scale;
+        let (x0, y0, x1, y1) = (r.0 - m, r.1 - m, r.2 + m, r.3 + m);
+        Some((u, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]))
+    }
+
+    /// The resize handle at a canvas point: the part and the corner's index.
+    pub fn handle_at(&self, wx: f32, wy: f32) -> Option<(u32, usize)> {
+        let (u, c) = self.handles()?;
+        // the same size on screen at every zoom
+        let reach = (7.0 / self.cam.z).max(0.35);
+        c.iter()
+            .position(|h| (h.0 - wx).abs() < reach && (h.1 - wy).abs() < reach)
+            .map(|i| (u, i))
     }
 
     pub fn duplicate(&mut self) {
@@ -1191,16 +1343,20 @@ impl App {
                 if !v.is_finite() || v.abs() > 10_000.0 {
                     return;
                 }
-                self.edit(|p| {
-                    if let Some(x) = p.part_mut(u) {
-                        if key == "x" {
-                            x.x = v;
-                        } else {
-                            x.y = v;
-                        }
-                    }
-                });
+                let Some(p) = self.project.part(u) else {
+                    return;
+                };
+                let (dx, dy) = if key == "x" {
+                    (v - p.x, 0.0)
+                } else {
+                    (0.0, v - p.y)
+                };
+                self.move_part(u, dx, dy);
             }
+            "scale" => match value.trim().trim_end_matches('%').trim().parse::<f32>() {
+                Ok(v) if (50.0..=300.0).contains(&v) => self.resize_part(u, v / 100.0),
+                _ => self.toast("size: 50 to 300 %", true),
+            },
             _ => {
                 if key == "ohms"
                     && lowlvl_sim_core::color::parse_ohms(&value)
@@ -1276,7 +1432,7 @@ impl App {
         self.commit_focus();
         let replaces = matches!(
             a,
-            Action::New | Action::Open | Action::Template(_) | Action::Exit
+            Action::New | Action::Open | Action::OpenLast | Action::Template(_) | Action::Exit
         );
         if replaces && self.dirty {
             self.confirm = Some(Pending::Action(a));
@@ -1321,6 +1477,16 @@ impl App {
             Action::New => {
                 self.load_project(Project::default(), None);
             }
+            Action::Examples => {
+                self.examples = !self.examples;
+                self.theme_picker = false;
+                self.shortcuts = false;
+            }
+            Action::Blank => self.started_blank = true,
+            Action::OpenLast => match self.settings.last_project.clone() {
+                Some(p) => self.open(&p),
+                None => self.toast("no circuit has been saved or opened yet", true),
+            },
             Action::Open => {
                 if let Some(p) = rfd::FileDialog::new()
                     .add_filter("lowlvl-sim circuit", &["lsim"])
@@ -1370,6 +1536,17 @@ impl App {
             Action::Duplicate => self.duplicate(),
             Action::Rotate => self.rotate_selection(false),
             Action::Flip => self.rotate_selection(true),
+            Action::Resize(step) => {
+                if let Sel::Part(u) = self.sel
+                    && let Some(p) = self.project.part(u).filter(|p| !p.locked)
+                {
+                    let to = match step {
+                        0 => 1.0,
+                        s => ((p.scale * 10.0).round() + f32::from(s)) / 10.0,
+                    };
+                    self.resize_part(u, to);
+                }
+            }
             Action::Delete => self.delete_selection(),
             Action::Lock => {
                 if let Sel::Part(u) = self.sel {
@@ -1400,11 +1577,20 @@ impl App {
                 self.settings.scope_dock = !self.settings.scope_dock;
                 self.save_settings();
             }
-            Action::ResetZoom => self.fit(),
+            Action::ResetZoom => match self.tab {
+                Tab::Schematic => self.schematic.refit(),
+                Tab::Pcb => self.board.refit(),
+                _ => self.fit(),
+            },
             Action::Zoom(pct) => {
                 let c = self.canvas_rect();
-                let f = ZOOM_100 * pct as f32 / 100.0 / self.cam.z;
-                self.zoom_at(f, c.0 + c.2 / 2.0, c.1 + c.3 / 2.0);
+                let mid = (c.0 + c.2 / 2.0, c.1 + c.3 / 2.0);
+                let to = f32::from(pct) / 100.0;
+                match self.tab {
+                    Tab::Schematic => self.sheet_zoom(to / self.schematic.view.cam.z, mid.0, mid.1),
+                    Tab::Pcb => self.sheet_zoom(PCB_100 * to / self.board.view.cam.z, mid.0, mid.1),
+                    _ => self.zoom_at(ZOOM_100 * to / self.cam.z, mid.0, mid.1),
+                }
             }
             Action::GridMode(m) => {
                 self.settings.snap = m < 2;
@@ -1440,15 +1626,57 @@ impl App {
                     if self.link.is_none() {
                         self.connect(false);
                     }
-                    let r = crate::link::launch_cli(self.sketch_dir().as_deref());
-                    self.report(r);
+                    self.launch("lowlvl-cli");
                 }
             }
             Action::Run => self.runner.send(Cmd::Run),
             Action::Pause => self.runner.send(Cmd::Pause),
             Action::Step => self.runner.send(Cmd::Step(0.001)),
             Action::Reset => self.runner.send(Cmd::Reset),
-            Action::Speed(tenths) => self.runner.send(Cmd::Speed(tenths as f32 / 10.0)),
+            Action::Speed(pct) => self.runner.send(Cmd::Speed(f32::from(pct) / 100.0)),
+            Action::Timebase(i) => {
+                self.scope.window = TIMEBASES
+                    .get(usize::from(i))
+                    .map(|ms| f64::from(*ms) / 1000.0 * 10.0);
+                self.set_scope();
+            }
+            Action::Trigger(t) => {
+                match t {
+                    TriggerSet::Channel(c) => self.scope.trigger.channel = usize::from(c),
+                    TriggerSet::Slope(s) => self.scope.trigger.slope = s,
+                    TriggerSet::Sweep(s) => self.scope.sweep = s,
+                    TriggerSet::Level(mv) => {
+                        self.scope.trigger.level = (mv > 0).then_some(f32::from(mv) / 1000.0)
+                    }
+                }
+                self.scope.hold = false;
+                self.set_scope();
+            }
+            Action::ScopeSingle => {
+                self.scope.sweep = scope::Sweep::Single;
+                self.scope.hold = false;
+                self.set_scope();
+            }
+            Action::ScopeHold => {
+                self.scope.hold = !self.scope.hold;
+                self.set_scope();
+            }
+            Action::ScopeClear => self.runner.send(Cmd::ScopeClear),
+            Action::SchematicLayout => {
+                if !self.project.schematic.is_empty() {
+                    self.edit(|p| p.schematic.clear());
+                }
+                self.schematic.refit();
+            }
+            Action::PcbLayout => {
+                if !self.project.pcb.is_empty() {
+                    self.edit(|p| p.pcb.clear());
+                }
+                self.board.refit();
+            }
+            Action::Ratsnest => self.board.ratsnest = !self.board.ratsnest,
+            Action::Autoroute => self.board.routed = !self.board.routed,
+            Action::Layers(l) => self.board.layers = l,
             Action::LoadFirmware => {
                 if let Some(p) = rfd::FileDialog::new()
                     .add_filter("Firmware or sketch", &["hex", "elf", "ino", "cpp"])
@@ -1458,14 +1686,8 @@ impl App {
                 }
             }
             Action::LinkToggle => self.toggle_link(),
-            Action::LaunchCli => {
-                let r = crate::link::launch_cli(self.sketch_dir().as_deref());
-                self.report(r);
-            }
-            Action::LaunchDesktop => {
-                let r = crate::link::launch_desktop(self.sketch_dir().as_deref());
-                self.report(r);
-            }
+            Action::LaunchCli => self.launch("lowlvl-cli"),
+            Action::LaunchDesktop => self.launch("lowlvl-desktop"),
             Action::SyncTheme => {
                 self.settings.sync_theme = !self.settings.sync_theme;
                 self.save_settings();
@@ -1480,6 +1702,67 @@ impl App {
                 false,
             ),
         }
+    }
+
+    /// Start lowlvl-cli or lowlvl-desktop. When it is not in one of the
+    /// usual places the slower search runs beside the window, which goes on
+    /// drawing; [`App::tick`] picks up its answer.
+    fn launch(&mut self, name: &'static str) {
+        let chosen = self.chosen_path(name).clone();
+        if let Some(bin) = lowlvl_core::paths::find_known_companion(name, chosen.as_deref()) {
+            return self.start(name, &bin);
+        }
+        if self.looking.is_some() {
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(lowlvl_core::paths::find_companion_binary(name, None));
+        });
+        self.looking = Some((name, rx));
+        self.toast(format!("Looking for {name}…"), false);
+    }
+
+    fn chosen_path(&mut self, name: &str) -> &mut Option<PathBuf> {
+        if name == "lowlvl-desktop" {
+            &mut self.settings.desktop_path
+        } else {
+            &mut self.settings.cli_path
+        }
+    }
+
+    fn start(&mut self, name: &str, bin: &Path) {
+        let dir = self.sketch_dir();
+        let r = if name == "lowlvl-desktop" {
+            crate::link::launch_desktop(bin, dir.as_deref())
+        } else {
+            crate::link::launch_cli(bin, dir.as_deref())
+        };
+        self.report(r);
+    }
+
+    /// It is nowhere to be found: ask once and remember the answer.
+    fn locate(&mut self, name: &'static str) {
+        let picked = rfd::FileDialog::new()
+            .set_title(format!("Locate {name} executable"))
+            .pick_file();
+        let Some(picked) = picked else {
+            return self.toast(
+                format!("{name} was not found. Install it, or choose its executable when asked."),
+                true,
+            );
+        };
+        let file = if picked.is_dir() {
+            lowlvl_core::paths::bundle_binary(&picked, name)
+        } else {
+            picked.clone()
+        };
+        if !file.is_file() {
+            return self.toast(format!("{} is not {name}", picked.display()), true);
+        }
+        *self.chosen_path(name) = Some(file.clone());
+        self.save_settings();
+        self.start(name, &file);
     }
 
     fn report(&mut self, r: Result<String, String>) {
@@ -1520,25 +1803,61 @@ impl App {
         });
     }
 
+    /// Open example `i`: wired, its firmware on the board, and paused.
     pub fn load_template(&mut self, i: usize) {
-        let (p, demo) = templates::build(i);
-        self.load_project(p, None);
-        if demo {
-            match lowlvl_sim_core::avr::load::parse_hex(templates::BLINK_HEX) {
-                Ok(image) => self.runner.send(Cmd::FlashImage {
-                    image,
-                    fqbn: "arduino:avr:uno".into(),
-                }),
-                Err(e) => self.toast(format!("demo firmware: {e}"), true),
+        let i = i.min(templates::EXAMPLES.len() - 1);
+        self.load_project(templates::build(i), None);
+        self.tab = Tab::Breadboard;
+        let ready = match templates::EXAMPLES[i].program.firmware() {
+            Some(Ok(fw)) => {
+                self.runner.send(Cmd::Load(fw));
+                true
             }
-        }
+            Some(Err(e)) => {
+                self.toast(format!("example firmware: {e}"), true);
+                return;
+            }
+            None => false,
+        };
         self.toast(
-            format!(
-                "template: {}",
-                templates::NAMES[i.min(templates::NAMES.len() - 1)]
-            ),
+            if ready {
+                "Example ready: press Run (F5)"
+            } else {
+                "Example opened: flash a sketch from lowlvl-cli with Ctrl+U"
+            },
             false,
         );
+    }
+
+    /// Nothing on the canvas yet: offer the quick start.
+    pub fn quick_start(&self) -> bool {
+        !self.started_blank
+            && self.path.is_none()
+            && self.project.parts.is_empty()
+            && self.project.wires.is_empty()
+            && self.project.notes.is_empty()
+    }
+
+    /// Hand the scope's settings to the simulation thread, which owns it.
+    pub fn set_scope(&mut self) {
+        self.runner.send(Cmd::Scope(self.scope));
+    }
+
+    /// One timebase step slower (1) or faster (-1).
+    pub fn step_timebase(&mut self, by: i32) {
+        let now = self.scope.window.unwrap_or_else(|| {
+            let s = &self.view.scope;
+            (s.t1 - s.t0).max(1e-3)
+        }) as f32
+            * 100.0;
+        let i = (0..TIMEBASES.len())
+            .min_by(|a, b| {
+                let d = |i: usize| (TIMEBASES[i] / now).ln().abs();
+                d(*a).total_cmp(&d(*b))
+            })
+            .unwrap_or(5) as i32;
+        let i = (i + by).clamp(0, TIMEBASES.len() as i32 - 1);
+        self.action(Action::Timebase(i as u8));
     }
 
     pub fn toggle_link(&mut self) {
@@ -1560,8 +1879,22 @@ impl App {
             if v.serial_total != self.view.serial_total {
                 self.tx_flash = Some(Instant::now());
             }
-            self.view = v.clone();
-            changed = true;
+            let old = std::mem::replace(&mut self.view, v.clone());
+            let now = &mut self.view;
+            // numbers and traces that change every frame are unreadable, and
+            // each change costs a redraw: they follow at a calmer pace
+            if old.running
+                && now.running
+                && old.net_volts.len() == now.net_volts.len()
+                && self.last_reading.elapsed() < READINGS
+            {
+                now.net_volts = old.net_volts;
+                now.probes = old.probes;
+                now.scope = old.scope;
+                now.scope_waiting = old.scope_waiting;
+            } else {
+                self.last_reading = Instant::now();
+            }
         }
         let inbound: Vec<Inbound> = if self.link.is_some() {
             self.link_rx.try_iter().take(256).collect()
@@ -1612,18 +1945,194 @@ impl App {
                 CliToSim::Hello { .. } => {}
             }
         }
-        changed |= self.telemetry.poll();
-        if self
-            .toast
-            .as_ref()
-            .is_some_and(|t| t.1.elapsed().as_secs() >= 6)
-        {
+        // paused, nothing is drawn, so nothing is measured either
+        if self.view.running || self.telemetry.ram == 0 {
+            changed |= self.telemetry.poll();
+        }
+        if self.toast.as_ref().is_some_and(|t| t.1.elapsed() >= TOAST) {
             self.toast = None;
             changed = true;
         }
-        changed
+        if let Some((name, rx)) = &self.looking {
+            let name = *name;
+            match rx.try_recv() {
+                Ok(found) => {
+                    self.looking = None;
+                    changed = true;
+                    match found {
+                        Some(bin) => self.start(name, &bin),
+                        None => self.locate(name),
+                    }
+                }
+                Err(TryRecvError::Disconnected) => self.looking = None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        let seen = self.picture();
+        if seen != self.last_picture {
+            self.last_picture = seen;
+            changed = true;
+        }
+        // dots that move with the clock
+        changed || (self.settings.current_flow && self.view.running && self.tab == Tab::Breadboard)
+    }
+
+    /// A fingerprint of what the simulation shows on this tab, to the
+    /// precision it is drawn with. A steady blink between two edges, or a
+    /// PWM that stands still on the scope, needs no new frame.
+    fn picture(&self) -> u64 {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let v = &self.view;
+        let mut h = DefaultHasher::new();
+        let at = |x: f32, unit: f32| (x / unit).round() as i64;
+        let lit = |t: &Option<Instant>| t.is_some_and(|t| t.elapsed() < FLASH);
+        (v.running, v.building, at(v.speed, 0.01), v.board_uid).hash(&mut h);
+        (lit(&self.tx_flash), lit(&self.rx_flash)).hash(&mut h);
+        v.status.hash(&mut h);
+        for f in &v.faults {
+            (f.uid, &f.message, f.severe).hash(&mut h);
+        }
+        self.link.as_ref().map(|l| l.clients()).hash(&mut h);
+        if self.tab == Tab::Bridge {
+            v.serial_total.hash(&mut h);
+        }
+        if matches!(self.tab, Tab::Breadboard | Tab::Schematic) {
+            for p in &self.project.parts {
+                let Some(s) = v.states.get(&p.uid) else {
+                    continue;
+                };
+                (p.uid, s.burnt, s.hot, s.pressed).hash(&mut h);
+                s.glow.map(|g| at(g, 0.02)).hash(&mut h);
+                (at(s.angle, 0.5), at(s.rpm, 10.0)).hash(&mut h);
+                s.hz.map(|f| at(f, 1.0)).hash(&mut h);
+                (&s.lcd, &s.pixels, &s.oled).hash(&mut h);
+                if self.sel == Sel::Part(p.uid) {
+                    at(s.amps, 1e-5).hash(&mut h);
+                }
+            }
+        }
+        let volts = |net: Option<usize>, unit: f32| {
+            net.and_then(|n| v.net_volts.get(n)).map(|x| at(*x, unit))
+        };
+        match self.tab {
+            Tab::Schematic => {
+                for x in &v.net_volts {
+                    at(*x, 0.1).hash(&mut h);
+                }
+            }
+            Tab::Breadboard => {
+                if let Some(b) = v.board_uid.and_then(|u| self.project.part(u))
+                    && let Some(m) = self.def(&b.part).and_then(|d| d.mcu.as_ref())
+                {
+                    let net = self.netlist.net(b.uid, &format!("D{}", m.led_pin));
+                    volts(net, 1.0).hash(&mut h);
+                }
+                let hover = self.hover_pin.clone().or_else(|| {
+                    let w = self.project.wires.iter();
+                    w.clone()
+                        .find(|w| Some(w.uid) == self.hover_wire)
+                        .map(|w| w.a.clone())
+                });
+                if let Some(r) = hover {
+                    volts(self.netlist.net(r.uid, &r.pin), 0.01).hash(&mut h);
+                }
+            }
+            _ => {}
+        }
+        if self.tab == Tab::Scope || self.tab == Tab::Breadboard {
+            v.probes.map(|p| p.map(|x| at(x, 0.05))).hash(&mut h);
+            v.scope_waiting.hash(&mut h);
+            let c = &v.scope;
+            let w = (c.t1 - c.t0).max(1e-9);
+            c.trigger.map(|t| t.1).hash(&mut h);
+            for q in &c.traces {
+                q.len().hash(&mut h);
+                for s in q {
+                    let x = ((s.0 - c.t0) / w * 500.0).round() as i64;
+                    (x.clamp(-1, 501), at(s.1, 0.02)).hash(&mut h);
+                }
+            }
+        }
+        h.finish()
+    }
+
+    /// When the window has to be drawn again although nothing happens: a
+    /// message goes away, a TX/RX LED goes out.
+    pub fn next_deadline(&self) -> Option<Instant> {
+        let toast = self.toast.as_ref().map(|t| t.1 + TOAST);
+        let flash = [self.tx_flash, self.rx_flash]
+            .into_iter()
+            .flatten()
+            .map(|t| t + FLASH)
+            .filter(|t| *t > Instant::now());
+        let search = self
+            .looking
+            .as_ref()
+            .map(|_| Instant::now() + Duration::from_millis(100));
+        toast.into_iter().chain(flash).chain(search).min()
+    }
+
+    /// What the pointer is over: the window is drawn again when it changes.
+    /// `None` where something follows the pointer.
+    pub fn hover_key(&self) -> Option<u64> {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let follows = !matches!(self.drag, Drag::None)
+            || self.wiring.is_some()
+            || self.theme_picker
+            || self.tab == Tab::Pcb
+            || self.hover_pin.is_some()
+            || self.hover_wire.is_some();
+        if follows {
+            return None;
+        }
+        let mut h = DefaultHasher::new();
+        self.hover_part.hash(&mut h);
+        let (x, y) = self.mouse;
+        let hits = &self.hits;
+        let mut over = |i: usize, r: (f32, f32, f32, f32)| {
+            if inside(r, x, y) {
+                (i, r.0.to_bits(), r.1.to_bits()).hash(&mut h);
+            }
+        };
+        hits.menus
+            .iter()
+            .for_each(|b| over(0, (b.0, b.1, b.2, b.3)));
+        hits.menu_items
+            .iter()
+            .for_each(|b| over(1, (b.0, b.1, b.2, b.3)));
+        hits.tabs.iter().for_each(|b| over(2, (b.0, b.1, b.2, b.3)));
+        hits.buttons
+            .iter()
+            .for_each(|b| over(3, (b.0, b.1, b.2, b.3)));
+        hits.modal
+            .iter()
+            .for_each(|b| over(4, (b.0, b.1, b.2, b.3)));
+        hits.palette_items
+            .iter()
+            .for_each(|b| over(5, (b.0, b.1, b.2, b.3)));
+        hits.fields
+            .iter()
+            .for_each(|b| over(6, (b.0, b.1, b.2, b.3)));
+        hits.pills
+            .iter()
+            .for_each(|b| over(7, (b.0, b.1, b.2, b.3)));
+        hits.brand_headers
+            .iter()
+            .for_each(|b| over(10, (b.0, b.1, b.2, b.3)));
+        hits.swatches
+            .iter()
+            .for_each(|b| over(11, (b.0, b.1, b.2, b.3)));
+        over(8, hits.splitter);
+        over(9, hits.dock_split);
+        Some(h.finish())
     }
 }
+
+/// How long a message stays, and a TX/RX LED lights up.
+const TOAST: Duration = Duration::from_secs(6);
+/// Voltages and scope traces are refreshed at most this often (18 Hz).
+const READINGS: Duration = Duration::from_millis(55);
+pub const FLASH: Duration = Duration::from_millis(60);
 
 /// Replace a file in one step: a crash or a full disk leaves the old one.
 fn write_file(path: &Path, text: &str) -> std::io::Result<()> {

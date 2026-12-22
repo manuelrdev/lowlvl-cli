@@ -153,8 +153,7 @@ impl Performance {
     }
     pub fn fps(self) -> u32 {
         match self {
-            Performance::High => 60,
-            Performance::Legacy => 30,
+            Performance::High | Performance::Legacy => 30,
         }
     }
 }
@@ -177,6 +176,9 @@ pub struct Settings {
     /// Share of the dock the palette takes (the inspector gets the rest).
     pub palette_frac: f32,
     pub last_project: Option<PathBuf>,
+    /// lowlvl-cli and lowlvl-desktop, where they are not found by themselves.
+    pub cli_path: Option<PathBuf>,
+    pub desktop_path: Option<PathBuf>,
 }
 
 impl Default for Settings {
@@ -193,6 +195,8 @@ impl Default for Settings {
             dock_w: None,
             palette_frac: 0.65,
             last_project: None,
+            cli_path: None,
+            desktop_path: None,
         }
     }
 }

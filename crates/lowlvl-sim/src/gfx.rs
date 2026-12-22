@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-//! CPU drawing: tiny-skia shapes plus fontdue text with a glyph cache.
+//! CPU drawing: tiny-skia shapes plus ab_glyph text with a glyph cache.
 //! Everything is drawn in logical pixels and scaled by `Gfx::scale`.
 
+use ab_glyph::{Font, FontRef};
 use std::collections::HashMap;
 use tiny_skia::{
-    FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PremultipliedColorU8, Rect, Stroke,
-    Transform,
+    FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapMut, PremultipliedColorU8, Rect,
+    Stroke, Transform,
 };
 
 pub const FONT: &[u8] = include_bytes!("../../lowlvl-desktop/assets/fonts/DejaVuSansMono.ttf");
@@ -61,14 +62,41 @@ pub struct Fonts {
 /// A clip rectangle in device pixels plus the frame size.
 type MaskKey = (i32, i32, i32, i32, u32, u32);
 /// Clip masks kept across frames (the chrome uses a handful).
-const MASKS_KEPT: usize = 8;
+const MASKS_KEPT: usize = 2;
 
-fn font() -> &'static fontdue::Font {
-    static FONT_DATA: std::sync::OnceLock<fontdue::Font> = std::sync::OnceLock::new();
-    FONT_DATA.get_or_init(|| {
-        fontdue::Font::from_bytes(FONT, fontdue::FontSettings::default())
-            .expect("bundled font is valid")
-    })
+/// Glyphs are read out of the embedded file as they are needed; parsing all
+/// of them up front would hold some 13 MB.
+fn font() -> &'static FontRef<'static> {
+    static FONT_DATA: std::sync::OnceLock<FontRef<'static>> = std::sync::OnceLock::new();
+    FONT_DATA.get_or_init(|| FontRef::try_from_slice(FONT).expect("bundled font is valid"))
+}
+
+fn rasterize(c: char, px: f32) -> Glyph {
+    let f = font();
+    let em = f.units_per_em().unwrap_or(2048.0);
+    // ab_glyph scales by line height, we size text by the em
+    let scale = ab_glyph::PxScale::from(px * f.height_unscaled() / em);
+    let id = f.glyph_id(c);
+    let mut g = Glyph {
+        w: 0,
+        h: 0,
+        xmin: 0,
+        ymin: 0,
+        advance: f.h_advance_unscaled(id) * px / em,
+        mask: Vec::new(),
+    };
+    if let Some(o) = f.outline_glyph(id.with_scale(scale)) {
+        let b = o.px_bounds();
+        (g.w, g.h) = (b.width() as usize, b.height() as usize);
+        (g.xmin, g.ymin) = (b.min.x as i32, -b.max.y as i32);
+        g.mask = vec![0; g.w * g.h];
+        o.draw(|x, y, v| {
+            if let Some(m) = g.mask.get_mut(y as usize * g.w + x as usize) {
+                *m = (v.clamp(0.0, 1.0) * 255.0) as u8;
+            }
+        });
+    }
+    g
 }
 
 impl Fonts {
@@ -81,17 +109,7 @@ impl Fonts {
         if self.cache.len() > 4096 {
             self.cache.clear();
         }
-        self.cache.entry(key).or_insert_with(|| {
-            let (m, mask) = font().rasterize(c, px);
-            Glyph {
-                w: m.width,
-                h: m.height,
-                xmin: m.xmin,
-                ymin: m.ymin,
-                advance: m.advance_width,
-                mask,
-            }
-        })
+        self.cache.entry(key).or_insert_with(|| rasterize(c, px))
     }
 
     /// Width of `s` at `px` device pixels.
@@ -102,7 +120,7 @@ impl Fonts {
 
 /// A frame being drawn.
 pub struct Gfx<'a> {
-    pub pix: &'a mut Pixmap,
+    pub pix: PixmapMut<'a>,
     pub fonts: &'a mut Fonts,
     pub scale: f32,
     pub aa: bool,
@@ -136,7 +154,7 @@ impl<'a> Gfx<'a> {
         self.xf.post_scale(self.scale, self.scale)
     }
 
-    pub fn new(pix: &'a mut Pixmap, fonts: &'a mut Fonts, scale: f32, aa: bool) -> Self {
+    pub fn new(pix: PixmapMut<'a>, fonts: &'a mut Fonts, scale: f32, aa: bool) -> Self {
         Self {
             pix,
             fonts,
@@ -177,24 +195,33 @@ impl<'a> Gfx<'a> {
     /// Restrict drawing to a logical rectangle (`None` = whole frame).
     pub fn set_clip(&mut self, clip: Option<(f32, f32, f32, f32)>) {
         self.clip = clip;
-        self.clip_mask = clip.and_then(|(x, y, w, h)| {
-            let (pw, ph) = (self.pix.width(), self.pix.height());
-            let key = (
-                (x * self.scale).round() as i32,
-                (y * self.scale).round() as i32,
-                (w * self.scale).round() as i32,
-                (h * self.scale).round() as i32,
-                pw,
-                ph,
-            );
-            let masks = &mut self.fonts.masks;
-            if let Some(i) = masks.iter().position(|(k, _)| *k == key) {
-                // most recent last
-                let hit = masks.remove(i);
-                let m = hit.1.clone();
-                masks.push(hit);
-                return Some(m);
-            }
+        self.clip_mask = None;
+    }
+
+    /// The clip as a mask. Text clips by itself, so the mask (one byte per
+    /// pixel of the frame) is only made once a shape needs it.
+    fn mask(&mut self) -> Option<std::rc::Rc<tiny_skia::Mask>> {
+        let (x, y, w, h) = self.clip?;
+        if self.clip_mask.is_some() {
+            return self.clip_mask.clone();
+        }
+        let (pw, ph) = (self.pix.width(), self.pix.height());
+        let key = (
+            (x * self.scale).round() as i32,
+            (y * self.scale).round() as i32,
+            (w * self.scale).round() as i32,
+            (h * self.scale).round() as i32,
+            pw,
+            ph,
+        );
+        let masks = &mut self.fonts.masks;
+        let m = if let Some(i) = masks.iter().position(|(k, _)| *k == key) {
+            // most recent last
+            let hit = masks.remove(i);
+            let m = hit.1.clone();
+            masks.push(hit);
+            m
+        } else {
             let mut m = tiny_skia::Mask::new(pw, ph)?;
             let r = Rect::from_xywh(key.0 as f32, key.1 as f32, key.2 as f32, key.3 as f32)?;
             m.fill_path(
@@ -208,8 +235,10 @@ impl<'a> Gfx<'a> {
                 masks.remove(0);
             }
             masks.push((key, m.clone()));
-            Some(m)
-        });
+            m
+        };
+        self.clip_mask = Some(m.clone());
+        Some(m)
     }
 
     pub fn clear(&mut self, c: Rgb) {
@@ -224,20 +253,22 @@ impl<'a> Gfx<'a> {
     pub fn rect_a(&mut self, x: f32, y: f32, w: f32, h: f32, c: Rgb, a: f32) {
         if let Some(r) = Rect::from_xywh(x, y, w.max(0.0), h.max(0.0)) {
             let aa = self.aa && !self.xf.is_identity();
+            let mask = self.mask();
             self.pix
-                .fill_rect(r, &c.paint(a, aa), self.t(), self.clip_mask.as_deref());
+                .fill_rect(r, &c.paint(a, aa), self.t(), mask.as_deref());
         }
     }
 
     #[allow(clippy::too_many_arguments)] // rect, radius, colour, alpha/width
     pub fn rounded(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, c: Rgb, a: f32) {
         if let Some(p) = rounded_path(x, y, w, h, r) {
+            let mask = self.mask();
             self.pix.fill_path(
                 &p,
                 &c.paint(a, self.aa),
                 FillRule::Winding,
                 self.t(),
-                self.clip_mask.as_deref(),
+                mask.as_deref(),
             );
         }
     }
@@ -249,24 +280,21 @@ impl<'a> Gfx<'a> {
                 width,
                 ..Default::default()
             };
-            self.pix.stroke_path(
-                &p,
-                &c.paint(1.0, self.aa),
-                &s,
-                self.t(),
-                self.clip_mask.as_deref(),
-            );
+            let mask = self.mask();
+            self.pix
+                .stroke_path(&p, &c.paint(1.0, self.aa), &s, self.t(), mask.as_deref());
         }
     }
 
     pub fn circle(&mut self, cx: f32, cy: f32, r: f32, c: Rgb, a: f32) {
         if let Some(p) = PathBuilder::from_circle(cx, cy, r.max(0.01)) {
+            let mask = self.mask();
             self.pix.fill_path(
                 &p,
                 &c.paint(a, self.aa),
                 FillRule::Winding,
                 self.t(),
-                self.clip_mask.as_deref(),
+                mask.as_deref(),
             );
         }
     }
@@ -277,13 +305,9 @@ impl<'a> Gfx<'a> {
                 width,
                 ..Default::default()
             };
-            self.pix.stroke_path(
-                &p,
-                &c.paint(1.0, self.aa),
-                &s,
-                self.t(),
-                self.clip_mask.as_deref(),
-            );
+            let mask = self.mask();
+            self.pix
+                .stroke_path(&p, &c.paint(1.0, self.aa), &s, self.t(), mask.as_deref());
         }
     }
 
@@ -351,13 +375,9 @@ impl<'a> Gfx<'a> {
                 line_join: LineJoin::Round,
                 ..Default::default()
             };
-            self.pix.stroke_path(
-                &p,
-                &c.paint(a, self.aa),
-                &s,
-                self.t(),
-                self.clip_mask.as_deref(),
-            );
+            let mask = self.mask();
+            self.pix
+                .stroke_path(&p, &c.paint(a, self.aa), &s, self.t(), mask.as_deref());
         }
     }
 
@@ -372,12 +392,13 @@ impl<'a> Gfx<'a> {
         }
         pb.close();
         if let Some(p) = pb.finish() {
+            let mask = self.mask();
             self.pix.fill_path(
                 &p,
                 &c.paint(a, self.aa),
                 FillRule::Winding,
                 self.t(),
-                self.clip_mask.as_deref(),
+                mask.as_deref(),
             );
         }
     }
@@ -541,13 +562,14 @@ impl<'a> Gfx<'a> {
             },
             ..Default::default()
         };
+        let mask = self.mask();
         self.pix.draw_pixmap(
             0,
             0,
             img.as_ref(),
             &paint,
             self.t().pre_concat(local),
-            self.clip_mask.as_deref(),
+            mask.as_deref(),
         );
     }
 
@@ -556,7 +578,7 @@ impl<'a> Gfx<'a> {
     /// cheaper than the raster pipeline for the full-screen cached layer.
     pub fn blit(&mut self, img: &Pixmap, x: f32, y: f32) {
         let (dx, dy) = ((x * self.scale) as i64, (y * self.scale) as i64);
-        if self.clip_mask.is_none() && dx >= 0 && dy >= 0 {
+        if self.clip.is_none() && dx >= 0 && dy >= 0 {
             let (dx, dy) = (dx as usize, dy as usize);
             let (dw, dh) = (self.pix.width() as usize, self.pix.height() as usize);
             let sw = img.width() as usize;
@@ -571,14 +593,23 @@ impl<'a> Gfx<'a> {
             }
             return;
         }
+        let mask = self.mask();
         self.pix.draw_pixmap(
             (x * self.scale) as i32,
             (y * self.scale) as i32,
             img.as_ref(),
             &tiny_skia::PixmapPaint::default(),
             Transform::identity(),
-            self.clip_mask.as_deref(),
+            mask.as_deref(),
         );
+    }
+}
+
+/// Turn a frame drawn as RGBA bytes into softbuffer's `0RGB` words in place.
+pub fn to_softbuffer(px: &mut [u32]) {
+    for p in px {
+        let [r, g, b, _] = p.to_ne_bytes();
+        *p = u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b);
     }
 }
 
@@ -630,7 +661,7 @@ mod tests {
     fn draws_text_and_shapes() {
         let mut pix = Pixmap::new(200, 60).unwrap();
         let mut fonts = Fonts::new();
-        let mut g = Gfx::new(&mut pix, &mut fonts, 1.0, true);
+        let mut g = Gfx::new(pix.as_mut(), &mut fonts, 1.0, true);
         g.clear(Rgb(0, 0, 0));
         let w = g.text(4.0, 4.0, 14.0, Rgb(255, 255, 255), "lowlvl", Align::Left);
         assert!(w > 30.0 && w < 70.0, "{w}");
@@ -651,7 +682,7 @@ mod tests {
         // an opaque image lands exactly where drawn, clipped to the target
         let mut img = Pixmap::new(30, 30).unwrap();
         img.fill(tiny_skia::Color::from_rgba8(0, 0, 255, 255));
-        let mut g = Gfx::new(&mut pix, &mut fonts, 1.0, true);
+        let mut g = Gfx::new(pix.as_mut(), &mut fonts, 1.0, true);
         g.blit(&img, 185.0, 50.0);
         let at = |x: u32, y: u32| pix.pixel(x, y).unwrap();
         assert_eq!((at(190, 55).blue(), at(190, 55).red()), (255, 0));
@@ -659,10 +690,13 @@ mod tests {
         // a transformed raster blends its alpha instead of overwriting
         let mut dot = Pixmap::new(4, 4).unwrap();
         dot.fill(tiny_skia::Color::from_rgba8(255, 255, 255, 0));
-        let mut g = Gfx::new(&mut pix, &mut fonts, 1.0, true);
+        let mut g = Gfx::new(pix.as_mut(), &mut fonts, 1.0, true);
         g.xf = Transform::from_translate(185.0, 50.0);
         g.pixmap(&dot, Transform::from_scale(5.0, 5.0), true);
         assert_eq!(pix.pixel(190, 55).unwrap().blue(), 255);
+        let mut same: Vec<u32> = bytemuck::pod_collect_to_vec(pix.data());
+        to_softbuffer(&mut same);
+        assert_eq!(same[15 * 200 + 110], 0x00C878);
         let mut out = vec![0u32; 400 * 120];
         present(&pix, &mut out, 400, 120, 2);
         assert_eq!(out[(2 * 15) * 400 + 2 * 110], 0x00C878);

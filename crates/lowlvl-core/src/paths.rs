@@ -247,41 +247,228 @@ impl AppPaths {
     }
 }
 
-/// An installed lowlvl program (`lowlvl-sim`, `lowlvl-desktop`, …): beside
-/// this executable (also inside a sibling macOS `.app`), in `/Applications` or
-/// `~/Applications`, then on `PATH`.
-pub fn find_companion(name: &str) -> Option<PathBuf> {
-    let file = if cfg!(windows) {
-        format!("{name}.exe")
-    } else {
-        name.to_string()
+/// The operating systems whose install locations differ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Os {
+    Mac,
+    Windows,
+    Linux,
+}
+
+/// Where to look for an installed lowlvl program; filled from the
+/// environment by [`Places::here`].
+#[derive(Debug, Clone)]
+pub struct Places {
+    pub os: Os,
+    /// Folder of the running executable.
+    pub exe_dir: Option<PathBuf>,
+    pub home: Option<PathBuf>,
+    /// `%LOCALAPPDATA%` and `%PROGRAMFILES%`.
+    pub local_app_data: Option<PathBuf>,
+    pub program_files: Option<PathBuf>,
+    pub path: Vec<PathBuf>,
+}
+
+impl Places {
+    pub fn here() -> Places {
+        let var = |k: &str| {
+            std::env::var_os(k)
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        };
+        let os = if cfg!(target_os = "macos") {
+            Os::Mac
+        } else if cfg!(windows) {
+            Os::Windows
+        } else {
+            Os::Linux
+        };
+        Places {
+            os,
+            exe_dir: std::env::current_exe()
+                .ok()
+                .and_then(|e| e.parent().map(Path::to_path_buf)),
+            home: var(if os == Os::Windows {
+                "USERPROFILE"
+            } else {
+                "HOME"
+            }),
+            local_app_data: var("LOCALAPPDATA"),
+            program_files: var("PROGRAMFILES"),
+            path: std::env::var_os("PATH")
+                .map(|p| std::env::split_paths(&p).collect())
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Every place `name` may be installed in, best first.
+    pub fn candidates(&self, name: &str) -> Vec<PathBuf> {
+        let file = match self.os {
+            Os::Windows => format!("{name}.exe"),
+            _ => name.to_string(),
+        };
+        let mut out = Vec::new();
+        // a folder may hold the program itself or its .app
+        let mut folder = |dir: PathBuf| {
+            if self.os == Os::Mac {
+                out.push(bundle_binary(&dir.join(format!("{name}.app")), name));
+            }
+            out.push(dir.join(&file));
+        };
+        if let Some(dir) = &self.exe_dir {
+            folder(dir.clone());
+            // Foo.app/Contents/MacOS/foo → the folder holding Foo.app
+            if self.os == Os::Mac
+                && dir.ends_with("Contents/MacOS")
+                && let Some(apps) = dir.ancestors().nth(3)
+            {
+                folder(apps.to_path_buf());
+                folder(apps.join("bin"));
+            }
+        }
+        let home = |p: &str| self.home.as_ref().map(|h| h.join(p));
+        let dirs: Vec<Option<PathBuf>> = match self.os {
+            Os::Mac => vec![
+                Some("/Applications".into()),
+                home("Applications"),
+                home("Developer/lowlvl-cli/bin"),
+                Some("/opt/homebrew/bin".into()),
+                Some("/usr/local/bin".into()),
+                home(".local/bin"),
+                home(".cargo/bin"),
+            ],
+            Os::Windows => vec![
+                self.local_app_data
+                    .as_ref()
+                    .map(|d| d.join("lowlvl-cli").join("bin")),
+                self.program_files.as_ref().map(|d| d.join("lowlvl-cli")),
+                home(".cargo/bin"),
+                home("Developer/lowlvl-cli/bin"),
+            ],
+            Os::Linux => vec![
+                home(".local/bin"),
+                Some("/usr/local/bin".into()),
+                Some("/usr/bin".into()),
+                home(".cargo/bin"),
+                home("Developer/lowlvl-cli/bin"),
+            ],
+        };
+        dirs.into_iter().flatten().for_each(&mut folder);
+        out.extend(self.path.iter().map(|d| d.join(&file)));
+        out
+    }
+
+    /// Release archives unpacked in `~/Downloads`, the newest first. Kept
+    /// apart because macOS asks the user before a program may look there.
+    pub fn unpacked(&self, name: &str) -> Vec<PathBuf> {
+        let Some(home) = self.home.as_ref().filter(|_| self.os == Os::Mac) else {
+            return Vec::new();
+        };
+        let mut found: Vec<_> = std::fs::read_dir(home.join("Downloads"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("lowlvl-"))
+            .filter(|e| e.path().is_dir())
+            .map(|e| (e.metadata().and_then(|m| m.modified()).ok(), e.path()))
+            .collect();
+        found.sort_by(|a, b| b.cmp(a));
+        found
+            .into_iter()
+            .flat_map(|(_, dir)| {
+                [
+                    bundle_binary(&dir.join(format!("{name}.app")), name),
+                    dir.join(name),
+                ]
+            })
+            .collect()
+    }
+}
+
+/// `lowlvl-cli.app` → the program inside it.
+pub fn bundle_binary(app: &Path, name: &str) -> PathBuf {
+    app.join("Contents").join("MacOS").join(name)
+}
+
+/// An installed lowlvl program (`lowlvl-cli`, `lowlvl-desktop`, …): the one
+/// the user chose, beside this executable, in the usual install folders, or
+/// on `PATH`. Only looks at known paths, so it returns at once.
+pub fn find_known_companion(name: &str, chosen: Option<&Path>) -> Option<PathBuf> {
+    let chosen = chosen.map(|p| {
+        if p.is_dir() {
+            bundle_binary(p, name)
+        } else {
+            p.to_path_buf()
+        }
+    });
+    chosen
+        .into_iter()
+        .chain(Places::here().candidates(name))
+        .find(|p| p.is_file())
+}
+
+/// Like [`find_known_companion`], then on the login shell's `PATH`, which a
+/// program started from the Finder or a desktop menu does not get, and last
+/// among unpacked downloads. May take seconds, or wait for the user to
+/// answer macOS's question about the Downloads folder.
+pub fn find_companion_binary(name: &str, chosen: Option<&Path>) -> Option<PathBuf> {
+    find_known_companion(name, chosen)
+        .or_else(|| {
+            login_shell_path()
+                .into_iter()
+                .map(|d| d.join(name))
+                .find(|p| p.is_file())
+        })
+        .or_else(|| {
+            Places::here()
+                .unpacked(name)
+                .into_iter()
+                .find(|p| p.is_file())
+        })
+}
+
+/// The `PATH` of the user's login shell; empty where there is none.
+#[cfg(unix)]
+fn login_shell_path() -> Vec<PathBuf> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/sh".into());
+    let child = Command::new(shell)
+        // `env` prints it the same way for every shell, fish included
+        .args(["-l", "-c", "/usr/bin/env"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn();
+    let Ok(mut child) = child else {
+        return Vec::new();
     };
-    let mut candidates = Vec::new();
-    if let Some(dir) = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(Path::to_path_buf))
-    {
-        candidates.push(dir.join(&file));
-        // Foo.app/Contents/MacOS/foo → the folder holding Foo.app
-        if let Some(apps) = dir.ancestors().nth(3) {
-            candidates.push(apps.join(format!("{name}.app/Contents/MacOS/{name}")));
-            candidates.push(apps.join(&file));
-        }
-    }
-    if cfg!(target_os = "macos") {
-        candidates.push(PathBuf::from(format!(
-            "/Applications/{name}.app/Contents/MacOS/{name}"
-        )));
-        if let Some(home) = std::env::var_os("HOME") {
-            candidates.push(
-                Path::new(&home).join(format!("Applications/{name}.app/Contents/MacOS/{name}")),
-            );
-        }
-    }
-    if let Some(path) = std::env::var_os("PATH") {
-        candidates.extend(std::env::split_paths(&path).map(|d| d.join(&file)));
-    }
-    candidates.into_iter().find(|p| p.is_file())
+    let Some(mut out) = child.stdout.take() else {
+        return Vec::new();
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut text = Vec::new();
+        let _ = out.read_to_end(&mut text);
+        let _ = tx.send(text);
+    });
+    // a profile that hangs must not take the window with it
+    let text = rx
+        .recv_timeout(std::time::Duration::from_secs(3))
+        .unwrap_or_default();
+    let _ = child.kill();
+    let _ = child.wait();
+    String::from_utf8_lossy(&text)
+        .lines()
+        .rev()
+        .find_map(|l| l.strip_prefix("PATH="))
+        .map(|p| std::env::split_paths(p).collect())
+        .unwrap_or_default()
+}
+
+#[cfg(not(unix))]
+fn login_shell_path() -> Vec<PathBuf> {
+    Vec::new()
 }
 
 /// Accept only `[A-Za-z0-9._-]{1,64}` with no leading dot and no `..`.
@@ -321,6 +508,125 @@ pub fn slugify(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn places(os: Os, root: &Path) -> Places {
+        Places {
+            os,
+            exe_dir: None,
+            home: Some(root.join("home")),
+            local_app_data: Some(root.join("local")),
+            program_files: Some(root.join("programs")),
+            path: vec![root.join("on-path")],
+        }
+    }
+
+    fn put(p: &Path) {
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, "").unwrap();
+    }
+
+    /// Each listed place is found, and an earlier one wins over the later.
+    #[test]
+    fn companions_are_found_in_every_install_folder() {
+        for (os, list) in [
+            (
+                Os::Mac,
+                vec![
+                    "on-path/lowlvl-cli",
+                    "home/.cargo/bin/lowlvl-cli",
+                    "home/.local/bin/lowlvl-cli",
+                    "home/Developer/lowlvl-cli/bin/lowlvl-cli",
+                    "home/Applications/lowlvl-cli.app/Contents/MacOS/lowlvl-cli",
+                ],
+            ),
+            (
+                Os::Windows,
+                vec![
+                    "on-path/lowlvl-cli.exe",
+                    "home/Developer/lowlvl-cli/bin/lowlvl-cli.exe",
+                    "home/.cargo/bin/lowlvl-cli.exe",
+                    "programs/lowlvl-cli/lowlvl-cli.exe",
+                    "local/lowlvl-cli/bin/lowlvl-cli.exe",
+                ],
+            ),
+            (
+                Os::Linux,
+                vec![
+                    "on-path/lowlvl-cli",
+                    "home/Developer/lowlvl-cli/bin/lowlvl-cli",
+                    "home/.cargo/bin/lowlvl-cli",
+                    "home/.local/bin/lowlvl-cli",
+                ],
+            ),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let p = places(os, dir.path());
+            for file in list {
+                let file = dir.path().join(file);
+                put(&file);
+                let found = p
+                    .candidates("lowlvl-cli")
+                    .into_iter()
+                    .filter(|c| c.starts_with(dir.path()))
+                    .find(|c| c.is_file());
+                assert_eq!(found.as_ref(), Some(&file), "{os:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn unpacked_downloads_are_searched_on_macos_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir
+            .path()
+            .join("home/Downloads/lowlvl-cli-1.4.2-aarch64-apple-darwin/lowlvl-cli");
+        put(&file);
+        let mac = places(Os::Mac, dir.path());
+        assert!(mac.unpacked("lowlvl-cli").contains(&file));
+        // never among the places looked at without asking
+        let known = mac.candidates("lowlvl-cli");
+        assert!(
+            known
+                .iter()
+                .all(|c| !c.to_string_lossy().contains("Downloads"))
+        );
+        assert!(
+            places(Os::Linux, dir.path())
+                .unpacked("lowlvl-cli")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_sibling_app_is_found_from_inside_a_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut p = places(Os::Mac, dir.path());
+        p.exe_dir = Some(dir.path().join("lowlvl-sim.app/Contents/MacOS"));
+        let desktop = dir
+            .path()
+            .join("lowlvl-desktop.app/Contents/MacOS/lowlvl-desktop");
+        put(&desktop);
+        put(&dir.path().join("lowlvl-cli"));
+        let find = |n: &str| p.candidates(n).into_iter().find(|c| c.is_file());
+        assert_eq!(find("lowlvl-desktop"), Some(desktop));
+        assert_eq!(find("lowlvl-cli"), Some(dir.path().join("lowlvl-cli")));
+        // and the program right beside a plain executable
+        p.exe_dir = Some(dir.path().to_path_buf());
+        let find = |n: &str| p.candidates(n).into_iter().find(|c| c.is_file());
+        assert_eq!(find("lowlvl-cli"), Some(dir.path().join("lowlvl-cli")));
+    }
+
+    #[test]
+    fn the_chosen_program_wins_and_a_missing_one_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("Mine.app");
+        let bin = bundle_binary(&app, "lowlvl-none");
+        put(&bin);
+        let find = |p: &Path| find_companion_binary("lowlvl-none", Some(p));
+        assert_eq!(find(&bin), Some(bin.clone()));
+        assert_eq!(find(&app), Some(bin.clone()));
+        assert_eq!(find(&dir.path().join("gone")), None);
+    }
 
     #[test]
     fn override_and_xdg() {

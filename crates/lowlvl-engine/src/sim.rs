@@ -149,7 +149,7 @@ impl Drop for Control {
 
 /// Start lowlvl-sim (a GUI app) if it is installed.
 pub fn launch() -> Result<PathBuf, String> {
-    let bin = lowlvl_core::paths::find_companion("lowlvl-sim").ok_or(
+    let bin = lowlvl_core::paths::find_companion_binary("lowlvl-sim", None).ok_or(
         "lowlvl-sim is not installed (it ships next to lowlvl-cli in the release archives)",
     )?;
     std::process::Command::new(&bin)

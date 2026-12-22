@@ -1,21 +1,106 @@
 // SPDX-License-Identifier: Apache-2.0
-//! File → Starter Templates: ready-wired circuits.
+//! The example circuits of the Examples browser: wired, and the first six
+//! with firmware on the board, so that Run is all they need.
 
+use lowlvl_sim_core::demo::Demo;
 use lowlvl_sim_core::project::{PinRef, Placed, Project, Wire, WireColor};
+use lowlvl_sim_core::sim::Firmware;
 
-/// The demo firmware the Blink template runs right away (Blink + USART for
-/// the ATmega328P, built from `lowlvl-sim-core/testdata/blink-serial.ino`).
+/// Blink + USART for the ATmega328P, built from
+/// `lowlvl-sim-core/testdata/blink-serial.ino`.
 pub const BLINK_HEX: &str = include_str!("../../lowlvl-sim-core/testdata/blink-serial.hex");
+const BUTTON_HEX: &str = include_str!("../../lowlvl-sim-core/testdata/button-toggle.hex");
+const MOTOR_HEX: &str = include_str!("../../lowlvl-sim-core/testdata/motor-l298n.hex");
 
-pub const NAMES: [&str; 8] = [
-    "Blink — UNO R3, LED, 220 Ω and two scope probes",
-    "Servo Sweep — UNO R3 and an SG90 on D9",
-    "Button Toggle — Arduino Nano, button and LED",
-    "Divider Probe — 9 V supply, 10k / 4.7k and CH1",
-    "Motor H-Bridge — UNO R3, L298N and a DC motor",
-    "I2C OLED + BME280 — UNO R4 WiFi",
-    "Stepper + ULN2003 — UNO R3",
-    "Potentiometer → Servo — Seeed XIAO ESP32-C6",
+/// What is on the example's board.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Program {
+    Hex(&'static str),
+    Demo(Demo),
+    /// Bring your own sketch.
+    None,
+}
+
+impl Program {
+    pub fn firmware(self) -> Option<Result<Firmware, String>> {
+        match self {
+            Program::Hex(h) => Some(lowlvl_sim_core::avr::load::parse_hex(h).map(Firmware::Image)),
+            Program::Demo(d) => Some(Ok(Firmware::Demo(d))),
+            Program::None => None,
+        }
+    }
+}
+
+pub struct Example {
+    pub title: &'static str,
+    pub about: &'static str,
+    pub program: Program,
+}
+
+const fn ex(title: &'static str, about: &'static str, program: Program) -> Example {
+    Example {
+        title,
+        about,
+        program,
+    }
+}
+
+pub const EXAMPLES: [Example; 11] = [
+    ex(
+        "Arduino UNO R3 — Blink (LED + 220Ω + Scope Probe)",
+        "GPIO, a current-limiting resistor and PWM on the scope",
+        Program::Hex(BLINK_HEX),
+    ),
+    ex(
+        "Seeed XIAO ESP32-C6 — Servo Sweep + Potentiometer",
+        "The pot sets how fast the servo sweeps",
+        Program::Demo(Demo::ServoSweep),
+    ),
+    ex(
+        "Arduino UNO R3 — Pushbutton Pull-Up LED Toggle",
+        "INPUT_PULLUP and debouncing: click the button while it runs",
+        Program::Hex(BUTTON_HEX),
+    ),
+    ex(
+        "Arduino UNO R3 — DC Motor + L298N H-Bridge",
+        "Direction pins and PWM speed through a motor driver",
+        Program::Hex(MOTOR_HEX),
+    ),
+    ex(
+        "Arduino UNO R4 WiFi — Voltage Divider + Dual-Channel Scope",
+        "CH1 is the 5 V square wave on D8, CH2 half of it",
+        Program::Demo(Demo::Divider),
+    ),
+    ex(
+        "Seeed XIAO ESP32-S3 — I2C OLED 128×64 Display",
+        "Text and a moving bar on an SSD1306 at 0x3C",
+        Program::Demo(Demo::Oled),
+    ),
+    ex(
+        "Arduino UNO R3 — Servo on D9",
+        "Wiring only: flash your own sketch",
+        Program::None,
+    ),
+    ex(
+        "Arduino Nano — Button and LED",
+        "Wiring only: flash your own sketch",
+        Program::None,
+    ),
+    ex(
+        "9 V Supply — 10k / 4.7k Divider and CH1",
+        "No board: DC solving, CH1 reads 2.88 V",
+        Program::None,
+    ),
+    ex(
+        "Arduino UNO R4 WiFi — I2C OLED + BME280",
+        "Wiring only: two devices on one bus",
+        Program::None,
+    ),
+    ex(
+        "Arduino UNO R3 — Stepper + ULN2003",
+        "Wiring only: flash your own sketch",
+        Program::None,
+    ),
 ];
 
 struct T {
@@ -56,6 +141,7 @@ impl T {
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.to_string()))
                 .collect(),
+            ..Default::default()
         });
         uid
     }
@@ -93,14 +179,13 @@ impl T {
     }
 }
 
-/// Build template `i`; the bool says whether to load the Blink demo firmware.
-/// Wires run orthogonally around the boards' silkscreen, and wires of different
-/// nets never run on top of each other.
-pub fn build(i: usize) -> (Project, bool) {
+/// The circuit of example `i`. Wires run orthogonally around the boards'
+/// silkscreen, and wires of different nets never run on top of each other.
+pub fn build(i: usize) -> Project {
     use WireColor::*;
     match i {
         0 => {
-            let mut t = T::new("blink");
+            let mut t = T::new("Blink");
             let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
             let (bx, by) = (34.0, 1.0);
             let bb = t.part("breadboard-830", bx, by, 0, &[]);
@@ -123,90 +208,98 @@ pub fn build(i: usize) -> (Project, bool) {
             );
             t.wire((bb, "TN2"), (bb, "BN2"), Black);
             t.wire((bb, "A18"), (bb, "BN15"), Black);
-            // CH1 on D9 (the demo's PWM), CH2 on the LED's D13 strip
+            // CH1 on D9 (a 490 Hz PWM), CH2 on the LED's D13 strip
             t.part("scope-probe", 16.0, 1.0, 0, &[("channel", "1")]);
             t.part("scope-probe", 49.0, 15.0, 0, &[("channel", "2")]);
-            t.note(0.0, 23.5, 26.0, 5.0, "Demo firmware is running (F5 pauses).\nWrite your own sketch in lowlvl-cli and press Ctrl+U to flash it here.");
+            t.note(0.0, 23.5, 26.0, 5.0, "Blink is on the board: press Run (F5).\nWrite your own sketch in lowlvl-cli and press Ctrl+U to flash it here.");
             let _ = (led, r);
-            (t.p, true)
+            t.p
         }
         1 => {
-            let mut t = T::new("servo-sweep");
-            let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
-            let servo = t.part("servo-sg90", 34.0, 8.0, 0, &[]);
+            let mut t = T::new("Servo Sweep");
+            let xiao = t.part("seeed-xiao-esp32c6", 0.0, 0.0, 0, &[]);
+            let pot = t.part("potentiometer", 12.0, 12.0, 0, &[]);
+            let servo = t.part("servo-sg90", 24.0, 12.0, 0, &[]);
+            t.wire_via((xiao, "3V3"), (pot, "1"), Red, &[(3.0, 8.0), (12.0, 8.0)]);
+            t.wire_via((xiao, "GND"), (pot, "2"), Black, &[(2.0, 9.0), (14.0, 9.0)]);
             t.wire_via(
-                (uno, "D9"),
+                (xiao, "D0"),
+                (pot, "W"),
+                Yellow,
+                &[(1.0, -2.0), (13.0, -2.0)],
+            );
+            t.wire_via(
+                (xiao, "D9"),
                 (servo, "SIG"),
                 Orange,
-                &[(16.0, -1.0), (36.0, -1.0)],
+                &[(5.0, 7.0), (26.0, 7.0)],
             );
             t.wire_via(
-                (uno, "5V"),
+                (xiao, "5V"),
                 (servo, "VCC"),
                 Red,
-                &[(13.0, 22.0), (35.0, 22.0)],
+                &[(1.0, 18.0), (25.0, 18.0)],
             );
             t.wire_via(
-                (uno, "GND2"),
+                (xiao, "GND"),
                 (servo, "GND"),
                 Black,
-                &[(14.0, 21.0), (34.0, 21.0)],
+                &[(2.0, 17.0), (24.0, 17.0)],
             );
-            t.part("scope-probe", 16.0, 1.0, 0, &[("channel", "1")]);
+            t.part("scope-probe", 26.0, 14.0, 0, &[("channel", "1")]);
             t.note(
-                34.0,
-                -7.0,
-                30.0,
+                16.0,
+                -4.0,
+                24.0,
                 5.0,
-                "In lowlvl-cli: #include <Servo.h>, servo.attach(9), sweep 0–180° in loop(); Ctrl+U flashes it here.",
+                "Press Run (F5), then drag the knob: it sets the speed of the sweep.\nCH1 shows the servo's 50 Hz pulses.",
             );
-            (t.p, false)
+            t.p
         }
         2 => {
-            let mut t = T::new("button-toggle");
-            let nano = t.part("arduino-nano", 0.0, 0.0, 0, &[]);
-            let btn = t.part("pushbutton", 9.0, -6.0, 0, &[]);
-            let led = t.part("led", 0.0, 9.0, 0, &[("color", "green")]);
-            let r = t.part("resistor", -6.0, 9.0, 0, &[("ohms", "330")]);
-            t.wire((nano, "D2"), (btn, "2b"), Yellow);
+            let mut t = T::new("Button Toggle");
+            let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
+            let (bx, by) = (34.0, 1.0);
+            let bb = t.part("breadboard-830", bx, by, 0, &[]);
+            // LED anode in E13, cathode in E14; 220 Ω from C14 to C18
+            t.part("led", bx + 15.0, by + 8.0, 2, &[("color", "green")]);
+            t.part("resistor", bx + 16.0, by + 13.0, 0, &[("ohms", "220")]);
+            // the button joins columns 30 and 32
+            t.part("pushbutton", bx + 32.0, by + 5.0, 1, &[]);
             t.wire_via(
-                (nano, "GND"),
-                (btn, "1b"),
-                Black,
-                &[(12.0, -7.5), (11.0, -7.5)],
+                (uno, "D13"),
+                (bb, "A13"),
+                Yellow,
+                &[(12.0, -0.5), (31.0, -0.5), (31.0, 23.0), (49.0, 23.0)],
             );
-            t.wire((nano, "D13"), (led, "anode"), Orange);
-            t.wire((led, "cathode"), (r, "2"), Blue);
             t.wire_via(
-                (r, "1"),
-                (nano, "GND2"),
+                (uno, "GND"),
+                (bb, "TN1"),
                 Black,
-                &[(-6.0, 13.5), (14.0, 13.5)],
+                &[(11.0, -1.5), (38.0, -1.5)],
             );
+            t.wire_via(
+                (uno, "D2"),
+                (bb, "J30"),
+                Blue,
+                &[(24.0, -2.5), (66.0, -2.5)],
+            );
+            t.wire((bb, "J32"), (bb, "TN26"), Black);
+            t.wire((bb, "TN2"), (bb, "BN2"), Black);
+            t.wire((bb, "A18"), (bb, "BN15"), Black);
+            t.part("scope-probe", 66.0, 9.0, 0, &[("channel", "1")]);
+            t.part("scope-probe", 49.0, 15.0, 0, &[("channel", "2")]);
             t.note(
-                18.0,
-                -6.0,
-                24.0,
-                4.0,
-                "pinMode(2, INPUT_PULLUP);\nif (!digitalRead(2)) toggle D13.",
+                0.0,
+                23.5,
+                26.0,
+                5.0,
+                "Press Run (F5), then click the button: every press toggles the LED. D2 uses the chip's own pull-up.",
             );
-            (t.p, false)
+            t.p
         }
         3 => {
-            let mut t = T::new("divider-probe");
-            // flipped so − is on the left and the two supply wires never cross
-            let sup = t.placed("dc-supply", 0.0, 0.0, 0, true, &[("volts", "9")]);
-            let r1 = t.part("resistor", 7.5, 7.5, 1, &[("ohms", "10k")]);
-            let r2 = t.part("resistor", 7.5, 12.5, 1, &[("ohms", "4.7k")]);
-            let probe = t.part("scope-probe", 13.0, 10.0, 0, &[("channel", "1")]);
-            t.wire_via((sup, "+"), (r1, "1"), Red, &[(5.0, 5.5), (10.0, 5.5)]);
-            t.wire((r1, "2"), (r2, "1"), Blue);
-            t.wire_via((r2, "2"), (sup, "-"), Black, &[(10.0, 17.0), (2.0, 17.0)]);
-            t.wire((probe, "tip"), (r1, "2"), Yellow);
-            (t.p, false)
-        }
-        4 => {
-            let mut t = T::new("motor-h-bridge");
+            let mut t = T::new("DC Motor");
             let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
             // control header facing the UNO
             let drv = t.part("sparkfun-motor-driver", 38.5, 5.5, 1, &[("chip", "L298N")]);
@@ -255,17 +348,169 @@ pub fn build(i: usize) -> (Project, bool) {
                 Black,
                 &[(14.0, 29.0), (32.0, 29.0)],
             );
+            t.part("scope-probe", 16.0, 1.0, 0, &[("channel", "1")]);
             t.note(
                 44.0,
                 -8.0,
                 28.0,
                 5.0,
-                "IN1/IN2 set the direction, PWM on ENA (D9) the speed. Write it in lowlvl-cli and press Ctrl+U.",
+                "Press Run (F5). D8 and D7 (IN1, IN2) set the direction, PWM on D9 (ENA) the speed. CH1 shows the PWM.",
             );
-            (t.p, false)
+            t.p
+        }
+        4 => {
+            let mut t = T::new("Voltage Divider");
+            let uno = t.part("arduino-uno-r4-wifi", 0.0, 0.0, 0, &[]);
+            let (bx, by) = (34.0, 1.0);
+            let bb = t.part("breadboard-830", bx, by, 0, &[]);
+            // 10k from C10 to C14, 10k from D14 to D18
+            t.part("resistor", bx + 12.0, by + 13.0, 0, &[("ohms", "10k")]);
+            t.part("resistor", bx + 16.0, by + 12.0, 0, &[("ohms", "10k")]);
+            t.wire_via(
+                (uno, "D8"),
+                (bb, "A10"),
+                Yellow,
+                &[(17.0, -0.5), (31.0, -0.5), (31.0, 23.0), (46.0, 23.0)],
+            );
+            t.wire_via(
+                (uno, "GND"),
+                (bb, "TN1"),
+                Black,
+                &[(11.0, -1.5), (38.0, -1.5)],
+            );
+            t.wire_via(
+                (uno, "A0"),
+                (bb, "A14"),
+                Blue,
+                &[(19.0, 24.5), (50.0, 24.5)],
+            );
+            t.wire((bb, "TN2"), (bb, "BN2"), Black);
+            t.wire((bb, "A18"), (bb, "BN15"), Black);
+            t.part("scope-probe", 46.0, 15.0, 0, &[("channel", "1")]);
+            t.part("scope-probe", 50.0, 15.0, 0, &[("channel", "2")]);
+            t.note(
+                0.0,
+                26.5,
+                30.0,
+                5.0,
+                "Press Run (F5). CH1 is D8, a 5 V square wave; CH2 is the middle of the divider, 2.5 V. A0 reads it for the serial console.",
+            );
+            t.p
         }
         5 => {
-            let mut t = T::new("i2c-sensors");
+            let mut t = T::new("OLED Display");
+            let xiao = t.part("seeed-xiao-esp32s3", 0.0, 0.0, 0, &[]);
+            let oled = t.part("adafruit-ssd1306", 16.0, 10.0, 0, &[]);
+            t.wire_via(
+                (xiao, "D4"),
+                (oled, "SDA"),
+                Blue,
+                &[(5.0, -2.0), (23.0, -2.0)],
+            );
+            t.wire_via(
+                (xiao, "D5"),
+                (oled, "SCL"),
+                Yellow,
+                &[(6.0, -1.0), (22.0, -1.0)],
+            );
+            t.wire_via(
+                (xiao, "3V3"),
+                (oled, "VCC"),
+                Red,
+                &[(3.0, 8.0), (21.0, 8.0)],
+            );
+            t.wire_via(
+                (xiao, "GND"),
+                (oled, "GND"),
+                Black,
+                &[(2.0, 9.0), (20.0, 9.0)],
+            );
+            t.note(
+                -4.0,
+                13.0,
+                17.0,
+                5.0,
+                "Press Run (F5). SDA is D4 and SCL is D5; the display answers at 0x3C.",
+            );
+            t.p
+        }
+        6 => {
+            let mut t = T::new("Servo");
+            let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
+            let servo = t.part("servo-sg90", 34.0, 8.0, 0, &[]);
+            t.wire_via(
+                (uno, "D9"),
+                (servo, "SIG"),
+                Orange,
+                &[(16.0, -1.0), (36.0, -1.0)],
+            );
+            t.wire_via(
+                (uno, "5V"),
+                (servo, "VCC"),
+                Red,
+                &[(13.0, 22.0), (35.0, 22.0)],
+            );
+            t.wire_via(
+                (uno, "GND2"),
+                (servo, "GND"),
+                Black,
+                &[(14.0, 21.0), (34.0, 21.0)],
+            );
+            t.part("scope-probe", 16.0, 1.0, 0, &[("channel", "1")]);
+            t.note(
+                34.0,
+                -7.0,
+                30.0,
+                5.0,
+                "In lowlvl-cli: #include <Servo.h>, servo.attach(9), sweep 0–180° in loop(); Ctrl+U flashes it here.",
+            );
+            t.p
+        }
+        7 => {
+            let mut t = T::new("Button and LED");
+            let nano = t.part("arduino-nano", 0.0, 0.0, 0, &[]);
+            let btn = t.part("pushbutton", 9.0, -6.0, 0, &[]);
+            let led = t.part("led", 0.0, 9.0, 0, &[("color", "green")]);
+            let r = t.part("resistor", -6.0, 9.0, 0, &[("ohms", "330")]);
+            t.wire((nano, "D2"), (btn, "2b"), Yellow);
+            t.wire_via(
+                (nano, "GND"),
+                (btn, "1b"),
+                Black,
+                &[(12.0, -7.5), (11.0, -7.5)],
+            );
+            t.wire((nano, "D13"), (led, "anode"), Orange);
+            t.wire((led, "cathode"), (r, "2"), Blue);
+            t.wire_via(
+                (r, "1"),
+                (nano, "GND2"),
+                Black,
+                &[(-6.0, 13.5), (14.0, 13.5)],
+            );
+            t.note(
+                18.0,
+                -6.0,
+                24.0,
+                4.0,
+                "pinMode(2, INPUT_PULLUP);\nif (!digitalRead(2)) toggle D13.",
+            );
+            t.p
+        }
+        8 => {
+            let mut t = T::new("9 V Divider");
+            // flipped so − is on the left and the two supply wires never cross
+            let sup = t.placed("dc-supply", 0.0, 0.0, 0, true, &[("volts", "9")]);
+            let r1 = t.part("resistor", 7.5, 7.5, 1, &[("ohms", "10k")]);
+            let r2 = t.part("resistor", 7.5, 12.5, 1, &[("ohms", "4.7k")]);
+            let probe = t.part("scope-probe", 13.0, 10.0, 0, &[("channel", "1")]);
+            t.wire_via((sup, "+"), (r1, "1"), Red, &[(5.0, 5.5), (10.0, 5.5)]);
+            t.wire((r1, "2"), (r2, "1"), Blue);
+            t.wire_via((r2, "2"), (sup, "-"), Black, &[(10.0, 17.0), (2.0, 17.0)]);
+            t.wire((probe, "tip"), (r1, "2"), Yellow);
+            t.p
+        }
+        9 => {
+            let mut t = T::new("I2C Sensors");
             let uno = t.part("arduino-uno-r4-wifi", 0.0, 0.0, 0, &[]);
             let oled = t.part("adafruit-ssd1306", 34.0, 0.0, 0, &[]);
             let bme = t.part("adafruit-bme280", 34.0, 14.0, 0, &[]);
@@ -312,10 +557,10 @@ pub fn build(i: usize) -> (Project, bool) {
             ] {
                 t.wire_via((uno, uno_pin), (dev, pin), color, bends);
             }
-            (t.p, false)
+            t.p
         }
-        6 => {
-            let mut t = T::new("stepper");
+        _ => {
+            let mut t = T::new("Stepper");
             let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
             let st = t.part("stepper-28byj48", 34.0, 6.0, 0, &[]);
             // the header faces down: four nested lanes around the motor's left side
@@ -355,47 +600,7 @@ pub fn build(i: usize) -> (Project, bool) {
                 5.0,
                 "In lowlvl-cli: #include <Stepper.h>, Stepper motor(2048, 11, 9, 10, 8); then motor.step(2048) turns it once.",
             );
-            (t.p, false)
-        }
-        _ => {
-            let mut t = T::new("pot-servo");
-            let xiao = t.part("seeed-xiao-esp32c6", 0.0, 0.0, 0, &[]);
-            let pot = t.part("potentiometer", 12.0, 12.0, 0, &[]);
-            let servo = t.part("servo-sg90", 24.0, 12.0, 0, &[]);
-            t.wire_via((xiao, "3V3"), (pot, "1"), Red, &[(3.0, 8.0), (12.0, 8.0)]);
-            t.wire_via((xiao, "GND"), (pot, "2"), Black, &[(2.0, 9.0), (14.0, 9.0)]);
-            t.wire_via(
-                (xiao, "D2"),
-                (pot, "W"),
-                Yellow,
-                &[(3.0, -2.0), (13.0, -2.0)],
-            );
-            t.wire_via(
-                (xiao, "D3"),
-                (servo, "SIG"),
-                Orange,
-                &[(4.0, -1.0), (26.0, -1.0)],
-            );
-            t.wire_via(
-                (xiao, "5V"),
-                (servo, "VCC"),
-                Red,
-                &[(1.0, 18.0), (25.0, 18.0)],
-            );
-            t.wire_via(
-                (xiao, "GND"),
-                (servo, "GND"),
-                Black,
-                &[(2.0, 17.0), (24.0, 17.0)],
-            );
-            t.note(
-                30.0,
-                0.0,
-                24.0,
-                4.0,
-                "servo.write(map(analogRead(A2), 0, 1023, 0, 180));",
-            );
-            (t.p, false)
+            t.p
         }
     }
 }
@@ -410,8 +615,8 @@ mod tests {
     fn templates_reference_real_parts_and_pins() {
         let defs = catalog();
         let find = |id: &str| defs.iter().find(|d| d.id == id).cloned();
-        for i in 0..NAMES.len() {
-            let (p, _) = build(i);
+        for i in 0..EXAMPLES.len() {
+            let p = build(i);
             for w in &p.wires {
                 for end in [&w.a, &w.b] {
                     let placed = p.part(end.uid).unwrap();
@@ -432,8 +637,7 @@ mod tests {
     fn blink_led_sits_in_the_right_holes() {
         let defs = catalog();
         let find = |id: &str| defs.iter().find(|d| d.id == id).cloned();
-        let (p, demo) = build(0);
-        assert!(demo);
+        let p = build(0);
         let n = Netlist::build(&p, &find);
         let (uno, bb, led, r) = (1, 2, 3, 4);
         assert_eq!(n.net(led, "anode"), n.net(bb, "E13"));

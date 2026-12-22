@@ -58,6 +58,11 @@ case "$target" in
         cp "$binary" "$bundle/MacOS/$app"
         chmod 755 "$bundle/MacOS/$app"
         cp "$root/assets/icons/lowlvl-cli.icns" "$bundle/Resources/$app.icns"
+        # lowlvl-sim draws each frame into a fresh buffer; without this macOS
+        # keeps the last few freed ones (18 MB each on a Retina screen).
+        env=''
+        [ "$app" = lowlvl-sim ] && env='
+  <key>LSEnvironment</key><dict><key>MallocLargeCache</key><string>0</string></dict>'
         cat > "$bundle/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -72,7 +77,7 @@ case "$target" in
   <key>CFBundleIconFile</key><string>$app.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
-  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHighResolutionCapable</key><true/>$env
 </dict>
 </plist>
 PLIST

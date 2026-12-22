@@ -3,18 +3,18 @@
 //! wires, notes), the live overlay over it, and the tab views; the chrome
 //! around them is in `chrome.rs`.
 
-use crate::app::{App, Drag, Focus, Hits, Sel, StaticKey, Tab};
+use crate::app::{App, Drag, FLASH, Focus, Hits, Sel, StaticKey, Tab};
 use crate::chrome::FS;
 use crate::draw_parts::{CHANNEL, draw_board_leds, draw_part, draw_state, part_transform};
 use crate::gfx::{Align, Gfx, Rgb};
 use crate::theme::Performance;
 use lowlvl_sim_core::part::Kind;
 use lowlvl_sim_core::project::prop;
-use tiny_skia::{Pixmap, Transform};
+use tiny_skia::{Pixmap, PixmapMut, Transform};
 
 impl App {
     /// Render a frame into `pix` (device pixels at `scale`).
-    pub fn render(&mut self, pix: &mut Pixmap, scale: f32) {
+    pub fn render(&mut self, pix: PixmapMut<'_>, scale: f32) {
         let pal = self.pal;
         let aa = self.settings.performance == Performance::High;
         let mut hits = Hits::default();
@@ -33,19 +33,20 @@ impl App {
                     if let Some((_, layer)) = &self.static_layer {
                         g.blit(layer, canvas.0, canvas.1);
                     }
-                    g.set_clip(Some(canvas));
+                    // what reaches past the canvas is covered by the chrome
                     self.overlay(&mut g);
-                    g.set_clip(None);
                     // kept inside the canvas by `scope_rect`; unclipped it
                     // stays on tiny-skia's fast path
-                    if self.settings.scope_dock {
+                    if self.quick_start() {
+                        self.quick_start_card(&mut g, &mut hits, canvas);
+                    } else if self.settings.scope_dock {
                         self.scope_overlay(&mut g, &mut hits);
                     }
                 }
-                Tab::Schematic => self.draw_schematic(&mut g, canvas),
-                Tab::Pcb => self.draw_pcb(&mut g, canvas),
+                Tab::Schematic => self.draw_schematic(&mut g, canvas, &mut hits),
+                Tab::Pcb => self.draw_pcb(&mut g, canvas, &mut hits),
                 Tab::Bridge => self.draw_bridge(&mut g, canvas, &mut hits),
-                Tab::Scope => self.draw_scope(&mut g, canvas),
+                Tab::Scope => self.draw_scope(&mut g, canvas, &mut hits),
             }
             self.chrome(&mut g, &mut hits);
             self.audit = g.audit.take();
@@ -84,7 +85,7 @@ impl App {
         let aa = self.settings.performance == Performance::High;
         let mut fonts = std::mem::take(&mut self.fonts);
         {
-            let mut g = Gfx::new(&mut layer, &mut fonts, scale, aa);
+            let mut g = Gfx::new(layer.as_mut(), &mut fonts, scale, aa);
             g.clear(pal.canvas);
             let z = self.cam.z;
             if self.settings.grid {
@@ -133,6 +134,20 @@ impl App {
                 };
                 g.xf = view.pre_concat(part_transform(p, &d));
                 draw_part(&mut g, p, &d, &mut self.art, aa);
+                // drawn larger or smaller, its leads still reach the holes
+                if p.grip && (p.scale - 1.0).abs() > 0.01 {
+                    g.xf = view;
+                    for pin in &d.pins {
+                        let a = lowlvl_sim_core::project::body_pos(p, &d, pin.x, pin.y);
+                        let Some(b) = lowlvl_sim_core::project::pin_pos(p, &d, &pin.id) else {
+                            continue;
+                        };
+                        if dist(a, b) > 0.05 {
+                            g.line(a.0, a.1, b.0, b.1, Rgb::hex(0x7D868F), 0.2);
+                            g.line(a.0, a.1, b.0, b.1, Rgb::hex(0xC3CAD1), 0.11);
+                        }
+                    }
+                }
             }
             g.xf = view;
             let flat = self.settings.performance == Performance::Legacy;
@@ -175,6 +190,7 @@ impl App {
                 let pin = format!("D{}", mcu.led_pin);
                 let l_on = self
                     .view
+                    .netlist
                     .net_of
                     .get(&lowlvl_sim_core::project::PinRef { uid: p.uid, pin })
                     .and_then(|n| self.view.net_volts.get(*n))
@@ -183,10 +199,10 @@ impl App {
                 if l_on {
                     lit.push(("led-L", Rgb::hex(0xFFC107)));
                 }
-                if self.tx_flash.is_some_and(|t| t.elapsed().as_millis() < 60) {
+                if self.tx_flash.is_some_and(|t| t.elapsed() < FLASH) {
                     lit.push(("led-TX", Rgb::hex(0xFFC107)));
                 }
-                if self.rx_flash.is_some_and(|t| t.elapsed().as_millis() < 60) {
+                if self.rx_flash.is_some_and(|t| t.elapsed() < FLASH) {
                     lit.push(("led-RX", Rgb::hex(0xFFC107)));
                 }
                 draw_board_leds(g, a, &lit, aa);
@@ -214,6 +230,37 @@ impl App {
             }
         }
         g.xf = view;
+        if let Some((uid, corners)) = self.handles() {
+            // the same size on screen at every zoom
+            let r = 4.5 / self.cam.z;
+            for c in corners {
+                g.rounded(c.0 - r, c.1 - r, 2.0 * r, 2.0 * r, r * 0.3, pal.canvas, 1.0);
+                g.rounded_stroke(
+                    c.0 - r,
+                    c.1 - r,
+                    2.0 * r,
+                    2.0 * r,
+                    r * 0.3,
+                    pal.accent,
+                    1.6 / self.cam.z,
+                );
+            }
+            if matches!(self.drag, Drag::Resize { .. })
+                && let Some(p) = self.project.part(uid)
+            {
+                let t = format!("{:.0} %", p.scale * 100.0);
+                let x = (corners[0].0 + corners[1].0) / 2.0;
+                let size = 12.0 / self.cam.z;
+                g.text(
+                    x,
+                    corners[0].1 - size * 1.8,
+                    size,
+                    pal.accent,
+                    &t,
+                    Align::Center,
+                );
+            }
+        }
         // hovering a pin or wire lights its whole net: every wire on it and
         // every connected hole (breadboard strips and rails)
         let hover_net = self
@@ -334,7 +381,7 @@ impl App {
                 .and_then(|c| c.parse::<usize>().ok())
                 .unwrap_or(1)
                 .clamp(1, 4);
-            let v = self.view.scope[ch - 1].back().map(|s| s.1);
+            let v = self.view.probes[ch - 1];
             if let (Some(v), Some(pos)) = (v, lowlvl_sim_core::project::pin_pos(&p, &d, "tip")) {
                 // screen-space label: same size at every zoom
                 let (sx, sy) = (
@@ -345,8 +392,17 @@ impl App {
             }
         }
         g.xf = Transform::identity();
-        for (sx, sy, col, text) in callouts {
+        let mut taken: Vec<(f32, f32, f32)> = Vec::new();
+        for (sx, mut sy, col, text) in callouts {
             let w = g.text_width(&text, FS - 1.0) + 12.0;
+            // probes side by side: one label above the other
+            while taken
+                .iter()
+                .any(|t| (t.1 - sy).abs() < 21.0 && sx < t.0 + t.2 && t.0 < sx + w)
+            {
+                sy -= 22.0;
+            }
+            taken.push((sx, sy, w));
             g.rounded(sx + 12.0, sy - 34.0, w, 20.0, 5.0, Rgb::hex(0x111827), 0.9);
             g.text(sx + 18.0, sy - 31.0, FS - 1.0, col, &text, Align::Left);
         }

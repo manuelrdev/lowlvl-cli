@@ -5,16 +5,18 @@
 //! drawn inside a named region, so the layout test can prove nothing clips.
 
 use crate::app::{
-    Action, App, CTRL_H, Drag, Dropdown, Focus, Hits, MENU_H, MenuItem, STATUS_H, Sel, TAB_H, Tab,
-    ZOOM_STEPS, inside,
+    Action, App, CTRL_H, Drag, Dropdown, Focus, Hits, MENU_H, MenuItem, SPEEDS, STATUS_H, Sel,
+    TAB_H, TIMEBASES, Tab, TriggerSet, ZOOM_STEPS, inside,
 };
 use crate::draw_parts::{CHANNEL, thumbnail};
 use crate::gfx::{Align, Gfx, Rgb};
 use crate::templates;
 use crate::theme::Performance;
+use crate::views::speed_text;
 use lowlvl_sim_core::color;
 use lowlvl_sim_core::part::{Brand, Kind};
 use lowlvl_sim_core::project::{WireColor, prop};
+use lowlvl_sim_core::scope::{Slope, Sweep};
 
 /// A vector icon drawn at (x, y) with size and colour.
 type Icon = fn(&mut Gfx, f32, f32, f32, Rgb);
@@ -164,9 +166,10 @@ impl App {
             item("Save", "Ctrl+S", Action::Save),
             item("Save As…", "Ctrl+Shift+S", Action::SaveAs),
         ];
-        for (i, n) in templates::NAMES.iter().enumerate() {
-            file.push(item(&format!("Template: {n}"), "", Action::Template(i)));
+        if s.last_project.is_some() {
+            file.push(item("Open Last Circuit", "", Action::OpenLast));
         }
+        file.push(item("Examples…", "E", Action::Examples));
         file.push(item("Exit", "Ctrl+Q", Action::Exit));
         let mut sim = vec![
             item("Run", "F5", Action::Run),
@@ -174,13 +177,19 @@ impl App {
             item("Step 1 ms", "F6", Action::Step),
             item("Reset", "", Action::Reset),
         ];
-        for sp in [1u8, 2, 5, 10] {
+        for sp in SPEEDS {
             sim.push(check(
-                &format!("Speed {:.1}×", sp as f32 / 10.0),
-                (self.view.speed * 10.0).round() as u8 == sp,
+                &format!("Speed {}×", speed_text(f32::from(sp) / 100.0)),
+                (self.view.speed * 100.0).round() as u8 == sp,
                 Action::Speed(sp),
             ));
         }
+        let examples = templates::EXAMPLES
+            .iter()
+            .enumerate()
+            .map(|(i, e)| item(e.title, "", Action::Template(i)))
+            .chain([item("Browse Examples…", "E", Action::Examples)])
+            .collect();
         let mode = match (s.snap, s.fine) {
             (true, false) => 0,
             (true, true) => 1,
@@ -213,6 +222,9 @@ impl App {
                     item("Export Selected Part…", "", Action::ExportPart),
                     item("Rotate 90°", "R", Action::Rotate),
                     item("Flip", "F", Action::Flip),
+                    item("Larger", "+", Action::Resize(1)),
+                    item("Smaller", "-", Action::Resize(-1)),
+                    item("Original Size", "", Action::Resize(0)),
                     check("Probe Tool", self.probe_tool, Action::ProbeTool),
                 ],
             ),
@@ -239,6 +251,7 @@ impl App {
                 ],
             ),
             ("Simulation", sim),
+            ("Examples", examples),
             (
                 "Tools",
                 vec![
@@ -343,6 +356,7 @@ impl App {
             .min(self.size.0 - 8.0);
         let ih = 24.0;
         let h = ih * items.len() as f32 + 8.0;
+        let y = y.min(self.size.1 - h - 4.0).max(4.0);
         let x = x.min(self.size.0 - iw - 4.0).max(4.0);
         g.rounded(x + 2.0, y + 4.0, iw, h, 6.0, Rgb(0, 0, 0), 0.28);
         g.rounded(x, y, iw, h, 6.0, pal.elev, 1.0);
@@ -467,9 +481,10 @@ impl App {
             _ => ("○ Connect to lowlvl-cli".to_string(), false),
         };
         // long labels while they fit, short ones in narrow windows
-        let run_long = format!("Run (Simulation Live - {:.1}x)", self.view.speed);
-        let run_short = format!("Running {:.1}x", self.view.speed);
-        let needed = g.text_width(&run_long, FS) + g.text_width(&link.0, FS) + 700.0;
+        let speed = speed_text(self.view.speed);
+        let run_long = format!("Run (Simulation Live - {speed}x)");
+        let run_short = format!("Running {speed}x");
+        let needed = g.text_width(&run_long, FS) + g.text_width(&link.0, FS) + 790.0;
         let run_label = if !running {
             "Run".to_string()
         } else if needed <= w {
@@ -534,7 +549,8 @@ impl App {
             None,
             self.probe_tool.then_some(pal.accent2),
             Action::ProbeTool,
-        );
+        ) + 6.0;
+        x += self.ctrl_button(g, hits, x, "Examples", None, None, Action::Examples);
         // the link pill, right-aligned
         let lw = g.text_width(&link.0, FS) + 22.0;
         let lx = w - PAD - lw;
@@ -950,15 +966,16 @@ impl App {
         let sim = if v.building {
             "Simulation: Compiling…".to_string()
         } else if v.running {
+            let speed = speed_text(v.speed);
             if self.fps > 0.5 {
-                format!("Simulation: Running {:.1}x ({:.0} FPS)", v.speed, self.fps)
+                format!("Simulation: Running {speed}x ({:.0} FPS)", self.fps)
             } else {
-                format!("Simulation: Running {:.1}x", v.speed)
+                format!("Simulation: Running {speed}x")
             }
-        } else if self.fps > 0.5 {
-            format!("Simulation: Paused ({:.0} FPS)", self.fps)
+        } else if self.project.parts.is_empty() {
+            "Simulation: Idle (0% sim CPU)".to_string()
         } else {
-            "Simulation: Paused · Idle (0% CPU)".to_string()
+            "Simulation: Paused (0% sim CPU)".to_string()
         };
         let link = match &self.link {
             Some(l) if l.clients() > 0 => "Linked to lowlvl-cli".to_string(),
@@ -971,7 +988,12 @@ impl App {
             link,
         ];
         if self.telemetry.ram > 0 {
-            segs.push(format!("CPU: {:.1}%", self.telemetry.cpu));
+            // paused, the window is not redrawn, so a figure would go stale
+            segs.push(if v.running {
+                format!("CPU: {:.1}%", self.telemetry.cpu)
+            } else {
+                String::new()
+            });
             segs.push(format!(
                 "RAM: {:.1} MB",
                 self.telemetry.ram as f64 / 1048576.0
@@ -1020,6 +1042,83 @@ impl App {
                     v.push(item("Fit Canvas".into(), false, Action::ResetZoom));
                     v
                 }
+                Dropdown::Timebase => {
+                    let now = self.scope.window;
+                    let mut v: Vec<MenuItem> = TIMEBASES
+                        .iter()
+                        .enumerate()
+                        .map(|(i, ms)| {
+                            let on =
+                                now.is_some_and(|w| (w as f32 * 100.0 / ms - 1.0).abs() < 0.01);
+                            let label = if *ms < 1.0 {
+                                format!("{:.0} µs/div", ms * 1000.0)
+                            } else {
+                                format!("{ms:.0} ms/div")
+                            };
+                            item(label, on, Action::Timebase(i as u8))
+                        })
+                        .collect();
+                    v.push(item(
+                        "Auto-fit the signal".into(),
+                        now.is_none(),
+                        Action::Timebase(u8::MAX),
+                    ));
+                    v
+                }
+                Dropdown::Trigger => {
+                    let s = &self.scope;
+                    let t = &s.trigger;
+                    let set = |t| Action::Trigger(t);
+                    let mut v: Vec<MenuItem> = (0..4u8)
+                        .map(|c| {
+                            item(
+                                format!("Channel CH{}", c + 1),
+                                t.channel == usize::from(c),
+                                set(TriggerSet::Channel(c)),
+                            )
+                        })
+                        .collect();
+                    for (label, slope) in
+                        [("Rising ↗", Slope::Rising), ("Falling ↘", Slope::Falling)]
+                    {
+                        v.push(item(
+                            label.into(),
+                            t.slope == slope,
+                            set(TriggerSet::Slope(slope)),
+                        ));
+                    }
+                    for (label, sweep) in [
+                        ("Auto", Sweep::Auto),
+                        ("Single-Shot", Sweep::Single),
+                        ("Free-Run", Sweep::Free),
+                    ] {
+                        v.push(item(
+                            label.into(),
+                            s.sweep == sweep,
+                            set(TriggerSet::Sweep(sweep)),
+                        ));
+                    }
+                    for (label, mv) in [
+                        ("Level 50 % of the signal", 0u16),
+                        ("Level 0.8 V", 800),
+                        ("Level 1.65 V", 1650),
+                        ("Level 2.5 V", 2500),
+                    ] {
+                        let on = t.level.map_or(0, |v| (v * 1000.0).round() as u16) == mv;
+                        v.push(item(label.into(), on, set(TriggerSet::Level(mv))));
+                    }
+                    v
+                }
+                Dropdown::Speed => SPEEDS
+                    .iter()
+                    .map(|s| {
+                        item(
+                            format!("{}× real time", speed_text(f32::from(*s) / 100.0)),
+                            (self.view.speed * 100.0).round() as u8 == *s,
+                            Action::Speed(*s),
+                        )
+                    })
+                    .collect(),
                 Dropdown::Grid => {
                     let s = &self.settings;
                     vec![
@@ -1087,6 +1186,9 @@ impl App {
                 ),
                 ("Pan / zoom", "middle-drag or Space+drag · wheel or pinch"),
                 ("Rotate / flip", "R / F"),
+                ("Resize a part", "drag a corner of the selection · + / -"),
+                ("Move without its parts", "Shift+drag a breadboard"),
+                ("Examples", "E"),
                 ("Duplicate", "Ctrl+D"),
                 ("Undo / redo", "Ctrl+Z / Ctrl+Shift+Z"),
                 ("Delete", "Del, Backspace or right-click a wire"),
@@ -1120,6 +1222,9 @@ impl App {
                 g.text(x + 196.0, ry, FS, pal.fg, &v, Align::Left);
             }
             g.pop_region();
+        }
+        if self.examples {
+            self.examples_browser(g, hits);
         }
         if self.confirm.is_some() {
             let (w, h) = (420.0f32.min(self.size.0 - 40.0), 132.0);
@@ -1173,24 +1278,148 @@ impl App {
         }
         if let Some((text, _, err)) = self.toast.clone() {
             let c = self.canvas_rect();
-            let w = (g.text_width(&text, FS) + 28.0).min(c.2 - 40.0);
-            let x = c.0 + (c.2 - w) / 2.0;
-            let y = c.1 + c.3 - 46.0;
+            // measured and wrapped, so that it never leaves the canvas
+            let lines = g.wrap_text_to_px(&text, FS, (c.2 - 48.0).clamp(60.0, 560.0));
+            let widest = lines
+                .iter()
+                .map(|l| g.text_width(l, FS))
+                .fold(0.0, f32::max);
+            let w = widest + 28.0;
+            let h = lines.len() as f32 * 17.0 + 13.0;
+            let x = (c.0 + (c.2 - w) / 2.0).max(c.0 + 4.0);
+            let y = c.1 + c.3 - 16.0 - h;
             g.rounded(
                 x,
                 y,
                 w,
-                30.0,
+                h,
                 8.0,
                 if err { pal.error } else { pal.elev },
                 0.97,
             );
-            g.rounded_stroke(x, y, w, 30.0, 8.0, pal.border, 1.0);
-            g.push_region((x, y, w, 30.0), "toast");
+            g.rounded_stroke(x, y, w, h, 8.0, pal.border, 1.0);
+            g.push_region((x, y, w, h), "toast");
             let fg = if err { Rgb(255, 255, 255) } else { pal.fg };
-            g.text_fit(x + 14.0, y + 8.0, FS, fg, &text, w - 30.0);
+            for (i, l) in lines.iter().enumerate() {
+                g.text(x + 14.0, y + 7.0 + i as f32 * 17.0, FS, fg, l, Align::Left);
+            }
             g.pop_region();
         }
+    }
+
+    /// What an empty canvas offers; clicks beside it reach the canvas.
+    pub fn quick_start_card(&self, g: &mut Gfx, hits: &mut Hits, c: (f32, f32, f32, f32)) {
+        let pal = self.pal;
+        let (w, h) = (380.0f32.min(c.2 - 20.0), 216.0);
+        let (x, y) = (c.0 + (c.2 - w) / 2.0, c.1 + (c.3 - h) / 2.0);
+        g.rounded(x, y, w, h, 12.0, pal.panel, 0.9);
+        g.rounded_stroke(x, y, w, h, 12.0, pal.border, 1.0);
+        g.push_region((x, y, w, h), "quick start");
+        g.text(
+            x + w / 2.0,
+            y + 16.0,
+            FS + 3.0,
+            pal.fg,
+            "Start a circuit",
+            Align::Center,
+        );
+        let hint = g.fit("or drag a part from the palette", SMALL, w - 20.0);
+        g.text(
+            x + w / 2.0,
+            y + 38.0,
+            SMALL,
+            pal.muted,
+            &hint,
+            Align::Center,
+        );
+        let plus: Icon = |g, x, y, s, c| {
+            g.rect(x, y + s * 0.42, s, s * 0.16, c);
+            g.rect(x + s * 0.42, y, s * 0.16, s, c);
+        };
+        let folder: Icon = |g, x, y, s, c| {
+            g.rounded(x, y + s * 0.08, s * 0.5, s * 0.4, 1.0, c, 1.0);
+            g.rounded(x, y + s * 0.24, s * 1.15, s * 0.7, 1.5, c, 1.0);
+        };
+        let rows: [(&str, Icon, Action); 3] = [
+            ("Start Blank Canvas", plus, Action::Blank),
+            ("Open Example Circuit…", folder, Action::Examples),
+            ("Open Saved Circuit (.lsim)", folder, Action::Open),
+        ];
+        for (i, (label, icon, action)) in rows.into_iter().enumerate() {
+            let r = (x + 20.0, y + 64.0 + i as f32 * 46.0, w - 40.0, 38.0);
+            let hover = inside(r, self.mouse.0, self.mouse.1);
+            let fill = if hover { pal.selection } else { pal.elev };
+            g.rounded(r.0, r.1, r.2, r.3, 8.0, fill, 1.0);
+            let edge = if hover { pal.accent } else { pal.border };
+            g.rounded_stroke(r.0, r.1, r.2, r.3, 8.0, edge, 1.0);
+            icon(g, r.0 + 14.0, r.1 + 12.5, 13.0, pal.accent);
+            let label = g.fit(label, FS, r.2 - 56.0);
+            g.text(r.0 + 42.0, r.1 + 11.5, FS, pal.fg, &label, Align::Left);
+            hits.buttons.push((r.0, r.1, r.2, r.3, action));
+        }
+        g.pop_region();
+    }
+
+    /// The examples browser.
+    fn examples_browser(&self, g: &mut Gfx, hits: &mut Hits) {
+        let pal = self.pal;
+        let n = templates::EXAMPLES.len() as f32;
+        let row = ((self.size.1 - 90.0) / n).clamp(30.0, 46.0);
+        let (w, h) = (620.0f32.min(self.size.0 - 40.0), row * n + 62.0);
+        let (x, y) = ((self.size.0 - w) / 2.0, ((self.size.1 - h) / 2.0).max(4.0));
+        g.rounded(0.0, 0.0, self.size.0, self.size.1, 0.0, Rgb(0, 0, 0), 0.45);
+        g.rounded(x, y, w, h, 10.0, pal.elev, 1.0);
+        g.rounded_stroke(x, y, w, h, 10.0, pal.border, 1.0);
+        g.push_region((x, y, w, h), "examples");
+        g.text(
+            x + 18.0,
+            y + 15.0,
+            FS + 2.0,
+            pal.accent,
+            "Example circuits",
+            Align::Left,
+        );
+        let close = (x + w - 36.0, y + 9.0, 26.0, 26.0);
+        if inside(close, self.mouse.0, self.mouse.1) {
+            g.rounded(close.0, close.1, close.2, close.3, 5.0, pal.selection, 1.0);
+        }
+        g.text(
+            x + w - 23.0,
+            y + 14.0,
+            FS + 2.0,
+            pal.muted,
+            "×",
+            Align::Center,
+        );
+        hits.modal_area = (x, y, w, h);
+        hits.modal
+            .push((close.0, close.1, close.2, close.3, Action::Examples));
+        for (i, e) in templates::EXAMPLES.iter().enumerate() {
+            let r = (x + 10.0, y + 46.0 + i as f32 * row, w - 20.0, row - 2.0);
+            if inside(r, self.mouse.0, self.mouse.1) {
+                g.rounded(r.0, r.1, r.2, r.3, 6.0, pal.selection, 1.0);
+            }
+            let ready = e.program != templates::Program::None;
+            let c = if ready { pal.ok } else { pal.border };
+            g.circle(r.0 + 13.0, r.1 + r.3 / 2.0, 4.0, c, 1.0);
+            let two = row >= 40.0;
+            let top = if two { 5.0 } else { r.3 / 2.0 - 8.0 };
+            let title = g.fit(e.title, FS, r.2 - 40.0);
+            g.text(r.0 + 28.0, r.1 + top, FS, pal.fg, &title, Align::Left);
+            if two {
+                let about = g.fit(e.about, SMALL, r.2 - 40.0);
+                g.text(
+                    r.0 + 28.0,
+                    r.1 + 23.0,
+                    SMALL,
+                    pal.muted,
+                    &about,
+                    Align::Left,
+                );
+            }
+            hits.modal.push((r.0, r.1, r.2, r.3, Action::Template(i)));
+        }
+        g.pop_region();
     }
 
     /// The oscilloscope / logic overlay in the canvas' corner.
@@ -1227,33 +1456,19 @@ impl App {
             hits.scope_grip = (0.0, 0.0, 0.0, 0.0);
             return;
         }
-        let (px, py, pw, ph) = (x + 8.0, y + 26.0, w - 16.0, h - 34.0);
-        let grid = border.mix(bg, 0.45);
-        for i in 0..=8 {
-            g.rect(px + pw * i as f32 / 8.0, py, 1.0, ph, grid);
-        }
-        for i in 0..=4 {
-            g.rect(px, py + ph * i as f32 / 4.0, pw, 1.0, grid);
-        }
-        let window = self.scope_ms as f64 / 1000.0 * 10.0;
-        let (t0, t1, _) = self.scope_span(window);
-        let vmax = 5.5f32;
-        let active: Vec<usize> = (0..4).filter(|c| !self.view.scope[*c].is_empty()).collect();
-        for &ch in &active {
-            let pts = crate::views::trace(
-                &self.view.scope[ch],
-                t0,
-                window,
-                px,
-                pw,
-                pw * g.scale,
-                |v| py + ph - 2.0 - (v / vmax).clamp(0.0, 1.0) * (ph - 4.0),
-            );
-            g.polyline(&pts, CHANNEL[ch], 1.6, 1.0);
-        }
+        let below = self.scope_controls(g, hits, (x + 8.0, y + 26.0, w - 16.0), SMALL - 0.5);
+        let (px, py) = (x + 8.0, below + 6.0);
+        let (pw, ph) = (w - 16.0, (y + h - 8.0 - py).max(12.0));
+        self.scope_plot(g, (px, py, pw, ph), bg, (10, 3));
+        let active = self.active_channels();
         if active.is_empty() {
+            let probed = self.project.parts.iter().any(|p| p.part == "scope-probe");
             let lines = g.wrap_text_to_px(
-                "Turn on Probe (control bar) and click a pin or wire to attach Ch1–Ch4.",
+                if probed {
+                    "Press Run (F5) to see the probed signals."
+                } else {
+                    "Turn on Probe (control bar) and click a pin or wire to attach Ch1–Ch4."
+                },
                 SMALL,
                 pw - 16.0,
             );
@@ -1269,11 +1484,11 @@ impl App {
             }
         }
         for (i, &ch) in active.iter().enumerate() {
-            let ly = py + 4.0 + i as f32 * 15.0;
+            let ly = py + 9.0 + i as f32 * 15.0;
             if ly + SMALL > py + ph {
                 break;
             }
-            let label = self.channel_label(ch, t0, t1);
+            let label = self.channel_label(ch);
             let label = g.fit(&label, SMALL - 0.5, pw - 12.0);
             let lw = g.text_width(&label, SMALL - 0.5);
             g.rounded(px + 3.0, ly - 1.0, lw + 8.0, 14.0, 3.0, bg, 1.0);
@@ -1357,6 +1572,13 @@ impl App {
                     format!("{}°", p.rot as u32 * 90),
                     Some("rot"),
                 ));
+                if d.kind != Kind::Breadboard {
+                    rows.push(field(
+                        "Size %",
+                        format!("{:.0}", p.scale * 100.0),
+                        Some("scale"),
+                    ));
+                }
                 rows.push(field(
                     "Locked",
                     if p.locked { "yes" } else { "no" }.into(),
@@ -1489,7 +1711,7 @@ impl App {
             Sel::None => {
                 rows.extend(help(
                     g,
-                    "Nothing selected.\n\nDrag a part from the palette onto the breadboard, or click a card to drop it in the middle of the view. Click a pin to start a wire, click empty space to add a corner, and click another pin to finish.\n\nRun the simulation with F5, then press buttons and turn knobs. Turn on Probe and click a pin or wire to watch it on the scope.\n\nWheel zooms, middle-drag or Space-drag pans. R rotates, F flips, Del deletes, N adds a note.",
+                    "Nothing selected.\n\nDrag a part from the palette onto the breadboard, or click a card to drop it in the middle of the view. Drag a corner of a selected part to resize it. Click a pin to start a wire, click empty space to add a corner, and click another pin to finish.\n\nRun the simulation with F5, then press buttons and turn knobs. Turn on Probe and click a pin or wire to watch it on the scope.\n\nWheel zooms, middle-drag or Space-drag pans. R rotates, F flips, Del deletes, N adds a note.",
                 ));
             }
         }
@@ -1668,9 +1890,9 @@ mod tests {
         let mut pix = Pixmap::new(a.size.0 as u32, a.size.1 as u32).unwrap();
         a.audit = Some(Vec::new());
         // twice: the first frame lays out hit areas the second one uses
-        a.render(&mut pix, 1.0);
+        a.render(pix.as_mut(), 1.0);
         a.audit = Some(Vec::new());
-        a.render(&mut pix, 1.0);
+        a.render(pix.as_mut(), 1.0);
         a.audit
             .take()
             .unwrap()
@@ -1698,7 +1920,26 @@ mod tests {
                     ("a wire", Box::new(move |a| a.sel = Sel::Wire(wire))),
                     ("a note", Box::new(move |a| a.sel = Sel::Note(note))),
                     ("the File menu", Box::new(|a| a.menu = Some(0))),
-                    ("the Tools menu", Box::new(|a| a.menu = Some(5))),
+                    ("the Examples menu", Box::new(|a| a.menu = Some(5))),
+                    ("the Tools menu", Box::new(|a| a.menu = Some(6))),
+                    ("the examples browser", Box::new(|a| a.examples = true)),
+                    (
+                        "a long message",
+                        Box::new(|a| {
+                            a.toast(
+                                "Could not find lowlvl-cli: choose its executable once and lowlvl-sim remembers it in sim.toml, or install it with the script on the website",
+                                true,
+                            );
+                        }),
+                    ),
+                    (
+                        "the trigger dropdown",
+                        Box::new(|a| a.dropdown = Some(Dropdown::Trigger)),
+                    ),
+                    (
+                        "the timebase dropdown",
+                        Box::new(|a| a.dropdown = Some(Dropdown::Timebase)),
+                    ),
                     (
                         "the zoom dropdown",
                         Box::new(|a| a.dropdown = Some(Dropdown::Zoom)),
@@ -1721,6 +1962,8 @@ mod tests {
                     a.dropdown = None;
                     a.theme_picker = false;
                     a.shortcuts = false;
+                    a.examples = false;
+                    a.toast = None;
                     set(&mut a);
                     let bad = overflows(&mut a);
                     assert!(

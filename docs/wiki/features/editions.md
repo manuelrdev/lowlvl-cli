@@ -38,7 +38,7 @@ Debuggers and other tools that need a terminal ask you to use lowlvl-cli instead
 lowlvl-sim is a separate download: a circuit and microcontroller simulator that either edition can flash with `Ctrl+U`. It is drawn on the CPU too. See the [Circuit Simulator guide](wiki:guides/circuit-simulator).
 
 ```sh
-lowlvl-sim                 # open the simulator (Blink template)
+lowlvl-sim                 # open the simulator (empty circuit)
 lowlvl-sim circuit.lsim    # open a saved circuit
 lowlvl-sim --legacy        # 1x, 30 FPS mode for older machines
 ```
