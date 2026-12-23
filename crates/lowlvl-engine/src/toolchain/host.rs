@@ -154,6 +154,10 @@ impl HostBuild {
     }
 
     pub async fn compile(&self) -> Result<HostBuildResult, ProcError> {
+        // Linkers do not create folders. If this fails, their message says so.
+        if let Some(dir) = self.output.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
         let output = self.command().run().await?;
         let diagnostics = DiagnosticSet::new(parse_gcc(&output.stderr, Source::Compiler));
         let exe = (output.success() && self.output.is_file()).then(|| self.output.clone());
@@ -332,5 +336,25 @@ mod tests {
         let back: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap();
         assert_eq!(back.as_array().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn compile_creates_the_output_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path().join("cache/cpp-runs/average");
+        let b = HostBuild {
+            compiler: HostCompiler {
+                family: CompilerFamily::Gcc,
+                cc: "/no/such/compiler".into(),
+                cxx: "/no/such/compiler".into(),
+            },
+            sources: vec![dir.path().join("average.cpp")],
+            output: output.clone(),
+            std: None,
+            flags: vec![],
+            include_dirs: vec![],
+        };
+        assert!(b.compile().await.is_err());
+        assert!(output.parent().unwrap().is_dir());
     }
 }

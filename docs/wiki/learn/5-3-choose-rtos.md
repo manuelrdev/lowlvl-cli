@@ -33,6 +33,8 @@ Yes. While A waits, it does not need the processor, so B runs. When A's time is 
 ## Run
 
 :::lab
+You need a C compiler and CMake. `lowlvl-cli setup-cpp` offers to install what is missing.
+
 1. Press [[Alt+Shift+R]] for the RTOS Manager. Under **OS Setup**, install **FreeRTOS**.
 2. Go to **Home → New C/C++ or RTOS Project → RTOS Project → FreeRTOS**.
 3. Choose the simulator target for your computer and press [[Ctrl+U]].

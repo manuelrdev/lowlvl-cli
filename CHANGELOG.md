@@ -44,6 +44,7 @@ section matching the tag as the GitHub release notes.
 - lowlvl-sim no longer calls Lowlvl Dark by the name of a theme that is not installed. It says so at startup, and the theme list marks such themes *not installed*.
 - lowlvl-sim: small labels in Fritzing Classic Light, and the text of banners and buttons in all themes, are easier to read. The link button also fits the smallest window.
 - Wiki on phones: the closed menu no longer casts a shadow on the page or takes keyboard focus. "Reduce motion" now also applies to the wiki's menus.
+- Running or debugging a single C or C++ file works on a fresh install. The build failed because its output folder was never created.
 - Playground: "Sensor → plotter" opens its own sketch again instead of `sensor.cpp`.
 - The website shows its measured numbers and the playground its real theme from the first paint, also without JavaScript.
 - Board logs and saved Plotter captures always get a readable UTC date in their file name. On Windows a slow PowerShell could leave a plain number instead.
