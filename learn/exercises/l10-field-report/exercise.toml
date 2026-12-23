@@ -1,0 +1,119 @@
+id = "l10-field-report"
+title = "Read the reports from the field"
+level = 10
+order = 35
+category = "firmware"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Your thermostat is in 500 homes. Six problems come back. For each, choose the change
+that removes the cause, not the symptom.
+
+1. After a thunderstorm some devices have forgotten their setpoint. The power failed
+   while a new one was being saved.
+     a) save more often   b) two slots with a checksum and a counter
+     c) a larger EEPROM
+2. When the power comes back, the heater relay clicks once before the program starts.
+     a) switch it off earlier in main()   b) a delay at the start
+     c) a pull-down resistor at the transistor
+3. The sensor cable breaks. The reading becomes -45.0 and the heater runs without end.
+     a) treat an impossible value or a missing answer as a fault and switch off
+     b) repeat the last good value forever   c) ignore values below 0
+4. One device in 500 hangs once a month. Nobody knows why yet.
+     a) feed the watchdog in the timer interrupt
+     b) feed it only when every part has reported, and store the reason for the reset
+     c) restart every night
+5. The new version works on your desk. In the field it runs with the old settings, whose
+   layout was different.
+     a) store a version number with the settings and check it
+     b) ask the users to reset   c) never change the layout
+6. The code for four sensors was copied four times. A bug was fixed in three of them.
+     a) copy it again   b) one driver, and a structure or an object for each sensor
+     c) one sensor less
+
+Then three numbers:
+
+7. An EEPROM cell survives 100000 writes. The setpoint is saved every minute, always
+   into the same cell. After how many days is the limit reached?
+8. You save only when the value has changed, 6 times a day on average. How many years
+   does the same cell last now?
+9. A hang that needs 49.7 days to appear points to one variable type for the
+   milliseconds. How many bits does it have?
+"""
+hints = [
+  "Ask of each change: would the problem still be possible afterwards? If yes, it treats only the symptom.",
+  "Before the program runs, only hardware can hold an output. 100000 writes / 1440 per day. 2^32 milliseconds are how many days?",
+  "b, c, a, b, a, b. 69 days, or 46 years with 6 writes a day. 4294967296 ms / 86400000 = 49.7 days.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers (EEPROM)"
+pages = "pp. 844-850"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers (watchdog timer)"
+pages = "pp. 844-850"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.6.9 Pullup and Pulldown Resistors"
+pages = "from p. 779"
+
+[[test_harness.question]]
+id = "setpoint"
+name = "1. Lost setpoint"
+accept = ["b"]
+nudge = "Which copy is valid while you write?"
+
+[[test_harness.question]]
+id = "relay"
+name = "2. Relay at power-on"
+accept = ["c"]
+nudge = "What controls the pin before main()?"
+
+[[test_harness.question]]
+id = "cable"
+name = "3. Broken cable"
+accept = ["a"]
+nudge = "What is the safe state of a heater?"
+
+[[test_harness.question]]
+id = "hang"
+name = "4. Rare hang"
+accept = ["b"]
+nudge = "You want to survive it and to learn from it"
+
+[[test_harness.question]]
+id = "layout"
+name = "5. Old settings"
+accept = ["a"]
+nudge = "How can the program tell them apart?"
+
+[[test_harness.question]]
+id = "copies"
+name = "6. Four copies"
+accept = ["b"]
+nudge = "How many places should a fix need?"
+
+[[test_harness.question]]
+id = "days"
+name = "7. Days until the limit"
+value = 69.4444444444
+tolerance = 0.02
+nudge = "Writes per day?"
+
+[[test_harness.question]]
+id = "years"
+name = "8. Years with 6 writes a day"
+value = 45.6621004566
+tolerance = 0.02
+nudge = "Days first, then years"
+
+[[test_harness.question]]
+id = "width"
+name = "9. Bits of the variable"
+value = 32
+tolerance = 0.001
+nudge = "2^n milliseconds are 49.7 days"

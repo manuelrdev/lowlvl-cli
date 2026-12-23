@@ -1,0 +1,166 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Break the branch",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "dc-supply",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "9.0"
+   }
+  },
+  {
+   "uid": 2,
+   "part": "resistor",
+   "x": 24,
+   "y": 4,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "680",
+    "watts": "0.5"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 24,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1000"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 16,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "resistor",
+   "x": 8,
+   "y": 4,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 6,
+   "a": {
+    "uid": 1,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 5,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 7,
+   "a": {
+    "uid": 5,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 8,
+   "a": {
+    "uid": 5,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 4,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 9,
+   "a": {
+    "uid": 4,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 3,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 10,
+   "a": {
+    "uid": 2,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 3,
+    "pin": "2"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 11,
+   "a": {
+    "uid": 3,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  }
+ ],
+ "notes": [
+  {
+   "uid": 12,
+   "x": 8,
+   "y": -1,
+   "w": 28,
+   "h": 3,
+   "text": "Meter for the total, then R1 = 680 Ω"
+  },
+  {
+   "uid": 13,
+   "x": 8,
+   "y": 17,
+   "w": 28,
+   "h": 3,
+   "text": "Meter in series with R2 = 1 kΩ"
+  }
+ ],
+ "next_uid": 14
+}

@@ -1,0 +1,57 @@
+id = "l6-why-does-it-hang"
+title = "Find out why the program hangs"
+level = 6
+order = 58
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["clock.h", "clock.c"]
+problem = """
+This firmware worked while it was compiled for debugging. With optimization it
+hangs in wait_ms() forever. And a colleague found two more mistakes that show only
+now and then. Repair clock.c:
+
+- clock_init() starts Timer 1 with an interrupt every 1 ms
+- clock_ms() returns the milliseconds since the start
+- wait_ms(ms) returns after that time
+
+The checker measures the time, and it looks at the three places where this kind of
+code usually fails: what the compiler may assume, what an interrupt can tear apart,
+and off-by-one errors in the timer.
+"""
+hints = [
+  "Look at the code as the compiler does: nothing in the loop changes the variable, so why read it again?",
+  "The counter needs volatile. It has 32 bits, the processor reads 8 at a time, and the handler may run in between. The timer counts from 0 to OCR1A, both included.",
+  "static volatile uint32_t ms_count; OCR1A = 249; and in clock_ms(): uint32_t t; ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { t = ms_count; } return t;",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (interrupts)"
+pages = "pp. 542.e39-542.e43 (online chapter)"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (timers, interrupts)"
+pages = "pp. 542.e29-542.e30, 542.e39-542.e43 (online chapter)"
+
+[[rules]]
+file = "clock.c"
+require = ["volatile", "ATOMIC_BLOCK"]
+forbid = ["__attribute__", "#pragma"]
+why = "the counter is shared safely with the interrupt handler"
+
+[test_harness]
+target = "atmega328p"
+sources = ["clock.c"]
+tests = ["main.c"]
+
+[[test_harness.step]]
+name = "wait_ms() returns"
+run_ms = 100
+toggles = { pin = 13, min = 9, max = 11 }
+
+[[test_harness.step]]
+name = "it waits exactly 10 ms"
+clear = true
+run_ms = 2000
+period = { pin = 13, ms = 20.0, tolerance = 0.001 }

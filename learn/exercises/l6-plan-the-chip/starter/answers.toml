@@ -1,0 +1,9 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+top = "TODO"                  # question 1: a number
+steps = "TODO"                # question 2: a number
+ocr = "TODO"                  # question 3: a number
+ubrr = "TODO"                 # question 4: a number
+error = "TODO"                # question 5: in %
+load = "TODO"                 # question 6: in %
+pulses = "TODO"               # question 7: a number
+shared = "TODO"               # question 8: a, b or c

@@ -1,0 +1,7 @@
+period = "2.04 ms"
+frequency = "490 Hz"
+high = "1.02 ms"
+duty = "50 %"
+vpp1 = "5 V"
+vpp2 = "2.5 V"
+together = "yes"

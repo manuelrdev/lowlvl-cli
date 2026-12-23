@@ -1,0 +1,11 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+button_gpio9 = "TODO"         # question 1: yes or no
+gpio27 = "TODO"               # question 2: one word
+lower = "TODO"                # question 3: in ohm
+pin_volts = "TODO"            # question 4: in V
+fan_switch = "TODO"           # question 5: pin, mosfet or resistor
+fan_part = "TODO"             # question 6: one word
+gate = "TODO"                 # question 7: gnd or 3v3
+led = "TODO"                  # question 8: in ohm
+rail = "TODO"                 # question 9: in A or mA
+heat = "TODO"                 # question 10: in W

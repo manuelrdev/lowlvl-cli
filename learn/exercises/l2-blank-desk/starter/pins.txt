@@ -1,0 +1,13 @@
+ESP32-C6 - PINS THAT MATTER FOR THIS DESIGN (short extract; check the datasheet
+of your own board before you wire it)
+
+  GPIO0 to GPIO6     free, can also measure analog voltages (GPIO4, 5: strapping)
+  GPIO7              free
+  GPIO8, 9, 15       strapping pins, read at reset. GPIO9 low = boot loader
+  GPIO12, 13         USB of the board
+  GPIO16, 17         UART0, used for messages
+  GPIO18 to GPIO23   free on many boards
+  GPIO24 to GPIO30   connected to the flash chip, do not use
+
+  Supply 3.3 V. No pin may see more than 3.6 V.
+  Peak current with radio on: 350 mA

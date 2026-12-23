@@ -1,0 +1,10 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+setpoint = "TODO"             # question 1: a, b or c
+relay = "TODO"                # question 2: a, b or c
+cable = "TODO"                # question 3: a, b or c
+hang = "TODO"                 # question 4: a, b or c
+layout = "TODO"               # question 5: a, b or c
+copies = "TODO"               # question 6: a, b or c
+days = "TODO"                 # question 7: a number
+years = "TODO"                # question 8: a number
+width = "TODO"                # question 9: a number

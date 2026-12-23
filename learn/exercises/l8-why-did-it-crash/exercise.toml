@@ -1,0 +1,100 @@
+id = "l8-why-did-it-crash"
+title = "Read a crash report"
+level = 8
+order = 68
+category = "processors"
+mode = "measurement"
+starter_files = ["crash.txt", "answers.toml"]
+problem = """
+A RISC-V board printed this and stopped. crash.txt has the report, the symbol table and
+the disassembly of one function. Find out what happened without running anything.
+
+1. What was the processor doing when it failed: load, store or fetch?
+2. In which function?
+3. Which address did it try to read?
+4. Which register held that address?
+5. That register was loaded one instruction earlier. Which member of the structure is
+   it: offset, values or count?
+6. Was the pointer to the structure itself zero: yes or no?
+7. From which function was it called?
+8. Which address does the return go to?
+9. What does the fix belong to?
+     a) the C library   b) the code that fills in the structure, and a check for a
+     missing pointer   c) the linker script
+"""
+hints = [
+  "mepc is the instruction that failed, mcause says why, mtval is the address it used. ra tells you where the call came from.",
+  "mcause 5 is a load access fault. Look up mepc in the disassembly and read which register stands in the brackets. The structure starts with offset at 0, then values at 4, then count at 8.",
+  "lw a4, 0(a5) with a5 = 0. a5 came from 4(a0), so values was never set. a0 is 0x20000400 and fine. ra lies between the start of main and the next symbol.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.4.7 Interpreting Machine Language Code"
+pages = "pp. 342-343"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.6.2 Exceptions, §9.3.8 Interrupts (the mechanism behind preemption)"
+pages = "pp. 356-359, 542.e39-542.e43"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.7 Function Calls"
+pages = "pp. 320-330"
+
+[[test_harness.question]]
+id = "doing"
+name = "1. What it was doing"
+accept = ["load", "a load"]
+nudge = "Look up mcause 5"
+
+[[test_harness.question]]
+id = "function"
+name = "2. Function"
+accept = ["first_value"]
+nudge = "Where does mepc point?"
+
+[[test_harness.question]]
+id = "address"
+name = "3. Address it used"
+value = 0
+tolerance = 0.001
+nudge = "mtval"
+
+[[test_harness.question]]
+id = "register"
+name = "4. Register with the address"
+accept = ["a5"]
+nudge = "The register in the brackets"
+
+[[test_harness.question]]
+id = "member"
+name = "5. Member of the structure"
+accept = ["values"]
+nudge = "It lies 4 bytes after the start"
+
+[[test_harness.question]]
+id = "null"
+name = "6. Pointer to the structure zero"
+accept = ["no"]
+nudge = "Which register holds the first argument?"
+
+[[test_harness.question]]
+id = "caller"
+name = "7. Caller"
+accept = ["main"]
+nudge = "Between which two symbols does ra lie?"
+
+[[test_harness.question]]
+id = "back"
+name = "8. Return address"
+value = 2147484328
+tolerance = 1e-09
+nudge = "One register holds it"
+
+[[test_harness.question]]
+id = "fix"
+name = "9. Place for the fix"
+accept = ["b"]
+nudge = "Who should have set the pointer?"

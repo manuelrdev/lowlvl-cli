@@ -1,0 +1,15 @@
+ESP32-S3 - PINS THAT MATTER FOR THIS DESIGN (short extract; check the datasheet of
+your own board before you wire it)
+
+  GPIO0, 3, 45, 46   strapping pins, read at reset. GPIO0 low = boot loader
+  GPIO1 to GPIO10    can measure analog voltages with ADC1 (GPIO3: strapping)
+  GPIO11 to GPIO18   free. ADC2, which shares its hardware with the radio
+  GPIO19, 20         USB of the board
+  GPIO21             free
+  GPIO26 to GPIO32   connected to the flash chip, do not use
+  GPIO33 to GPIO37   used by octal flash or PSRAM on some modules
+  GPIO38 to GPIO42   free, also JTAG
+  GPIO43, 44         UART0, used for messages
+
+  Supply 3.3 V. The pins do not tolerate 5 V. Converter: 12 bits, 0 to 4095.
+  PWM: any output pin can carry it. I2C: any pin, chosen in the program.

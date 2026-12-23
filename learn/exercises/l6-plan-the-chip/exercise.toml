@@ -1,0 +1,114 @@
+id = "l6-plan-the-chip"
+title = "Blank desk: share out the timers"
+level = 6
+order = 55
+category = "microcontrollers"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A fan controller on an ATmega328P (16 MHz, no Arduino library). It needs:
+
+  - a PWM of 25 kHz for the fan, the rate that 4-wire fans expect
+  - a time base of 1 ms
+  - a pulse input from the fan's speed sensor
+  - a serial port with 38400 baud
+  - an analog input for a knob
+
+The chip has Timer 0 (8 bits), Timer 1 (16 bits, TOP in ICR1, output OC1A on PB1) and
+Timer 2 (8 bits).
+
+1. Timer 1 makes the PWM in fast PWM mode without prescaler. Which TOP (ICR1) gives
+   25 kHz?
+2. How many different duty steps does that allow, from 0 up to TOP?
+3. Timer 0 makes the time base with a prescaler of 64 in CTC mode. Which value for
+   OCR0A gives 1 ms?
+4. The serial port uses normal speed (divide by 16). Which UBRR0 comes closest to
+   38400 baud?
+5. How large is the error of the real baud rate, in percent (without sign)?
+6. The 1 ms handler takes 80 clock cycles. Which share of the processor is that?
+7. The speed sensor gives 2 pulses per turn. At 3000 turns per minute, how many
+   pulses arrive per second?
+8. A handler counts them, the main program reads the 16-bit counter. Which two things
+   does the counter need? Answer with the letter.
+     a) static and const   b) volatile and an atomic read   c) register and inline
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapters 16-bit Timer/Counter1 and USART0",
+]
+hints = [
+  "Every timer divides the clock twice: by the prescaler and by TOP + 1. Write that as one formula and solve it for what you need.",
+  "TOP = clock / (prescaler x frequency) - 1. UBRR = clock / (16 x baud) - 1, rounded. Then put the rounded value back in to get the real rate.",
+  "16 MHz / 25 kHz = 640. 16 MHz / 64 / 1000 = 250. 16 MHz / (16 x 38400) = 26.04, so UBRR0 = 25 and the real rate is 38462. 80 of 16000 cycles.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (pulse-width modulation)"
+pages = "pp. 542.e34-542.e37 (online chapter)"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.6 Timers"
+pages = "pp. 542.e29-542.e30 (online chapter)"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O (UART)"
+pages = "pp. 542.e23-542.e29 (online chapter)"
+
+[[test_harness.question]]
+id = "top"
+name = "1. ICR1 for 25 kHz"
+value = 639
+tolerance = 0.0001
+nudge = "Counting starts at 0"
+
+[[test_harness.question]]
+id = "steps"
+name = "2. Steps of the duty cycle"
+value = 640
+tolerance = 0.0001
+nudge = "0 counts too"
+
+[[test_harness.question]]
+id = "ocr"
+name = "3. OCR0A for 1 ms"
+value = 249
+tolerance = 0.0001
+nudge = "Counting starts at 0"
+
+[[test_harness.question]]
+id = "ubrr"
+name = "4. UBRR0 for 38400 baud"
+value = 25
+tolerance = 0.0001
+nudge = "Round to the nearest whole number"
+
+[[test_harness.question]]
+id = "error"
+name = "5. Error of the baud rate"
+value = 0.16
+unit = "%"
+tolerance = 0.05
+nudge = "Compare the real rate with 38400"
+
+[[test_harness.question]]
+id = "load"
+name = "6. Share of the 1 ms handler"
+value = 0.5
+unit = "%"
+tolerance = 0.01
+nudge = "Cycles in 1 ms at 16 MHz?"
+
+[[test_harness.question]]
+id = "pulses"
+name = "7. Pulses per second"
+value = 100
+tolerance = 0.001
+nudge = "Turns per second first"
+
+[[test_harness.question]]
+id = "shared"
+name = "8. What the counter needs"
+accept = ["b"]
+nudge = "The compiler and the 8-bit bus can both spoil the value"

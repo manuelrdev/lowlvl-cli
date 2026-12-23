@@ -1,0 +1,57 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Time constant",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "dc-supply",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 2,
+   "part": "resistor",
+   "x": 12,
+   "y": 6,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "220"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "capacitor",
+   "x": 24,
+   "y": 8,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "farads": "0.00001"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "scope-probe",
+   "x": 30,
+   "y": 12,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "channel": "1"
+   }
+  }
+ ],
+ "wires": [],
+ "notes": [],
+ "next_uid": 5
+}

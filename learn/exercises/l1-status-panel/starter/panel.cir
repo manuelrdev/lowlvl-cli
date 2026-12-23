@@ -1,0 +1,7 @@
+# Name  node  node  value
+V1  bat   0    9
+# TODO: red LED D1 and its resistor
+# TODO: green LED D2 and its resistor
+# TODO: divider with the output node sense
+R1  bat   red  TODO
+D1  red   0    vf=2.0

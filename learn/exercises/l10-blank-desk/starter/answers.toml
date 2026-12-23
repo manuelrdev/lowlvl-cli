@@ -1,0 +1,11 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+chip = "TODO"                 # question 1: a name
+rail = "TODO"                 # question 2: in A or mA
+converter = "TODO"            # question 3: in A or mA
+adapter = "TODO"              # question 4: in A or mA
+heat = "TODO"                 # question 5: in W or mW
+gate = "TODO"                 # question 6: one word
+capacitors = "TODO"           # question 7: a number
+return = "TODO"               # question 8: a, b or c
+trace = "TODO"                # question 9: in V or mV
+first = "TODO"                # question 10: a, b or c

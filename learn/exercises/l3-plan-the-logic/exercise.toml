@@ -1,0 +1,100 @@
+id = "l3-plan-the-logic"
+title = "Blank desk: plan a door alarm"
+level = 3
+order = 55
+category = "digital"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+You are asked for a door alarm on an ATmega328P: a door contact, an ARM button, an
+LED, a buzzer and a temperature sensor for frost warnings. Plan the data before
+you write a line of C. Use the types uint8_t, int8_t, uint16_t, int16_t, uint32_t
+and int32_t, and always choose the smallest one that cannot overflow.
+
+1. The contact closes to ground when the door is shut. The pin has a pull-up.
+   What does the pin read when the door is open: 0 or 1?
+2. The temperature is stored in tenths of a degree, from -40.0 to 85.0. Type?
+3. A 10-bit reading (0 to 1023) is multiplied by 5000 before it is divided. Type
+   of the product?
+4. Seconds since the last alarm, up to 24 hours. Type?
+5. The alarm is off, waiting 10 s for you to leave, armed, or ringing. How many
+   states does the state machine have?
+6. How many bits does a variable need at least to hold that state?
+7. The alarm rings when it is armed AND the door is open. `armed` and `door` are
+   0 or 1, and `door` is the raw pin from question 1. Which expression is right?
+     a) armed && !door    b) armed && door    c) armed || door
+8. The pin is read every 10 ms. The contact bounces for up to 4 ms. How many equal
+   readings in a row are needed to be sure, so that one bad reading never counts?
+"""
+hints = [
+  "Write down the smallest and the largest value of each quantity first. The type follows from that.",
+  "uint16_t ends at 65535, int16_t runs from -32768 to 32767. A day has 86400 seconds. A closed contact pulls the pin to ground.",
+  "1023 x 5000 is over 5 million. Four states need two bits. Two equal readings that are 10 ms apart cannot both fall into a bounce of 4 ms.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.4 Variables, §C.5 Operators"
+pages = "pp. 545.e7-545.e14"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.1 Switches (debouncing)"
+pages = "pp. 874-878"
+
+[[test_harness.question]]
+id = "open_reads"
+name = "1. Pin with the door open"
+value = 1
+tolerance = 0.001
+nudge = "The pull-up decides when nothing else does"
+
+[[test_harness.question]]
+id = "temperature"
+name = "2. Type for the temperature"
+accept = ["int16_t"]
+nudge = "-400 to 850"
+
+[[test_harness.question]]
+id = "product"
+name = "3. Type for the product"
+accept = ["uint32_t"]
+nudge = "Calculate the largest product"
+
+[[test_harness.question]]
+id = "seconds"
+name = "4. Type for the seconds"
+accept = ["uint32_t"]
+nudge = "How many seconds does a day have?"
+
+[[test_harness.question]]
+id = "states"
+name = "5. Number of states"
+value = 4
+tolerance = 0.001
+nudge = "Count the situations in the sentence"
+
+[[test_harness.question]]
+id = "bits"
+name = "6. Bits for the state"
+value = 2
+tolerance = 0.001
+nudge = "n bits hold 2^n values"
+
+[[test_harness.question]]
+id = "expression"
+name = "7. Condition for ringing"
+accept = ["b"]
+nudge = "What does the raw pin read when the door is open?"
+
+[[test_harness.question]]
+id = "readings"
+name = "8. Equal readings in a row"
+value = 2
+tolerance = 0.001
+nudge = "Can two readings 10 ms apart hit the same bounce?"

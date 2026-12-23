@@ -1,0 +1,8 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+a = "TODO"                    # question 1: in ohm
+b = "TODO"                    # question 2: in ohm
+c = "TODO"                    # question 3: in ohm
+d = "TODO"                    # question 4: a value, or OL
+d_fault = "TODO"              # question 5: open or short
+e = "TODO"                    # question 6: in ohm
+e_part = "TODO"               # question 7: R1 or R2

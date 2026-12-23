@@ -1,0 +1,52 @@
+id = "l3-fan-controller"
+title = "Turn a requirement into code"
+level = 3
+order = 70
+category = "digital"
+mode = "host-c"
+starter_files = ["fan.h", "fan.c"]
+problem = """
+The end of Level 3: number types, logic and a state machine in one module. This is
+what the customer wrote:
+
+"The fan starts at 30 degrees and stops at 27, so that it does not switch all the
+time. If the sensor is broken, the fan must run, to be safe. Holding the button
+runs the fan as well."
+
+Write fan.c. The hardware: a sensor on a 10-bit converter, a button to ground with a
+pull-up, a MOSFET that switches the fan when its pin is high.
+
+- fan_tenths(raw): the voltage is raw x 5000 / 1024 mV. The sensor gives 500 mV at
+  0 degrees and 10 mV more for each degree, so 1 mV is one tenth of a degree.
+  Calculate with integers. A raw value of 0 gives -500.
+- fan_step(now, tenths): a reading below -400 or above 1250 is impossible, so the
+  sensor is broken: FAN_FAULT. Otherwise FAN_ON from 300 upwards and FAN_OFF from 270
+  downwards. In between, FAN_ON and FAN_OFF stay as they are. A valid reading ends
+  FAN_FAULT; in between, the fan then keeps running (FAN_ON).
+- fan_pin(now, button_pin): true in FAN_ON and FAN_FAULT, and while the button is
+  held.
+"""
+hints = [
+  "Three small functions, three separate questions: what is the number, what is the state, what does the pin do? None of them needs the other two.",
+  "The product raw x 5000 does not fit into 16 bits, and an int may have only 16 bits on the target. In fan_step, check for a broken sensor first. A held button reads false.",
+  "int32_t mv = (int32_t)raw * 5000 / 1024; return (int16_t)(mv - 500); For the middle range: return now == FAN_OFF ? FAN_OFF : FAN_ON;",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§4.7 A Estrutura de Seleção Múltipla Switch"
+pages = "PDF pp. 145-151"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.3 High-Power Digital Outputs (thermostat with hysteresis)"
+pages = "p. 879"
+
+[test_harness]
+sources = ["fan.c"]
+tests = ["test_fan.c"]

@@ -1,0 +1,105 @@
+id = "l8-choose-the-chip"
+title = "Blank desk: choose the processor"
+level = 8
+order = 65
+category = "processors"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A hearing test device filters sound: 16000 samples per second through a filter with 64
+steps. Each step multiplies two numbers and adds the result. It sends its results over
+Wi-Fi. Three boards are on the shelf. The cycles per filter step are measured values
+that you may take as given:
+
+    Chip          Core            Clock     Cycles per step   Logic   Radio
+    ATmega328P    8-bit AVR        16 MHz   25                5 V     no
+    ESP32-C6      32-bit RISC-V   160 MHz    8                3.3 V   Wi-Fi
+    STM32F411     32-bit Arm      100 MHz    2                3.3 V   no
+
+1. How many cycles does the ATmega328P have between two samples?
+2. How many does the filter need on it?
+3. Can the ATmega328P do the job: yes or no?
+4. Which share of the ESP32-C6 does the filter take, in percent?
+5. And of the STM32F411?
+6. Which chip do you choose, if there is room for only one?
+7. A plain RV32I core has no multiply instruction. A software multiplication takes 40
+   cycles and the rest of the step 6. How many cycles does the filter need per sample
+   there?
+8. Which letter in the name of an instruction set (RV32I..C) says that it can
+   multiply?
+"""
+hints = [
+  "A processor has clock / sample rate cycles for each sample. Compare that with what the work needs.",
+  "16 MHz / 16 kHz = 1000 cycles. The filter needs 64 steps times the cycles per step. Then look at the other requirement in the first paragraph.",
+  "ATmega328P: 1600 needed, 1000 available. ESP32-C6: 512 of 10000. STM32F411: 128 of 6250. Only one of them has a radio. RV32I: 64 x 46. M stands for multiply.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.2 Logical, Shift, and Multiply Instructions"
+pages = "pp. 308-311"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§7.3 Single-Cycle Processor"
+pages = "pp. 397-413"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers"
+pages = "pp. 844-863"
+
+[[test_harness.question]]
+id = "available"
+name = "1. Cycles per sample, ATmega328P"
+value = 1000
+tolerance = 0.001
+nudge = "Clock / sample rate"
+
+[[test_harness.question]]
+id = "needed"
+name = "2. Cycles for the filter, ATmega328P"
+value = 1600
+tolerance = 0.001
+nudge = "64 steps"
+
+[[test_harness.question]]
+id = "avr"
+name = "3. Can it do the job"
+accept = ["no"]
+nudge = "Compare the two numbers"
+
+[[test_harness.question]]
+id = "c6"
+name = "4. Load of the ESP32-C6"
+value = 5.12
+unit = "%"
+tolerance = 0.02
+nudge = "512 of how many cycles?"
+
+[[test_harness.question]]
+id = "stm32"
+name = "5. Load of the STM32F411"
+value = 2.048
+unit = "%"
+tolerance = 0.03
+nudge = "128 of how many cycles?"
+
+[[test_harness.question]]
+id = "choice"
+name = "6. Your chip"
+accept = ["esp32-c6", "esp32c6", "c6"]
+nudge = "Speed is not the only requirement"
+
+[[test_harness.question]]
+id = "software"
+name = "7. Filter without a multiplier"
+value = 2944
+tolerance = 0.001
+nudge = "64 x (40 + 6)"
+
+[[test_harness.question]]
+id = "letter"
+name = "8. Letter for multiplication"
+accept = ["m"]
+nudge = "See the instruction set of the ESP32-C6: RV32IMAC"

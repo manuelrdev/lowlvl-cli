@@ -1,0 +1,8 @@
+available = "1000"
+needed = "1600"
+avr = "no"
+c6 = "5.1 %"
+stm32 = "2.05 %"
+choice = "ESP32-C6"
+software = "2944"
+letter = "M"

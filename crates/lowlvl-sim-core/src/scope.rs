@@ -515,6 +515,32 @@ mod tests {
         assert!(span >= 5.0, "{span}");
     }
 
+    /// What the lesson on time constants asks for: Single, then Reset and Run.
+    #[test]
+    fn a_single_sweep_keeps_the_whole_charging_curve() {
+        let mut p = Panel::default();
+        p.apply(Settings {
+            sweep: Sweep::Single,
+            ..Default::default()
+        });
+        p.clear();
+        for i in 0..4000u32 {
+            let t = f64::from(i) * 1e-4;
+            let v = 5.0 * (1.0 - (-t / 0.022).exp());
+            p.scope.push(&one(t, v as f32, false));
+            if i % 550 == 0 {
+                p.refresh();
+            }
+        }
+        p.refresh();
+        let trace = &p.shown.traces[0];
+        let at = |v: f32| trace.iter().find(|s| s.1 >= v).map(|s| s.0);
+        let (start, tau) = (trace[0], at(3.16).unwrap());
+        assert!(start.1 < 0.5, "the start is on the screen: {start:?}");
+        assert!((tau - 0.022).abs() < 0.001, "63 % after RC: {tau}");
+        assert!(trace.last().unwrap().1 > 4.7, "{:?}", trace.last());
+    }
+
     #[test]
     fn falling_edges_analog_crossings_and_noise() {
         let mut s = Scope::default();

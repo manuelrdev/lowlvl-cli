@@ -1,0 +1,10 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+smallest = "TODO"             # question 1: in ohm
+largest = "TODO"              # question 2: in ohm
+choice = "TODO"               # question 3: in ohm
+together = "TODO"             # question 4: in ohm
+second = "TODO"               # question 5: in hex
+wire = "TODO"                 # question 6: in hex
+picture = "TODO"              # question 7: in s or ms
+spi_wires = "TODO"            # question 8: a number
+five_volts = "TODO"           # question 9: divider, shifter or nothing

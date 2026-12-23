@@ -1,0 +1,11 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+case_1 = "TODO"               # question 1
+case_2 = "TODO"               # question 2
+case_3 = "TODO"               # question 3
+case_4 = "TODO"               # question 4
+case_5 = "TODO"               # question 5
+case_6 = "TODO"               # question 6
+case_7 = "TODO"               # question 7
+cure = "TODO"                 # question 8: one word
+order = "TODO"                # question 9: a, b or c
+watchdog = "TODO"             # question 10: yes or no

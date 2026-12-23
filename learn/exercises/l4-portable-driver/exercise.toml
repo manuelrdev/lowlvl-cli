@@ -1,0 +1,52 @@
+id = "l4-portable-driver"
+title = "Write a driver that fits any board"
+level = 4
+order = 80
+category = "digital"
+mode = "host-c"
+starter_files = ["probe.h", "probe.c"]
+problem = """
+The end of Level 4: pointers, structures, masks and byte order in a driver as you would
+write it at work. The driver gets the bus as a function pointer. So it runs on any
+chip, and you can test it on your computer without hardware.
+
+The datasheet of the (invented) temperature probe:
+
+    Register   Name     Content
+    0x00       ID       always 0x5A
+    0x01       STATUS   bit 3 READY, the other bits are reserved (may be 0 or 1)
+    0x02 0x03  TEMP     signed 16 bits, high byte first, unit 1/16 degree
+
+Write probe.c:
+
+- probe_init(): stores read, ctx and offset, then checks the ID
+- probe_tenths(): reads STATUS. If READY is 0, the value is old: PROBE_NOT_READY.
+  Otherwise reads both bytes of TEMP in ONE call, converts to tenths of a degree
+  (x 10 / 16, C division), adds the offset and stores the result.
+- If read() returns false, return PROBE_NO_ANSWER. *tenths changes only if the
+  result is PROBE_OK.
+"""
+hints = [
+  "Each step can fail. Check after each one and return at once; the last line is the good case.",
+  "Test READY with a mask, not with ==. Put the two bytes together as unsigned, then convert to int16_t, then calculate in int32_t.",
+  "uint8_t b[2]; if (!p->read(p->ctx, 0x02, b, 2)) return PROBE_NO_ANSWER; int16_t raw = (int16_t)(uint16_t)((b[0] << 8) | b[1]); *tenths = (int16_t)((int32_t)raw * 10 / 16 + p->offset);",
+]
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§7.11 Ponteiros para Funções"
+pages = "PDF from p. 338"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§10.5 Usando Estruturas com Funções"
+pages = "PDF pp. 468-469"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.6 Odds and Ends (big-endian and little-endian)"
+pages = "pp. 355-356"
+
+[test_harness]
+sources = ["probe.c"]
+tests = ["test_probe.c"]

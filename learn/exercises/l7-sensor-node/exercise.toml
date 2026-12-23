@@ -1,0 +1,58 @@
+id = "l7-sensor-node"
+title = "Run two sensors from one C++ driver"
+level = 7
+order = 70
+category = "protocols"
+mode = "host-cpp"
+starter_files = ["node.hpp", "node.cpp"]
+problem = """
+The end of Level 7. In l7-sht31-driver you wrote a driver in C for one sensor. Now there
+are two on the same bus. This is where C++ pays off: each object carries its bus and
+its address, and the calling code cannot mix them up. The bus itself stays a plain C
+structure.
+
+Complete node.hpp (crc8) and node.cpp:
+
+- crc8(): polynomial 0x31, start value 0xFF, high bit first, usable at compile time
+- Sht31::read_once(): writes 24 00, reads 6 bytes: temperature high, low, CRC, then
+  humidity high, low, CRC. Checks both CRCs. Fills `out` only if everything is right.
+      tenths  = -450 + 1750 x raw / 65535
+      percent = 100 x raw / 65535        (integer division in both)
+- Sht31::read(): after BadCrc it tries once more. NoAnswer is returned at once.
+- mean_tenths(): the mean of all sensors that answer with Ok, C division. If none
+  does, it returns NoAnswer and leaves `out` alone.
+
+No heap, no exceptions, no virtual functions.
+"""
+references = [
+  "SHT3x-DIS datasheet (Sensirion)",
+]
+hints = [
+  "Build it from the inside out: the CRC first, then one reading, then the repetition, then the mean. Each step has its own checks.",
+  "In C++17 a constexpr function may contain loops and variables. 1750 x 65535 needs 32 bits. Keep the sum of the mean in an int32_t and count the sensors that answered.",
+  "Status s = read_once(out); return s == Status::BadCrc ? read_once(out) : s; and for the CRC: crc ^= data[i]; then 8 times crc = (crc & 0x80) ? (crc << 1) ^ 0x31 : crc << 1; as uint8_t.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§10.5 Usando Estruturas com Funções"
+pages = "PDF pp. 468-469"
+
+[[book_refs]]
+book = "Digital Design, 6th ed. (Mano, Ciletti)"
+section = "§3.8 Exclusive-OR Function (parity, the simplest check)"
+pages = "PDF pp. 224-233"
+
+[[rules]]
+file = "node.cpp"
+forbid = ["new ", "malloc", "virtual"]
+why = "the driver needs no heap"
+
+[test_harness]
+sources = ["node.cpp"]
+tests = ["test_node.cpp"]

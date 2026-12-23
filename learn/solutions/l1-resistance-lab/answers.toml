@@ -1,0 +1,7 @@
+a = "470 ohm"
+b = "3.2 kohm"
+c = "600 ohm"
+d = "OL"
+d_fault = "open"
+e = "1 kohm"
+e_part = "R2"

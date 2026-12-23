@@ -1,0 +1,8 @@
+highest = "MOTOR"
+lowest = "DISPLAY"
+load = "55 %"
+queue = "58"
+stack = "1000 bytes"
+handler = "a"
+connection = "queue"
+malloc = "no"

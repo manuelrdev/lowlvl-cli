@@ -1,0 +1,53 @@
+id = "l4-c-and-cpp-driver"
+title = "One driver in C and in C++"
+level = 4
+order = 68
+category = "digital"
+mode = "host-cpp"
+starter_files = ["out_c.h", "out.hpp"]
+problem = """
+The same output driver, twice. In C a driver is a structure and functions that
+take a pointer to it. In C++ the structure and its functions become a class. The
+class must not cost more, and it should make a mistake harder.
+
+A board has several outputs. Some are active low: the relay switches on when its pin
+is 0. Complete both files.
+
+out_c.h, the C driver
+- out_init(o, port, bit, active_low): stores the settings and switches the output
+  off
+- out_set(o, on): changes only its own bit of *port
+- out_is_on(o): reads the port back
+
+out.hpp, the C++ driver
+- enum class Polarity { ActiveHigh, ActiveLow }
+- class Output with constructor Output(port, bit, polarity), where port is a
+  volatile uint8_t &. The constructor switches the output off.
+- on(), off() and is_on(). is_on() is const.
+- the class stores no more than the C structure
+- only the three functions are public; the data is private
+"""
+hints = [
+  "Write the C version first. The C++ version contains the same three lines, only the pointer o becomes this.",
+  "An output is on when its bit differs from the active_low setting. Build the mask with 1u << bit and leave the other bits as they are.",
+  "bool level = on != o->active_low; if (level) *o->port = (uint8_t)(*o->port | m); else *o->port = (uint8_t)(*o->port & ~m); is_on: ((*port >> bit) & 1) != active_low.",
+]
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§10.5 Usando Estruturas com Funções"
+pages = "PDF pp. 468-469"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§10.9 Operadores de Manipulação de Bits"
+pages = "PDF pp. 477-486"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (general-purpose I/O)"
+pages = "pp. 542.e5-542.e9 (online chapter)"
+
+[test_harness]
+sources = []
+tests = ["test_out.cpp"]

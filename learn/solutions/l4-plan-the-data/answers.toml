@@ -1,0 +1,7 @@
+size = "8"
+samples = "128"
+time = "1280 s"
+compact = "255"
+place = "static"
+padding = "3"
+parameter = "c"

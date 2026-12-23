@@ -1,0 +1,75 @@
+id = "l2-time-constant-lab"
+title = "Read a time constant from the screen"
+level = 2
+order = 25
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["rc.lsim"]
+problem = """
+rc.lsim has a 5 V supply, a resistor, a 10 uF capacitor and a scope probe, all
+loose:
+
+    lowlvl open l2-time-constant-lab
+
+1. Wire supply +, resistor, capacitor and supply - into one loop.
+2. Connect the tip of the probe (CH1) to the node between resistor and capacitor.
+3. The resistor has 220 ohm. Choose a value that gives a time constant of 22 ms.
+4. Set 10 ms per division and Single, then press Reset and Run. The scope draws
+   the curve once and keeps it.
+5. Read the time at which the voltage reaches 63.2 % of 5 V, which is 3.16 V.
+   That time is R x C.
+
+Save the circuit and check it.
+"""
+hints = [
+  "After one time constant a charging capacitor has reached 63.2 % of the final voltage, whatever R, C and the supply are.",
+  "R = time constant / C. Write C as 10e-6 F and the time as 22e-3 s.",
+  "22 ms / 10 uF = 2200 ohm. Wires: + to resistor pin 1, resistor pin 2 to capacitor pin 1, capacitor pin 2 to -, probe tip to capacitor pin 1.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§10.5 Transients in Capacitive Networks: The Charging Phase"
+pages = "pp. 414-421"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.23.8 RC Time Constant"
+pages = "pp. 105-107"
+
+[[book_refs]]
+book = "Make: Electronics (Platt)"
+section = "Experiment 9, Time and Capacitors"
+pages = "from p. 68"
+
+[test_harness]
+file = "rc.lsim"
+run_ms = 200
+
+[[test_harness.parts]]
+kind = "capacitor"
+min = 1
+max = 1
+
+[[test_harness.expect]]
+name = "after 22 ms the voltage is at 63 %"
+quantity = "volts"
+at = "ch1"
+at_ms = 22
+value = 3.16
+tolerance = 0.04
+
+[[test_harness.expect]]
+name = "after 44 ms it is at 86 %"
+quantity = "volts"
+at = "ch1"
+at_ms = 44
+value = 4.32
+tolerance = 0.03
+
+[[test_harness.expect]]
+name = "in the end it reaches 5 V"
+quantity = "volts"
+at = "ch1"
+value = 5.0
+tolerance = 0.01

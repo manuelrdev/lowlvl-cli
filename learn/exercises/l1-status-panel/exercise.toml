@@ -1,0 +1,103 @@
+id = "l1-status-panel"
+title = "Design a battery status panel"
+level = 1
+order = 50
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["panel.cir"]
+problem = """
+Level 1 comes together here. Design the front panel of a device that runs from a
+9 V battery. Nobody gives you the values: work them out, then write panel.cir.
+
+Requirements
+- V1 is the 9 V battery, from node `bat` to ground.
+- D1 is a red LED (forward voltage 2.0 V), D2 a green one (2.2 V). Each carries
+  8 mA to 12 mA, with its own resistor.
+- A voltage divider makes 3.0 V (within 3 %) at the node `sense` for a
+  measuring input. It takes less than 0.5 mA.
+- The battery delivers less than 25 mA in total.
+
+Your parts drawer: 330, 470, 560, 680, 820, 1k, 3.3k, 4.7k, 6.8k, 10k and 22k. You may
+use a value more than once.
+
+Work like this: write down the voltage across each resistor, then its current,
+then its value. Choose the nearest one in the drawer and calculate back.
+"""
+hints = [
+  "Three independent paths hang on the battery: red LED, green LED, divider. Solve each on its own. Their currents add up.",
+  "An LED resistor gets the battery voltage minus the LED voltage. For the divider, the upper part needs twice the resistance of the lower part, and both together more than 18 kohm.",
+  "(9 - 2.0) V / 10 mA = 700 ohm and (9 - 2.2) V / 10 mA = 680 ohm, so 680 ohm fits both. For the divider take 10k + 10k above and 10k below. An LED line looks like this: D1 red 0 vf=2.0",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.7 Voltage Division in a Series Circuit"
+pages = "pp. 150-153"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.5 Kirchhoff's Current Law"
+pages = "from p. 205"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.12.2 to §2.12.4, resistors in parallel and series"
+pages = "pp. 52-60"
+
+[[book_refs]]
+book = "Make: Electronics (Platt)"
+section = "Experiment 4, Varying the Voltage"
+pages = "from p. 18"
+
+[test_harness]
+file = "panel.cir"
+
+[[test_harness.parts]]
+kind = "V"
+min = 1
+max = 1
+
+[[test_harness.parts]]
+kind = "D"
+min = 2
+max = 2
+
+[[test_harness.parts]]
+kind = "R"
+min = 4
+values = [330, 470, 560, 680, 820, 1000, 3300, 4700, 6800, 10000, 22000]
+
+[[test_harness.expect]]
+name = "the battery has 9 V"
+quantity = "volts"
+at = "bat"
+value = 9.0
+tolerance = 0.001
+
+[[test_harness.expect]]
+name = "the red LED carries 8 mA to 12 mA"
+quantity = "amps"
+at = "D1"
+min = 0.008
+max = 0.012
+
+[[test_harness.expect]]
+name = "the green LED carries 8 mA to 12 mA"
+quantity = "amps"
+at = "D2"
+min = 0.008
+max = 0.012
+
+[[test_harness.expect]]
+name = "sense sits at 3.0 V"
+quantity = "volts"
+at = "sense"
+value = 3.0
+tolerance = 0.03
+
+[[test_harness.expect]]
+name = "the battery delivers less than 25 mA"
+quantity = "amps"
+at = "V1"
+min = 0.016
+max = 0.025

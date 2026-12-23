@@ -1,0 +1,8 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+current = "TODO"              # question 1: in A
+times = "TODO"                # question 2: a plain number
+part = "TODO"                 # question 3
+shows = "TODO"                # question 4: a value, or OL
+volts = "TODO"                # question 5: yes or no
+replacement = "TODO"          # question 6: with unit
+jack = "TODO"                 # question 7

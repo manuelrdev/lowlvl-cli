@@ -1,0 +1,128 @@
+id = "l2-blank-desk"
+title = "Blank desk: sensor, button, fan and display"
+level = 2
+order = 70
+category = "electronics"
+mode = "datasheet"
+starter_files = ["pins.txt", "answers.toml"]
+problem = """
+On your desk: a board with an ESP32-C6, a sensor with a 0 V to 5 V output, a
+push button, a 12 V fan (150 mA), a red LED and an I2C OLED (3.3 V, 20 mA). A 12 V
+supply feeds everything. pins.txt lists the pins. Decide before you wire.
+
+1. A colleague proposes the button on GPIO9. Holding it during a reset has a side
+   effect. Is GPIO9 a good choice: yes or no?
+2. The same person puts the LED on GPIO27. What is connected there already?
+3. The sensor's 5 V must become at most 3.3 V. The upper divider resistor is
+   10 kohm. Which is the largest value for the lower one: 10k, 15k, 18k or 22k?
+4. What voltage does the pin see then, with 5 V from the sensor?
+5. What switches the fan: the pin itself (pin), a logic-level MOSFET (mosfet)
+   or a resistor (resistor)?
+6. Which part goes across the fan for the moment it is switched off?
+7. At reset the pins float. The gate needs a resistor so that the fan stays off.
+   Does it go to "gnd" or to "3v3"?
+8. The LED drops 2.0 V and should get 4 mA from a 3.3 V pin. Which resistor?
+9. How much current does the 3.3 V rail need at the peak, with radio, display and
+   LED?
+10. A linear regulator would make 3.3 V from 12 V. How much power would it turn
+   into heat at that current?
+"""
+references = [
+  "ESP32-C6 datasheet (Espressif), chapters Pins and Electrical Characteristics",
+  "ESP-IDF Programming Guide, GPIO & RTC GPIO (Espressif)",
+]
+hints = [
+  "Go through the pins first, then the voltages, then the currents, then the heat. That order finds the expensive mistakes early.",
+  "A divider gives 5 V x R2 / (10k + R2). A pin delivers a few milliamperes, the fan needs 150. A regulator burns (input - output) x current.",
+  "18k gives 5 x 18 / 28 = 3.21 V, 22k would give 3.44 V. The LED needs (3.3 - 2.0) V / 4 mA. The rail carries 350 + 20 + 4 mA, and the regulator would drop 8.7 V: far too hot, so use a switching converter.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.7 Voltage Division in a Series Circuit"
+pages = "pp. 150-153"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.3 High-Power Digital Outputs"
+pages = "pp. 879-883"
+
+[[book_refs]]
+book = "Electronic Devices, Conventional Current Version (Floyd)"
+section = "§9-6 MOSFET Digital Switching"
+pages = "from p. 465"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.6.9 Pullup and Pulldown Resistors"
+pages = "from p. 779"
+
+[[test_harness.question]]
+id = "button_gpio9"
+name = "1. Button on GPIO9"
+accept = ["no"]
+nudge = "What does the chip do when GPIO9 is low at reset?"
+
+[[test_harness.question]]
+id = "gpio27"
+name = "2. What is on GPIO27"
+accept = ["flash", "the flash", "flash chip", "the flash chip"]
+nudge = "See the last line of the pin list"
+
+[[test_harness.question]]
+id = "lower"
+name = "3. Lower divider resistor"
+value = 18000
+unit = "ohm"
+tolerance = 0.001
+nudge = "Calculate the output for each of the four"
+
+[[test_harness.question]]
+id = "pin_volts"
+name = "4. Voltage at the pin"
+value = 3.21428571429
+unit = "V"
+tolerance = 0.01
+nudge = "5 V x lower / (upper + lower)"
+
+[[test_harness.question]]
+id = "fan_switch"
+name = "5. Switch for the fan"
+accept = ["mosfet"]
+nudge = "150 mA at 12 V"
+
+[[test_harness.question]]
+id = "fan_part"
+name = "6. Part across the fan"
+accept = ["diode", "flyback diode", "a diode", "schottky diode"]
+nudge = "A coil keeps its current flowing"
+
+[[test_harness.question]]
+id = "gate"
+name = "7. Gate resistor goes to"
+accept = ["gnd", "ground"]
+nudge = "The gate should be low without a program"
+
+[[test_harness.question]]
+id = "led"
+name = "8. LED resistor"
+value = 325
+unit = "ohm"
+tolerance = 0.03
+nudge = "Voltage across the resistor, divided by the current"
+
+[[test_harness.question]]
+id = "rail"
+name = "9. Current of the 3.3 V rail"
+value = 0.374
+unit = "A"
+tolerance = 0.02
+nudge = "Add the three loads"
+
+[[test_harness.question]]
+id = "heat"
+name = "10. Heat in a linear regulator"
+value = 3.2538
+unit = "W"
+tolerance = 0.03
+nudge = "(12 V - 3.3 V) x current"

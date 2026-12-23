@@ -1,0 +1,9 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+highest = "TODO"              # question 1: a name
+lowest = "TODO"               # question 2: a name
+load = "TODO"                 # question 3: in %
+queue = "TODO"                # question 4: a number
+stack = "TODO"                # question 5: in bytes
+handler = "TODO"              # question 6: a, b or c
+connection = "TODO"           # question 7: queue, delay or global
+malloc = "TODO"               # question 8: yes or no

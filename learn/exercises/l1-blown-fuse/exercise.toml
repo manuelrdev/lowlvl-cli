@@ -1,0 +1,96 @@
+id = "l1-blown-fuse"
+title = "Why did the meter die?"
+level = 1
+order = 36
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A student measures a current with the red lead in the mA jack. Then they turn the
+dial to volts, forget the lead, and touch the two rails of a strong 5 V supply.
+There is a small spark. Since then the current range always shows 0.00 mA.
+
+The current path of the meter has 1.0 ohm, the two leads have 0.2 ohm together.
+The mA jack has a fuse of 400 mA.
+
+1. How much current flowed for a moment?
+2. How many times the rating of the fuse is that?
+3. Which part of the meter failed?
+4. You put the red lead into V, select ohms and touch the probe tip to the
+   inside of the mA jack. A good fuse shows a few ohms. What do you see here?
+5. Does the voltage range still work, with the lead in V: yes or no?
+6. Which fuse goes in: 400 mA, 10 A, or a piece of foil?
+7. Which jack should the red lead have been in when the probes touched the rails?
+"""
+hints = [
+  "Between COM and mA there is almost no resistance. Across a supply, that is a short circuit.",
+  "Use Ohm's law with everything in the loop: the meter's path and both leads. A blown fuse is a gap in the current path only; the voltage range has its own path.",
+  "5 V / 1.2 ohm is a little over 4 A, more than ten times the rating. A gap reads OL. A fuse is replaced by the same type and rating, otherwise the next mistake burns the meter instead.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.3 Multimeters"
+pages = "pp. 571-575"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§2.10 Ammeters and Voltmeters"
+pages = "pp. 58-60"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§4.7 Circuit Breakers, GFCIs, and Fuses"
+pages = "from p. 122"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 4, fuse"
+pages = "from p. 21"
+
+[[test_harness.question]]
+id = "current"
+name = "1. Current for a moment"
+value = 4.16666666667
+unit = "A"
+tolerance = 0.02
+nudge = "Everything in the loop counts, leads too"
+
+[[test_harness.question]]
+id = "times"
+name = "2. Times the fuse rating"
+value = 10.4166666667
+tolerance = 0.03
+nudge = "Divide by 400 mA"
+
+[[test_harness.question]]
+id = "part"
+name = "3. Part that failed"
+accept = ["fuse", "the fuse"]
+nudge = "It is there to fail first"
+
+[[test_harness.question]]
+id = "shows"
+name = "4. Reading at the mA jack"
+accept = ["OL", "O.L", "O.L.", "open", "infinite"]
+nudge = "The path has a gap"
+
+[[test_harness.question]]
+id = "volts"
+name = "5. Voltage range still works"
+accept = ["yes"]
+nudge = "Does the voltage path go through that fuse?"
+
+[[test_harness.question]]
+id = "replacement"
+name = "6. Replacement"
+value = 0.4
+unit = "A"
+tolerance = 0.001
+nudge = "Same type, same rating"
+
+[[test_harness.question]]
+id = "jack"
+name = "7. Right jack for a voltage"
+accept = ["v"]
+nudge = "A voltmeter must have a very high resistance"

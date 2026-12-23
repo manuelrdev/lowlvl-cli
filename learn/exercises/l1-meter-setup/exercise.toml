@@ -1,0 +1,108 @@
+id = "l1-meter-setup"
+title = "Set up a multimeter"
+level = 1
+order = 28
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Before each measurement you choose a jack, a dial position and sometimes a
+button. This meter has these:
+
+    Dial      dcv   acv   ohm   beep   diode   cap   ma   10a   hz
+    Buttons   hold  range  rel  minmax  select
+    Jacks     COM   V (volts, ohms, all others)   mA (fuse 400 mA)   10A (fuse 10 A)
+
+The black lead stays in COM. Answer with one of the words above.
+
+1. You check a 9 V battery. Which dial position?
+2. You want the current of a small motor and have no idea how large it is.
+   Which jack for the red lead?
+3. Is this cable broken inside? You want to hear the answer. Which dial position?
+4. The probes touched together show 0.4 ohm. Which button removes that from the
+   next readings?
+5. You did not press it. A shunt resistor reads 0.9 ohm. What is its real value?
+6. The probes need both hands and you cannot look at the display. Which button
+   keeps the reading?
+7. The supply dips for a moment when the motor starts. Which button catches the
+   lowest value?
+8. The current measurement is done. Into which jack does the red lead go now?
+9. You take a 470 uF capacitor out of a circuit to measure it. What do you do to
+   it first: charge or discharge?
+"""
+hints = [
+  "Ask what the meter has to do: only look at a voltage, let the current flow through itself, or send its own test signal.",
+  "For an unknown current, start with the socket that survives the most. REL sets the present reading to zero. MIN/MAX remembers the extremes, HOLD freezes the display.",
+  "Lead resistance adds to every ohm reading, so subtract it: 0.9 - 0.4. After a current measurement the red lead goes back to V, because the next thing you measure is usually a voltage.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.3 Multimeters"
+pages = "pp. 571-575"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§2.10 Ammeters and Voltmeters"
+pages = "pp. 58-60"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§3.9 Color Coding, §3.12 Ohmmeters"
+pages = "pp. 84-88, 90"
+
+[[test_harness.question]]
+id = "battery"
+name = "1. Dial for a battery"
+accept = ["dcv"]
+nudge = "A battery gives a steady voltage"
+
+[[test_harness.question]]
+id = "unknown_current"
+name = "2. Jack for an unknown current"
+accept = ["10a", "10 a"]
+nudge = "Which socket has the larger fuse?"
+
+[[test_harness.question]]
+id = "cable"
+name = "3. Dial for a broken cable"
+accept = ["beep"]
+nudge = "One position makes a sound"
+
+[[test_harness.question]]
+id = "zero"
+name = "4. Button that removes the lead resistance"
+accept = ["rel"]
+nudge = "It makes the present reading the new zero"
+
+[[test_harness.question]]
+id = "shunt"
+name = "5. Real value of the shunt"
+value = 0.5
+unit = "ohm"
+tolerance = 0.02
+nudge = "The leads are part of the reading"
+
+[[test_harness.question]]
+id = "freeze"
+name = "6. Button that keeps the reading"
+accept = ["hold"]
+nudge = "It freezes the display"
+
+[[test_harness.question]]
+id = "dip"
+name = "7. Button that catches the dip"
+accept = ["minmax", "min/max", "min max"]
+nudge = "It remembers the extremes"
+
+[[test_harness.question]]
+id = "after"
+name = "8. Red lead after a current measurement"
+accept = ["v"]
+nudge = "Which position is safe across a supply?"
+
+[[test_harness.question]]
+id = "capacitor"
+name = "9. First step with the capacitor"
+accept = ["discharge"]
+nudge = "It may still hold a charge"

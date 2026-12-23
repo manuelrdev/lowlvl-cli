@@ -1,0 +1,116 @@
+id = "l2-why-did-it-smoke"
+title = "Why did it fail?"
+level = 2
+order = 80
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Six boards come back to your bench. Read the symptom and the measurement, and
+name the cause. Use each word at most once:
+
+    overvoltage   overcurrent   kickback   floating   decoupling   ground   polarity
+
+1. A 5 V ultrasonic sensor's output goes straight to an ESP32 input. It worked for
+   an hour. Now that input always reads high, and the chip is warm.
+2. A pin drives a relay through a transistor. The transistor dies after a few
+   switch-offs. On its collector the scope shows a spike of 80 V.
+3. A button connects a pin to ground. Pressed, the pin reads low. Released, it
+   reads high or low at random, and a hand nearby changes it.
+4. A chip resets whenever its outputs switch. The scope shows dips of 1 V on its
+   supply pin, each 50 ns long. The regulator's output is steady.
+5. Sensor and controller have their own power supplies. Both supplies are fine,
+   but the serial data is garbage. Between the two minus terminals you measure
+   1.8 V.
+6. An electrolytic capacitor became hot and burst right after the first power-on.
+   Its stripe is on the side of the + rail.
+
+Then two numbers from the repairs:
+
+7. In case 3 you add a 10 kohm pull-up to 3.3 V. How much current flows while the
+   button is pressed?
+8. An indicator LED was connected to a 5 V pin without a resistor. With its 2 V
+   and 25 ohm of pin resistance, how much current tried to flow?
+"""
+hints = [
+  "Ask in each case: which voltage is where it should not be, or which current has no path?",
+  "A coil that is switched off makes a voltage spike. A fast current pulse needs a small capacitor close by. An input without any path to a voltage picks up everything.",
+  "1 too much voltage, 2 the coil, 3 no pull-up, 4 no capacitor at the chip, 5 no common reference, 6 the wrong way round. Then I = V / R twice; the LED leaves 5 - 2 = 3 V.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.2.11 Troubleshooting the Circuits You Build"
+pages = "pp. 570-571"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 9, Relay Coil Voltage Spike"
+pages = "p. 72"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 10, Pullup and Pulldown Resistors"
+pages = "p. 85"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.5.1 Power Supply Decoupling"
+pages = "from p. 756"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.10 Ground Connection Awareness"
+pages = "from p. 160"
+
+[[test_harness.question]]
+id = "case_1"
+name = "1. Warm ESP32"
+accept = ["overvoltage"]
+nudge = "What may this input see at most?"
+
+[[test_harness.question]]
+id = "case_2"
+name = "2. Dead transistor"
+accept = ["kickback"]
+nudge = "What does the coil do when it is switched off?"
+
+[[test_harness.question]]
+id = "case_3"
+name = "3. Random button"
+accept = ["floating"]
+nudge = "What sets the voltage of the open input?"
+
+[[test_harness.question]]
+id = "case_4"
+name = "4. Resets while switching"
+accept = ["decoupling"]
+nudge = "Where do short current pulses come from?"
+
+[[test_harness.question]]
+id = "case_5"
+name = "5. Garbage on the serial line"
+accept = ["ground"]
+nudge = "A voltage always lies between two points"
+
+[[test_harness.question]]
+id = "case_6"
+name = "6. Burst capacitor"
+accept = ["polarity"]
+nudge = "The stripe marks the negative lead"
+
+[[test_harness.question]]
+id = "pullup"
+name = "7. Current through the pull-up"
+value = 0.00033
+unit = "A"
+tolerance = 0.02
+nudge = "3.3 V across 10 kohm"
+
+[[test_harness.question]]
+id = "led"
+name = "8. Current through the LED"
+value = 0.12
+unit = "A"
+tolerance = 0.02
+nudge = "The LED keeps its 2 V"

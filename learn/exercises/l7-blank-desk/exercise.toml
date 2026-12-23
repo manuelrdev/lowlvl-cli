@@ -1,0 +1,122 @@
+id = "l7-blank-desk"
+title = "Blank desk: plan the buses"
+level = 7
+order = 55
+category = "protocols"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+An ESP32-C6 (3.3 V) talks to an OLED display and two SHT31 sensors over I2C at
+400 kHz, and to an SD card and a display controller over SPI. Plan the buses.
+
+The I2C rules: an output may pull at most 3 mA and then guarantees 0.4 V. The rise
+time may be at most 300 ns. Your cables and chips have 150 pF together. For I2C the
+rise time is 0.8473 x R x C.
+
+1. Which is the smallest pull-up resistor allowed at 3.3 V?
+2. Which is the largest?
+3. Which one do you take: 470 ohm, 2.2 kohm or 10 kohm?
+4. Each of the three breakout boards already has 10 kohm pull-ups. What is their
+   value together?
+5. An SHT31 has address 0x44 with its ADDR pin low, 0x45 with ADDR high. Which
+   address does the second sensor get?
+6. Some datasheets print the address byte as it appears on the wire: the 7-bit
+   address, then a 0 for writing. What is that byte for 0x44?
+7. A full picture for the OLED has 1024 bytes. Each byte takes 9 clocks. How long
+   does it take at 400 kHz (ignore the address bytes)?
+8. SPI: how many wires from the controller do two devices need in total, without
+   supply and ground?
+9. A 5 V sensor should join the I2C bus. What goes in between: a divider, a
+   bidirectional level shifter (shifter) or nothing?
+"""
+references = [
+  "I2C-bus specification and user manual, UM10204 (NXP)",
+  "SHT3x-DIS datasheet (Sensirion)",
+]
+hints = [
+  "The pull-up is a compromise: too small, and the outputs cannot pull the line low. Too large, and the edges become slow.",
+  "Smallest: (3.3 V - 0.4 V) / 3 mA. Largest: 300 ns / (0.8473 x 150 pF). Equal resistors in parallel: divide by their number. SPI shares three wires, and each device has its own chip select.",
+  "967 ohm and 2.36 kohm, so 2.2 kohm fits. 0x44 shifted left by one is 0x88. 1024 x 9 / 400000 s. A divider works in one direction only.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5 Interfacing with Microcontrollers (I2C, SPI)"
+pages = "pp. 888-892"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.6.9 Pullup and Pulldown Resistors"
+pages = "from p. 779"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O (SPI)"
+pages = "pp. 542.e14-542.e22 (online chapter)"
+
+[[test_harness.question]]
+id = "smallest"
+name = "1. Smallest pull-up"
+value = 966.666666667
+unit = "ohm"
+tolerance = 0.02
+nudge = "Voltage across the resistor / 3 mA"
+
+[[test_harness.question]]
+id = "largest"
+name = "2. Largest pull-up"
+value = 2360.43904166
+unit = "ohm"
+tolerance = 0.02
+nudge = "Solve the rise time for R"
+
+[[test_harness.question]]
+id = "choice"
+name = "3. Your choice"
+value = 2200
+unit = "ohm"
+tolerance = 0.001
+nudge = "It has to lie between the two limits"
+
+[[test_harness.question]]
+id = "together"
+name = "4. Three times 10 kohm"
+value = 3333.33333333
+unit = "ohm"
+tolerance = 0.02
+nudge = "They are in parallel"
+
+[[test_harness.question]]
+id = "second"
+name = "5. Address of the second sensor"
+value = 69
+tolerance = 0.0001
+nudge = "Two devices on a bus cannot share one"
+
+[[test_harness.question]]
+id = "wire"
+name = "6. Address byte on the wire"
+value = 136
+tolerance = 0.0001
+nudge = "Shift left by one"
+
+[[test_harness.question]]
+id = "picture"
+name = "7. Time for a picture"
+value = 0.02304
+unit = "s"
+tolerance = 0.02
+nudge = "Bits / bits per second"
+
+[[test_harness.question]]
+id = "spi_wires"
+name = "8. Wires for two SPI devices"
+value = 5
+tolerance = 0.001
+nudge = "Three shared ones, and one select per device"
+
+[[test_harness.question]]
+id = "five_volts"
+name = "9. Between 5 V and 3.3 V"
+accept = ["shifter", "level shifter", "bidirectional level shifter"]
+nudge = "Data on SDA flows in both directions"

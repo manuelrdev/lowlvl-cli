@@ -1,0 +1,9 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+case_1 = "TODO"               # question 1
+case_2 = "TODO"               # question 2
+case_3 = "TODO"               # question 3
+case_4 = "TODO"               # question 4
+case_5 = "TODO"               # question 5
+case_6 = "TODO"               # question 6
+pullup = "TODO"               # question 7: in A, mA or uA
+led = "TODO"                  # question 8: in A or mA

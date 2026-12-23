@@ -1,0 +1,8 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+size = "TODO"                 # question 1: a number
+samples = "TODO"              # question 2: a number
+time = "TODO"                 # question 3: in s
+compact = "TODO"              # question 4: a number
+place = "TODO"                # question 5: static, stack or heap
+padding = "TODO"              # question 6: a number
+parameter = "TODO"            # question 7: a, b or c

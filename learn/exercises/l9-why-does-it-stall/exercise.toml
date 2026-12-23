@@ -1,0 +1,118 @@
+id = "l9-why-does-it-stall"
+title = "Why does the system stall?"
+level = 9
+order = 58
+category = "firmware"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Seven field reports from devices with an RTOS. Name each cause, using each word at
+most once:
+
+    inversion   deadlock   overflow   race   starvation   reentrancy   startup
+
+1. Task A holds the I2C lock and waits for the SPI lock. Task B holds the SPI lock and
+   waits for the I2C lock. Both wait forever.
+2. An urgent task waits for a lock that a low-priority task holds. A medium task that
+   needs no lock keeps running, so the low one never gets to release it.
+3. A new printf() with a large local buffer was added to one task. Since then a variable
+   of another task changes by itself.
+4. Two tasks do count = count + 1. After 1000 additions each, count is 1998.
+5. The logging task never runs. A higher-priority task polls a pin in a loop without
+   ever waiting.
+6. On a new board, initialized global variables contain garbage, but only after a
+   power-on, not after loading with the debugger.
+7. Two tasks call the same function, which keeps its result in a static buffer. Now
+   and then one gets the text of the other.
+
+Then decide:
+
+8. What cures case 2: priority inheritance (inheritance), a longer delay (delay) or a
+   larger stack (stack)?
+9. What prevents case 1 for good?
+     a) always take the locks in the same order
+     b) give both tasks the same priority
+     c) check the locks more often
+10. The watchdog of case 5 is fed in a timer interrupt. Does it notice the problem:
+    yes or no?
+"""
+hints = [
+  "Ask of each system: who waits for whom? If nobody waits, which memory is shared, and by whom?",
+  "Reading, adding and writing back are three steps, and a switch can fall in between. The code before main() copies .data from flash. A timer interrupt runs even if every task is stuck.",
+  "1 deadlock, 2 inversion, 3 overflow (the stack), 4 race, 5 starvation, 6 startup, 7 reentrancy. A watchdog must be fed by the tasks it supervises.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.6.2 Exceptions, §9.3.8 Interrupts (the mechanism behind preemption)"
+pages = "pp. 356-359, 542.e39-542.e43"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.5.1 The Memory Map, §6.5.5 Linking"
+pages = "pp. 344-346, 353-355"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.2 Example Microcontrollers (watchdog timer)"
+pages = "pp. 844-850"
+
+[[test_harness.question]]
+id = "case_1"
+name = "1. Two locks"
+accept = ["deadlock"]
+nudge = "Each waits for the other"
+
+[[test_harness.question]]
+id = "case_2"
+name = "2. The urgent task waits"
+accept = ["inversion"]
+nudge = "Priorities work the wrong way round"
+
+[[test_harness.question]]
+id = "case_3"
+name = "3. A variable changes by itself"
+accept = ["overflow"]
+nudge = "Where do large local buffers live?"
+
+[[test_harness.question]]
+id = "case_4"
+name = "4. 1998 instead of 2000"
+accept = ["race"]
+nudge = "Two updates overlapped"
+
+[[test_harness.question]]
+id = "case_5"
+name = "5. The logger never runs"
+accept = ["starvation"]
+nudge = "It gets no processor time"
+
+[[test_harness.question]]
+id = "case_6"
+name = "6. Garbage after power-on"
+accept = ["startup"]
+nudge = "Who fills .data before main()?"
+
+[[test_harness.question]]
+id = "case_7"
+name = "7. The wrong text"
+accept = ["reentrancy"]
+nudge = "The function has one buffer for all callers"
+
+[[test_harness.question]]
+id = "cure"
+name = "8. Cure for case 2"
+accept = ["inheritance", "priority inheritance"]
+nudge = "The holder of the lock has to run"
+
+[[test_harness.question]]
+id = "order"
+name = "9. Prevention for case 1"
+accept = ["a"]
+nudge = "Which one makes the circle impossible?"
+
+[[test_harness.question]]
+id = "watchdog"
+name = "10. Watchdog notices case 5"
+accept = ["no"]
+nudge = "Does the timer interrupt still run?"

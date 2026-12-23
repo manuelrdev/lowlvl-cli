@@ -1,0 +1,10 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+running = "TODO"              # question 1
+once = "TODO"                 # question 2
+ripple = "TODO"               # question 3
+logic = "TODO"                # question 4
+timebase = "TODO"             # question 5: in s, ms or us
+scale = "TODO"                # question 6: in V
+real = "TODO"                 # question 7: in V
+clip = "TODO"                 # question 8
+probe = "TODO"                # question 9

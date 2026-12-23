@@ -1,0 +1,144 @@
+id = "l10-blank-desk"
+title = "Blank desk: design the whole product"
+level = 10
+order = 8
+category = "firmware"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Before the capstone, design the hardware for a product of your own: a greenhouse
+controller that somebody will build on a circuit board. The requirements:
+
+  - Wi-Fi, an SHT31 sensor (I2C, 3.3 V), an OLED (I2C, 3.3 V, 20 mA)
+  - a 12 V fan of 400 mA with speed control
+  - a 5 V relay module for a valve: coil 70 mA, driven by its own transistor
+  - a button, a red LED with 5 mA
+  - power: one 12 V adapter
+
+1. Which chip: ATmega328P, STM32F411 or ESP32-C6?
+2. The 3.3 V rail feeds chip (350 mA peak), OLED, sensor (1.5 mA) and LED. How much
+   current must it deliver, with 50 % reserve on top?
+3. A switching converter makes 3.3 V from 12 V with an efficiency of 85 %. How much
+   current does it draw from 12 V at the peak load without the reserve?
+4. How much must the 12 V adapter deliver at least? Take the converter from 3, the
+   fan, and the relay coil through a 5 V switching converter with 85 %.
+5. The fan's MOSFET has 0.05 ohm at 3.3 V gate voltage. How much heat does it make?
+6. Its gate must be low while the chip starts. What do you add: "pulldown", "pullup"
+   or "capacitor"?
+7. The board has 4 chips with one supply pin each. How many 100 nF capacitors do you
+   place at least, each right next to its pin?
+8. Where does the return current of the fan flow?
+     a) through the ground plane under the sensor
+     b) on its own wide path, straight to the supply input
+     c) through the chip's ground pin
+9. A trace carries 0.4 A for the fan and is 100 mm long. It has 0.5 mohm per
+   millimetre. How much voltage is lost on it?
+10. What do you test first when the assembled board arrives?
+     a) load the complete firmware
+     b) resistance between supply and ground, then the rails with a current limit
+     c) the Wi-Fi range
+"""
+references = [
+  "ESP32-C6 datasheet (Espressif), chapter Electrical Characteristics",
+]
+hints = [
+  "Work in this order: function, power budget, protection, layout, bring-up. Each answer uses the one before it.",
+  "Add the loads of a rail first. A switching converter passes on power, not current: P_in = P_out / 0.85. Heat in a switched-on MOSFET is I squared times R.",
+  "3.3 V rail: 376.5 mA, with reserve 565 mA. At 12 V: 0.3765 x 3.3 / 0.85 / 12 = 122 mA. The relay: 0.07 x 5 / 0.85 / 12 = 34 mA. Add 400 mA for the fan.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.3 High-Power Digital Outputs"
+pages = "pp. 879-883"
+
+[[book_refs]]
+book = "Electronic Devices, Conventional Current Version (Floyd)"
+section = "§9-6 MOSFET Digital Switching"
+pages = "from p. 465"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.5.1 Power Supply Decoupling"
+pages = "from p. 756"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.10 Grounds"
+pages = "from p. 40"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 12, Bypass Capacitor"
+pages = "p. 107"
+
+[[test_harness.question]]
+id = "chip"
+name = "1. Chip"
+accept = ["esp32-c6", "esp32c6"]
+nudge = "Which one has Wi-Fi?"
+
+[[test_harness.question]]
+id = "rail"
+name = "2. 3.3 V rail with reserve"
+value = 0.56475
+unit = "A"
+tolerance = 0.02
+nudge = "Sum of the four loads x 1.5"
+
+[[test_harness.question]]
+id = "converter"
+name = "3. Converter input at 12 V"
+value = 0.121808823529
+unit = "A"
+tolerance = 0.02
+nudge = "Equal power, plus the losses"
+
+[[test_harness.question]]
+id = "adapter"
+name = "4. 12 V adapter"
+value = 0.55612254902
+unit = "A"
+tolerance = 0.02
+nudge = "Three loads on 12 V"
+
+[[test_harness.question]]
+id = "heat"
+name = "5. Heat in the MOSFET"
+value = 0.008
+unit = "W"
+tolerance = 0.02
+nudge = "I x I x R"
+
+[[test_harness.question]]
+id = "gate"
+name = "6. At the gate"
+accept = ["pulldown", "pull-down"]
+nudge = "It keeps a floating gate at 0 V"
+
+[[test_harness.question]]
+id = "capacitors"
+name = "7. 100 nF capacitors"
+value = 4
+tolerance = 0.001
+nudge = "One for each supply pin"
+
+[[test_harness.question]]
+id = "return"
+name = "8. Return path of the fan"
+accept = ["b"]
+nudge = "What does a voltage drop in the sensor's ground do?"
+
+[[test_harness.question]]
+id = "trace"
+name = "9. Voltage lost on the trace"
+value = 0.02
+unit = "V"
+tolerance = 0.02
+nudge = "R of the whole trace x I"
+
+[[test_harness.question]]
+id = "first"
+name = "10. First test"
+accept = ["b"]
+nudge = "Which mistake would destroy parts?"

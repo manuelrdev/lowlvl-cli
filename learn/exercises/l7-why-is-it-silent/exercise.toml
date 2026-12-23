@@ -1,0 +1,123 @@
+id = "l7-why-is-it-silent"
+title = "Why does the chip not answer?"
+level = 7
+order = 58
+category = "protocols"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Eight reports from the bench, with a logic analyzer connected. Name each cause. Use
+each word at most once:
+
+    address   pullup   mode   baud   select   stuck   noise   order
+
+1. I2C. The master sends 0x88 as the 7-bit address of an SHT31 (0x44). Clean edges,
+   but nobody acknowledges.
+2. I2C. SDA and SCL stay at 0.2 V. There is not a single edge, although the program
+   runs.
+3. SPI. The ID register should read 0x60. You always get 0xC0: the same bits, moved
+   by one place.
+4. UART. The receiver shows garbage. On the scope one bit is 104 us long. The
+   receiver is set to 115200.
+5. SPI. With one device everything works. With two, MISO sits at 1.6 V whenever
+   the first one is read.
+6. I2C. The controller was reset in the middle of a read. Since then SDA stays low
+   while SCL is high, even after another reset. Removing the power helps.
+7. A CRC error appears about once a minute, and only while a motor runs next to the
+   cable.
+8. A 16-bit temperature jumps between 25.5 and 89.6 degrees when it should change
+   by 0.1. The raw bytes on the wire look right.
+
+And two numbers:
+
+9. What is the real baud rate in case 4?
+10. In case 6 the sensor waits in the middle of a byte. How many clock pulses on SCL
+    are enough to free the bus, whatever bit it is at (8 data bits and the
+    acknowledge)?
+"""
+references = [
+  "I2C-bus specification and user manual, UM10204 (NXP), section Bus clear",
+]
+hints = [
+  "Separate the layers: is there a voltage, are there edges, does the timing fit, does somebody answer, are the bytes right?",
+  "Shifted by one bit: the data is read on the wrong clock edge. Two outputs that fight end between the levels. Correct bytes and a wrong number: look at how the bytes are put together.",
+  "1 address, 2 pullup, 3 mode, 4 baud, 5 select, 6 stuck, 7 noise, 8 order. The baud rate is 1 / 104 us, and nine clocks finish any byte.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3.5 Serial I/O"
+pages = "pp. 542.e14-542.e29 (online chapter)"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.6 Odds and Ends (big-endian and little-endian)"
+pages = "pp. 355-356"
+
+[[test_harness.question]]
+id = "case_1"
+name = "1. No acknowledge"
+accept = ["address"]
+nudge = "Has somebody already shifted it?"
+
+[[test_harness.question]]
+id = "case_2"
+name = "2. No edges at all"
+accept = ["pullup"]
+nudge = "What makes an I2C line high?"
+
+[[test_harness.question]]
+id = "case_3"
+name = "3. Moved by one bit"
+accept = ["mode"]
+nudge = "Which clock edge samples the data?"
+
+[[test_harness.question]]
+id = "case_4"
+name = "4. Garbage"
+accept = ["baud"]
+nudge = "Compare the length of a bit"
+
+[[test_harness.question]]
+id = "case_5"
+name = "5. MISO between the levels"
+accept = ["select"]
+nudge = "Two outputs drive one wire"
+
+[[test_harness.question]]
+id = "case_6"
+name = "6. SDA stays low"
+accept = ["stuck"]
+nudge = "Who is holding the line, and why?"
+
+[[test_harness.question]]
+id = "case_7"
+name = "7. Rare CRC errors"
+accept = ["noise"]
+nudge = "What changes when the motor runs?"
+
+[[test_harness.question]]
+id = "case_8"
+name = "8. Wrong number, right bytes"
+accept = ["order"]
+nudge = "Which byte comes first?"
+
+[[test_harness.question]]
+id = "rate"
+name = "9. Real baud rate"
+value = 9600
+unit = "baud"
+tolerance = 0.02
+nudge = "1 / length of a bit"
+
+[[test_harness.question]]
+id = "clocks"
+name = "10. Clock pulses"
+value = 9
+tolerance = 0.001
+nudge = "8 data bits and one more"

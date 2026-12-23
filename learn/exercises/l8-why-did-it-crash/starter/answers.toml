@@ -1,0 +1,10 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+doing = "TODO"                # question 1: load, store or fetch
+function = "TODO"             # question 2: a name
+address = "TODO"              # question 3: in hex
+register = "TODO"             # question 4: a name
+member = "TODO"               # question 5: a name
+null = "TODO"                 # question 6: yes or no
+caller = "TODO"               # question 7: a name
+back = "TODO"                 # question 8: in hex
+fix = "TODO"                  # question 9: a, b or c

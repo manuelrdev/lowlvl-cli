@@ -1,0 +1,10 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+soil = "TODO"                 # question 1: a pin
+button = "TODO"               # question 2: a pin
+led = "TODO"                  # question 3: a pin
+volts = "TODO"                # question 4: in V
+gate = "TODO"                 # question 5: in V
+part = "TODO"                 # question 6: one word
+pressed = "TODO"              # question 7: HIGH or LOW
+loop = "TODO"                 # question 8: a, b or c
+bringup = "TODO"              # question 9: a, b or c

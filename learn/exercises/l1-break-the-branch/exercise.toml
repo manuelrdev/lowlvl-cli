@@ -1,0 +1,94 @@
+id = "l1-break-the-branch"
+title = "Break the circuit to measure current"
+level = 1
+order = 33
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["meter.lsim"]
+problem = """
+A voltmeter touches a circuit. An ammeter becomes part of it: you break the path
+and let the current flow through the meter. meter.lsim has a 9 V supply with R1
+(680 ohm) and R2 (1 kohm) in parallel:
+
+    lowlvl open l1-break-the-branch
+
+The two loose 1 ohm resistors stand for ammeters. A real meter in its mA range is
+also a small resistor. Put them to work:
+
+1. The left one measures only the current of R2. Delete the wire that feeds R2
+   and put the meter into the gap, in series.
+2. The right one measures the total current. Break the path right at the supply's
+   + and put the meter into that gap.
+3. Press Run. Select each part and read its current in the inspector.
+4. Check Kirchhoff's current law: total = current of R1 + current of R2.
+
+Save the circuit and check it. A meter across the supply would be a short
+circuit; the checker looks for that too.
+"""
+hints = [
+  "In series means: everything that flows into the part you measure has flowed through the meter first.",
+  "Select a wire and press Del. Then draw two new wires, one to each end of the meter. The feed of R2 comes from the left end of R1. The total current flows between the supply's + and everything else.",
+  "Wires: supply + to the right meter's pin 1, its pin 2 to R1 pin 1, R1 pin 1 to the left meter's pin 1, its pin 2 to R2 pin 1. The return wires stay.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§2.10 Ammeters and Voltmeters"
+pages = "pp. 58-60"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.5 Kirchhoff's Current Law"
+pages = "from p. 205"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.17 Kirchhoff's Laws"
+pages = "from p. 69"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.3 Multimeters"
+pages = "pp. 571-575"
+
+[test_harness]
+file = "meter.lsim"
+run_ms = 5
+
+[[test_harness.parts]]
+kind = "resistor"
+min = 4
+max = 4
+
+[[test_harness.parts]]
+kind = "dc-supply"
+min = 1
+max = 1
+
+[[test_harness.expect]]
+name = "R1 still works"
+quantity = "amps"
+at = "#2"
+value = 0.013203
+tolerance = 0.01
+
+[[test_harness.expect]]
+name = "the left meter reads the current of R2"
+quantity = "amps"
+at = "#4"
+value = 0.008969
+tolerance = 0.01
+
+[[test_harness.expect]]
+name = "R2 has the same current as its meter"
+quantity = "amps"
+at = "#3"
+value = 0.008969
+tolerance = 0.01
+
+[[test_harness.expect]]
+name = "the right meter reads the total: R1 + R2"
+quantity = "amps"
+at = "#5"
+value = 0.022172
+tolerance = 0.01

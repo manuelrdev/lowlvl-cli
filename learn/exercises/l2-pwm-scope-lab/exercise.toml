@@ -1,0 +1,95 @@
+id = "l2-pwm-scope-lab"
+title = "Measure two signals in the simulator"
+level = 2
+order = 15
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+Now with a running scope. Start lowlvl-sim and open two examples, one after the
+other, from the Examples menu. Press Run (F5) in each, then key 5 for the large
+scope.
+
+Example "Blink": CH1 is on pin D9.
+1. Set 500 us per division. How long is one period? Count from one rising edge to
+   the next.
+2. Which frequency is that? Compare with the readout above the picture.
+3. How long is the signal high in each period?
+4. Which duty cycle does that give?
+
+Example "Voltage Divider + Dual-Channel Scope": CH1 is on D8, CH2 on the middle of
+two equal resistors.
+5. What is the peak-to-peak voltage of CH1? Read it from the grid.
+6. What is the peak-to-peak voltage of CH2?
+7. Press Hold and compare the edges. Does CH2 change at the same moment as CH1: yes
+   or no? (Resistors alone do not delay a signal.)
+"""
+hints = [
+  "Count divisions first, multiply afterwards. If the edges are too close together, choose a shorter time per division; the mouse wheel does it too.",
+  "Frequency is 1 / period. Duty cycle is the time high divided by the period. The readout gives the frequency and the time high.",
+  "Blink: about 4 divisions of 500 us, and half of it high. Divider: two equal resistors halve the voltage, and without a capacitor nothing is delayed.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.4.6 Measuring Things with Scopes"
+pages = "pp. 586-590"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§25.3 Pulse Repetition Rate and Duty Cycle, §25.4 Average Value"
+pages = "pp. 1039-1043"
+
+[[test_harness.question]]
+id = "period"
+name = "1. Period on D9"
+value = 0.0020400003264
+unit = "s"
+tolerance = 0.05
+nudge = "Rising edge to rising edge"
+
+[[test_harness.question]]
+id = "frequency"
+name = "2. Frequency on D9"
+value = 490.2
+unit = "Hz"
+tolerance = 0.05
+nudge = "1 / period"
+
+[[test_harness.question]]
+id = "high"
+name = "3. Time high on D9"
+value = 0.001024
+unit = "s"
+tolerance = 0.05
+nudge = "Rising edge to falling edge"
+
+[[test_harness.question]]
+id = "duty"
+name = "4. Duty cycle on D9"
+value = 50.2
+unit = "%"
+tolerance = 0.05
+nudge = "Time high divided by the period"
+
+[[test_harness.question]]
+id = "vpp1"
+name = "5. Peak-to-peak on CH1"
+value = 5
+unit = "V"
+tolerance = 0.03
+nudge = "Highest minus lowest level"
+
+[[test_harness.question]]
+id = "vpp2"
+name = "6. Peak-to-peak on CH2"
+value = 2.5
+unit = "V"
+tolerance = 0.03
+nudge = "The divider scales the whole signal"
+
+[[test_harness.question]]
+id = "together"
+name = "7. Edges at the same moment"
+accept = ["yes"]
+nudge = "Only a capacitor would delay it"

@@ -1,0 +1,105 @@
+id = "l6-fan-speed"
+title = "Control a fan without any library"
+level = 6
+order = 70
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["fan.h", "fan.c"]
+problem = """
+The end of Level 6: converter, PWM and timer set up through registers, as separate
+drivers with a small piece of logic on top. A knob on A0 (ADC0) sets the speed of a
+4-wire fan on PB1 (OC1A, Arduino pin 9).
+
+Write three files' worth of code into fan.c, in this order:
+
+- adc_init(), adc_read(): reference AVcc, channel 0, prescaler 128. adc_read()
+  starts one conversion, waits for it and returns 0 to 1023.
+- pwm_init(), pwm_write(value): 25 kHz on PB1 with Timer 1, fast PWM, TOP in ICR1,
+  non-inverting, no prescaler. value is 0 to 640: 0 is a steady low level, 640 a
+  steady high level, 320 is 50 %.
+- speed(raw): pure logic, no registers. Below 5 % of the knob's way (raw < 51) the
+  fan is off: 0. From there on the duty runs in a straight line from 20 % (128) at
+  raw = 51 to 100 % (640) at raw = 1023, rounded down. A fan does not start reliably
+  below 20 %.
+
+main() is given and calls them in a loop.
+"""
+references = [
+  "ATmega328P datasheet (Microchip), chapters 16-bit Timer/Counter1 and Analog-to-Digital Converter",
+]
+hints = [
+  "Get one driver to work before you write the next. If the PWM is wrong, a constant value in pwm_write() shows it without the converter.",
+  "Fast PWM with ICR1 as TOP is mode 14: WGM13, WGM12 and WGM11. In this mode OCR1A = 0 still gives a short pulse, so for 0 disconnect the pin (clear COM1A1) and keep it low.",
+  "speed: 128 + (uint32_t)(raw - 51) * 512 / 972. pwm_write: if (value == 0) { TCCR1A &= ~_BV(COM1A1); PORTB &= ~_BV(PB1); } else { OCR1A = value - 1; TCCR1A |= _BV(COM1A1); }",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (pulse-width modulation)"
+pages = "pp. 542.e34-542.e37 (online chapter)"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.2 Analog Inputs"
+pages = "pp. 878-879"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§15.2 Speed Control of DC Motors"
+pages = "from p. 934"
+
+[test_harness]
+target = "atmega328p"
+sources = ["fan.c"]
+tests = ["main.c"]
+circuit = "knob.lsim"
+
+[[test_harness.step]]
+name = "speed(50) is off"
+run_ms = 20
+memory = { at = "s50", size = 2, value = 0 }
+
+[[test_harness.step]]
+name = "speed(51) is 20 %"
+memory = { at = "s51", size = 2, value = 128 }
+
+[[test_harness.step]]
+name = "speed(537) is in the middle"
+memory = { at = "s537", size = 2, value = 384 }
+
+[[test_harness.step]]
+name = "speed(1023) is 100 %"
+memory = { at = "s1023", size = 2, value = 640 }
+
+[[test_harness.step]]
+name = "ICR1 gives exactly 25 kHz"
+memory = { at = "0x86", size = 2, value = 639 }
+
+[[test_harness.step]]
+name = "knob in the middle: 58 % at 25 kHz"
+run_ms = 20
+pwm = { pin = 9, duty = 57.8, hz = 25000, tolerance = 0.02 }
+
+[[test_harness.step]]
+name = "knob at a quarter: 36.5 %"
+set = { part = "potentiometer", prop = "position", value = "0.25" }
+run_ms = 20
+pwm = { pin = 9, duty = 36.4, hz = 25000, tolerance = 0.02 }
+
+[[test_harness.step]]
+name = "knob almost at the start: off, without short pulses"
+set = { part = "potentiometer", prop = "position", value = "0.02" }
+run_ms = 20
+level = { pin = 9, high = false }
+
+[[test_harness.step]]
+name = "the pin stays low"
+clear = true
+run_ms = 5
+toggles = { pin = 9, min = 0, max = 0 }
+
+[[test_harness.step]]
+name = "knob at the end: over 99 %"
+set = { part = "potentiometer", prop = "position", value = "1" }
+run_ms = 20
+pwm = { pin = 9, duty = 99.8, hz = 25000, tolerance = 0.005 }

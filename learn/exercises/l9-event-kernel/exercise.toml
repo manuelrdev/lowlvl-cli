@@ -1,0 +1,50 @@
+id = "l9-event-kernel"
+title = "Build a small event kernel"
+level = 9
+order = 70
+category = "firmware"
+mode = "host-c"
+starter_files = ["events.h", "events.c"]
+problem = """
+The end of Level 9: a queue between interrupts and the main loop, handlers, and software
+timers. Many products run on a kernel like this one without any RTOS. Write events.c.
+
+- event_post(): adds an event at the end. If 8 events are waiting, it counts a lost
+  event and returns false. An id of 8 or more returns false and counts nothing.
+- event_dispatch(): takes the oldest event and calls its handler. Returns false if
+  nothing was waiting. An event without a handler is taken out and counts as handled.
+  A handler may post new events; so take the event out before you call it.
+- event_after(), event_tick(): up to 4 timers. A timer that is not repeated becomes
+  free again after it has fired. Timers that end in the same tick post in the order in
+  which they were started.
+- events_lost(): the number since the last reset. A timer event that finds the queue
+  full is lost too, and a repeating timer goes on.
+- events_reset(): everything as after power-on.
+
+The test runs on your computer in one thread. On a chip, event_post() and
+event_dispatch() would each need a short block without interrupts.
+"""
+hints = [
+  "Three separate things: a ring buffer, a table of handlers, a table of timers. Write and check them in this order.",
+  "With a head index and a count, all 8 places can be used. For the order of timers that end together, give each timer a number that increases with every start, or keep the table sorted by start.",
+  "Dispatch: event e = queue[head]; head = (head + 1) % EVENT_QUEUE; count--; if (handlers[e.id]) handlers[e.id](e.id, e.data); return true. Keep the timer table in the order of the start: append at the end, and close the gap when one is removed.",
+]
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§7.11 Ponteiros para Funções"
+pages = "PDF from p. 338"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "Chapter 12, queues as a data structure"
+pages = "PDF from p. 549"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (timers, interrupts)"
+pages = "pp. 542.e29-542.e30, 542.e39-542.e43 (online chapter)"
+
+[test_harness]
+sources = ["events.c"]
+tests = ["test_events.c"]

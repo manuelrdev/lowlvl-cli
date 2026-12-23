@@ -1,0 +1,110 @@
+id = "l2-scope-controls"
+title = "Choose the right scope setting"
+level = 2
+order = 12
+category = "electronics"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+An oscilloscope has many knobs, but each solves one problem. Answer with one of
+these words, or with a value where a unit is asked for:
+
+    auto   normal   single   level   ac   dc   ground   10x
+
+1. The picture runs sideways although the signal is steady. Which trigger
+   setting do you turn first?
+2. A reset pulse comes once, when the board is switched on. Which trigger mode
+   catches it?
+3. You look for 20 mV of ripple on a 5 V supply. Which coupling?
+4. You want to see whether a logic high is really at 3.3 V. Which coupling?
+5. A 1 kHz signal should fill the 10 divisions of the screen with two periods.
+   What time per division?
+6. A signal from 0 V to 5 V should be 5 divisions high. What voltage per
+   division?
+7. The probe is set to 10x, the channel to 1x. The screen shows 0.33 V. What is
+   the real voltage?
+8. The ground clip of a mains-powered scope may touch only one kind of node in
+   your circuit. Which one?
+9. You probe a fast clock and want to load it as little as possible. Which
+   setting of the probe?
+"""
+hints = [
+  "The trigger decides when a sweep starts, coupling decides which part of the voltage you see, the scales decide how large it is drawn.",
+  "Two periods of 1 ms spread over 10 divisions. AC coupling removes the constant part of a voltage. The clip is connected to the protective earth.",
+  "2 ms / 10 = 200 us per division. 5 V / 5 = 1 V per division. A 10x probe divides by ten, so 0.33 V on a 1x channel is 3.3 V.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.4 Oscilloscopes"
+pages = "pp. 575-592"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.4.6 Measuring Things with Scopes"
+pages = "pp. 586-590"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§7.5.6 Oscilloscope Probes"
+pages = "pp. 600-607"
+
+[[test_harness.question]]
+id = "running"
+name = "1. Setting for a running picture"
+accept = ["level"]
+nudge = "The signal has to cross it"
+
+[[test_harness.question]]
+id = "once"
+name = "2. Mode for a single event"
+accept = ["single"]
+nudge = "It captures one sweep and stops"
+
+[[test_harness.question]]
+id = "ripple"
+name = "3. Coupling for ripple"
+accept = ["ac"]
+nudge = "The 5 V are in the way"
+
+[[test_harness.question]]
+id = "logic"
+name = "4. Coupling for a logic level"
+accept = ["dc"]
+nudge = "You need the true voltage"
+
+[[test_harness.question]]
+id = "timebase"
+name = "5. Time per division"
+value = 0.0002
+unit = "s"
+tolerance = 0.01
+nudge = "Two periods over ten divisions"
+
+[[test_harness.question]]
+id = "scale"
+name = "6. Voltage per division"
+value = 1
+unit = "V"
+tolerance = 0.01
+nudge = "Height divided by divisions"
+
+[[test_harness.question]]
+id = "real"
+name = "7. Real voltage"
+value = 3.3
+unit = "V"
+tolerance = 0.01
+nudge = "The probe divides, the channel does not multiply"
+
+[[test_harness.question]]
+id = "clip"
+name = "8. Node for the ground clip"
+accept = ["ground", "gnd", "0 v"]
+nudge = "The clip is wired to earth"
+
+[[test_harness.question]]
+id = "probe"
+name = "9. Probe setting for a fast clock"
+accept = ["10x"]
+nudge = "Which one has the smaller capacitance?"

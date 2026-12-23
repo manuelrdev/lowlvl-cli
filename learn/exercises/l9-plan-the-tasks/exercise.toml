@@ -1,0 +1,104 @@
+id = "l9-plan-the-tasks"
+title = "Blank desk: divide the work into tasks"
+level = 9
+order = 55
+category = "firmware"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A weighing machine runs an RTOS with preemptive priorities. The requirements:
+
+  - MOTOR: correct the motor every 5 ms, takes 1 ms
+  - SCALE: filter the weight every 20 ms, takes 4 ms
+  - DISPLAY: redraw every 200 ms, takes 30 ms
+  - a serial port with 115200 baud, 8N1, receives commands in an interrupt
+
+1. Which task gets the highest priority?
+2. Which one gets the lowest?
+3. What load do the three tasks make together, in percent?
+4. The serial data is handled by a task that may have to wait up to 5 ms. How many
+   bytes can arrive in that time? Round up. That is the smallest queue.
+5. The DISPLAY task has used at most 700 bytes of stack in tests. You want 30 % of its
+   stack to stay free. How large must the stack be at least?
+6. What belongs into the interrupt handler of the serial port?
+     a) read the byte, put it into the queue, return
+     b) read the byte, check the command and answer it
+     c) wait until the whole line has arrived
+7. SCALE produces values, DISPLAY uses them. Neither may wait long for the other.
+   What connects them best: "queue", "delay" or "global"?
+8. All tasks and queues are created with fixed memory at the start. Is malloc() still
+   needed afterwards: yes or no?
+"""
+hints = [
+  "The shorter the period, the higher the priority (rate monotonic). The load of a task is its time divided by its period.",
+  "1/5 + 4/20 + 30/200. One byte takes 10 bits on the line, so 11520 bytes arrive per second. If 30 % stay free, 700 bytes are 70 % of the stack.",
+  "MOTOR first, DISPLAY last, 55 %. 11520 x 0.005 = 57.6. 700 / 0.7. An interrupt handler does the smallest useful thing and leaves the rest to a task.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§3.4 Finite State Machines (task states)"
+pages = "pp. 121-137"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.3 Embedded I/O Systems (interrupts)"
+pages = "pp. 542.e39-542.e43 (online chapter)"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "Chapter 12, queues as a data structure"
+pages = "PDF from p. 549"
+
+[[test_harness.question]]
+id = "highest"
+name = "1. Highest priority"
+accept = ["motor"]
+nudge = "Which one has the least time?"
+
+[[test_harness.question]]
+id = "lowest"
+name = "2. Lowest priority"
+accept = ["display"]
+nudge = "Which one can wait longest?"
+
+[[test_harness.question]]
+id = "load"
+name = "3. Load of the three tasks"
+value = 55
+unit = "%"
+tolerance = 0.01
+nudge = "Add time / period"
+
+[[test_harness.question]]
+id = "queue"
+name = "4. Smallest queue"
+value = 58
+tolerance = 0.001
+nudge = "Bytes per second x 5 ms, rounded up"
+
+[[test_harness.question]]
+id = "stack"
+name = "5. Smallest stack"
+value = 1000
+unit = "byte"
+tolerance = 0.01
+nudge = "700 bytes are 70 % of it"
+
+[[test_harness.question]]
+id = "handler"
+name = "6. Interrupt handler"
+accept = ["a"]
+nudge = "Which one returns fastest?"
+
+[[test_harness.question]]
+id = "connection"
+name = "7. Between SCALE and DISPLAY"
+accept = ["queue"]
+nudge = "Which one copies the value safely?"
+
+[[test_harness.question]]
+id = "malloc"
+name = "8. malloc() after the start"
+accept = ["no"]
+nudge = "Everything exists already"

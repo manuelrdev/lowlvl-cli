@@ -1,0 +1,70 @@
+id = "l8-memory-monitor"
+title = "Write a memory monitor"
+level = 8
+order = 80
+category = "processors"
+mode = "firmware-sim"
+starter_files = ["monitor.S"]
+problem = """
+The end of Level 8: loops, function calls, the stack and a memory-mapped device in one
+assembly program. A monitor that prints memory is often the first tool on a new board,
+before anything else works.
+
+Write two functions in monitor.S. send_char is given: it sends the byte in a0 to the
+serial port and destroys t0 and t1.
+
+- void print_hex(uint32_t value): prints eight hexadecimal digits, lower case, highest
+  digit first
+- uint32_t dump(const uint32_t *words, uint32_t count): prints each word with
+  print_hex, then a newline character (10). Returns the sum of all words.
+
+Follow the calling convention: the checker calls dump() with values in the s
+registers and looks at them afterwards. The main program is in C.
+"""
+hints = [
+  "A function that calls another one has to save ra. Values that must survive the call live in s registers, and those are saved first.",
+  "print_hex: shift right by 28, 24, ... 0, keep 4 bits, add '0' for 0 to 9 and 'a' - 10 for the rest. Keep value and shift in s0 and s1. The stack pointer stays a multiple of 16.",
+  "Loop: srl a0, s0, s1; andi a0, a0, 15; li t0, 10; blt a0, t0, digit; addi a0, a0, 39; digit: addi a0, a0, 48; call send_char; addi s1, s1, -4; bgez s1, loop.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.7 Function Calls (preserved registers, the stack)"
+pages = "pp. 320-330"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§6.3.2 Logical, Shift, and Multiply Instructions"
+pages = "pp. 308-311"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§9.2 Memory-Mapped I/O, §9.3.5 UART"
+pages = "pp. 542.e1-542.e3, 542.e23-542.e29 (online chapter)"
+
+[test_harness]
+target = "rv32i"
+sources = ["monitor.S"]
+tests = ["main.c"]
+linker_script = "tests/rv32.ld"
+
+[[test_harness.step]]
+name = "print_hex and dump print the memory"
+run_cycles = 60000
+serial_equals = "0129af00|deadbeef\n0000000a\nffffffff\n|"
+
+[[test_harness.step]]
+name = "dump returns the sum"
+memory = { at = "sum", size = 4, value = 0xdeadbef8 }
+
+[[test_harness.step]]
+name = "zero words print nothing and give 0"
+memory = { at = "none", size = 4, value = 0 }
+
+[[test_harness.step]]
+name = "the s registers are preserved"
+memory = { at = "saved", size = 4, value = 0x1111 }
+
+[[test_harness.step]]
+name = "the program returns normally"
+exit_code = 0

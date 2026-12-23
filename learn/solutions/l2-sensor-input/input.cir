@@ -1,0 +1,4 @@
+V1  in   0    5
+R1  in   pin  10k
+R2  pin  0    18k
+C1  pin  0    68n

@@ -1,0 +1,119 @@
+id = "l5-blank-desk"
+title = "Blank desk: a plant monitor with an ESP32-S3"
+level = 5
+order = 55
+category = "microcontrollers"
+mode = "datasheet"
+starter_files = ["pins.txt", "answers.toml"]
+problem = """
+You build a plant monitor: soil sensor (analog, 0 V to 3.0 V), push button, I2C
+display, a 5 V pump (300 mA) and a dimmable LED. Wi-Fi is on all the time. pins.txt
+lists the pins. Choose from the proposals.
+
+1. Soil sensor: GPIO4, GPIO15 or GPIO20?
+2. Button: GPIO0, GPIO21 or GPIO30?
+3. LED with PWM: GPIO46, GPIO27 or GPIO38?
+4. The converter reads 2048 of 4095 with a full scale of 3.3 V. Which voltage is
+   that? (Take the scale as exact.)
+5. The pump runs from the 5 V rail through a MOSFET. Which gate-source voltage must
+   be enough to switch it on fully?
+6. The pump is a motor. Which part goes across it?
+7. The button connects the pin to ground and uses the internal pull-up. What does
+   digitalRead() return while it is pressed: HIGH or LOW?
+8. The program reads the soil every 10 s, watches the button all the time and keeps
+   Wi-Fi alive. Which line belongs in loop()?
+     a) delay(10000);
+     b) if (millis() - last >= 10000) { last += 10000; readSoil(); }
+     c) while (millis() < last + 10000) { }
+9. In which order do you bring the board up?
+     a) everything wired, then the complete program
+     b) supply voltages, blink and serial, then one part after the other
+     c) Wi-Fi first, supply voltages last
+"""
+references = [
+  "ESP32-S3 datasheet (Espressif), chapters Pins and Boot Configurations",
+  "ESP-IDF Programming Guide, GPIO & RTC GPIO (Espressif)",
+]
+hints = [
+  "Cross out the pins that are taken before you choose. Then ask for each load whether a pin can drive it.",
+  "With Wi-Fi on, use ADC1. A 3.3 V pin has to switch the MOSFET, so its datasheet must promise a low on-resistance at that voltage. A blocking line stops the button and Wi-Fi.",
+  "GPIO4, GPIO21, GPIO38. 2048 / 4095 x 3.3 V = 1.65 V. A logic-level MOSFET is specified at 3.3 V or less. A diode across the pump.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.2 Analog Inputs"
+pages = "pp. 878-879"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.3 High-Power Digital Outputs"
+pages = "pp. 879-883"
+
+[[book_refs]]
+book = "Electronic Devices, Conventional Current Version (Floyd)"
+section = "§9-6 MOSFET Digital Switching"
+pages = "from p. 465"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§15.1 DC Continuous Motors"
+pages = "from p. 933"
+
+[[test_harness.question]]
+id = "soil"
+name = "1. Pin for the soil sensor"
+accept = ["gpio4", "4"]
+nudge = "Which converter works next to the radio?"
+
+[[test_harness.question]]
+id = "button"
+name = "2. Pin for the button"
+accept = ["gpio21", "21"]
+nudge = "One is a strapping pin, one belongs to the flash"
+
+[[test_harness.question]]
+id = "led"
+name = "3. Pin for the LED"
+accept = ["gpio38", "38"]
+nudge = "One is a strapping pin, one belongs to the flash"
+
+[[test_harness.question]]
+id = "volts"
+name = "4. Voltage at 2048"
+value = 1.6504029304
+unit = "V"
+tolerance = 0.01
+nudge = "Reading / 4095 x full scale"
+
+[[test_harness.question]]
+id = "gate"
+name = "5. Gate-source voltage"
+value = 3.3
+unit = "V"
+tolerance = 0.01
+nudge = "What does the pin deliver?"
+
+[[test_harness.question]]
+id = "part"
+name = "6. Part across the pump"
+accept = ["diode", "flyback diode", "a diode", "schottky diode"]
+nudge = "A motor has a coil"
+
+[[test_harness.question]]
+id = "pressed"
+name = "7. Pressed button reads"
+accept = ["low"]
+nudge = "Pressed means connected to ground"
+
+[[test_harness.question]]
+id = "loop"
+name = "8. Line for loop()"
+accept = ["b"]
+nudge = "Which one returns at once?"
+
+[[test_harness.question]]
+id = "bringup"
+name = "9. Order of the first test"
+accept = ["b"]
+nudge = "If it fails, how many suspects do you want?"

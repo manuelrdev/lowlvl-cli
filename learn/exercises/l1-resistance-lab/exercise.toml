@@ -1,0 +1,96 @@
+id = "l1-resistance-lab"
+title = "Measure resistance five times"
+level = 1
+order = 17
+category = "electronics"
+mode = "measurement"
+starter_files = ["lab.lsim", "answers.toml"]
+problem = """
+lab.lsim holds five small circuits, A to E. Each has its own 5 V supply. Open it:
+
+    lowlvl open l1-resistance-lab
+
+A bench ohmmeter sends a small known signal through a part and divides voltage
+by current. Do the same here:
+
+1. Press Run (F5). Select a resistor. The inspector shows its current.
+2. Work out the resistance that the supply sees: R = 5 V / total current.
+3. Predict the value from the resistors first. Then compare.
+
+A is a single resistor, B is a series pair, C is a parallel pair. In C the total
+current is the sum of both branches. D and E should be series pairs, but each
+has one fault. Do not repair them; describe what you measure.
+
+The answers for A, B, C and E are the resistance in ohm that the supply sees.
+For D, write what a real ohmmeter would show: a number with unit, or OL.
+"""
+hints = [
+  "Resistance is never read directly. It is always voltage divided by current. Think about what no current at all means.",
+  "Series: the values add, so the result is larger than each part. Parallel: the result is smaller than the smallest part. In D and E, point at the wires and compare the voltage before and after each resistor.",
+  "C: 5.0 mA + 3.33 mA = 8.33 mA, and 5 V / 8.33 mA = 600 ohm. D carries 0 mA, so there is a gap: an ohmmeter shows OL. In E one resistor has 0 V across it, because a wire goes around it.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§3.9 Color Coding, §3.12 Ohmmeters"
+pages = "pp. 84-88, 90"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.2 Parallel Resistors"
+pages = "pp. 187-196"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.8 Open and Short Circuits, §6.11 Troubleshooting Techniques"
+pages = "pp. 216-218, 222-223"
+
+[[test_harness.question]]
+id = "a"
+name = "1. A, one resistor"
+value = 470
+unit = "ohm"
+tolerance = 0.03
+nudge = "5 V divided by the current of the resistor"
+
+[[test_harness.question]]
+id = "b"
+name = "2. B, two in series"
+value = 3200
+unit = "ohm"
+tolerance = 0.03
+nudge = "Both resistors carry the same current"
+
+[[test_harness.question]]
+id = "c"
+name = "3. C, two in parallel"
+value = 600
+unit = "ohm"
+tolerance = 0.03
+nudge = "Add the currents of both branches first"
+
+[[test_harness.question]]
+id = "d"
+name = "4. D, what the ohmmeter shows"
+accept = ["OL", "O.L", "O.L.", "open", "infinite"]
+nudge = "How much current flows in D?"
+
+[[test_harness.question]]
+id = "d_fault"
+name = "5. D, kind of fault"
+accept = ["open", "open circuit"]
+nudge = "Current needs a closed loop"
+
+[[test_harness.question]]
+id = "e"
+name = "6. E, resistance the supply sees"
+value = 1000
+unit = "ohm"
+tolerance = 0.03
+nudge = "5 V divided by the current that leaves the supply"
+
+[[test_harness.question]]
+id = "e_part"
+name = "7. E, the resistor that is bypassed"
+accept = ["R2"]
+nudge = "Which one has 0 V across it?"

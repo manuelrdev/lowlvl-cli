@@ -1,0 +1,8 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+period = "TODO"               # question 1: in s, ms or us
+frequency = "TODO"            # question 2: in Hz
+high = "TODO"                 # question 3: in s, ms or us
+duty = "TODO"                 # question 4: in %
+vpp1 = "TODO"                 # question 5: in V
+vpp2 = "TODO"                 # question 6: in V
+together = "TODO"             # question 7: yes or no

@@ -1,0 +1,10 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+battery = "TODO"              # question 1
+unknown_current = "TODO"      # question 2
+cable = "TODO"                # question 3
+zero = "TODO"                 # question 4
+shunt = "TODO"                # question 5: in ohm
+freeze = "TODO"               # question 6
+dip = "TODO"                  # question 7
+after = "TODO"                # question 8
+capacitor = "TODO"            # question 9: charge or discharge

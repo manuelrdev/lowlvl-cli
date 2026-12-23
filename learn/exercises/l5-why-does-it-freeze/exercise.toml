@@ -1,0 +1,108 @@
+id = "l5-why-does-it-freeze"
+title = "Repair a sketch that freezes"
+level = 5
+order = 58
+category = "microcontrollers"
+mode = "firmware-sim"
+starter_files = ["lamp.ino"]
+problem = """
+A colleague's sketch almost works. The LED on pin 13 should change every 500 ms, the
+button (pin 2 to GND) should switch the lamp on pin 8 on and off, and each received
+byte should come straight back. The complaints from the field:
+
+- "I have to hold the button for a long time, and then it often switches twice."
+- "Without touching it, the lamp sometimes changes by itself."
+- "After half a minute the LED stops blinking and stays as it is."
+
+Find the three causes in lamp.ino and repair the sketch. The button counts once per
+press, after 20 ms without a change. Do not use delay().
+"""
+hints = [
+  "One cause is in the wiring of the input, one in the waiting, one in the type of a variable. Match each to a complaint.",
+  "An open input needs a pull-up. An int on this chip ends at 32767, and that many milliseconds are 32.8 s. Two independent timers (blinking, debouncing) need two variables.",
+  "INPUT_PULLUP; unsigned long lastBlink; if (millis() - lastBlink >= 500) { lastBlink += 500; ... } and the debouncing from the exercise l5-debounce, which toggles the lamp when the stable level becomes LOW.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.1 Switches (debouncing)"
+pages = "pp. 874-878"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.6.9 Pullup and Pulldown Resistors"
+pages = "from p. 779"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.4.5 The Arduino C Library"
+pages = "pp. 868-870"
+
+[[rules]]
+file = "lamp.ino"
+forbid = ["delay("]
+why = "the sketch never stops to wait"
+
+[test_harness]
+target = "atmega328p"
+arduino = true
+sources = ["lamp.ino"]
+circuit = "button.lsim"
+
+[[test_harness.step]]
+name = "the LED changes every 500 ms"
+run_ms = 5020
+toggles = { pin = 13, min = 9, max = 11 }
+
+[[test_harness.step]]
+name = "nobody touched the button: the lamp stays off"
+level = { pin = 8, high = false }
+
+[[test_harness.step]]
+name = "a received byte comes back at once"
+clear = true
+send = "x"
+run_ms = 20
+serial_equals = "x"
+
+[[test_harness.step]]
+press = "pushbutton"
+run_ms = 1
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 2
+
+[[test_harness.step]]
+name = "a press of 60 ms switches the lamp on, bounces included"
+press = "pushbutton"
+run_ms = 60
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "holding it changes nothing more"
+clear = true
+run_ms = 1500
+toggles = { pin = 8, min = 0, max = 0 }
+
+[[test_harness.step]]
+name = "releasing it changes nothing"
+release = "pushbutton"
+run_ms = 100
+level = { pin = 8, high = true }
+
+[[test_harness.step]]
+name = "the next press switches it off"
+press = "pushbutton"
+run_ms = 60
+level = { pin = 8, high = false }
+
+[[test_harness.step]]
+release = "pushbutton"
+run_ms = 27000
+
+[[test_harness.step]]
+name = "the LED still blinks after 34 s"
+clear = true
+run_ms = 5000
+toggles = { pin = 13, min = 9, max = 11 }

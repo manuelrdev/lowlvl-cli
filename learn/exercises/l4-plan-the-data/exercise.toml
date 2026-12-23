@@ -1,0 +1,100 @@
+id = "l4-plan-the-data"
+title = "Blank desk: plan the memory of a logger"
+level = 4
+order = 65
+category = "digital"
+mode = "measurement"
+starter_files = ["answers.toml"]
+problem = """
+A battery logger with an ATmega328P (2048 bytes of RAM) stores a sample every 10 s
+and sends all of them by radio once in a while. One sample is this structure:
+
+    struct sample {
+        uint32_t seconds;
+        int16_t  tenths;      /* temperature */
+        uint8_t  humidity;
+        uint8_t  flags;
+    };
+
+The rest of the program needs 700 bytes for variables and 324 bytes for the stack.
+
+1. How many bytes does one sample take?
+2. How many samples fit into the RAM that is left?
+3. For how many seconds can the logger store data before it has to send?
+4. The time is regular, so `seconds` is stored once for the whole block (4 bytes)
+   and no longer in each sample. How many samples fit now?
+5. Where does the block belong: "static" array, "stack" of a function, or "heap"
+   with malloc?
+6. On a 32-bit chip somebody writes uint8_t flags; uint32_t seconds; in this order.
+   How many unused bytes does the compiler put between the two?
+7. A function reads a sample but must not change it. Which parameter type:
+     a) struct sample s   b) struct sample *s   c) const struct sample *s
+"""
+hints = [
+  "Add up what is used, then divide what is left. On an 8-bit AVR nothing is aligned.",
+  "2048 - 700 - 324 is left. A sample without its time stamp has 4 bytes. A uint32_t on a 32-bit chip starts at an address divisible by 4.",
+  "1024 / 8 = 128 samples, one every 10 s. Without the time stamps: (1024 - 4) / 4 = 255. A static array shows its size at build time; the pointer to const avoids the copy and protects the data.",
+]
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "Appendix C, §C.8 More Data Types (pointers)"
+pages = "pp. 545.e21-545.e22"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§10.2 Definições de Estruturas"
+pages = "PDF pp. 462-464"
+
+[[book_refs]]
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
+section = "§12.3 Alocação Dinâmica da Memória"
+pages = "PDF pp. 551-552"
+
+[[test_harness.question]]
+id = "size"
+name = "1. Bytes per sample"
+value = 8
+tolerance = 0.001
+nudge = "4 + 2 + 1 + 1"
+
+[[test_harness.question]]
+id = "samples"
+name = "2. Samples that fit"
+value = 128
+tolerance = 0.001
+nudge = "Free RAM / size"
+
+[[test_harness.question]]
+id = "time"
+name = "3. Seconds until it is full"
+value = 1280
+unit = "s"
+tolerance = 0.001
+nudge = "One sample every 10 s"
+
+[[test_harness.question]]
+id = "compact"
+name = "4. Samples without time stamps"
+value = 255
+tolerance = 0.001
+nudge = "The one time stamp takes 4 bytes"
+
+[[test_harness.question]]
+id = "place"
+name = "5. Place for the block"
+accept = ["static"]
+nudge = "Which one can the linker check?"
+
+[[test_harness.question]]
+id = "padding"
+name = "6. Unused bytes"
+value = 3
+tolerance = 0.001
+nudge = "uint32_t starts at a multiple of 4"
+
+[[test_harness.question]]
+id = "parameter"
+name = "7. Parameter type"
+accept = ["c"]
+nudge = "No copy, and no way to change it"

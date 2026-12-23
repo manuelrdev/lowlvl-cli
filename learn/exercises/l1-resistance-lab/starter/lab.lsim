@@ -1,0 +1,414 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Resistance lab",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "dc-supply",
+   "x": 0,
+   "y": 2,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 2,
+   "part": "resistor",
+   "x": 10,
+   "y": 2,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "470"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "dc-supply",
+   "x": 0,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 10,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1000"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "resistor",
+   "x": 18,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "2200"
+   }
+  },
+  {
+   "uid": 6,
+   "part": "dc-supply",
+   "x": 0,
+   "y": 26,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 7,
+   "part": "resistor",
+   "x": 10,
+   "y": 26,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1000"
+   }
+  },
+  {
+   "uid": 8,
+   "part": "resistor",
+   "x": 10,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1500"
+   }
+  },
+  {
+   "uid": 9,
+   "part": "dc-supply",
+   "x": 36,
+   "y": 2,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 10,
+   "part": "resistor",
+   "x": 46,
+   "y": 2,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "680"
+   }
+  },
+  {
+   "uid": 11,
+   "part": "resistor",
+   "x": 56,
+   "y": 2,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "330"
+   }
+  },
+  {
+   "uid": 12,
+   "part": "dc-supply",
+   "x": 36,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 13,
+   "part": "resistor",
+   "x": 46,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1000"
+   }
+  },
+  {
+   "uid": 14,
+   "part": "resistor",
+   "x": 54,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1000"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 15,
+   "a": {
+    "uid": 1,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 16,
+   "a": {
+    "uid": 2,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 17,
+   "a": {
+    "uid": 3,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 4,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 18,
+   "a": {
+    "uid": 4,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 5,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 19,
+   "a": {
+    "uid": 5,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 3,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 20,
+   "a": {
+    "uid": 6,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 7,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 21,
+   "a": {
+    "uid": 7,
+    "pin": "1"
+   },
+   "b": {
+    "uid": 8,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 22,
+   "a": {
+    "uid": 7,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 8,
+    "pin": "2"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 23,
+   "a": {
+    "uid": 8,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 6,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 24,
+   "a": {
+    "uid": 9,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 10,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 25,
+   "a": {
+    "uid": 11,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 9,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 26,
+   "a": {
+    "uid": 12,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 13,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 27,
+   "a": {
+    "uid": 13,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 14,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 28,
+   "a": {
+    "uid": 14,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 12,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 29,
+   "a": {
+    "uid": 14,
+    "pin": "1"
+   },
+   "b": {
+    "uid": 14,
+    "pin": "2"
+   },
+   "bends": [],
+   "color": "Blue"
+  }
+ ],
+ "notes": [
+  {
+   "uid": 30,
+   "x": 10,
+   "y": -3,
+   "w": 20,
+   "h": 3,
+   "text": "A: one resistor"
+  },
+  {
+   "uid": 31,
+   "x": 10,
+   "y": 9,
+   "w": 20,
+   "h": 3,
+   "text": "B: R1 left, R2 right"
+  },
+  {
+   "uid": 32,
+   "x": 10,
+   "y": 21,
+   "w": 20,
+   "h": 3,
+   "text": "C: two in parallel"
+  },
+  {
+   "uid": 33,
+   "x": 46,
+   "y": -3,
+   "w": 20,
+   "h": 3,
+   "text": "D: R1 left, R2 right"
+  },
+  {
+   "uid": 34,
+   "x": 46,
+   "y": 9,
+   "w": 20,
+   "h": 3,
+   "text": "E: R1 left, R2 right"
+  }
+ ],
+ "next_uid": 35
+}

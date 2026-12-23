@@ -1,0 +1,9 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+available = "TODO"            # question 1: a number
+needed = "TODO"               # question 2: a number
+avr = "TODO"                  # question 3: yes or no
+c6 = "TODO"                   # question 4: in %
+stm32 = "TODO"                # question 5: in %
+choice = "TODO"               # question 6: a name
+software = "TODO"             # question 7: a number
+letter = "TODO"               # question 8: a letter

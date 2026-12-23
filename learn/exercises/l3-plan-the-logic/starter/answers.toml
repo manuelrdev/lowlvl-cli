@@ -1,0 +1,9 @@
+# Replace each TODO. Keep the quotes. Give the unit where one is asked for.
+open_reads = "TODO"           # question 1: 0 or 1
+temperature = "TODO"          # question 2: a type
+product = "TODO"              # question 3: a type
+seconds = "TODO"              # question 4: a type
+states = "TODO"               # question 5: a number
+bits = "TODO"                 # question 6: a number
+expression = "TODO"           # question 7: a, b or c
+readings = "TODO"             # question 8: a number

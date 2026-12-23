@@ -1,0 +1,94 @@
+id = "l2-sensor-input"
+title = "Design a protected sensor input"
+level = 2
+order = 90
+category = "electronics"
+mode = "circuit-sim"
+starter_files = ["input.cir"]
+problem = """
+The end of Level 2: one small circuit that has to satisfy a voltage limit, a
+current limit and a timing requirement at the same time.
+
+A sensor switches its output from 0 V to 5 V. It goes to a 3.3 V input. Write the
+circuit between them into input.cir.
+
+Requirements
+- V1 is the sensor output, from node `in` to ground. The input pin is the node
+  `pin`.
+- When the sensor is high, `pin` settles between 3.0 V and 3.3 V.
+- The sensor may deliver at most 0.2 mA.
+- Short spikes must not get through: `pin` rises from 10 % to 90 % in 0.8 ms to
+  1.2 ms.
+- Two resistors and one capacitor.
+
+Your parts drawer: 4.7k, 10k, 15k, 18k, 22k, 33k and 47k. 10n, 22n, 47n, 68n, 100n and
+220n.
+"""
+hints = [
+  "Solve the steady state first; the capacitor does not matter there. Choose the ratio for the voltage, then the size for the current. Then add the capacitor.",
+  "The capacitor sees both resistors in parallel, not only the upper one. The rise time is 2.2 x R x C with that parallel value.",
+  "10k above and 18k below give 3.21 V and 0.18 mA. In parallel they have 6.4 kohm. 1 ms / (2.2 x 6.4 kohm) = 71 nF, so take 68n from `pin` to ground.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.7 Voltage Division in a Series Circuit"
+pages = "pp. 150-153"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§10.5 Transients in Capacitive Networks: The Charging Phase"
+pages = "pp. 414-421"
+
+[[book_refs]]
+book = "Digital Design and Computer Architecture, RISC-V Edition (Harris, Harris)"
+section = "§1.6 Beneath the Digital Abstraction (logic levels, noise margins)"
+pages = "pp. 21-24"
+
+[test_harness]
+file = "input.cir"
+run_ms = 10
+
+[[test_harness.parts]]
+kind = "V"
+min = 1
+max = 1
+
+[[test_harness.parts]]
+kind = "R"
+min = 2
+max = 2
+values = [4700, 10000, 15000, 18000, 22000, 33000, 47000]
+
+[[test_harness.parts]]
+kind = "C"
+min = 1
+max = 1
+values = [10e-9, 22e-9, 47e-9, 68e-9, 100e-9, 220e-9]
+
+[[test_harness.expect]]
+name = "the sensor delivers 5 V"
+quantity = "volts"
+at = "in"
+value = 5.0
+tolerance = 0.001
+
+[[test_harness.expect]]
+name = "pin settles between 3.0 V and 3.3 V"
+quantity = "volts"
+at = "pin"
+min = 3.0
+max = 3.3
+
+[[test_harness.expect]]
+name = "the sensor delivers at most 0.2 mA"
+quantity = "amps"
+at = "V1"
+max = 0.0002
+
+[[test_harness.expect]]
+name = "pin rises in 0.8 ms to 1.2 ms"
+quantity = "rise_time"
+at = "pin"
+min = 0.0008
+max = 0.0012

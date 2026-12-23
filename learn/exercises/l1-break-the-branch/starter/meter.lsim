@@ -1,0 +1,140 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Break the branch",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "dc-supply",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "9.0"
+   }
+  },
+  {
+   "uid": 2,
+   "part": "resistor",
+   "x": 16,
+   "y": 4,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "680",
+    "watts": "0.5"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 16,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1000"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 16,
+   "y": 20,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "resistor",
+   "x": 26,
+   "y": 20,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "1"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 6,
+   "a": {
+    "uid": 1,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 2,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 7,
+   "a": {
+    "uid": 2,
+    "pin": "1"
+   },
+   "b": {
+    "uid": 3,
+    "pin": "1"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 8,
+   "a": {
+    "uid": 2,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 3,
+    "pin": "2"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 9,
+   "a": {
+    "uid": 3,
+    "pin": "2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "-"
+   },
+   "bends": [],
+   "color": "Black"
+  }
+ ],
+ "notes": [
+  {
+   "uid": 10,
+   "x": 0,
+   "y": -2,
+   "w": 30,
+   "h": 3,
+   "text": "R1 = 680 Ω (upper), R2 = 1 kΩ (lower)"
+  },
+  {
+   "uid": 11,
+   "x": 16,
+   "y": 22.5,
+   "w": 26,
+   "h": 5,
+   "text": "Two ammeters, 1 Ω each.\nLeft: branch of R2. Right: total current."
+  }
+ ],
+ "next_uid": 12
+}

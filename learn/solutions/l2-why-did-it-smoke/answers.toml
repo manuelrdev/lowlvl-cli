@@ -1,0 +1,8 @@
+case_1 = "overvoltage"
+case_2 = "kickback"
+case_3 = "floating"
+case_4 = "decoupling"
+case_5 = "ground"
+case_6 = "polarity"
+pullup = "0.33 mA"
+led = "120 mA"
