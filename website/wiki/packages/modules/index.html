@@ -179,7 +179,7 @@
 <p class="crumb">lowlvl-cli Features</p>
 <h1>Library &amp; Package Manager</h1>
 <p class="lead">One tab for Arduino libraries, lowlvl-cli packages and third-party board support. Every install asks first.</p>
-<figure class="screen"><img src="../../../assets/screenshots/libraries.png" alt="Library &amp; Package Manager with the Libraries section and the Details pane"><figcaption>Library &amp; Package Manager with the Libraries section and the Details pane</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/libraries.png" alt="Library &amp; Package Manager with the Libraries section and the Details pane" width="3080" height="1552"><figcaption>Library &amp; Package Manager with the Libraries section and the Details pane</figcaption></figure>
 <p>Tab <strong>5: Libs &amp; Pkgs</strong> has two sections that share one Details pane. Press <kbd>1</kbd> or <kbd>2</kbd>, <kbd>Tab</kbd>, or <kbd>←</kbd> / <kbd>→</kbd> to switch, or click <strong>[1: Libraries]</strong> or <strong>[2: Packages]</strong>. Home has one card for both: <strong>Library &amp; Pkg Mgr</strong>.</p>
 <div class="table"><table><thead><tr><th>Section</th><th>What it lists</th></tr></thead><tbody><tr><td><strong>1: Libraries</strong></td><td>Installed libraries, a starter list of 38 popular libraries, and the whole Arduino Library Registry (10,000+ libraries) as you type.</td></tr><tr><td><strong>2: Packages</strong></td><td>The 10 lowlvl-cli packages below, plus 41 third-party board platforms such as Espressif ESP32, Seeed XIAO, RP2040, STM32, Teensy, Adafruit and SparkFun.</td></tr></tbody></table></div>
 <h2 id="search">Search<a class="anchor" href="#search" aria-label="Link to this section" translate="no">#</a></h2>
@@ -189,11 +189,11 @@
 <p>The buttons under the Details pane work with the mouse or with their key: <strong>[Enter] Install / Update</strong>, <strong>[D] Uninstall</strong>, <strong>[A] Insert #include</strong> and <strong>[G] Install From GitHub URL</strong>.</p>
 <h2 id="every-install-asks-first">Every install asks first<a class="anchor" href="#every-install-asks-first" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Browsing and searching never download anything. Before any install, a dialog shows where the files come from, the exact command it runs, the size and the dependencies.</p>
-<figure class="screen"><img src="../../../assets/screenshots/install-confirm.png" alt="Install prompt with Yes, Install and No, Cancel buttons"><figcaption>Install prompt with Yes, Install and No, Cancel buttons</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/install-confirm.png" alt="Install prompt with Yes, Install and No, Cancel buttons" width="3080" height="1552"><figcaption>Install prompt with Yes, Install and No, Cancel buttons</figcaption></figure>
 <p>Press <kbd>Y</kbd> or click <strong>[Y] Yes, Install</strong> to go ahead. Press <kbd>N</kbd>, <kbd>Esc</kbd> or click <strong>[N] No, Cancel</strong> to stop. Nothing is downloaded.</p>
 <h2 id="packages">Packages<a class="anchor" href="#packages" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Packages are small Python 3 tools that run in their own process only while you use them, so they add nothing to the app's idle memory.</p>
-<figure class="screen"><img src="../../../assets/screenshots/packages.png" alt="Library &amp; Package Manager with the Packages section"><figcaption>Library &amp; Package Manager with the Packages section</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/packages.png" alt="Library &amp; Package Manager with the Packages section" width="3080" height="1552"><figcaption>Library &amp; Package Manager with the Packages section</figcaption></figure>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Home → Library &amp; Pkg Mgr → 2  /  Preferences → Environment &amp; Packages → Packages
 / → search    ↑ ↓ → inspect    Space → mark multiple
 S → Student    E → Firmware    P → ARM/RISC-V Pro
@@ -211,7 +211,7 @@ threads firmware.elf 3333        localhost GDB server with RTOS support
 stack firmware.elf 3333          SP, backtrace, locals
 halt / step / resume             firmware.elf 3333
 qemu firmware.elf                LM3S6965EVB only, 10 s limit</code></pre></div>
-<figure class="screen"><img src="../../../assets/screenshots/rtos.png" alt="Task and queue snapshot"><figcaption>Task and queue snapshot</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/rtos.png" alt="Task and queue snapshot" width="3080" height="1552"><figcaption>Task and queue snapshot</figcaption></figure>
 <h2 id="hex-mem-svd">Hex/Mem/SVD<a class="anchor" href="#hex-mem-svd" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-mod-memhex   Alt+H
 dump firmware.bin 0x40         hex + ASCII, 512 bytes
@@ -223,7 +223,7 @@ svd board.svd GPIOA.MODER 0x1
 live 0x20000000 3333           64 bytes via Python-enabled ARM GDB
 fault 0x02000000 0x40000000    DIVBYZERO + FORCED
 esp app.elf 0x40081234         Xtensa addr2line</code></pre></div>
-<figure class="screen"><img src="../../../assets/screenshots/memhex.png" alt="Register bit calculator"><figcaption>Register bit calculator</figcaption></figure>
+<figure class="screen"><img src="../../../assets/screenshots/memhex.png" alt="Register bit calculator" width="3080" height="1552"><figcaption>Register bit calculator</figcaption></figure>
 <h2 id="swd-jtag">SWD / JTAG<a class="anchor" href="#swd-jtag" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl-pkg-probes
 Preferences → Embedded &amp; Probes → SWD / JTAG → clock (kHz)

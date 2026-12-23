@@ -30,7 +30,7 @@ section = "§13.4.5 The Arduino C Library, §13.5.5 Serial Interfaces"
 pages = "pp. 868-870, 884-892"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "Chapter 8, Caracteres e Strings"
 pages = "PDF from p. 366"
 

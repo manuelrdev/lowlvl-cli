@@ -23,7 +23,7 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "Chapter 8, Caracteres e Strings"
 pages = "PDF from p. 366"
 

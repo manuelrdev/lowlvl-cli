@@ -132,4 +132,4 @@ lowlvl check l3-number-systems
 
 - *Digital Design*, 6th ed. (Mano, Ciletti): §1.2 to §1.6 number systems (PDF pp. 31-58), §2.8 gates (PDF pp. 144-155), §3.8 exclusive-OR (PDF pp. 224-233), §4.5 adders (PDF pp. 293-299)
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §1.4 and §1.5, pp. 7-20; §3.4 state machines, pp. 121-137; Appendix C, C programming, pp. 545.e3-545.e50
-- *C: Como Programar*, 6th ed. (Deitel, Deitel): Chapter 2 (PDF pp. 37-57), §4.7 switch (PDF pp. 145-151), Chapter 5 functions (PDF from p. 187), Chapter 8 strings (PDF from p. 366)
+- *Como Programar em C* (Deitel, Deitel; Portuguese edition): Chapter 2 (PDF pp. 37-57), §4.7 switch (PDF pp. 145-151), Chapter 5 functions (PDF from p. 187), Chapter 8 strings (PDF from p. 366)

@@ -180,7 +180,7 @@
 <h1>Circuit Simulator (lowlvl-sim)</h1>
 <p class="lead">lowlvl-sim, the companion circuit and microcontroller simulator: breadboard, schematic, PCB and oscilloscope views, the ATmega328P core, Fritzing part import and the link to lowlvl-cli.</p>
 <p><strong>lowlvl-sim</strong> is a separate desktop program that ships next to lowlvl-cli. You build a circuit on a breadboard, flash it from lowlvl-cli with <code translate="no">Ctrl+U</code>, and watch LEDs, motors, displays and an oscilloscope react. Its output reaches the Serial Monitor and Plotter in lowlvl-cli as if it came from a real board. Everything runs on your computer, without a GPU or internet connection.</p>
-<figure class="screen"><img src="../../../assets/sim/breadboard.png" alt="lowlvl-sim running the Blink example on a breadboard"><figcaption>lowlvl-sim running the Blink example on a breadboard</figcaption></figure>
+<figure class="screen"><img src="../../../assets/sim/breadboard.png" alt="lowlvl-sim running the Blink example on a breadboard" width="2720" height="1680"><figcaption>lowlvl-sim running the Blink example on a breadboard</figcaption></figure>
 <h2 id="start-it">Start it<a class="anchor" href="#start-it" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li>In lowlvl-cli: Home → Tools → <strong>Circuit Simulator</strong>, the <code translate="no">[Sim]</code> button in the Code Studio toolbar, or the <em>Circuit Simulator (lowlvl-sim)</em> command in the <code translate="no">F1</code> palette.</li>
@@ -198,8 +198,8 @@
 <li><strong>Code / lowlvl-cli Bridge</strong>: link status, the board's serial console, and the firmware last flashed.</li>
 <li><strong>Logic Analyzer</strong>: up to four probe channels with readouts of frequency, duty cycle, Vmin, Vmax and Vavg.</li>
 </ol>
-<figure class="screen"><img src="../../../assets/sim/schematic.png" alt="The DC Motor example as a schematic"><figcaption>The DC Motor example as a schematic</figcaption></figure>
-<figure class="screen"><img src="../../../assets/sim/pcb.png" alt="The DC Motor example as a routed two-layer board"><figcaption>The DC Motor example as a routed two-layer board</figcaption></figure>
+<figure class="screen"><img src="../../../assets/sim/schematic.png" alt="The DC Motor example as a schematic" width="2720" height="1680"><figcaption>The DC Motor example as a schematic</figcaption></figure>
+<figure class="screen"><img src="../../../assets/sim/pcb.png" alt="The DC Motor example as a routed two-layer board" width="2720" height="1680"><figcaption>The DC Motor example as a routed two-layer board</figcaption></figure>
 <p>On the Breadboard, a small oscilloscope sits in the bottom-right corner of the canvas. Drag it by its title, resize it from its corner or fold it away. Turn on <strong>Probe</strong> (<code translate="no">P</code>) and click a pin or wire to attach the next free channel. Notes are yellow; double-click one to edit it.</p>
 <p>The oscilloscope and the Logic Analyzer share their controls: time per division (or auto-fit), trigger, <strong>Single</strong>, <strong>Hold</strong>, <strong>Clear</strong> and simulation speed from 0.05× to 1×. The trigger starts on the rising edge of CH1 at half the signal's height, so a PWM signal stands still. Its list has the other channels, the falling edge, single-shot, free-run and fixed levels.</p>
 <p>To resize a part, select it and drag a corner, press <code translate="no">+</code> or <code translate="no">-</code>, or type a <strong>Size %</strong> in the inspector. A part plugged into a breadboard keeps its leads in their holes, so the circuit stays the same. Breadboards cannot be resized.</p>
@@ -220,7 +220,7 @@
 <li><strong>Virtual HAL</strong> (ESP32-C6/S3, RP2040, nRF52840, UNO R4, Mega): there is no instruction-level core for these boards. The sketch is instead compiled with your computer's C++ compiler against a small Arduino-compatible HAL, and runs as a child process. It needs <code translate="no">clang++</code> or <code translate="no">g++</code>, which <code translate="no">lowlvl-cli setup-cpp</code> installs. Timing is approximate.</li>
 <li>If Espressif's QEMU (<code translate="no">qemu-system-xtensa</code>, <code translate="no">qemu-system-riscv32</code>) is installed, the Code / lowlvl-cli Bridge tab reports it.</li>
 </ul>
-<figure class="screen"><img src="../../../assets/sim/scope.png" alt="Logic Analyzer tab showing the PWM on D9 and the LED pin D13"><figcaption>Logic Analyzer tab showing the PWM on D9 and the LED pin D13</figcaption></figure>
+<figure class="screen"><img src="../../../assets/sim/scope.png" alt="Logic Analyzer tab showing the PWM on D9 and the LED pin D13" width="2720" height="1680"><figcaption>Logic Analyzer tab showing the PWM on D9 and the LED pin D13</figcaption></figure>
 <h2 id="linking-with-lowlvl-cli">Linking with lowlvl-cli<a class="anchor" href="#linking-with-lowlvl-cli" aria-label="Link to this section" translate="no">#</a></h2>
 <p>While both programs run, lowlvl-sim publishes a session file in lowlvl-cli's cache folder, <code translate="no">sim-session.json</code>, readable only by your user. It holds a random token and a loopback port on <code translate="no">127.0.0.1</code>. lowlvl-cli connects within a second or two and <strong>ENVIRONMENT STATUS</strong> on Home shows:</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">Board  : [SIM] Arduino UNO R3

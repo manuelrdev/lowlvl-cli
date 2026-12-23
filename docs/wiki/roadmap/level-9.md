@@ -109,6 +109,6 @@ lowlvl check l9-schedule-math
 
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §6.5 compiling, assembling and loading, pp. 344-355; §6.6.2 exceptions, pp. 356-359; §9.3.6 timers and §9.3.8 interrupts, pp. 542.e29 and 542.e39-542.e43 (online chapter)
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.2 watchdog timer, pp. 844-850
-- *C: Como Programar*, 6th ed. (Deitel, Deitel): §7.11 pointers to functions, PDF from p. 338
+- *Como Programar em C* (Deitel, Deitel; Portuguese edition): §7.11 pointers to functions, PDF from p. 338
 
 The books do not cover linker scripts in detail, RTOS scheduling or semaphores. Those parts were written for this roadmap. The wiki also has a page about [FreeRTOS](wiki:guides/rtos-freertos).

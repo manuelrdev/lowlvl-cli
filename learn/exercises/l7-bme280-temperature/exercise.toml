@@ -41,7 +41,7 @@ section = "§13.5.5 Serial Interfaces"
 pages = "pp. 884-892"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§10.9 Operadores de Manipulação de Bits"
 pages = "PDF pp. 477-486"
 

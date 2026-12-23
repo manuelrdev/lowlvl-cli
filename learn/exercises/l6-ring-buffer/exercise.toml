@@ -30,7 +30,7 @@ section = "§9.3 Embedded I/O Systems (interrupts)"
 pages = "pp. 542.e39-542.e43 (online chapter)"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "Chapter 12, queues as a data structure"
 pages = "PDF from p. 549"
 

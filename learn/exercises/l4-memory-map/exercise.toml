@@ -32,12 +32,12 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§5.11 Classes de Armazenamento, §7.7 Aritmética de Ponteiros"
 pages = "PDF pp. 213-215, 323-326"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§10.2 Definições de Estruturas"
 pages = "PDF pp. 462-464"
 

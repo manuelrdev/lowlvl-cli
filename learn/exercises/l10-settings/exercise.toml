@@ -27,7 +27,7 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§10.9 Operadores de Manipulação de Bits"
 pages = "PDF pp. 477-486"
 

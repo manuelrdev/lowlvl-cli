@@ -127,7 +127,7 @@ lowlvl check l4-pointer-basics
 
 ## Book References
 
-- *C: Como Programar*, 6th ed. (Deitel, Deitel): Chapter 7 pointers (PDF pp. 301-330), §10.2 structures (PDF pp. 462-464), §10.9 bit operators (PDF pp. 477-486), §12.3 dynamic memory (PDF pp. 551-552)
+- *Como Programar em C* (Deitel, Deitel; Portuguese edition): Chapter 7 pointers (PDF pp. 301-330), §10.2 structures (PDF pp. 462-464), §10.9 bit operators (PDF pp. 477-486), §12.3 dynamic memory (PDF pp. 551-552)
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §6.5 memory map, pp. 344-346; §6.6 byte order, pp. 355-356; Appendix C, §C.8 and §C.11, pp. 545.e21-545.e50
 
 The books do not cover modern C++. That part of the lesson was written for this roadmap.

@@ -23,7 +23,7 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§7.11 Ponteiros para Funções"
 pages = "PDF from p. 338"
 

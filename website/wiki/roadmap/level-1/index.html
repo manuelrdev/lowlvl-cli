@@ -199,7 +199,7 @@ lowlvl open l1-first-circuit</code></pre></div>
 <li>Save with <code translate="no">Ctrl+S</code> (<code translate="no">Cmd+S</code> on macOS), then check your work:</li>
 </ol>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl check l1-first-circuit</code></pre></div>
-<figure class="screen"><img src="../../../assets/sim/first-circuit.png" alt="The finished circuit in lowlvl-sim: supply, resistor and a lit LED"><figcaption>The finished circuit in lowlvl-sim: supply, resistor and a lit LED</figcaption></figure>
+<figure class="screen"><img src="../../../assets/sim/first-circuit.png" alt="The finished circuit in lowlvl-sim: supply, resistor and a lit LED" width="2720" height="1680"><figcaption>The finished circuit in lowlvl-sim: supply, resistor and a lit LED</figcaption></figure>
 <p>The simulator marks short circuits, overloaded resistors and burned LEDs in red. The <a href="../../guides/circuit-simulator/">Circuit Simulator guide</a> explains every tool and key.</p>
 <h2 id="core-concept">Core Concept<a class="anchor" href="#core-concept" aria-label="Link to this section" translate="no">#</a></h2>
 <h3 id="voltage-current-and-resistance">Voltage, current and resistance<a class="anchor" href="#voltage-current-and-resistance" aria-label="Link to this section" translate="no">#</a></h3>
@@ -233,7 +233,8 @@ Vout = Vin x R2 / (R1 + R2)</code></pre></div>
 <p>Gold as the last band means ±5 %. Brown, black, orange, gold is 1, 0 and three zeros: 10 kΩ ±5 %.</p>
 <p>On a <strong>breadboard</strong>, the five holes of a short row are connected, and the gap in the middle separates the two halves. The long rails at the edges carry the supply and ground.</p>
 <h3 id="using-a-multimeter">Using a multimeter<a class="anchor" href="#using-a-multimeter" aria-label="Link to this section" translate="no">#</a></h3>
-<div class="table"><table><thead><tr><th>You want</th><th>Connect the meter</th><th>Circuit power</th><th>The meter acts like</th></tr></thead><tbody><tr><td>Voltage</td><td>Across the part, in parallel</td><td>On</td><td>A very large resistor, often 10 MΩ</td></tr><tr><td>Current</td><td>Into the opened loop, in series</td><td>On</td><td>A piece of wire</td></tr><tr><td>Resistance</td><td>Across the part, one end disconnected</td><td><strong>Off</strong></td><td>A small test source</td></tr><tr><td>Continuity</td><td>Across the connection</td><td><strong>Off</strong></td><td>A test source that beeps</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>You want</th><th>Connect the meter</th><th>Circuit power</th><th>The meter acts like</th></tr></thead><tbody><tr><td>Voltage</td><td>Across the part, in parallel</td><td>On</td><td>A very large resistor, often 10 MΩ</td></tr><tr><td>Current</td><td>Into the opened loop, in series</td><td>On</td><td>A piece of wire</td></tr><tr><td>Resistance</td><td>Across the part, one end disconnected</td><td><strong>Off</strong></td><td>A small test source</td></tr><tr><td>Continuity</td><td>Across the connection</td><td><strong>Off</strong></td><td>A test source that beeps</td></tr><tr><td>Capacitance</td><td>Across the capacitor, removed from the circuit</td><td><strong>Off</strong></td><td>A small source that charges it and times the rise</td></tr></tbody></table></div>
+<aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>Before you measure a capacitor</p><p><strong>Discharge it first</strong>, through a resistor of about 1 kΩ, and check with the voltage range that it reads close to 0 V. A charged capacitor can damage the meter, and a large one can hurt you. <strong>Take it out of the circuit</strong>, or lift one lead, because the parts around it change the reading. <strong>Watch the polarity</strong> of an electrolytic: red probe on the positive lead, black probe on the side with the stripe. Not every multimeter has this range (<code translate="no">F</code> or a capacitor symbol).</p></aside>
 <p>Start with voltage. It needs no change to the circuit, and most faults can be found with it alone. To find a break, keep the black probe on ground and follow the supply voltage from part to part until it disappears.</p>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>A 5 V supply, a red LED and one resistor. The LED should carry 10 mA. Which resistor?</strong></p>
@@ -273,9 +274,9 @@ lowlvl check l1-first-circuit
 lowlvl hint l1-first-circuit</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223</li>
+<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223. Chapter 10 Capacitors, measuring capacitance, p. 413</li>
 <li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575</li>
-<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97. Chapter 26 diode, p. 221</li>
+<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221</li>
 <li><em>Make: Electronics</em> (Platt): Experiment 4, varying the voltage, p. 20</li>
 </ul>
 </div>

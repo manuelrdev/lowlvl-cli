@@ -244,7 +244,10 @@ class Renderer:
                 caption, folder, name = image.groups()
                 src = rel(self.page.path, f"../assets/{folder}/{name}.png")
                 label = html.escape(caption)
-                out.append(f'<figure class="screen"><img src="{src}" alt="{label}"><figcaption>{label}</figcaption></figure>')
+                # the size keeps the space free while the picture loads
+                png = (ROOT / f"website/assets/{folder}/{name}.png").read_bytes()
+                width, height = (int.from_bytes(png[i:i + 4], "big") for i in (16, 20))
+                out.append(f'<figure class="screen"><img src="{src}" alt="{label}" width="{width}" height="{height}"><figcaption>{label}</figcaption></figure>')
                 i += 1
                 continue
             # fenced code

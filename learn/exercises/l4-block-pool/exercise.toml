@@ -24,12 +24,12 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§12.3 Alocação Dinâmica da Memória"
 pages = "PDF pp. 551-552"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§7.8 O Relacionamento entre Ponteiros e Arrays"
 pages = "PDF pp. 327-330"
 

@@ -32,7 +32,7 @@ section = "§3.4 Finite State Machines (task states)"
 pages = "pp. 121-137"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§10.2 Definições de Estruturas, §10.11 Constantes de Enumeração"
 pages = "PDF pp. 462-464, 491"
 

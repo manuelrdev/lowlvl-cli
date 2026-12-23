@@ -26,7 +26,7 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§2.5 Aritmética em C"
 pages = "PDF pp. 50-53"
 

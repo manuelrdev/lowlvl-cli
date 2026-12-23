@@ -31,12 +31,12 @@ section = "§3.4 Finite State Machines"
 pages = "pp. 121-137"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§4.7 A Estrutura de Seleção Múltipla Switch"
 pages = "PDF pp. 145-151"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§10.11 Constantes de Enumeração"
 pages = "PDF p. 491"
 

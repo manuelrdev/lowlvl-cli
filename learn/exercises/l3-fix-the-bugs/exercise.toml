@@ -22,7 +22,7 @@ section = "Appendix C, §C.11 Common Mistakes"
 pages = "pp. 545.e45-545.e50"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§4.11 Confusão entre os Operadores de Igualdade (==) e Atribuição"
 pages = "PDF pp. 160-161"
 

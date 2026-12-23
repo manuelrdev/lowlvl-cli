@@ -115,6 +115,10 @@ On a **breadboard**, the five holes of a short row are connected, and the gap in
 | Current | Into the opened loop, in series | On | A piece of wire |
 | Resistance | Across the part, one end disconnected | **Off** | A small test source |
 | Continuity | Across the connection | **Off** | A test source that beeps |
+| Capacitance | Across the capacitor, removed from the circuit | **Off** | A small source that charges it and times the rise |
+
+> [!CAUTION] Before you measure a capacitor
+> **Discharge it first**, through a resistor of about 1 kΩ, and check with the voltage range that it reads close to 0 V. A charged capacitor can damage the meter, and a large one can hurt you. **Take it out of the circuit**, or lift one lead, because the parts around it change the reading. **Watch the polarity** of an electrolytic: red probe on the positive lead, black probe on the side with the stripe. Not every multimeter has this range (`F` or a capacitor symbol).
 
 Start with voltage. It needs no change to the circuit, and most faults can be found with it alone. To find a break, keep the black probe on ground and follow the supply voltage from part to part until it disappears.
 
@@ -164,7 +168,7 @@ lowlvl hint l1-first-circuit
 
 ## Book References
 
-- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223
+- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223. Chapter 10 Capacitors, measuring capacitance, p. 413
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575
-- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97. Chapter 26 diode, p. 221
+- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221
 - *Make: Electronics* (Platt): Experiment 4, varying the voltage, p. 20

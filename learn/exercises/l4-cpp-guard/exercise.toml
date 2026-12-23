@@ -25,7 +25,7 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§5.8 Chamando Funções, §10.11 Constantes de Enumeração (the C background)"
 pages = "PDF pp. 204, 491"
 

@@ -24,12 +24,12 @@ hints = [
 ]
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§7.2 Declarações e Inicialização de Variáveis Ponteiros to §7.4 Chamando Funções por Referência"
 pages = "PDF pp. 302-310"
 
 [[book_refs]]
-book = "C: Como Programar, 6th ed. (Deitel, Deitel)"
+book = "Como Programar em C (Deitel, Deitel; Portuguese edition)"
 section = "§7.7 Expressões de Ponteiros e Aritmética de Ponteiros"
 pages = "PDF pp. 323-326"
 
