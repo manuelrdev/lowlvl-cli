@@ -837,6 +837,12 @@ async function verifyLearn(browser, origin, prefix) {
       await page.locator("#learn-resume").waitFor();
       assert.ok((await saved(page)).lessons["0-1-choose-your-lab"]);
 
+      // lowlvl-cli's own progress file (crates/lowlvl-tui/src/learn.rs) adds to it
+      await load(Buffer.from('{"version":1,"lessons":{"4-2-memory":"2026-12-23T10:00:05Z"},"active":{"lesson":"4-2-memory","dir":"/x"}}'));
+      await page.waitForFunction(() => document.querySelector(".resume progress").value === 2);
+      assert.deepEqual(Object.keys((await saved(page)).lessons).sort(), ["0-1-choose-your-lab", "4-2-memory"]);
+      await page.evaluate(() => { const s = JSON.parse(localStorage.lowlvl_learn_v1); delete s.lessons["4-2-memory"]; localStorage.lowlvl_learn_v1 = JSON.stringify(s); });
+
       await page.goto(`${hub}0-1-choose-your-lab/`);
       assert.ok(!await page.locator(".lesson-done").isVisible());
       await page.locator(".lesson-undo").click();
@@ -1066,6 +1072,20 @@ async function main() {
           }
         }
       }
+      // phone menu: closed, it takes no focus and casts no shadow
+      await page.setViewportSize({width:375,height:800});
+      await page.emulateMedia({reducedMotion:"reduce"});
+      await page.goto(origin+prefix+"/wiki/learn/");
+      const drawer = page.locator("#sidebar"), shadow = () => drawer.evaluate(el => getComputedStyle(el).boxShadow);
+      assert.ok(!await drawer.isVisible());
+      assert.equal(await shadow(), "none");
+      await page.click(".side-toggle");
+      assert.ok(await drawer.isVisible());
+      assert.notEqual(await shadow(), "none");
+      assert.equal(await drawer.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
+      await page.keyboard.press("Escape");
+      assert.ok(!await drawer.isVisible());
+      await page.emulateMedia({reducedMotion:"no-preference"});
       await page.goto(origin+prefix+"/wiki/installation/install/");
       const instructions = (await page.locator("pre code").allTextContents()).join("\n");
       assert.ok(instructions.includes(origin + prefix + "/install.sh"));

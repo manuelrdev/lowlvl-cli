@@ -19,7 +19,6 @@ section matching the tag as the GitHub release notes.
 - **`lowlvl-cli learn`:** the same lessons in the terminal, without a network connection. `learn start 1.1` creates a folder with the sketch, `lowlvl.toml` and the circuit, `learn check` builds your sketch and tests what the lesson asks for, `learn hint 2` helps, `learn reset` starts over. In the IDE, the `F1` palette has *Guided Learning*. The wiki can import the progress file.
 - Wiki search shows if a result is a lesson, a how-to, a reference or a support page, and can filter by kind.
 - Playground: links can open an example or a guided lab. Level 5 of the Learning Roadmap has three labs (Blink, Button, Analog input), and Guided Learning has twelve; the page shows the task, notices when the running sketch reaches the goal and leads back to the lesson. Progress stays in your browser.
-
 - lowlvl-sim: `Ctrl+B` hides the right dock, and **View → Focus Canvas** (`F11` or `Ctrl+Shift+B`) leaves only the canvas and the control bar.
 - lowlvl-sim warns about a button on an input that nothing pulls high or low.
 - Six starter circuits for the guided lessons in `learn/circuits`, with notes on pins and resistor values.
@@ -42,6 +41,7 @@ section matching the tag as the GitHub release notes.
 - The titles of panels without focus no longer fade into their border.
 - lowlvl-sim no longer calls Lowlvl Dark by the name of a theme that is not installed. It says so at startup, and the theme list marks such themes *not installed*.
 - lowlvl-sim: small labels in Fritzing Classic Light, and the text of banners and buttons in all themes, are easier to read. The link button also fits the smallest window.
+- Wiki on phones: the closed menu no longer casts a shadow on the page or takes keyboard focus. "Reduce motion" now also applies to the wiki's menus.
 - Playground: "Sensor → plotter" opens its own sketch again instead of `sensor.cpp`.
 - The website shows its measured numbers and the playground its real theme from the first paint, also without JavaScript.
 - Board logs and saved Plotter captures always get a readable UTC date in their file name. On Windows a slow PowerShell could leave a plain number instead.
