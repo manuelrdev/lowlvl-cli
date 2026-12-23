@@ -93,7 +93,16 @@ async function collect() {
       await page.route("https://api.github.com/**", (r) => r.fulfill({ status: 503, body: "" }));
       await page.goto(`${origin}${route}`);
       await page.waitForFunction(() => window.lowlvlI18n);
-      if (route === "/") await drive(page);
+      if (route === "/") {
+        await drive(page);
+        for (const lab of await page.evaluate(() => window.lowlvlLab.ids)) {
+          const other = await browser.newPage();
+          await other.goto(`${origin}/?lesson=${lab}`);
+          await other.waitForFunction(() => window.lowlvlI18n);
+          for (const key of await other.evaluate(() => window.lowlvlI18n.seen())) strings.add(key);
+          await other.close();
+        }
+      }
       const found = await page.evaluate(() => ({ seen: window.lowlvlI18n.seen(), keys: window.lowlvlI18n.keys(), attrs: window.lowlvlI18n.attributeKeys() }));
       for (const key of [...found.seen, ...found.keys]) strings.add(key);
       for (const [name, value] of found.attrs) {

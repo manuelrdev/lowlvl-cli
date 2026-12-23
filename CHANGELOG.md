@@ -14,9 +14,18 @@ section matching the tag as the GitHub release notes.
 - `lowlvl open` shows the circuit of an exercise in lowlvl-sim, also when the simulator is installed as a macOS app.
 - lowlvl-sim: SPI devices, the ATmega328P watchdog timer and an RV32I processor core in the simulation engine. They are available to the exercise checker, not in the simulator window yet.
 - `lowlvl-sim --render picture.png circuit.lsim` draws a saved circuit without opening a window.
+- Website: the wiki's Auto/Dark/Light choice is now in the website header too, and both share it.
+- Playground: links can open an example or a guided lab. Level 5 of the Learning Roadmap has three labs (Blink, Button, Analog input); the page shows the task, notices when the running sketch reaches the goal and leads back to the lesson. Progress stays in your browser.
+
+### Changed
+
+- Website: each edition says what it is best for, the notes about checksums and system warnings are in one place, and the playground's demo buttons are grouped apart from the real controls.
+- Lowlvl Dark: line numbers and comments are lighter and easier to read. In light mode, the website and the wiki use a darker teal, with white text on solid buttons.
 
 ### Fixed
 
+- Playground: "Sensor → plotter" opens its own sketch again instead of `sensor.cpp`.
+- The website shows its measured numbers and the playground its real theme from the first paint, also without JavaScript.
 - Board logs and saved Plotter captures always get a readable UTC date in their file name. On Windows a slow PowerShell could leave a plain number instead.
 
 ## [1.4.2] - 2026-12-22

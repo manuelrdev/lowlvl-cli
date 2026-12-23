@@ -28,6 +28,8 @@ def values(catalog):
     frame, start = host["first_frame_ms"], desk["first_frame"]
     cpus = sorted(w["cpu_pct"]["median"] for w in (small, large))
     amount = lambda t: float(t.split()[0])
+    asset = catalog["releases"][e["platform"]]
+    exact = lambda n: f"{n / 1e6:.2f} MB"
     return {
         "version": f"v{e['lowlvl_version']}",
         "machine": f"v{e['lowlvl_version']} · {e['measured_date']} · {host['cpu_model']} · "
@@ -44,6 +46,13 @@ def values(catalog):
         "disk-total": f"{amount(disk['lowlvl']) + amount(disk['arduino_ide']):.1f} GB "
                       f"({amount(disk['lowlvl'])} + {amount(disk['arduino_ide'])})",
         "disk-reclaim": disk["reclaimable"],
+        # First paint and no-JavaScript values. website/assets/app.js replaces
+        # them with the visitor's platform, in the same format.
+        "release": f"v{asset['version']}",
+        "hero-frame": f"{frame['median']:.2f} ms", "hero-ram": f"{host['ram_monitor_open_mb']['median']:.2f} MB",
+        "hero-download": exact(asset["size"]), "hero-binary": exact(asset["binary_bytes"]),
+        "hero-machine": f"macOS · arm64 · {host['cpu_model']} · v{host['lowlvl_version']} · {host['measured_date_utc']}",
+        "ide-download": exact(catalog["arduino"]["macos"][1]),
     }
 
 

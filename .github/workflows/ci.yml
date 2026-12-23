@@ -169,6 +169,10 @@ jobs:
         run: for f in website/assets/*.js website/wiki/assets/*.js; do node --check "$f"; done
       - name: Published benchmark data matches reviewed logs
         run: python3 scripts/sync-benchmarks.py --check
+      - name: Public pages show the Cargo.toml version
+        run: python3 scripts/sync-release-meta.py --check
+      - name: Text contrast of the site, the wiki and the default themes (WCAG AA)
+        run: python3 scripts/check-contrast.py
       - name: lowlvl-sim part artwork matches its generator
         run: python3 scripts/gen-sim-parts.py --check
       - name: Wiki is built from docs/wiki

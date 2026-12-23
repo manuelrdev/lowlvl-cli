@@ -111,6 +111,18 @@ void loop() {
 
 ## Hands-On Exercises
 
+### Warm up in the browser
+
+These three labs run in the website's playground. You need no board and no installation. The page tells you when it has seen the result.
+
+| Lab | Task |
+|---|---|
+| [Blink](site:?example=blink&lesson=5-blink&return=wiki/roadmap/level-5/#playground) | Make the LED blink faster |
+| [Button](site:?example=button&lesson=5-button&return=wiki/roadmap/level-5/#playground) | Switch the LED with a button |
+| [Analog input](site:?example=potentiometer&lesson=5-knob&return=wiki/roadmap/level-5/#playground) | Watch a knob in the Serial Plotter |
+
+### Exercises
+
 - `l5-button-led`: Read a button
 - `l5-blink-millis`: Blink without delay()
 - `l5-analog-pwm`: Dim an LED with a knob

@@ -143,6 +143,26 @@ the background.
 | `plotter.axis` / `plotter.label` | plotter axes and labels |
 | `plotter.series` | **array** of colors for series 1, 2, 3, ... (repeats when there are more series than colors) |
 
+## Colors across lowlvl
+
+There are two color families, on purpose:
+
+| Where | Accent | Second accent | Defined in |
+|---|---|---|---|
+| Website and wiki pages, dark | teal `#2ec4b6` | `#5ee0d3` | `website/assets/style.css`, `website/wiki/assets/wiki.css` |
+| Website and wiki pages, light | teal `#0b7a70` | `#085e56` | the same files |
+| lowlvl-cli, lowlvl-desktop, lowlvl-sim and the browser playground | sky blue `#38bdf8` | amber `#f59e0b` | `lowlvl-dark.toml`, or the theme you choose |
+
+Text on a solid teal button uses `--on-accent`: dark in dark mode, white in
+light mode.
+
+`python3 scripts/check-contrast.py` measures the contrast of all these colors
+(WCAG 2.1 AA: 4.5:1 for text, 3:1 for line numbers and the focused border). The
+website, the wiki, Lowlvl Dark and High Contrast Mono must pass. The other
+built-in themes keep the colors of the palettes they are based on, and the
+script only reports their low values. If you need strong contrast, choose
+**High Contrast Mono**.
+
 ## Downloading themes
 
 Palette → **Download Theme** (or `d` in the Theme Picker), then type either:

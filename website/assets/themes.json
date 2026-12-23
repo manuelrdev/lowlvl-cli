@@ -191,7 +191,7 @@
         "c": "#4fd6be"
       },
       "syntax.comment": {
-        "c": "#5c6676",
+        "c": "#7c889c",
         "i": true
       },
       "syntax.function": {
@@ -250,7 +250,7 @@
         "c": "#e2e8f0"
       },
       "ui.line_number": {
-        "c": "#2a3142"
+        "c": "#606c85"
       },
       "ui.line_number_active": {
         "c": "#e2e8f0"

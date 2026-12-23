@@ -70,7 +70,8 @@ Recommended: protect `main` and require the **CI** checks to pass
 
 1. Update `version` in the root `Cargo.toml` (`[workspace.package]` and the
    `lowlvl-*` path dependencies), then run `cargo check` to refresh
-   `Cargo.lock`.
+   `Cargo.lock`, and `python3 scripts/sync-release-meta.py` to update the
+   version in the website and the README.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [X.Y.Z]`
    heading and update the comparison links.
 3. Dry run (builds, signs and packages everything without publishing):
@@ -106,6 +107,15 @@ The **Release** workflow:
   CHANGELOG section as notes.
 
 ## 3. After the release
+
+Refresh the archive sizes and checksums shown on the website. The Pages
+workflow does this for the live site on every deploy; this updates the copy in
+the repository:
+
+```sh
+python3 scripts/sync-benchmarks.py --release
+python3 scripts/build-wiki.py
+```
 
 Update the committed packaging files with the new checksums:
 

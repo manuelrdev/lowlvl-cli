@@ -157,8 +157,9 @@ int main() {
     { id: "xiao", file: "xiao_esp32s3_temp.ino", label: "xiao_esp32s3_temp.ino [Seeed XIAO]", kind: "ino", code: XIAO, ...XIAO_B },
     { id: "fft", file: "fft_filter.cpp", label: "fft_filter.cpp [C++20]", kind: "cpp", code: FFT, ...HOST },
   ];
-  for (const [id, ex] of Object.entries(E.EXAMPLES)) {
-    if (id === "blink") continue;
+  for (const [key, ex] of Object.entries(E.EXAMPLES)) {
+    if (key === "blink") continue;
+    const id = key === "sensor" ? "potentiometer" : key; // "sensor" is sensor.cpp above
     const file = ex.title.replace(/\s*\(.*\)/, "").split(/[^A-Za-z0-9]+/).filter(Boolean)
       .map((w) => w[0].toUpperCase() + w.slice(1)).join("") + ".ino";
     EXAMPLES.push({ id, file, label: `${file} [Uno R4 WiFi]`, kind: "ino", code: ex.code, hint: ex.hint, more: true, ...R4 });
@@ -177,7 +178,7 @@ int main() {
   const DEF = { fg: "#d0d4dc", bg: "#14171c" };
   const col = (v, fb) => !v || v === "reset" ? fb : v.startsWith("ansi:") ? ANSI[Number(v.slice(5)) & 15] : /^#[0-9a-f]{6}$/i.test(v) ? v : fb;
   const VARS = {
-    "--alt":["ui.bg_alt","status"], "--elev":["ui.bg_elev","sel"], "--ok":["ui.ok"], "--acc2":["ui.accent2"],
+    "--alt":["ui.bg_alt","status"], "--elev":["ui.bg_elev","sel"], "--ok":["ui.ok"], "--acc2":["ui.accent2"], "--t-accent2":["ui.accent2"],
     "--t-bg": ["ui.bg", "bg"], "--t-fg": ["ui.fg", "fg"], "--t-accent": ["ui.accent"], "--t-muted": ["ui.muted"], "--t-border": ["ui.border"],
     "--t-sel": ["ui.selection_bg", "sel"], "--t-cur": ["ui.cursor_line_bg", "bg"], "--t-ln": ["ui.line_number"], "--t-ln-a": ["ui.line_number_active", "fg"],
     "--t-status-bg": ["ui.status_bg", "status"], "--t-status-fg": ["ui.status_fg", "fg"], "--t-tab-bg": ["ui.tab_active_bg", "status"],
@@ -1849,13 +1850,20 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
       d.firstChild.style.opacity = v > 0.02 ? String(0.35 + 0.65 * v) : "";
     }
   }
+  const lab = window.lowlvlLab;
+  const pinEvent = (pin, v) => lab.event({ type: "pin", pin, value: v ? 1 : 0, at: S.vt });
   const board = {
     now: () => S.vt,
     pinMode(p, m) { S.pins.set(p, { mode: m, v: 0 }); },
-    digitalWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.v = v ? 1 : 0; delete s.pwm; S.pins.set(p, s); },
+    digitalWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.v = v ? 1 : 0; delete s.pwm; S.pins.set(p, s); if (S.running) pinEvent(p, v); },
     analogWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.pwm = v; s.v = v > 0 ? 1 : 0; S.pins.set(p, s); },
     digitalRead(p) { if (p === 2) return S.button ? 0 : 1; const s = S.pins.get(p); return s ? s.v : 0; },
-    analogRead(p) { return p === 14 ? Math.max(0, Math.min(1023, S.pot + Math.round((Math.random() - 0.5) * 6))) : 300 + Math.round(Math.random() * 20); },
+    analogRead(p) {
+      if (p !== 14) return 300 + Math.round(Math.random() * 20);
+      const value = Math.max(0, Math.min(1023, S.pot + Math.round((Math.random() - 0.5) * 6)));
+      lab.event({ type: "analog", value, plotter: S.win === 4 });
+      return value;
+    },
     tone() {},
     serialBegin(baud) { S.baud = baud; renderStatus(); $("st-port").textContent = `${S.ex.port} · ${baud} baud`; },
     serialWrite: (s) => serialWrite(s),
@@ -1961,6 +1969,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
       return;
     }
     S.running = true;
+    lab.start(S.ex.id);
     S.wall0 = performance.now();
     $("st-run").disabled = false;
     $("st-stop").disabled = false;
@@ -2097,7 +2106,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
     $("st-stop").addEventListener("click", () => { stop(); setStep("Stopped."); renderSerial(true); renderHome(); });
     $("st-speed").addEventListener("change", (e) => { S.speed = Number(e.target.value) || 1; S.wall0 = performance.now() - S.vt / S.speed; });
     const btn = $("st-button");
-    const press = (on) => (e) => { e.preventDefault(); S.button = on; btn.classList.toggle("down", on); };
+    const press = (on) => (e) => { e.preventDefault(); S.button = on; lab.event({ type: "button", value: on }); btn.classList.toggle("down", on); };
     btn.addEventListener("pointerdown", press(true));
     for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, press(false));
     btn.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") press(true)(e); });
@@ -2109,11 +2118,12 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
     for (const ex of EXAMPLES){
       try{const value=localStorage.getItem("lowlvl:file:"+ex.id);if(value!==null){buffers.set(ex.id,value);saved.set(ex.id,value);}}catch{}
     }
-    loadExample("blink",true);
+    const linked = EXAMPLES.some((ex) => ex.id === lab.example) ? lab.example : null;
+    loadExample(linked || "blink",true);
     // Show-once "What's New": only for a returning visitor who saw an older version.
     let seenVersion=null;
     try{showChangelog=localStorage.getItem("lowlvl:show-changelog")!=="0";seenVersion=localStorage.getItem("lowlvl:changelog");localStorage.setItem("lowlvl:changelog",model.version);}catch{}
-    setWin(1);
+    setWin(linked ? 2 : 1);
     loadThemes();
     // bring the board to life the first time the studio scrolls into view (stays on Home)
     const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => {

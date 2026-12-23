@@ -648,10 +648,138 @@ async function verifyCrossNavigation(browser, origin, prefix) {
   await page.close();
 }
 
+// One Auto/Dark/Light choice for the website and the wiki, set before first paint.
+async function verifyThemeSwitch(browser, origin, prefix) {
+  const page = await browser.newPage({ colorScheme: "dark" });
+  const errors = watchErrors(page);
+  const look = () => page.evaluate(() => [document.documentElement.dataset.theme, document.getElementById("theme-select").value,
+    getComputedStyle(document.body).backgroundColor]);
+  await page.goto(`${origin}${prefix}/`);
+  const [auto, , dark] = await look();
+  assert.equal(auto, "auto");
+  await page.locator("#theme-select").selectOption("light");
+  const [, , light] = await look();
+  assert.notEqual(light, dark);
+  await page.reload();
+  assert.deepEqual(await look(), ["light", "light", light]);
+  await page.goto(`${origin}${prefix}/wiki/`);
+  assert.deepEqual((await look()).slice(0, 2), ["light", "light"]);
+  await page.locator("#theme-select").selectOption("dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`${origin}${prefix}/`);
+  assert.deepEqual(await look(), ["dark", "dark", dark]);
+  await page.locator("#theme-select").selectOption("auto");
+  assert.deepEqual(await look(), ["auto", "auto", light]);
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
+async function verifyInstallCard(browser, origin, prefix) {
+  const page = await browser.newPage();
+  await page.goto(`${origin}${prefix}/`);
+  await page.waitForFunction(() => window.lowlvlI18n);
+  for (const width of [320, 390, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    await checkWidth(page);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const cpu = page.locator("#dl-arch");
+  for (const [os, command] of [["macos", /install\.sh/], ["linux", /install\.sh/], ["windows", /install\.ps1/]]) {
+    await page.locator(`#os-${os}`).click();
+    assert.match(await page.locator("#dl-cmd").textContent(), command);
+    assert.equal(await cpu.isVisible(), os !== "windows", `${os}: CPU choice`); // Windows has one build
+  }
+  assert.ok(await page.locator("#dl-wintip").isVisible());
+  await page.locator("#dl-wintip a").click();
+  assert.ok(await page.locator("#verify-downloads code").first().isVisible(), "the tip opens the download help");
+  await page.locator(".dl-card .tabs button").last().click();
+  assert.match(await page.locator("#dl-cmd").textContent(), /cargo/);
+  assert.ok(!await cpu.isVisible() && !await page.locator("#dl-sha").isVisible(), "Cargo has no CPU choice or archive checksum");
+  await page.close();
+}
+
+async function verifyLabs(browser, origin, prefix) {
+  const open = async (path) => {
+    const page = await browser.newPage();
+    page.failures = watchErrors(page);
+    await page.goto(`${origin}${prefix}/${path}`);
+    await page.waitForFunction(() => window.lowlvlI18n);
+    return page;
+  };
+  const running = page => page.waitForFunction(() => /running/.test(document.getElementById("st-step").textContent), null, { timeout: 15000 });
+  const run = async page => { await page.locator("#st-run").click(); await page.keyboard.press("Enter"); await running(page); };
+  const reached = page => page.locator("#lab-done").waitFor({ state: "visible", timeout: 10000 });
+  const back = page => page.locator("#lab-return").evaluate(a => a.href);
+  const lesson = `${origin}${prefix}/wiki/roadmap/level-5/`;
+
+  await Promise.all([
+    (async () => { // From the lesson to the playground, and back.
+      const page = await open("wiki/roadmap/level-5/");
+      await page.locator('a[href*="lesson=5-blink"]').click();
+      await page.locator("#lab-bar").waitFor();
+      await page.waitForFunction(() => window.lowlvlI18n);
+      assert.equal(await back(page), lesson);
+      await run(page);
+      await page.waitForTimeout(2500);
+      assert.ok(!await page.locator("#lab-done").isVisible(), "the unchanged sketch must not pass");
+      await page.locator('#st-tabs [data-win="2"]').click();
+      const code = page.locator("#st-code");
+      await code.fill((await code.inputValue()).replace("delay(500)", "delay(100)"));
+      await run(page);
+      await reached(page);
+      assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem("lowlvl_learn_v1")).labs["5-blink"]));
+      await page.reload();
+      await reached(page);
+      await page.locator("#lab-return").click();
+      await page.waitForURL(lesson);
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => {
+      const page = await open("?lesson=5-button");
+      assert.equal(await page.locator("#st-example").inputValue(), "button");
+      await setLanguage(page, "de"); // the task names the button as it is shown
+      assert.ok((await page.locator("#st-run").textContent()).includes("Hochladen / Ausführen"));
+      assert.match(await page.locator("#lab-title").textContent(), /Geführte Übung/);
+      await setLanguage(page, "en");
+      await run(page);
+      for (let i = 0; i < 2; i++) await page.locator("#st-button").click({ delay: 250 });
+      await reached(page);
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => {
+      const page = await open("?lesson=5-knob");
+      assert.equal(await page.locator("#st-example").inputValue(), "potentiometer");
+      await run(page);
+      await page.waitForFunction(() => document.getElementById("st-serial").textContent.includes("avg:"));
+      await page.locator('#st-tabs [data-win="4"]').click();
+      for (const value of ["0", "1023"]) { await page.locator("#st-pot").fill(value); await page.waitForTimeout(400); }
+      await reached(page);
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => { // The address never supplies text, and never a way off this wiki.
+      for (const bad of ["javascript:alert(1)", "https://example.com/wiki/", "//example.com/wiki/", "wiki/../index.html", "wikipedia/"]) {
+        const page = await open(`?lesson=5-blink&return=${encodeURIComponent(bad)}`);
+        assert.equal(await back(page), lesson, `unsafe return ${bad}`);
+        await page.close();
+      }
+      for (const query of ["?lesson=constructor", "?lesson=%3Cb%3Ex%3C/b%3E&example=nope", "?example=fade"]) {
+        const page = await open(query);
+        assert.ok(!await page.locator("#lab-bar").isVisible(), query);
+        assert.equal(await page.locator("#st-example").inputValue(), query === "?example=fade" ? "fade" : "blink");
+        assert.deepEqual(page.failures, []);
+        await page.close();
+      }
+    })(),
+  ]);
+}
+
 async function checkComparison(page, measurements) {
   const track = page.locator("#bench-track");
   const section = page.locator("#benchmarks");
-  await page.waitForSelector("#hardware:not(:empty)");
+  await page.waitForSelector('#b-ours[style*="--w"]', { state: "attached" });
   assert.equal(await section.getAttribute("data-os"),
     await page.getAttribute("[data-platform][aria-pressed=true]", "data-platform"));
   await track.evaluate(el => {
@@ -734,7 +862,15 @@ async function verifyGallery(browser, origin) {
   await page.close();
 }
 
+// With no argument everything runs, as in CI. A part name runs only that part,
+// so the parts can run side by side: "studio" is the translations and the
+// playground, "site" the navigation, theme, labs, wiki and layout checks.
+const PARTS = ["images", "studio-root", "studio-subpath", "site-root", "site-subpath"];
+
 async function main() {
+  const part = process.argv[2];
+  if (part && !PARTS.includes(part)) throw new Error(`unknown part ${part}; use one of ${PARTS.join(", ")}`);
+  const wants = name => !part || part === name;
   require("node:child_process").execFileSync("python3",[path.join(__dirname,"check-playground-parity.py")]);
   const { server, origin } = await startServer();
   const browser = await chromium.launch({ headless: true }).catch(error => {
@@ -742,17 +878,23 @@ async function main() {
     throw error;
   });
   try {
-    await verifyImages(browser,origin);
-    await verifyGallery(browser,origin);
-    for (const prefix of ["", "/lowlvl-cli"]) {
-      for (const viewport of [{width:1440,height:900},{width:3440,height:1440}]) {
+    if (wants("images")) {
+      await verifyImages(browser,origin);
+      await verifyGallery(browser,origin);
+    }
+    for (const [prefix, name] of [["", "root"], ["/lowlvl-cli", "subpath"]]) {
+      if (wants(`studio-${name}`)) for (const viewport of [{width:1440,height:900},{width:3440,height:1440}]) {
         await verifyTranslationPage(browser, origin, prefix, "main", viewport);
         await verifyTranslationPage(browser, origin, prefix, "wiki", viewport);
         await verifyWikiCoverage(browser, origin, prefix, "/wiki/using/themes/", viewport);
         await verifyWikiCoverage(browser, origin, prefix, "/wiki/support/source/", viewport);
         await verifyPlayground(browser, origin + prefix, viewport);
       }
+      if (!wants(`site-${name}`)) continue;
       await verifyCrossNavigation(browser, origin, prefix);
+      await verifyThemeSwitch(browser, origin, prefix);
+      await verifyInstallCard(browser, origin, prefix);
+      await verifyLabs(browser, origin, prefix);
       for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/serial/", "/wiki/using/home-screen/", "/wiki/using/preferences/", "/wiki/packages/modules/", "/wiki/packages/creating-packages/", "/wiki/guides/embedded-examples/", "/wiki/reference/folder-structure/"]) {
         await verifyWikiCoverage(browser, origin, prefix, route, {width:1440,height:900});
       }
@@ -801,7 +943,8 @@ async function main() {
       assert.deepEqual(errors, []);
       await page.close();
     }
-    console.log("Website and Wiki translations pass at root and /lowlvl-cli/; playground interactions pass with no browser errors.");
+    console.log(part ? `Browser checks pass: ${part}`
+      : "Website and Wiki translations pass at root and /lowlvl-cli/; playground interactions pass with no browser errors.");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));

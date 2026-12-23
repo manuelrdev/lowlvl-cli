@@ -22,6 +22,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "docs/benchmarks"
 SITE = ROOT / "website/assets/benchmarks.json"
+SIZES = ROOT / "scripts/release-sizes.json"
 EDITIONS = LOGS / "editions-macos-arm64.json"
 METRICS = "first_frame_ms fresh_process_ms ram_home_mb ram_monitor_open_mb idle_cpu_pct".split()
 FIELDS = set(METRICS + ("schema os_family os_version arch cpu_model cpu_logical_cores gpu_model "
@@ -132,7 +133,7 @@ def main():
                 data = json.loads(subprocess.check_output(["git","show",":"+path.relative_to(ROOT).as_posix()], cwd=ROOT))
                 require(validate(data) == key, "Invalid staged record")
             public[key] = data
-    catalog = {"measurements": public, "releases": releases() if args.release else json.loads((ROOT / "scripts/release-sizes.json").read_text()),
+    catalog = {"measurements": public, "releases": releases() if args.release else json.loads(SIZES.read_text()),
                "arduino": {"macos":["macOS_arm64.dmg",198369391],"windows":["Windows_64bit.exe",160327776],
                            "linux":["Linux_64bit.AppImage",205407957]}, "arduino_version":"2.3.11"}
     catalog["editions"] = json.loads(EDITIONS.read_text(encoding="utf8"))
@@ -142,6 +143,8 @@ def main():
         require(SITE.read_text(encoding="utf8") == text, "Stale benchmark output")
     else:
         SITE.write_text(text, encoding="utf8")
+        if args.release:
+            SIZES.write_text(json.dumps(catalog["releases"], indent=2) + "\n", encoding="utf8")
     print(f"Validated benchmarks. {len(public)} approved records.")
 
 

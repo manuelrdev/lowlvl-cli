@@ -21,7 +21,7 @@ status_bg = "#1a1e2c"
 status_fg = "#e2e8f0"
 selection_bg = "#243954"
 cursor_line_bg = "#141922"
-line_number = "#2a3142"
+line_number = "#606c85"
 line_number_active = "#e2e8f0"
 
 [diagnostics]
@@ -40,7 +40,7 @@ type = "#fbbf24"
 function = "#5aa9ff"
 string = "#9ece6a"
 number = "#ff9e64"
-comment = { color = "#5c6676", italic = true }
+comment = { color = "#7c889c", italic = true }
 preprocessor = "#38bdf8"
 arduino_builtin = "#4fd6be"
 operator = "#89ddff"

@@ -83,6 +83,13 @@ assert all(key in studio for key in ['model.quick', 'model.tools', 'model.versio
 assert len(quick) == 3 and quick[-1] == 'Preferences' and tools[1] == 'Library & Pkg Mgr'
 assert all(key in home.read_text() for key in quick + tools)
 assert all(key in home.with_name('preferences.rs').read_text() for key in groups)
+# The terminal's first paint is the default theme, before studio.js applies the chosen one.
+dark = next(t for t in json.loads((assets / 'themes.json').read_text()) if t['name'] == 'Lowlvl Dark')
+css = (assets / 'style.css').read_text()
+first = dict(re.findall(r'(--[\w-]+): (#\w+);', re.search(r'^\.term \{(.*?)\}', css, re.M | re.S)[1]))
+mapping = re.search(r'const VARS = \{(.*?)\};', studio, re.S)[1]
+wanted = {var: dark['slots'][slot]['c'] for var, slot in re.findall(r'"(--[\w-]+)":\s*\["([\w.]+)"', mapping)}
+assert len(wanted) > 25 and first == wanted, 'Update .term in style.css: ' + str(set(first.items()) ^ set(wanted.items()))
 shots = assets / 'screenshots'
 expected = set('home studio doctor preferences application about boards libraries memory minimal plotter packages memhex rtos theme-picker editor-error progress board-settings board-update rosetta custom-board bridge examples split-plotter run-picker no-board install-confirm boards-search changelog my-boards storage debugger rtos-manager'.split())
 assert {p.stem for p in shots.glob('*.png')} == expected

@@ -49,6 +49,25 @@ function setupCopy() {
   });
 }
 
+/* Shared with the wiki: wiki/assets/theme.js applies the saved choice before
+   first paint, under the same storage key. */
+function setupTheme() {
+  const select = $("theme-select");
+  select.value = document.documentElement.getAttribute("data-theme");
+  select.addEventListener("change", () => {
+    try { localStorage.setItem("lowlvl-wiki-theme", select.value); } catch (_) { /* storage off */ }
+    document.documentElement.setAttribute("data-theme", select.value);
+  });
+}
+
+/* A link to the collapsed download help also opens it. */
+function setupVerify() {
+  const open = () => { if (location.hash === "#verify-downloads") $("verify-downloads").open = true; };
+  addEventListener("hashchange", open);
+  $("dl-wintip").addEventListener("click", () => { $("verify-downloads").open = true; });
+  open();
+}
+
 function setupNav() {
   const t = document.querySelector(".nav-toggle");
   const ul = $("nav-links");
@@ -216,6 +235,8 @@ function paintBench() {
   const os = Object.keys(TARGETS).find(o => TARGETS[o].some(([t]) => t === state.target));
   const arch = state.target.startsWith("aarch64") ? "arm64" : "x64";
   $("benchmarks").dataset.os = os;
+  // Until the catalog loads, keep the labelled Mac values already in the page.
+  if (!catalog.measurements) return;
   const key = os + "-" + arch;
   const platform = OS_NAME[os] + " · " + arch;
   const log = catalog.measurements?.[key];
@@ -225,7 +246,6 @@ function paintBench() {
   const metric = (data, unit) => data ? data.median.toFixed(2) + unit : log ? "—" : pending;
   $("stat-frame").textContent = metric(log?.first_frame_ms, " ms");
   $("stat-ram").textContent = metric(log?.ram_monitor_open_mb, " MB");
-  // Uncompressed v1.4.2 release-profile executable measured on Apple Silicon.
   const binary = asset?.binary_bytes || log?.binary_bytes;
   $("stat-binary").textContent = binary ? fmtSize(binary) : pending;
   $("stat-download").textContent = asset ? fmtSize(asset.size) : log?.download_bytes ? fmtSize(log.download_bytes) : "—";
@@ -321,6 +341,8 @@ function setupLightbox() {
 
 (async function main() {
   fillLinks();
+  setupTheme();
+  setupVerify();
   setupCopy();
   setupNav();
   setupDownload();

@@ -186,7 +186,7 @@ def inline(text: str, page_path: str, known: set[str]) -> str:
             if href == "":
                 href = "./"
         elif url.startswith("site:"):
-            href = rel(page_path, "../") + url[5:]
+            href = rel(page_path, "../") + html.unescape(url[5:])  # escaped again below
         elif url.startswith("https://"):
             href, ext = url, True
         elif url.startswith("#"):
