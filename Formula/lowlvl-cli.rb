@@ -5,28 +5,28 @@
 class LowlvlCli < Formula
   desc "Ultra-lightweight keyboard-driven terminal IDE for Arduino and C/C++"
   homepage "https://manuelrdev.github.io/lowlvl-cli/"
-  version "1.5.0"
+  version "1.5.1"
   license "Apache-2.0"
 
   on_macos do
     on_arm do
-      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.0/lowlvl-cli-1.5.0-aarch64-apple-darwin.tar.gz"
-      sha256 "8c37ab25ba270d2096b84132de6310554a2948b0c6d25c392521dba8b35af4a5"
+      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.1/lowlvl-cli-1.5.1-aarch64-apple-darwin.tar.gz"
+      sha256 "538f6723c5df96fa761606fdc93c2036cfd9ff5a99a0d15d74cba0c8b79ec0fe"
     end
     on_intel do
-      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.0/lowlvl-cli-1.5.0-x86_64-apple-darwin.tar.gz"
-      sha256 "8e0ea5e7bc0b6428d72cf13dcfca72f19a2184c9a17c1c8126cf2d0c117eca49"
+      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.1/lowlvl-cli-1.5.1-x86_64-apple-darwin.tar.gz"
+      sha256 "4ac7fbabf911020b024f865febf514f721368cd7dc276d5ef13c5f3fe433141d"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.0/lowlvl-cli-1.5.0-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "523ebd479d413c1cab96c7216128bef2f2887e9136ee4e77396e2980396b3681"
+      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.1/lowlvl-cli-1.5.1-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "bfc2bbc808a5b09d7b60764d6b61cedf2149e76924c8a7e624aceacbd38c8179"
     end
     on_intel do
-      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.0/lowlvl-cli-1.5.0-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "9c42597752457742378634477b63bae9d2ce4ae630b9a81c02190e283b800ecf"
+      url "https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.5.1/lowlvl-cli-1.5.1-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "a469abb328f41538e6a5e4d132fd6276490c2cb3a1c350b961b96fc4a6c4bec9"
     end
   end
 
