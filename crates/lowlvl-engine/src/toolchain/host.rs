@@ -122,6 +122,11 @@ impl HostBuild {
         a.push(self.std_flag().into());
         a.push("-fdiagnostics-color=never".into());
         a.push("-Wall".into());
+        // clang++ on Windows uses the MSVC STL, which refuses a clang older
+        // than it expects although small programs build fine.
+        if cfg!(windows) && self.compiler.family == CompilerFamily::Clang && is_cpp(&self.sources) {
+            a.push("-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH".into());
+        }
         for inc in &self.include_dirs {
             let mut f = OsString::from("-I");
             f.push(inc);
@@ -277,6 +282,7 @@ mod tests {
             .args()
             .iter()
             .map(|a| a.to_string_lossy().into_owned())
+            .filter(|a| !(cfg!(windows) && a.contains("STL_VERSION_MISMATCH")))
             .collect();
         assert_eq!(
             args,
