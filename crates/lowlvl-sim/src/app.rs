@@ -5,7 +5,7 @@ use crate::draw_parts::ArtCache;
 use crate::gfx::Fonts;
 use crate::library::Library;
 use crate::templates;
-use crate::theme::{Palette, Performance, Settings, theme_names};
+use crate::theme::{self, Palette, Performance, ResolvedTheme, Settings, theme_names};
 use lowlvl_core::simlink::{CliToSim, FirmwareFormat, SimAction, SimToCli};
 use lowlvl_core::theme::ThemeRegistry;
 use lowlvl_sim_core::moves;
@@ -166,6 +166,15 @@ pub enum Dropdown {
     Speed,
 }
 
+/// What the link pill says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LinkState {
+    Off,
+    Waiting,
+    Linked,
+    Flashing,
+}
+
 /// What waits for an answer to "Save your changes?".
 #[derive(Debug, Clone, PartialEq)]
 pub enum Pending {
@@ -241,6 +250,10 @@ pub enum Action {
     Grid,
     Flow,
     ScopeDock,
+    /// Show or hide the right dock.
+    Dock,
+    /// Hide everything but the control bar and the canvas.
+    FocusCanvas,
     ResetZoom,
     /// Zoom to a percentage of [`ZOOM_100`].
     Zoom(u16),
@@ -251,7 +264,7 @@ pub enum Action {
     Tab(u8),
     ProbeTool,
     ScopeCollapse,
-    /// The link pill: connect, or launch lowlvl-cli when nothing is linked.
+    /// The link pill: switch the link on and show the Bridge tab.
     LinkPill,
     Run,
     Pause,
@@ -346,6 +359,16 @@ pub struct App {
     themes_dir: Option<PathBuf>,
     pub theme_list: Vec<String>,
     pub pal: Palette,
+    /// The theme that is drawn; not always the one in the settings.
+    pub theme: ResolvedTheme,
+    /// Community themes to download in lowlvl-cli, for the picker.
+    pub theme_missing: Vec<String>,
+    /// Only the control bar and the canvas are shown.
+    pub focus_canvas: bool,
+    /// Firmware from lowlvl-cli arrived, for the link pill.
+    flashing: Option<Instant>,
+    /// The net under the cursor on the Schematic tab.
+    pub hover_net: Option<usize>,
     pub preview: Option<String>,
     pub lib: Library,
     pub project: Project,
@@ -461,7 +484,8 @@ impl App {
     ) -> Self {
         let themes = ThemeRegistry::load(themes_dir.as_deref());
         let theme_list = theme_names(&themes);
-        let pal = Palette::named(&settings.theme, &themes);
+        let theme = theme::resolve(&settings.theme, &themes);
+        let theme_missing = theme::not_installed(&themes);
         let lib = Library::load(parts_dir);
         let (events_tx, events_rx) = std::sync::mpsc::channel::<Event>();
         // link frames wake the window too: it sleeps while nothing moves
@@ -499,7 +523,12 @@ impl App {
             settings_path,
             themes,
             theme_list,
-            pal,
+            pal: theme.palette,
+            theme,
+            theme_missing,
+            focus_canvas: false,
+            flashing: None,
+            hover_net: None,
             preview: None,
             lib,
             project: Project::default(),
@@ -580,8 +609,24 @@ impl App {
         for w in app.lib.warnings.clone() {
             app.toast(w, true);
         }
+        if app.theme.is_fallback {
+            app.toast(app.missing_theme(&app.settings.theme), true);
+        }
         app.connect(false);
         app
+    }
+
+    /// What to do about a theme that is not installed.
+    pub fn missing_theme(&self, name: &str) -> String {
+        let folder = self
+            .themes_dir
+            .as_ref()
+            .map(|d| format!(", or put its .toml file in {}", d.display()))
+            .unwrap_or_default();
+        format!(
+            "{name} is not installed, so {} is used. In lowlvl-cli press F1 and choose Download Theme{folder}",
+            self.theme.active_name
+        )
     }
 
     /// Start the loopback server and write the session file.
@@ -623,17 +668,37 @@ impl App {
             .or_else(|| self.project.embedded.iter().find(|d| d.id == id))
     }
 
+    /// The name of the theme on screen.
     pub fn theme_name(&self) -> &str {
-        self.preview.as_deref().unwrap_or(&self.settings.theme)
+        &self.theme.active_name
+    }
+
+    fn show_theme(&mut self, name: &str) {
+        self.theme = theme::resolve(name, &self.themes);
+        self.pal = self.theme.palette;
+    }
+
+    /// Look at the themes folder again: lowlvl-cli downloads into it.
+    fn reload_themes(&mut self) {
+        self.themes = ThemeRegistry::load(self.themes_dir.as_deref());
+        self.theme_list = theme_names(&self.themes);
+        self.theme_missing = theme::not_installed(&self.themes);
     }
 
     pub fn apply_theme(&mut self, name: &str, from_cli: bool) {
         if !self.theme_list.iter().any(|t| t == name) {
+            // perhaps just downloaded in lowlvl-cli
+            self.reload_themes();
+        }
+        if !self.theme_list.iter().any(|t| t == name) {
+            if !from_cli {
+                self.toast(self.missing_theme(name), false);
+            }
             return;
         }
         self.settings.theme = name.to_string();
         self.preview = None;
-        self.pal = Palette::named(name, &self.themes);
+        self.show_theme(name);
         self.save_settings();
         if !from_cli
             && self.settings.sync_theme
@@ -647,9 +712,9 @@ impl App {
         if self.preview == name {
             return;
         }
+        let n = name.clone().unwrap_or(self.settings.theme.clone());
         self.preview = name;
-        let n = self.theme_name().to_string();
-        self.pal = Palette::named(&n, &self.themes);
+        self.show_theme(&n);
     }
 
     pub fn save_settings(&self) {
@@ -838,11 +903,57 @@ impl App {
         want.clamp(DOCK_MIN, DOCK_MAX).min(self.size.0 * 0.5)
     }
 
+    pub fn dock_shown(&self) -> bool {
+        self.settings.dock_open && !self.focus_canvas
+    }
+
+    /// Where the control bar starts: below the menus and tabs, if shown.
+    pub fn ctrl_y(&self) -> f32 {
+        if self.focus_canvas {
+            0.0
+        } else {
+            MENU_H + TAB_H
+        }
+    }
+
     pub fn canvas_rect(&self) -> (f32, f32, f32, f32) {
-        let top = MENU_H + TAB_H + CTRL_H;
-        let w = (self.size.0 - self.dock_w()).max(100.0);
-        let h = (self.size.1 - top - STATUS_H).max(100.0);
+        let top = self.ctrl_y() + CTRL_H;
+        let dock = if self.dock_shown() {
+            self.dock_w()
+        } else {
+            0.0
+        };
+        let status = if self.focus_canvas { 0.0 } else { STATUS_H };
+        let w = (self.size.0 - dock).max(100.0);
+        let h = (self.size.1 - top - status).max(100.0);
         (0.0, top, w, h)
+    }
+
+    /// The link to lowlvl-cli as the control bar shows it.
+    pub fn link_state(&self) -> LinkState {
+        match &self.link {
+            None => LinkState::Off,
+            Some(_) if self.view.building || self.flash_ends().is_some() => LinkState::Flashing,
+            Some(l) if l.clients() > 0 => LinkState::Linked,
+            Some(_) => LinkState::Waiting,
+        }
+    }
+
+    /// Until when the pill says that firmware is arriving.
+    fn flash_ends(&self) -> Option<Instant> {
+        self.flashing
+            .map(|t| t + FLASHING)
+            .filter(|t| *t > Instant::now())
+    }
+
+    /// The simulated chip, or the board where the chip is not emulated.
+    pub fn chip(&self) -> Option<String> {
+        let b = self.view.board.as_ref()?;
+        Some(if b.engine == "avr8" {
+            "ATmega328P".into()
+        } else {
+            crate::sheet::short_title(&b.board_name)
+        })
     }
 
     /// The scope overlay inside the canvas, kept on screen.
@@ -1577,6 +1688,16 @@ impl App {
                 self.settings.scope_dock = !self.settings.scope_dock;
                 self.save_settings();
             }
+            Action::Dock => {
+                // hidden by Focus Canvas, it comes back with everything else
+                self.settings.dock_open = self.focus_canvas || !self.settings.dock_open;
+                self.focus_canvas = false;
+                self.save_settings();
+            }
+            Action::FocusCanvas => {
+                self.focus_canvas = !self.focus_canvas;
+                self.menu = None;
+            }
             Action::ResetZoom => match self.tab {
                 Tab::Schematic => self.schematic.refit(),
                 Tab::Pcb => self.board.refit(),
@@ -1617,17 +1738,11 @@ impl App {
             }
             Action::ScopeCollapse => self.scope_collapsed = !self.scope_collapsed,
             Action::LinkPill => {
-                if self.link.as_ref().is_some_and(|l| l.clients() > 0) {
-                    self.toast(
-                        "lowlvl-cli is linked; use Tools → Disconnect to end the session",
-                        false,
-                    );
-                } else {
-                    if self.link.is_none() {
-                        self.connect(false);
-                    }
-                    self.launch("lowlvl-cli");
+                if self.link.is_none() {
+                    self.connect(false);
                 }
+                self.tab = Tab::Bridge;
+                self.wiring = None;
             }
             Action::Run => self.runner.send(Cmd::Run),
             Action::Pause => self.runner.send(Cmd::Pause),
@@ -1697,7 +1812,7 @@ impl App {
                 format!(
                     "lowlvl-sim {} — CPU-only circuit and MCU simulator (Apache-2.0). Theme: {}.",
                     env!("CARGO_PKG_VERSION"),
-                    self.settings.theme
+                    self.theme.active_name
                 ),
                 false,
             ),
@@ -1916,6 +2031,7 @@ impl App {
                         format!("⚡ flashing from lowlvl-cli: {}", path.display()),
                         false,
                     );
+                    self.flashing = Some(Instant::now());
                     self.runner.send(Cmd::Flash {
                         format,
                         path,
@@ -1934,11 +2050,6 @@ impl App {
                 }),
                 CliToSim::ThemeSync { theme } => {
                     if self.settings.sync_theme {
-                        if !self.theme_list.contains(&theme) {
-                            // just downloaded in lowlvl-cli
-                            self.themes = ThemeRegistry::load(self.themes_dir.as_deref());
-                            self.theme_list = theme_names(&self.themes);
-                        }
                         self.apply_theme(&theme, true);
                     }
                 }
@@ -1990,9 +2101,10 @@ impl App {
         (lit(&self.tx_flash), lit(&self.rx_flash)).hash(&mut h);
         v.status.hash(&mut h);
         for f in &v.faults {
-            (f.uid, &f.message, f.severe).hash(&mut h);
+            (f.uid, &f.message, &f.fix, f.severe).hash(&mut h);
         }
         self.link.as_ref().map(|l| l.clients()).hash(&mut h);
+        self.link_state().hash(&mut h);
         if self.tab == Tab::Bridge {
             v.serial_total.hash(&mut h);
         }
@@ -2017,7 +2129,7 @@ impl App {
         match self.tab {
             Tab::Schematic => {
                 for x in &v.net_volts {
-                    at(*x, 0.1).hash(&mut h);
+                    at(*x, 0.01).hash(&mut h);
                 }
             }
             Tab::Breadboard => {
@@ -2069,7 +2181,12 @@ impl App {
             .looking
             .as_ref()
             .map(|_| Instant::now() + Duration::from_millis(100));
-        toast.into_iter().chain(flash).chain(search).min()
+        toast
+            .into_iter()
+            .chain(flash)
+            .chain(search)
+            .chain(self.flash_ends())
+            .min()
     }
 
     /// What the pointer is over: the window is drawn again when it changes.
@@ -2081,7 +2198,8 @@ impl App {
             || self.theme_picker
             || self.tab == Tab::Pcb
             || self.hover_pin.is_some()
-            || self.hover_wire.is_some();
+            || self.hover_wire.is_some()
+            || self.hover_net.is_some();
         if follows {
             return None;
         }
@@ -2132,6 +2250,8 @@ impl App {
 const TOAST: Duration = Duration::from_secs(6);
 /// Voltages and scope traces are refreshed at most this often (18 Hz).
 const READINGS: Duration = Duration::from_millis(55);
+/// How long the link pill says "Flashing…" at least.
+const FLASHING: Duration = Duration::from_millis(900);
 pub const FLASH: Duration = Duration::from_millis(60);
 
 /// Replace a file in one step: a crash or a full disk leaves the old one.

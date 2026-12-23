@@ -26,6 +26,8 @@ const PIN_OHMS: f64 = 25.0;
 const PULLUP_OHMS: f64 = 35_000.0;
 pub const LED_MAX_AMPS: f64 = 0.030;
 const PIN_MAX_AMPS: f64 = 0.040;
+/// Simulated seconds after which a sketch's `setup` should have set its pins.
+const SET_UP: f64 = 0.05;
 
 /// What the user sees on a part right now.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -50,8 +52,33 @@ pub struct PartState {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fault {
     pub uid: Option<u32>,
+    /// What is wrong, with the measured value: `Burnt LED (82 mA > 30 mA max)`.
     pub message: String,
+    /// What to change in the circuit or the sketch.
+    pub fix: String,
     pub severe: bool,
+}
+
+impl std::fmt::Display for Fault {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} — {}", self.message, self.fix)
+    }
+}
+
+/// The series resistor that keeps an LED safe on a supply of `volts`.
+fn led_resistor(volts: f64) -> String {
+    if volts <= 5.5 {
+        return "a 220 Ω–330 Ω resistor".into();
+    }
+    // about 15 mA through a red LED, rounded up to a common value
+    let want = (volts - 1.8) / 0.015;
+    let common = [470.0, 680.0, 1000.0, 1500.0, 2200.0, 3300.0, 4700.0];
+    let ohms = common.into_iter().find(|r| *r >= want).unwrap_or(4700.0);
+    if ohms < 1000.0 {
+        format!("a {ohms:.0} Ω resistor")
+    } else {
+        format!("a {} kΩ resistor", ohms / 1000.0)
+    }
 }
 
 /// Firmware the active board can run.
@@ -127,6 +154,10 @@ pub struct Sim {
     devices: HashMap<u32, DeviceRt>,
     /// Arduino pin number of every MCU pin's net.
     pin_net: HashMap<u8, NetId>,
+    /// Board pins wired to a button or switch: number, name and net.
+    contacts: Vec<(u8, String, NetId)>,
+    /// The sketch has had time for its `pinMode` calls.
+    set_up: bool,
     ground: Option<NetId>,
     node_of: HashMap<NetId, usize>,
     /// Element index → (uid, first pin, second pin).
@@ -227,6 +258,8 @@ impl Sim {
             dirty: true,
             devices: HashMap::new(),
             pin_net: HashMap::new(),
+            contacts: Vec::new(),
+            set_up: false,
             ground: None,
             node_of: HashMap::new(),
             element_pins: Vec::new(),
@@ -368,6 +401,7 @@ impl Sim {
 
     fn index_board(&mut self) {
         self.pin_net.clear();
+        self.contacts.clear();
         let Some((placed, def)) = self.active_board() else {
             return;
         };
@@ -377,6 +411,15 @@ impl Sim {
         for id in pins {
             if let (Some(n), Some(net)) = (arduino_pin(&id, &mcu), self.netlist.net(uid, &id)) {
                 self.pin_net.insert(n, net);
+                let contact = self.netlist.nets[net].iter().any(|r| {
+                    self.project
+                        .part(r.uid)
+                        .and_then(|p| self.defs.get(&p.part))
+                        .is_some_and(|d| matches!(d.kind, Kind::Button | Kind::Switch))
+                });
+                if contact {
+                    self.contacts.push((n, id, net));
+                }
             }
         }
     }
@@ -397,6 +440,7 @@ impl Sim {
 
     pub fn reset(&mut self) {
         self.time = 0.0;
+        self.set_up = false;
         self.probe_t = 0.0;
         self.probes.iter_mut().for_each(|p| p.last = None);
         self.probe_buf.clear();
@@ -488,6 +532,7 @@ impl Sim {
     }
 
     fn after_load(&mut self) {
+        self.set_up = false;
         self.runtime_faults.clear();
         self.log.clear();
         self.burnt.clear();
@@ -583,6 +628,10 @@ impl Sim {
             self.time += slice;
             self.fire_scheduled();
             let sharp = self.dirty;
+            if !self.set_up && self.time >= SET_UP {
+                self.set_up = true;
+                self.dirty |= !self.contacts.is_empty();
+            }
             if reactive {
                 self.dirty = true;
             }
@@ -871,6 +920,7 @@ impl Sim {
         let f = Fault {
             uid: None,
             message,
+            fix: "Correct the sketch and flash it again.".into(),
             severe: true,
         };
         if !self.runtime_faults.contains(&f) {
@@ -1231,7 +1281,9 @@ impl Sim {
                 Err((message, mut faults)) => {
                     faults.push(Fault {
                         uid: None,
-                        message,
+                        message: format!("Unsolvable circuit ({message})"),
+                        fix: "Check for two supplies wired together, and undo the last wire."
+                            .into(),
                         severe: true,
                     });
                     self.circuit_faults = faults;
@@ -1534,8 +1586,9 @@ impl Sim {
                     if pos.is_some() && pos == neg {
                         b.faults.push(Fault {
                             uid: Some(uid),
-                            message: "short circuit: the supply's + and − are wired together"
+                            message: "Short circuit (the supply's + and − are wired together)"
                                 .into(),
+                            fix: "Remove the wire that joins them.".into(),
                             severe: true,
                         });
                         continue;
@@ -1686,7 +1739,8 @@ impl Sim {
                     if p > watts {
                         faults.push(Fault {
                             uid: Some(*uid),
-                            message: format!("resistor overheating: {p:.2} W (rated {watts} W)"),
+                            message: format!("Overheated resistor ({p:.2} W > {watts} W max)"),
+                            fix: "Use more ohms, or a part rated for more watts.".into(),
                             severe: false,
                         });
                     }
@@ -1695,16 +1749,20 @@ impl Sim {
                     faults.push(Fault {
                         uid: Some(*uid),
                         message: format!(
-                            "pin {a} carries {:.0} mA (absolute maximum 40 mA)",
+                            "Overloaded pin {a} ({:.0} mA > 40 mA max)",
                             amps.abs() * 1000.0
                         ),
+                        fix:
+                            "Add a series resistor, or switch the load with a transistor or driver."
+                                .into(),
                         severe: true,
                     });
                 }
                 (Some(Element::Source { .. }), _) if amps.abs() > 2.0 => {
                     faults.push(Fault {
                         uid: Some(*uid),
-                        message: format!("short circuit: {a} supplies {:.1} A", amps.abs()),
+                        message: format!("Short circuit ({a} supplies {:.1} A)", amps.abs()),
+                        fix: "Find the wire or part that joins it to GND and remove it.".into(),
                         severe: true,
                     });
                 }
@@ -1720,22 +1778,88 @@ impl Sim {
             self.states.entry(uid).or_default().amps = a;
         }
         // a burned LED stays open (and its fault stays) until reset
+        let volts = self
+            .circuit
+            .elements
+            .iter()
+            .map(|e| match e {
+                Element::Source { volts, .. } | Element::Driver { volts, .. } => *volts,
+                _ => 0.0,
+            })
+            .fold(0.0, f64::max);
         for (uid, title, amps) in burned {
             if self.burnt.insert(uid) {
                 self.runtime_faults.push(Fault {
                     uid: Some(uid),
                     message: format!(
-                        "{title} burned out: {:.0} mA (limit 30 mA) — add a series resistor",
-                        amps * 1000.0
+                        "Burnt {title} ({:.0} mA > {:.0} mA max)",
+                        amps * 1000.0,
+                        LED_MAX_AMPS * 1000.0
                     ),
+                    fix: format!("Add {} in series, then press Reset.", led_resistor(volts)),
                     severe: true,
                 });
                 self.dirty = true;
             }
         }
+        faults.extend(self.floating_inputs());
         self.circuit_faults = faults;
         self.merge_faults();
         self.feed_inputs();
+    }
+
+    /// Inputs on a button or switch that nothing pulls high or low: they
+    /// read noise until the contact closes.
+    fn floating_inputs(&self) -> Vec<Fault> {
+        if !self.set_up || !self.has_firmware() {
+            return Vec::new();
+        }
+        let floats = |start: usize| {
+            let mut seen = HashSet::from([start]);
+            let mut open = vec![start];
+            while let Some(n) = open.pop() {
+                for e in &self.circuit.elements {
+                    let (a, b) = match e {
+                        Element::Resistor { a, b, .. } => (*a, *b),
+                        Element::Diode { a, k, .. } => (*a, *k),
+                        Element::Source { p, n: m, .. } if *p == Some(n) || *m == Some(n) => {
+                            return false;
+                        }
+                        Element::Driver { node, .. } if *node == Some(n) => return false,
+                        _ => continue,
+                    };
+                    let next = if a == Some(n) {
+                        b
+                    } else if b == Some(n) {
+                        a
+                    } else {
+                        continue;
+                    };
+                    match next {
+                        None => return false,
+                        Some(m) if seen.insert(m) => open.push(m),
+                        Some(_) => {}
+                    }
+                }
+            }
+            true
+        };
+        self.contacts
+            .iter()
+            .filter(|(pin, _, net)| {
+                self.drive(*pin) == PinDrive::Input { pullup: false }
+                    && self.node_of.get(net).is_some_and(|n| floats(*n))
+            })
+            .map(|(_, name, _)| Fault {
+                uid: self.active,
+                message: format!("Floating input ({name} is not pulled high or low)"),
+                fix: format!(
+                    "Use pinMode({}, INPUT_PULLUP), or add a 10 kΩ resistor.",
+                    name.strip_prefix('D').unwrap_or(name)
+                ),
+                severe: false,
+            })
+            .collect()
     }
 
     /// Circuit voltages → MCU inputs and ADC.
@@ -2076,17 +2200,19 @@ impl Build {
         if Some(net) == self.ground {
             self.faults.push(Fault {
                 uid: Some(uid),
-                message: format!("short circuit: {label} is wired straight to GND"),
+                message: format!("Short circuit ({label} is wired straight to GND)"),
+                fix: "Remove that wire: put a part between them.".into(),
                 severe: true,
             });
             return false;
         }
         if let Some((_, other, l)) = self.sources.iter().find(|(n, _, _)| *n == net) {
             if (other - v).abs() > 0.05 {
-                let message = format!("short circuit: {label} is wired to {l}");
+                let message = format!("Short circuit ({label} is wired to {l})");
                 self.faults.push(Fault {
                     uid: Some(uid),
                     message,
+                    fix: "Keep the two supplies on separate rails.".into(),
                     severe: true,
                 });
             }

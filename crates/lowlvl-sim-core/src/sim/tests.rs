@@ -112,7 +112,9 @@ fn led_without_resistor_burns_out() {
         b.sim
             .faults
             .iter()
-            .any(|f| f.message.contains("burned out")),
+            .any(|f| f.message.starts_with("Burnt LED (")
+                && f.message.ends_with("mA > 30 mA max)")
+                && f.fix.contains("220 Ω–330 Ω")),
         "{:?}",
         b.sim.faults
     );
@@ -135,7 +137,7 @@ fn shorting_5v_to_gnd_is_reported() {
         b.sim
             .faults
             .iter()
-            .any(|f| f.severe && f.message.contains("short circuit")),
+            .any(|f| f.severe && f.message.contains("Short circuit")),
         "{:?}",
         b.sim.faults
     );
@@ -816,4 +818,44 @@ fn demo_programs_run_without_a_compiler() {
         angles.insert(b.sim.states[&servo].angle as i32);
     }
     assert!(angles.len() > 10, "{angles:?}");
+}
+
+#[test]
+fn a_button_without_a_pull_up_floats() {
+    // the sketch never touches D2, so it stays a plain INPUT
+    let mut b = Bench::new();
+    let uno = b.add("arduino-uno-r3", &[]);
+    let btn = b.add("pushbutton", &[]);
+    b.wire((uno, "D2"), (btn, "1a"));
+    b.wire((btn, "2a"), (uno, "GND"));
+    b.commit();
+    b.blink();
+    assert!(b.sim.faults.is_empty(), "not before setup() has run");
+    b.sim.advance(0.1);
+    let f = b.sim.faults.first().expect("a floating input").clone();
+    assert!(f.message.contains("D2") && !f.severe, "{f}");
+    assert!(f.fix.contains("pinMode(2, INPUT_PULLUP)"), "{f}");
+    // closed, the button ties the pin to ground
+    b.sim.press(btn, true);
+    assert!(b.sim.faults.is_empty(), "{:?}", b.sim.faults);
+    b.sim.press(btn, false);
+    assert_eq!(b.sim.faults.len(), 1);
+    // an external pull-up is just as good
+    let r = b.add("resistor", &[("ohms", "10k")]);
+    b.wire((r, "1"), (uno, "D2"));
+    b.wire((r, "2"), (uno, "5V"));
+    b.commit();
+    assert!(b.sim.faults.is_empty(), "{:?}", b.sim.faults);
+}
+
+#[test]
+fn the_suggested_led_resistor_is_safe() {
+    for volts in [3.3f64, 5.0, 9.0, 12.0, 24.0] {
+        let text = super::led_resistor(volts);
+        let ohms = match text.split(' ').nth(1).unwrap() {
+            r if text.contains("kΩ") => r.parse::<f64>().unwrap() * 1000.0,
+            r => r.parse::<f64>().unwrap(),
+        };
+        assert!((volts - 1.8) / ohms < super::LED_MAX_AMPS / 1.5, "{text}");
+    }
 }

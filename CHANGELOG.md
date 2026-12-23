@@ -17,8 +17,15 @@ section matching the tag as the GitHub release notes.
 - Website: the wiki's Auto/Dark/Light choice is now in the website header too, and both share it.
 - Playground: links can open an example or a guided lab. Level 5 of the Learning Roadmap has three labs (Blink, Button, Analog input); the page shows the task, notices when the running sketch reaches the goal and leads back to the lesson. Progress stays in your browser.
 
+- lowlvl-sim: `Ctrl+B` hides the right dock, and **View → Focus Canvas** (`F11` or `Ctrl+Shift+B`) leaves only the canvas and the control bar.
+- lowlvl-sim warns about a button on an input that nothing pulls high or low.
+- Six starter circuits for the guided lessons in `learn/circuits`, with notes on pins and resistor values.
+
 ### Changed
 
+- lowlvl-sim: fault banners say what is wrong and how to fix it, for example *Burnt LED (82 mA > 30 mA max) — Add a 220 Ω–330 Ω resistor in series, then press Reset.*
+- lowlvl-sim: the link button shows whether the link is off, waiting, linked (with the chip) or flashing, and opens the Bridge tab.
+- lowlvl-sim: nets show `HIGH` or `LOW` beside their voltage, also when you point at a wire in the schematic, and scope traces carry their channel number.
 - Website: each edition says what it is best for, the notes about checksums and system warnings are in one place, and the playground's demo buttons are grouped apart from the real controls.
 - lowlvl-desktop: the RAM bar is full at 256 MB instead of 64 MB, so normal use no longer shows as red. Both editions now warn at 60% and turn red at 85%.
 - In a narrow terminal, the tab bar keeps the name of the open window.
@@ -30,6 +37,8 @@ section matching the tag as the GitHub release notes.
 
 - The text of a selected row or tab is readable (4.5:1) in every true-color theme, also in custom ones.
 - The titles of panels without focus no longer fade into their border.
+- lowlvl-sim no longer calls Lowlvl Dark by the name of a theme that is not installed. It says so at startup, and the theme list marks such themes *not installed*.
+- lowlvl-sim: small labels in Fritzing Classic Light, and the text of banners and buttons in all themes, are easier to read. The link button also fits the smallest window.
 - Playground: "Sensor → plotter" opens its own sketch again instead of `sensor.cpp`.
 - The website shows its measured numbers and the playground its real theme from the first paint, also without JavaScript.
 - Board logs and saved Plotter captures always get a readable UTC date in their file name. On Windows a slow PowerShell could leave a plain number instead.

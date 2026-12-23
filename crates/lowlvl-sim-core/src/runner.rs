@@ -533,7 +533,7 @@ impl Loop {
             self.board = board.clone();
             let _ = self.events.send(Event::Board(board));
         }
-        let faults: Vec<String> = self.sim.faults.iter().map(|f| f.message.clone()).collect();
+        let faults: Vec<String> = self.sim.faults.iter().map(|f| f.to_string()).collect();
         let state = (self.sim.running, self.sim.speed, faults.clone());
         if self.last_state.as_ref() != Some(&state) {
             self.last_state = Some(state);

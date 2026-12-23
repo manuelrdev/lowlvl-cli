@@ -9,6 +9,8 @@ use lowlvl_sim_core::part::Kind;
 use lowlvl_sim_core::scope::{Slope, Sweep};
 
 const FS: f32 = 12.5;
+const BRIDGE_TIP: &str =
+    "In lowlvl-cli, select the Simulator target and press Ctrl+U to flash this circuit.";
 
 impl App {
     pub fn draw_bridge(&mut self, g: &mut Gfx, r: (f32, f32, f32, f32), hits: &mut Hits) {
@@ -41,12 +43,14 @@ impl App {
                 pal.accent2,
             ),
             None => (
-                "○ Link closed — CLI Bridge → Connect lowlvl-cli".into(),
+                "○ Link off — press Connect lowlvl-cli below".into(),
                 pal.muted,
             ),
         };
-        g.text(x, y, FS, col, &status, Align::Left);
+        g.text(x, y, FS, col.readable_on(pal.bg), &status, Align::Left);
         y += 22.0;
+        g.text_fit(x, y, FS, pal.fg, BRIDGE_TIP, r.2 - 40.0);
+        y += 26.0;
         let board = self.view.board.clone();
         let rows = [
             (
@@ -409,6 +413,7 @@ impl App {
             let pts = trace(q, (c.t0, c.t1), px, pw, pw * g.scale, y);
             g.polyline(&pts, CHANNEL[ch], 1.6, 1.0);
         }
+        self.lane_pills(g, (px, py, ph), y);
         if let Some((_, ch)) = c.trigger {
             let x = px + pw * lowlvl_sim_core::scope::TRIGGER_AT as f32;
             let c = CHANNEL[ch.min(3)];
@@ -419,6 +424,51 @@ impl App {
             g.text(x - 6.0, py - 1.0, 10.0, c, "T", Align::Right);
         }
     }
+}
+
+impl App {
+    /// `CH1` … `CH4` at the left edge of the plot, each beside its trace.
+    fn lane_pills(&self, g: &mut Gfx, (px, py, ph): (f32, f32, f32), y: impl Fn(f32) -> f32) {
+        let c = &self.view.scope;
+        let mut lanes: Vec<(usize, f32)> = Vec::new();
+        for (ch, q) in c.traces.iter().enumerate() {
+            // the middle of the signal stands still while it toggles
+            let seen = q.iter().filter(|s| s.0 >= c.t0 && s.0 <= c.t1);
+            let (lo, hi) = seen
+                .chain(q.last())
+                .fold((f32::MAX, f32::MIN), |a, s| (a.0.min(s.1), a.1.max(s.1)));
+            if lo <= hi {
+                lanes.push((ch, y((lo + hi) / 2.0) - PILL_H / 2.0));
+            }
+        }
+        for (ch, y) in spread(lanes, py, py + ph) {
+            g.rounded(px + 1.0, y, PILL_W, PILL_H, 3.0, CHANNEL[ch], 1.0);
+            let ink = Rgb::hex(0x0B0F16);
+            let at = px + 1.0 + PILL_W / 2.0;
+            let name = format!("CH{}", ch + 1);
+            g.text(at, y + 1.5, 9.5, ink, &name, Align::Center);
+        }
+    }
+}
+
+const PILL_H: f32 = 13.0;
+pub const PILL_W: f32 = 25.0;
+
+/// Move pills apart that would cover each other, inside `top..bottom`.
+fn spread(mut lanes: Vec<(usize, f32)>, top: f32, bottom: f32) -> Vec<(usize, f32)> {
+    lanes.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    let step = PILL_H + 1.0;
+    let mut next = top;
+    for l in &mut lanes {
+        l.1 = l.1.max(next);
+        next = l.1 + step;
+    }
+    let mut last = bottom - PILL_H;
+    for l in lanes.iter_mut().rev() {
+        l.1 = l.1.min(last);
+        last = l.1 - step;
+    }
+    lanes
 }
 
 /// Top of the scope's screen, one volt per line.
@@ -532,6 +582,19 @@ mod tests {
         let (f, d) = measure(&q);
         assert!((f.unwrap() - 500.0).abs() < 0.5, "{f:?}");
         assert!((d.unwrap() - 0.25).abs() < 0.001, "{d:?}");
+    }
+
+    #[test]
+    fn channel_pills_never_cover_each_other() {
+        for ys in [[50.0; 4], [0.0, 1.0, 95.0, 96.0], [99.0; 4], [-5.0; 4]] {
+            let lanes = ys.iter().copied().enumerate().collect();
+            let out = spread(lanes, 0.0, 100.0);
+            assert_eq!(out.len(), 4);
+            for w in out.windows(2) {
+                assert!(w[1].1 - w[0].1 >= PILL_H, "{out:?}");
+            }
+            assert!(out[0].1 >= 0.0 && out[3].1 + PILL_H <= 100.0, "{out:?}");
+        }
     }
 
     #[test]

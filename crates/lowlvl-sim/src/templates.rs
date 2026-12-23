@@ -605,6 +605,146 @@ pub fn build(i: usize) -> Project {
     }
 }
 
+/// The starter circuits of the guided lessons, by file name. The tests keep
+/// `learn/circuits/*.lsim` equal to them.
+#[cfg(test)]
+pub fn lessons() -> Vec<(&'static str, Project)> {
+    use WireColor::*;
+    let (bx, by) = (34.0, 1.0);
+    // an UNO beside a breadboard with its GND on both blue rails
+    let bench = |name: &str| {
+        let mut t = T::new(name);
+        let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
+        let bb = t.part("breadboard-830", bx, by, 0, &[]);
+        t.wire_via(
+            (uno, "GND"),
+            (bb, "TN1"),
+            Black,
+            &[(11.0, -1.5), (38.0, -1.5)],
+        );
+        t.wire((bb, "TN2"), (bb, "BN2"), Black);
+        (t, uno, bb)
+    };
+    // `pin` → column 13 → LED → column 14 → 220 Ω → column 18 → GND
+    let led = |t: &mut T, uno: u32, bb: u32, (pin, x): (&str, f32), color: &str| {
+        t.part("led", bx + 15.0, by + 8.0, 2, &[("color", color)]);
+        t.part("resistor", bx + 16.0, by + 13.0, 0, &[("ohms", "220")]);
+        t.wire_via(
+            (uno, pin),
+            (bb, "A13"),
+            Yellow,
+            &[(x, -0.5), (31.0, -0.5), (31.0, 23.0), (49.0, 23.0)],
+        );
+        t.wire((bb, "A18"), (bb, "BN15"), Black);
+    };
+    let button = |t: &mut T, uno: u32, bb: u32| {
+        t.part("pushbutton", bx + 32.0, by + 5.0, 1, &[]);
+        t.wire_via(
+            (uno, "D2"),
+            (bb, "J30"),
+            Blue,
+            &[(24.0, -2.5), (66.0, -2.5)],
+        );
+        t.wire((bb, "J32"), (bb, "TN26"), Black);
+    };
+    let mut out = Vec::new();
+
+    let (mut t, uno, bb) = bench("Lesson 1.1 Blink");
+    led(&mut t, uno, bb, ("D13", 12.0), "red");
+    t.note(0.0, 25.0, 30.0, 5.0, "1. In lowlvl-cli, open the Blink example and press Ctrl+U.\n2. Watch D13 switch the LED on and off.");
+    t.note(34.0, 25.0, 30.0, 5.0, "D13 = 5 V when HIGH, 0 V when LOW.\nR1 = 220 Ω keeps the LED near 12 mA. Its limit here is 30 mA.");
+    out.push(("1-1-blink", t.p));
+
+    let mut t = T::new("Lesson 1.2 Ohm's Law");
+    let bb = t.part("breadboard-830", 0.0, 0.0, 0, &[]);
+    let sup = t.placed("dc-supply", 13.0, 27.0, 2, true, &[("volts", "5")]);
+    t.part("led", 15.0, 8.0, 2, &[("color", "red")]);
+    t.part("resistor", 16.0, 13.0, 0, &[("ohms", "220")]);
+    t.wire_via((sup, "+"), (bb, "A13"), Red, &[]);
+    t.wire_via(
+        (sup, "-"),
+        (bb, "A14"),
+        Black,
+        &[(18.0, 25.0), (16.0, 25.0)],
+    );
+    t.note(22.0, 25.0, 32.0, 6.4, "No resistor in the path: the LED burns at once.\nFix: delete the black wire and draw a new one from the supply's - to hole A18. Then press Reset.");
+    t.note(
+        22.0,
+        32.4,
+        32.0,
+        5.0,
+        "R1 = 220 Ω, from column 14 to 18.\nI = (5 V - 1.8 V) / 230 Ω = 14 mA",
+    );
+    out.push(("1-2-ohms-law", t.p));
+
+    let (mut t, uno, bb) = bench("Lesson 1.3 Button");
+    led(&mut t, uno, bb, ("D13", 12.0), "green");
+    button(&mut t, uno, bb);
+    t.note(0.0, 25.0, 30.0, 6.4, "pinMode(2, INPUT_PULLUP);\nD2 reads HIGH while the button is open and LOW while you hold it.");
+    t.note(34.0, 25.0, 32.0, 6.4, "Try plain INPUT: lowlvl-sim warns that D2 floats.\nWait about 20 ms after a change to skip the bounces.");
+    out.push(("1-3-button", t.p));
+
+    let (mut t, uno, bb) = bench("Lesson 1.4 SOS Beacon");
+    led(&mut t, uno, bb, ("D13", 12.0), "red");
+    button(&mut t, uno, bb);
+    t.part("scope-probe", 49.0, 15.0, 0, &[("channel", "1")]);
+    t.note(0.0, 25.0, 30.0, 6.4, "Goal: one press on D2 (INPUT_PULLUP) sends SOS on D13, without a fault.\nDot 200 ms, dash 600 ms.");
+    t.note(
+        34.0,
+        25.0,
+        32.0,
+        6.4,
+        "CH1 shows D13: three short, three long, three short pulses.\nR1 = 220 Ω protects the LED.",
+    );
+    out.push(("1-4-sos-beacon", t.p));
+
+    let mut t = T::new("Lesson 2.1 Potentiometer");
+    let uno = t.part("arduino-uno-r3", 0.0, 0.0, 0, &[]);
+    let pot = t.part("potentiometer", 38.0, 8.0, 0, &[]);
+    t.wire_via(
+        (uno, "GND2"),
+        (pot, "2"),
+        Black,
+        &[(14.0, 22.0), (30.0, 22.0), (30.0, 4.0), (40.0, 4.0)],
+    );
+    t.wire_via(
+        (uno, "A0"),
+        (pot, "W"),
+        Yellow,
+        &[(19.0, 23.0), (31.0, 23.0), (31.0, 5.0), (39.0, 5.0)],
+    );
+    t.wire_via(
+        (uno, "5V"),
+        (pot, "1"),
+        Red,
+        &[(13.0, 24.0), (32.0, 24.0), (32.0, 6.0), (38.0, 6.0)],
+    );
+    t.part("scope-probe", 39.0, 8.0, 0, &[("channel", "1")]);
+    t.note(
+        0.0,
+        25.5,
+        30.0,
+        5.0,
+        "analogRead(A0) turns 0-5 V into 0-1023.\nPrint it with Serial.println at 9600 baud.",
+    );
+    t.note(
+        34.0,
+        18.0,
+        28.0,
+        6.4,
+        "10 kΩ between 5 V and GND. A0 reads the wiper.\nPress Run and drag the knob; CH1 follows.",
+    );
+    out.push(("2-1-potentiometer", t.p));
+
+    let (mut t, uno, bb) = bench("Lesson 4.1 PWM");
+    led(&mut t, uno, bb, ("D9", 16.0), "green");
+    t.part("scope-probe", 49.0, 15.0, 0, &[("channel", "1")]);
+    t.note(0.0, 25.0, 30.0, 6.4, "analogWrite(9, 64) = 64/255 = 25 % duty at 490 Hz.\nPredict the pulse width, then read it on the Logic Analyzer (key 5).");
+    t.note(34.0, 25.0, 32.0, 5.0, "R1 = 220 Ω. The eye sees the average: 25 % duty looks dim.\nKeys 2 and 3 show the schematic and the PCB.");
+    out.push(("4-1-pwm", t.p));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -630,6 +770,71 @@ mod tests {
                 }
             }
             Netlist::build(&p, &find);
+        }
+    }
+
+    #[test]
+    fn lesson_circuits_are_wired_as_their_notes_say() {
+        use lowlvl_sim_core::project::body_rect;
+        use lowlvl_sim_core::sim::Sim;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../learn/circuits");
+        let defs = catalog();
+        let find = |id: &str| defs.iter().find(|d| d.id == id).cloned();
+        for (name, p) in lessons() {
+            let file = dir.join(format!("{name}.lsim"));
+            // LOWLVL_UPDATE_LESSONS=1 cargo test -p lowlvl-sim lesson_circuits
+            if std::env::var_os("LOWLVL_UPDATE_LESSONS").is_some() {
+                std::fs::create_dir_all(&dir).unwrap();
+                std::fs::write(&file, p.to_json()).unwrap();
+            }
+            let saved = std::fs::read_to_string(&file).expect(name);
+            assert_eq!(
+                Project::parse(&saved).unwrap(),
+                p,
+                "{name}: update the file"
+            );
+            for w in &p.wires {
+                for end in [&w.a, &w.b] {
+                    let d = find(&p.part(end.uid).unwrap().part).unwrap();
+                    assert!(d.pin(&end.pin).is_some(), "{name}: {} {}", d.id, end.pin);
+                }
+            }
+            let mut fonts = crate::gfx::Fonts::new();
+            for n in &p.notes {
+                for q in &p.parts {
+                    let r = body_rect(q, &find(&q.part).unwrap());
+                    let apart = r.2 <= n.x || r.0 >= n.x + n.w || r.3 <= n.y || r.1 >= n.y + n.h;
+                    assert!(apart, "{name}: a note covers {}", q.part);
+                }
+                // as `draw_note` wraps it: no line is cut off
+                let mut pix = tiny_skia::Pixmap::new(8, 8).unwrap();
+                let mut g = crate::gfx::Gfx::new(pix.as_mut(), &mut fonts, 1.0, true);
+                let lines = g.wrap_text_to_px(&n.text, 1.0, n.w - 1.2).len();
+                assert!(lines as f32 * 1.4 + 0.6 <= n.h + 0.01, "{name}: {}", n.text);
+            }
+            // only the lesson about burning an LED burns one
+            let mut sim = Sim::new(defs.clone());
+            sim.set_project(p.clone());
+            let burnt = sim
+                .faults
+                .iter()
+                .any(|f| f.message.starts_with("Burnt LED"));
+            assert_eq!(burnt, name == "1-2-ohms-law", "{name}: {:?}", sim.faults);
+            assert_eq!(sim.faults.len(), usize::from(burnt), "{:?}", sim.faults);
+            if burnt {
+                let mut fixed = p.clone();
+                for w in &mut fixed.wires {
+                    if w.b.pin == "A14" {
+                        w.b.pin = "A18".into();
+                    }
+                }
+                sim.set_project(fixed);
+                sim.reset();
+                assert!(sim.faults.is_empty(), "{:?}", sim.faults);
+                let led = p.parts.iter().find(|q| q.part == "led").unwrap().uid;
+                let amps = sim.states[&led].amps;
+                assert!((amps - 0.014).abs() < 0.001, "{amps}");
+            }
         }
     }
 

@@ -40,6 +40,10 @@ The menus are **File, Edit, Part, View, Simulation, Examples, Tools, Window** an
 
 On the Breadboard, a small oscilloscope sits in the bottom-right corner of the canvas. Drag it by its title, resize it from its corner or fold it away. Turn on **Probe** (`P`) and click a pin or wire to attach the next free channel. Notes are yellow; double-click one to edit it.
 
+Pointing at a wire in the schematic shows its net, `HIGH` or `LOW`, and the voltage. In the oscilloscope and the Logic Analyzer, each trace has its channel number (`CH1` to `CH4`) at its left edge, so you never have to tell signals apart by color alone.
+
+For more room, hide the right dock with `Ctrl+B` or the arrow on its edge. **View → Focus Canvas** leaves only the canvas and the control bar; `Esc` brings the rest back.
+
 The oscilloscope and the Logic Analyzer share their controls: time per division (or auto-fit), trigger, **Single**, **Hold**, **Clear** and simulation speed from 0.05× to 1×. The trigger starts on the rising edge of CH1 at half the signal's height, so a PWM signal stands still. Its list has the other channels, the falling edge, single-shot, free-run and fixed levels.
 
 To resize a part, select it and drag a corner, press `+` or `-`, or type a **Size %** in the inspector. A part plugged into a breadboard keeps its leads in their holes, so the circuit stays the same. Breadboards cannot be resized.
@@ -57,17 +61,19 @@ An LED's forward voltage follows its color until you set one. Servos turn over 5
 | Undo / redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Pan · zoom · zoom to fit | middle-drag or `Space`+drag · wheel or pinch · `Ctrl+0` |
 | Probe tool · note · grid | `P` · `N` · `G` |
+| Right dock · Focus Canvas | `Ctrl+B` · `F11` or `Ctrl+Shift+B` |
 | Themes · legacy mode · shortcuts | `T` · `L` · `F1` |
 
 On macOS the shortcuts use `Cmd` in place of `Ctrl`, and the menus and the Help screen show them that way.
 
 ## How it simulates
 
-- **Circuit solver**: Modified Nodal Analysis with resistors, sources, piecewise-linear diodes and LEDs, and capacitors, re-solved whenever a pin changes. It flags faults in red:
+- **Circuit solver**: Modified Nodal Analysis with resistors, sources, piecewise-linear diodes and LEDs, and capacitors, re-solved whenever a pin changes. A banner names each fault and how to fix it:
   - short circuits;
   - a pin carrying more than 40 mA;
   - a resistor dissipating more than its rated power;
-  - an LED burned out by too much current, which stays dark until you press Reset.
+  - an LED burned out by too much current, which stays dark until you press Reset;
+  - a button on an input that nothing pulls high or low, so it reads noise.
 - **ATmega328P core** (UNO R3, Nano, RedBoard): a pure-Rust 16 MHz AVR that runs the real compiled firmware. It has GPIO, Timers 0/1/2 with PWM, USART, the 10-bit ADC (fed by the circuit's voltages), external and pin-change interrupts, I2C, SPI and EEPROM.
 - **Virtual HAL** (ESP32-C6/S3, RP2040, nRF52840, UNO R4, Mega): there is no instruction-level core for these boards. The sketch is instead compiled with your computer's C++ compiler against a small Arduino-compatible HAL, and runs as a child process. It needs `clang++` or `g++`, which `lowlvl-cli setup-cpp` installs. Timing is approximate.
 - If Espressif's QEMU (`qemu-system-xtensa`, `qemu-system-riscv32`) is installed, the Code / lowlvl-cli Bridge tab reports it.
@@ -88,7 +94,8 @@ Update : simulated board (virtual)
 - The status bar shows `[SIM]`, and the simulated board is listed first in the port picker.
 - **Ctrl+U** (Upload) compiles the sketch as usual and flashes the `.hex` into the simulator instead of a USB board. For HAL boards it sends the sketch folder, and the simulator compiles it.
 - The board's serial output appears in the **Serial Monitor**, and what you type is sent back to it. Oscilloscope probe readings stream into the **Braille Plotter** as `CH1:2.880` lines.
-- Themes stay in step (**Tools → Sync theme with lowlvl-cli**): picking a theme in either program applies it to the other, including themes downloaded in lowlvl-cli. Fritzing Classic Light exists only in lowlvl-sim.
+- The link button at the right of the control bar says **Link IDE**, **Waiting for IDE…**, **Linked** with the chip's name, or **Flashing…**. Click it to open the Bridge tab.
+- Themes stay in step (**Tools → Sync theme with lowlvl-cli**): picking a theme in either program applies it to the other, including themes downloaded in lowlvl-cli. Fritzing Classic Light exists only in lowlvl-sim. The theme list (`T`) marks community themes you have not downloaded yet as *not installed*.
 - Close the simulator, or choose **Tools → Disconnect lowlvl-cli**, and lowlvl-cli returns to your USB boards. **Tools → Load Firmware** also takes a `.hex`, `.elf` or sketch folder directly.
 
 The link never leaves your computer: it listens on loopback only, rejects any client without the token, and lowlvl-sim sends no telemetry.

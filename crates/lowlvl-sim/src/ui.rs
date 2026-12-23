@@ -406,40 +406,73 @@ impl App {
             g.rounded(sx + 12.0, sy - 34.0, w, 20.0, 5.0, Rgb::hex(0x111827), 0.9);
             g.text(sx + 18.0, sy - 31.0, FS - 1.0, col, &text, Align::Left);
         }
-        // hover badge: net, voltage, current and the probe on it
-        if let Some((text, probed)) = self.hover_text() {
-            let (mx, my) = self.mouse;
-            let w = g.text_width(&text, FS - 0.5) + 16.0;
-            let x = (mx + 14.0).min(c.0 + c.2 - w - 6.0).max(c.0 + 4.0);
-            let y = (my + 18.0).min(c.1 + c.3 - 30.0);
-            let border = if probed { pal.accent2 } else { pal.accent };
-            g.rounded(x + 1.0, y + 2.0, w, 24.0, 6.0, Rgb(0, 0, 0), 0.3);
-            g.rounded(x, y, w, 24.0, 6.0, pal.elev, 0.97);
-            g.rounded_stroke(x, y, w, 24.0, 6.0, border, 1.2);
-            g.push_region((x, y, w, 24.0), "hover badge");
-            g.text(x + 8.0, y + 5.5, FS - 0.5, pal.fg, &text, Align::Left);
-            g.pop_region();
+        if let Some((net, amps)) = self.hovered_net() {
+            self.net_badge(g, c, net, amps);
         }
-        // faults banner
-        if let Some(f) = self.view.faults.first() {
-            let col = if f.severe { pal.error } else { pal.warn };
-            let more = if self.view.faults.len() > 1 {
-                format!("  (+{} more)", self.view.faults.len() - 1)
-            } else {
-                String::new()
-            };
-            let text = format!("⚠ {}{more}", f.message);
-            let w = (g.text_width(&text, FS) + 20.0).min(c.2 - 20.0);
-            g.rounded(c.0 + 10.0, c.1 + 10.0, w, 26.0, 6.0, col, 0.95);
-            g.text_fit(
-                c.0 + 20.0,
-                c.1 + 15.0,
-                FS,
-                Rgb(255, 255, 255),
-                &text,
-                w - 20.0,
-            );
+        self.fault_banner(g, c);
+    }
+
+    /// The first fault, in the canvas' corner: what is wrong and what to do.
+    fn fault_banner(&self, g: &mut Gfx, c: (f32, f32, f32, f32)) {
+        let pal = self.pal;
+        let Some(f) = self.view.faults.first() else {
+            return;
+        };
+        let bg = if f.severe { pal.error } else { pal.warn };
+        let more = match self.view.faults.len() {
+            1 => String::new(),
+            n => format!("  (+{} more)", n - 1),
+        };
+        let text = format!("⚠ {f}{more}");
+        let room = (c.2 - 40.0).max(60.0);
+        let lines = g.wrap_text_to_px(&text, FS, room);
+        let w = lines
+            .iter()
+            .map(|l| g.text_width(l, FS))
+            .fold(0.0, f32::max)
+            + 20.0;
+        let h = lines.len() as f32 * 17.0 + 9.0;
+        let (x, y) = (c.0 + 10.0, c.1 + 10.0);
+        g.rounded(x, y, w, h, 6.0, bg, 1.0);
+        g.push_region((x, y, w, h), "fault banner");
+        let ink = Rgb::hex(0x0B0F16).readable_on(bg);
+        for (i, l) in lines.iter().enumerate() {
+            let ly = y + 5.0 + i as f32 * 17.0;
+            g.text(x + 10.0, ly, FS, ink, l, Align::Left);
         }
+        g.pop_region();
+    }
+
+    /// `D13 · HIGH · 5.00 V` beside the cursor.
+    pub fn net_badge(&self, g: &mut Gfx, c: (f32, f32, f32, f32), net: usize, amps: Option<f32>) {
+        let pal = self.pal;
+        let (text, probed) = self.net_text(net, amps);
+        let (mx, my) = self.mouse;
+        let w = g.text_width(&text, FS - 0.5) + 16.0;
+        let x = (mx + 14.0).min(c.0 + c.2 - w - 6.0).max(c.0 + 4.0);
+        let y = (my + 18.0).min(c.1 + c.3 - 30.0);
+        let border = if probed { pal.accent2 } else { pal.accent };
+        g.rounded(x + 1.0, y + 2.0, w, 24.0, 6.0, Rgb(0, 0, 0), 0.3);
+        g.rounded(x, y, w, 24.0, 6.0, pal.elev, 1.0);
+        g.rounded_stroke(x, y, w, 24.0, 6.0, border, 1.2);
+        g.push_region((x, y, w, 24.0), "hover badge");
+        let ink = pal.fg.readable_on(pal.elev);
+        g.text(x + 8.0, y + 5.5, FS - 0.5, ink, &text, Align::Left);
+        g.pop_region();
+    }
+
+    /// `HIGH · 5.00 V`; only the voltage without a board, and between the
+    /// two logic levels.
+    pub fn level_text(&self, net: usize) -> String {
+        let v = self.view.net_volts.get(net).copied().unwrap_or(0.0);
+        let level = self
+            .view
+            .board
+            .as_ref()
+            .and_then(|b| logic_level(v, b.voltage))
+            .map(|l| format!("{l} · "))
+            .unwrap_or_default();
+        format!("{level}{v:.2} V")
     }
 
     /// A readable net name: the board pin on it, else the first part pin.
@@ -463,41 +496,53 @@ impl App {
         best.unwrap_or_else(|| format!("N{net}"))
     }
 
-    /// `Net 14 (D9): 3.28V | 14.5mA | CH1 Probe` for the pin or wire under
-    /// the cursor; the flag says whether a probe is on the net.
-    fn hover_text(&self) -> Option<(String, bool)> {
-        let (net, amps) = if let Some(pin) = &self.hover_pin {
-            (
-                *self.netlist.net_of.get(pin)?,
-                self.view.pin_amps.get(pin).map(|a| a.abs()),
-            )
-        } else {
-            let w = self
-                .project
-                .wires
-                .iter()
-                .find(|w| Some(w.uid) == self.hover_wire)?;
-            let amps = [&w.a, &w.b]
-                .iter()
-                .filter_map(|r| self.view.pin_amps.get(r))
-                .map(|a| a.abs())
-                .fold(0.0f32, f32::max);
-            (*self.netlist.net_of.get(&w.a)?, Some(amps))
-        };
-        let v = self.view.net_volts.get(net).copied().unwrap_or(0.0);
+    /// The net of the pin or wire under the cursor, and its current.
+    fn hovered_net(&self) -> Option<(usize, Option<f32>)> {
+        if let Some(pin) = &self.hover_pin {
+            let amps = self.view.pin_amps.get(pin).map(|a| a.abs());
+            return Some((*self.netlist.net_of.get(pin)?, amps));
+        }
+        let w = self
+            .project
+            .wires
+            .iter()
+            .find(|w| Some(w.uid) == self.hover_wire)?;
+        let amps = [&w.a, &w.b]
+            .iter()
+            .filter_map(|r| self.view.pin_amps.get(r))
+            .map(|a| a.abs())
+            .fold(0.0f32, f32::max);
+        Some((*self.netlist.net_of.get(&w.a)?, Some(amps)))
+    }
+
+    /// `D9 · HIGH · 5.00 V · 14.5 mA · CH1`; the flag says whether a probe
+    /// is on the net.
+    fn net_text(&self, net: usize, amps: Option<f32>) -> (String, bool) {
         let probe = self.project.parts.iter().find_map(|p| {
             let d = self.def(&p.part)?;
             (d.kind == Kind::Probe && self.netlist.net(p.uid, "tip") == Some(net))
                 .then(|| prop(p, d, "channel").unwrap_or("1").to_string())
         });
-        let mut text = format!("Net {net} ({}): {v:.2}V", self.net_name(net));
+        let mut text = format!("{} · {}", self.net_name(net), self.level_text(net));
         if let Some(a) = amps {
-            text.push_str(&format!(" | {:.1}mA", a * 1000.0));
+            text.push_str(&format!(" · {:.1} mA", a * 1000.0));
         }
         if let Some(ch) = &probe {
-            text.push_str(&format!(" | CH{ch} Probe"));
+            text.push_str(&format!(" · CH{ch}"));
         }
-        Some((text, probe.is_some()))
+        (text, probe.is_some())
+    }
+}
+
+/// What a digital input reads at `v` volts on a board of `vcc` volts: HIGH
+/// from 60 %, LOW up to 30 %, nothing reliable in between.
+pub fn logic_level(v: f32, vcc: f32) -> Option<&'static str> {
+    if v >= vcc * 0.6 {
+        Some("HIGH")
+    } else if v <= vcc * 0.3 {
+        Some("LOW")
+    } else {
+        None
     }
 }
 
@@ -636,6 +681,14 @@ mod tests {
             "Ctrl+Shift+S · Alt+drag"
         };
         assert_eq!(os_keys("Ctrl+Shift+S · Alt+drag"), want);
+    }
+
+    #[test]
+    fn logic_levels_leave_the_middle_open() {
+        assert_eq!(logic_level(5.0, 5.0), Some("HIGH"));
+        assert_eq!(logic_level(3.3, 5.0), Some("HIGH"));
+        assert_eq!(logic_level(0.0, 3.3), Some("LOW"));
+        assert_eq!(logic_level(2.5, 5.0), None);
     }
 
     #[test]

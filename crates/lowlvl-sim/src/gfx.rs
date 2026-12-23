@@ -26,6 +26,36 @@ impl Rgb {
     pub fn luma(self) -> f32 {
         (0.299 * self.0 as f32 + 0.587 * self.1 as f32 + 0.114 * self.2 as f32) / 255.0
     }
+    /// WCAG contrast ratio, 1 to 21.
+    pub fn contrast(self, o: Rgb) -> f32 {
+        let light = |c: Rgb| {
+            let ch = |v: u8| {
+                let v = v as f32 / 255.0;
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * ch(c.0) + 0.7152 * ch(c.1) + 0.0722 * ch(c.2)
+        };
+        let (a, b) = (light(self), light(o));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+    /// This colour as text on `bg`: moved towards black or white until it
+    /// reads at 4.5:1.
+    pub fn readable_on(self, bg: Rgb) -> Rgb {
+        let (black, white) = (Rgb(0, 0, 0), Rgb(255, 255, 255));
+        let end = if bg.contrast(white) > bg.contrast(black) {
+            white
+        } else {
+            black
+        };
+        (0..=10)
+            .map(|i| self.mix(end, i as f32 / 10.0))
+            .find(|c| c.contrast(bg) >= 4.5)
+            .unwrap_or(end)
+    }
     fn paint(self, alpha: f32, aa: bool) -> Paint<'static> {
         let mut p = Paint::default();
         p.set_color_rgba8(
@@ -656,6 +686,19 @@ pub fn present(src: &Pixmap, dst: &mut [u32], dst_w: usize, dst_h: usize, factor
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_colours_read_on_every_grey() {
+        for v in 0..=255u8 {
+            let bg = Rgb(v, v, v);
+            for c in [0xF87171, 0xFBBF24, 0x38BDF8, 0x188038, 0x7B88A1] {
+                assert!(Rgb::hex(c).readable_on(bg).contrast(bg) >= 4.5, "{v}");
+            }
+        }
+        // a colour that already reads is left alone
+        let c = Rgb::hex(0x4ADE80);
+        assert_eq!(c.readable_on(Rgb::hex(0x0C0E14)), c);
+    }
 
     #[test]
     fn draws_text_and_shapes() {

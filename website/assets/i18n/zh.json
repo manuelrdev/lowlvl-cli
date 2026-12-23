@@ -2438,7 +2438,6 @@
     "<0/> or <1/> · <2/>": "<0/> 或 <1/> · <2/>",
     "<0/> · <1/> or <2/>": "<0/> · <1/> 或 <2/>",
     "<0>ATmega328P core</0> (UNO R3, Nano, RedBoard): a pure-Rust 16 MHz AVR that runs the real compiled firmware. It has GPIO, Timers 0/1/2 with PWM, USART, the 10-bit ADC (fed by the circuit's voltages), external and pin-change interrupts, I2C, SPI and EEPROM.": "<0>ATmega328P 内核</0>（UNO R3、Nano、RedBoard）：纯 Rust 实现的 16 MHz AVR，直接运行真实编译出的固件。它包含 GPIO、带 PWM 的 Timer 0/1/2、USART、10 位 ADC（输入来自电路电压）、外部中断和引脚变化中断、I2C、SPI 和 EEPROM。",
-    "<0>Circuit solver</0>: Modified Nodal Analysis with resistors, sources, piecewise-linear diodes and LEDs, and capacitors, re-solved whenever a pin changes. It flags faults in red:": "<0>电路求解器</0>：改进节点分析法，支持电阻、电源、分段线性的二极管和 LED 以及电容，每当引脚变化就重新求解。故障以红色标出：",
     "<0>Ctrl+U</0> (Upload) compiles the sketch as usual and flashes the <1/> into the simulator instead of a USB board. For HAL boards it sends the sketch folder, and the simulator compiles it.": "<0>Ctrl+U</0>（上传）照常编译草图，并把 <1/> 烧录到模拟器而不是 USB 开发板。对于 HAL 开发板，它会发送草图文件夹，由模拟器编译。",
     "<0>Fritzing <1/></0> packages: the breadboard SVG, the connector positions and the title are read from the <2/>. The import ignores scripts and external links in the SVG and does not read other files.": "<0>Fritzing <1/></0> 包：从 <2/> 读取面包板 SVG、连接器位置和标题。导入时忽略 SVG 中的脚本和外部链接，也不会读取其他文件。",
     "<0>Legacy</0> (<1/> or <2/>, for older or low-power machines): draws at 1× and scales up, without shadows, at up to 30 FPS.": "<0>Legacy</0>（<1/> 或 <2/>，适合较旧或低功耗的电脑）：以 1× 绘制再放大，无阴影，最高 30 FPS。",
@@ -2482,7 +2481,6 @@
     "While both programs run, lowlvl-sim publishes a session file in lowlvl-cli's cache folder, <0/>, readable only by your user. It holds a random token and a loopback port on <1/>. lowlvl-cli connects within a second or two and <2>ENVIRONMENT STATUS</2> on Home shows:": "两个程序都在运行时，lowlvl-sim 会在 lowlvl-cli 的缓存文件夹中发布会话文件 <0/>，只有你的用户可以读取。文件中有一个随机令牌和 <1/> 上的回环端口。lowlvl-cli 会在一两秒内连接，主页上的 <2>ENVIRONMENT STATUS</2> 显示：",
     "a pin carrying more than 40 mA;": "电流超过 40 mA 的引脚；",
     "a resistor dissipating more than its rated power;": "功耗超过额定功率的电阻；",
-    "an LED burned out by too much current, which stays dark until you press Reset.": "因电流过大而烧毁的 LED，在按下 Reset 之前保持熄灭。",
     "lowlvl-sim": "lowlvl-sim",
     "lowlvl-sim (circuit simulator)": "lowlvl-sim（电路模拟器）",
     "lowlvl-sim (circuit simulator)<0/>": "lowlvl-sim（电路模拟器）<0/>",
@@ -2505,7 +2503,6 @@
     "Probe tool · note · grid": "Probe 工具 · 便签 · 网格",
     "An LED's forward voltage follows its color until you set one. Servos turn over 544–2400 µs pulses, as in the Arduino Servo library. Closing the window or opening another circuit with unsaved changes asks whether to save them first.": "LED 的正向电压由其颜色决定，除非你自行设置。舵机以 544–2400 µs 的脉冲转动，与 Arduino 的 Servo 库一致。关闭窗口或打开其他电路时，如果有未保存的更改，会先询问是否保存。",
     "The parts are drawn from detailed SVG artwork. The palette on the right has a search field (<0/>), brand filters (Arduino, Seeed Studio, Adafruit, SparkFun, Generic, Imported) and 33 built-in parts. Select a part to edit its properties in the <1>inspector</1>: resistance with its IEC 60062 color bands, LED color, button state, potentiometer position and more.": "元件由精细的 SVG 图稿绘制。右侧的元件面板有搜索框（<0/>）、品牌筛选（Arduino、Seeed Studio、Adafruit、SparkFun、Generic、Imported）和 33 个内置元件。选中元件即可在 <1>检查器</1> 中编辑其属性：带 IEC 60062 色环的阻值、LED 颜色、按钮状态、电位器位置等。",
-    "Themes stay in step (<0>Tools → Sync theme with lowlvl-cli</0>): picking a theme in either program applies it to the other, including themes downloaded in lowlvl-cli. Fritzing Classic Light exists only in lowlvl-sim.": "主题保持同步（<0>Tools → Sync theme with lowlvl-cli</0>）：在任一程序中选择的主题都会应用到另一个，包括在 lowlvl-cli 中下载的主题。Fritzing Classic Light 只在 lowlvl-sim 中提供。",
     "Themes · legacy mode · shortcuts": "主题 · Legacy 模式 · 快捷键",
     "lowlvl-sim · Logic Analyzer": "lowlvl-sim · Logic Analyzer",
     "54% of one core": "单核的 54%",
@@ -2710,7 +2707,15 @@
     "In a terminal narrower than 125 columns, tabs shrink to their numbers and only the open one keeps its name.": "在宽度小于 125 列的终端中，标签只显示编号，只有打开的标签保留名称。",
     "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. The RAM bar is full at 64 MB in a terminal and at 256 MB in lowlvl-desktop, which also holds its window's pixels. It turns to the warning color at 60% and to the error color at 85%.": "通过偏好设置或 F1 将本地 CPU 和内存显示切换为 bar、numbers 或 off。telemetry_style 保存在 config.toml 中。off 会停止采样。内存条在终端中以 64 MB 为满格，在 lowlvl-desktop 中以 256 MB 为满格，因为后者还要保存窗口像素。达到 60% 时变为警告色，达到 85% 时变为错误色。",
     "Tabs 7 and 8 are optional. To add them, open window 5, press <0/> for Packages and install <1>RTOS/GDB</1> or <2>Hex/Mem/SVD</2>. Until then, their keys and the command palette (F1) tell you so.": "标签 7 和 8 是可选的。要添加它们，请打开窗口 5，按 <0/> 进入软件包，然后安装 <1>RTOS/GDB</1> 或 <2>Hex/Mem/SVD</2>。在此之前，按下对应按键或打开命令面板 (F1) 时会有提示。",
-    "The line starting with <0/> is the next step. Every row that is not <1/> has one, usually a command to copy. On a Developer-folder install, missing required tools say <2>re-run the installer</2>: it adds only what's missing and keeps everything else.": "以 <0/> 开头的那一行是下一步操作。所有不是 <1/> 的行都有，通常是一条可复制的命令。在 Developer 文件夹安装中，缺少必需工具时会提示<2>重新运行安装程序</2>：它只添加缺少的内容，保留其他一切。"
+    "The line starting with <0/> is the next step. Every row that is not <1/> has one, usually a command to copy. On a Developer-folder install, missing required tools say <2>re-run the installer</2>: it adds only what's missing and keeps everything else.": "以 <0/> 开头的那一行是下一步操作。所有不是 <1/> 的行都有，通常是一条可复制的命令。在 Developer 文件夹安装中，缺少必需工具时会提示<2>重新运行安装程序</2>：它只添加缺少的内容，保留其他一切。",
+    "<0>Circuit solver</0>: Modified Nodal Analysis with resistors, sources, piecewise-linear diodes and LEDs, and capacitors, re-solved whenever a pin changes. A banner names each fault and how to fix it:": "<0>电路求解器</0>：改进节点分析法，支持电阻、电源、分段线性的二极管和 LED 以及电容，每当引脚变化就重新求解。横幅会说明每个故障及其解决方法：",
+    "an LED burned out by too much current, which stays dark until you press Reset;": "因电流过大而烧毁的 LED，在按下 Reset 之前保持熄灭；",
+    "For more room, hide the right dock with <0/> or the arrow on its edge. <1>View → Focus Canvas</1> leaves only the canvas and the control bar; <2/> brings the rest back.": "想要更大的空间，可按 <0/> 或点击右侧面板边缘的箭头将其隐藏。<1>View → Focus Canvas</1> 只保留画布和控制栏；按 <2/> 恢复其余部分。",
+    "Pointing at a wire in the schematic shows its net, <0/> or <1/>, and the voltage. In the oscilloscope and the Logic Analyzer, each trace has its channel number (<2/> to <3/>) at its left edge, so you never have to tell signals apart by color alone.": "在原理图中指向导线，会显示其网络、<0/> 或 <1/> 以及电压。在示波器和 Logic Analyzer 中，每条波形的左端都标有通道编号（<2/> 至 <3/>），因此无需仅凭颜色区分信号。",
+    "Right dock · Focus Canvas": "右侧面板 · Focus Canvas",
+    "The link button at the right of the control bar says <0>Link IDE</0>, <1>Waiting for IDE…</1>, <2>Linked</2> with the chip's name, or <3>Flashing…</3>. Click it to open the Bridge tab.": "控制栏右侧的连接按钮会显示 <0>Link IDE</0>、<1>Waiting for IDE…</1>、带芯片名称的 <2>Linked</2> 或 <3>Flashing…</3>。点击它可打开 Bridge 标签。",
+    "Themes stay in step (<0>Tools → Sync theme with lowlvl-cli</0>): picking a theme in either program applies it to the other, including themes downloaded in lowlvl-cli. Fritzing Classic Light exists only in lowlvl-sim. The theme list (<1/>) marks community themes you have not downloaded yet as <2>not installed</2>.": "主题保持同步（<0>Tools → Sync theme with lowlvl-cli</0>）：在任一程序中选择的主题都会应用到另一个，包括在 lowlvl-cli 中下载的主题。Fritzing Classic Light 只在 lowlvl-sim 中提供。主题列表（<1/>）会将尚未下载的社区主题标记为 <2>not installed</2>。",
+    "a button on an input that nothing pulls high or low, so it reads noise.": "按钮所接的输入没有被拉高或拉低，因此会读到噪声。"
   },
   "attributes": {
     "alt": {

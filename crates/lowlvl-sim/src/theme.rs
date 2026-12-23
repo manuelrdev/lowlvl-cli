@@ -30,6 +30,64 @@ pub struct Palette {
     pub light: bool,
 }
 
+/// A theme as it was asked for, and the one that is really drawn.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedTheme {
+    /// File-name style id: `tokyo-night`.
+    pub requested_id: String,
+    pub active_id: String,
+    /// What to call the theme on screen.
+    pub active_name: String,
+    pub palette: Palette,
+    /// The requested theme is not installed; the default took its place.
+    pub is_fallback: bool,
+}
+
+fn theme_id(name: &str) -> String {
+    name.trim().to_lowercase().replace(' ', "-")
+}
+
+/// Find a theme by name. A missing one falls back to [`DEFAULT_THEME`], and
+/// the result says so.
+pub fn resolve(name: &str, themes: &ThemeRegistry) -> ResolvedTheme {
+    let found = if name == FRITZING_LIGHT {
+        Some(FRITZING_LIGHT.to_string())
+    } else {
+        themes
+            .find(name)
+            .filter(|t| t.name != NATIVE_THEME)
+            .map(|t| t.name.clone())
+    };
+    let is_fallback = found.is_none();
+    let active_name = found.unwrap_or_else(|| DEFAULT_THEME.into());
+    ResolvedTheme {
+        requested_id: theme_id(name),
+        active_id: theme_id(&active_name),
+        palette: Palette::named(&active_name, themes),
+        active_name,
+        is_fallback,
+    }
+}
+
+/// Community themes lowlvl-cli can download that are not in `themes`.
+pub fn not_installed(themes: &ThemeRegistry) -> Vec<String> {
+    #[derive(Deserialize)]
+    struct Index {
+        theme: Vec<Entry>,
+    }
+    #[derive(Deserialize)]
+    struct Entry {
+        name: String,
+    }
+    toml::from_str::<Index>(include_str!("../../../themes/index.toml"))
+        .map(|i| i.theme)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|e| e.name)
+        .filter(|n| themes.find(n).is_none())
+        .collect()
+}
+
 impl Palette {
     pub fn named(name: &str, themes: &ThemeRegistry) -> Palette {
         if name == FRITZING_LIGHT {
@@ -105,7 +163,7 @@ fn fritzing_light() -> Palette {
         muted: Rgb::hex(0x6B6F76),
         border: Rgb::hex(0xC4C7CC),
         accent: Rgb::hex(0x1A73C9),
-        accent2: Rgb::hex(0xD97706),
+        accent2: Rgb::hex(0xB45309),
         ok: Rgb::hex(0x188038),
         error: Rgb::hex(0xC5221F),
         warn: Rgb::hex(0xB06000),
@@ -175,6 +233,8 @@ pub struct Settings {
     pub dock_w: Option<f32>,
     /// Share of the dock the palette takes (the inspector gets the rest).
     pub palette_frac: f32,
+    /// The right dock (parts and inspector) is shown.
+    pub dock_open: bool,
     pub last_project: Option<PathBuf>,
     /// lowlvl-cli and lowlvl-desktop, where they are not found by themselves.
     pub cli_path: Option<PathBuf>,
@@ -194,6 +254,7 @@ impl Default for Settings {
             fine: false,
             dock_w: None,
             palette_frac: 0.65,
+            dock_open: true,
             last_project: None,
             cli_path: None,
             desktop_path: None,
@@ -247,6 +308,46 @@ mod tests {
         assert!(Palette::named(FRITZING_LIGHT, &reg).light);
         // unknown names fall back to the default
         assert_eq!(Palette::named("nope", &reg), dark);
+    }
+
+    #[test]
+    fn a_missing_theme_is_called_by_the_name_of_its_stand_in() {
+        let reg = ThemeRegistry::builtin();
+        for missing in ["Tokyo Night", "no such theme", NATIVE_THEME] {
+            let t = resolve(missing, &reg);
+            assert!(t.is_fallback, "{missing}");
+            assert_eq!(t.active_name, "Lowlvl Dark");
+            assert_eq!(t.active_id, "lowlvl-dark");
+            assert_eq!(t.palette, Palette::named("Lowlvl Dark", &reg));
+        }
+        assert_eq!(resolve("Tokyo Night", &reg).requested_id, "tokyo-night");
+        for name in theme_names(&reg) {
+            let t = resolve(&name, &reg);
+            assert!(!t.is_fallback && t.active_name == name, "{name}");
+        }
+        let missing = not_installed(&reg);
+        assert!(missing.contains(&"Tokyo Night".to_string()), "{missing:?}");
+        // the repository's themes folder has them all
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes");
+        let all = ThemeRegistry::load(Some(&dir));
+        assert_eq!(not_installed(&all), Vec::<String>::new());
+        assert!(!resolve("Tokyo Night", &all).is_fallback);
+    }
+
+    #[test]
+    fn badges_and_banners_read_in_every_theme() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes");
+        let reg = ThemeRegistry::load(Some(&dir));
+        for name in theme_names(&reg) {
+            let p = resolve(&name, &reg).palette;
+            for (what, text, bg) in [
+                ("hover badge", p.fg.readable_on(p.elev), p.elev),
+                ("schematic label", p.accent2.readable_on(p.canvas), p.canvas),
+                ("link pill", p.warn.readable_on(p.elev), p.elev),
+            ] {
+                assert!(text.contrast(bg) >= 4.5, "{name}: {what}");
+            }
+        }
     }
 
     #[test]

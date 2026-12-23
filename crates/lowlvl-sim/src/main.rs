@@ -409,6 +409,7 @@ impl ApplicationHandler<UserEvent> for Shell {
                     WKey::Named(NamedKey::F1) => Some(Key::F(1)),
                     WKey::Named(NamedKey::F5) => Some(Key::F(5)),
                     WKey::Named(NamedKey::F6) => Some(Key::F(6)),
+                    WKey::Named(NamedKey::F11) => Some(Key::F(11)),
                     WKey::Character(c) => Some(Key::Char(c.to_string())),
                     _ => None,
                 };
@@ -439,6 +440,7 @@ impl ApplicationHandler<UserEvent> for Shell {
                 self.app.hover_pin = None;
                 self.app.hover_wire = None;
                 self.app.hover_part = None;
+                self.app.hover_net = None;
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let b = match button {
@@ -484,6 +486,10 @@ impl ApplicationHandler<UserEvent> for Shell {
 fn render_png(mut app: App, cli: &Cli) -> Result<String, String> {
     let (w, h) = parse_size(&cli.size);
     app.size = (w as f32, h as f32);
+    if app.theme.is_fallback {
+        eprintln!("lowlvl-sim: {}", app.missing_theme(&app.settings.theme));
+    }
+    app.toast = None;
     if let Some(t) = cli.template {
         app.load_template(t.min(templates::EXAMPLES.len() - 1));
         app.toast = None;

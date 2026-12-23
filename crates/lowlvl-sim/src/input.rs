@@ -184,7 +184,9 @@ impl App {
                 None
             };
             self.hover_part = self.part_at(wx, wy);
+            self.hover_net = None;
         } else {
+            self.hover_net = self.sheet_net();
             self.hover_pin = None;
             self.hover_wire = None;
             self.hover_part = None;
@@ -195,7 +197,8 @@ impl App {
                 .themes
                 .iter()
                 .find(|t| inside((t.0, t.1, t.2, t.3), x, y))
-                .map(|t| t.4.clone());
+                .map(|t| t.4.clone())
+                .filter(|n| self.theme_list.contains(n));
             self.preview_theme(hit);
         }
         if self.menu.is_some()
@@ -1079,6 +1082,8 @@ impl App {
                     Action::Run
                 }),
                 "0" => self.action(Action::ResetZoom),
+                "b" if self.shift => self.action(Action::FocusCanvas),
+                "b" => self.action(Action::Dock),
                 "=" | "+" => {
                     let c = self.canvas_rect();
                     self.zoom_at(1.25, c.0 + c.2 / 2.0, c.1 + c.3 / 2.0);
@@ -1093,6 +1098,15 @@ impl App {
             return;
         }
         match k {
+            // with nothing else to cancel, Escape brings the panels back
+            Key::Escape
+                if self.focus_canvas
+                    && self.wiring.is_none()
+                    && !self.probe_tool
+                    && self.sel == Sel::None =>
+            {
+                self.focus_canvas = false
+            }
             Key::Escape => {
                 self.wiring = None;
                 self.probe_tool = false;
@@ -1105,6 +1119,7 @@ impl App {
             } else {
                 Action::Run
             }),
+            Key::F(11) => self.action(Action::FocusCanvas),
             Key::F(6) => self.action(Action::Step),
             Key::F(1) => self.shortcuts = !self.shortcuts,
             Key::Tab => {
@@ -1127,7 +1142,12 @@ impl App {
                     Performance::Legacy => Performance::High,
                 })),
                 "t" | "T" => self.action(Action::Themes),
-                "/" => self.focus = Focus::Search,
+                "/" => {
+                    if !self.dock_shown() {
+                        self.action(Action::Dock);
+                    }
+                    self.focus = Focus::Search;
+                }
                 "1" | "2" | "3" | "4" | "5" => {
                     let i: usize = c.parse().unwrap_or(1);
                     self.tab = Tab::ALL[i - 1];

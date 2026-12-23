@@ -202,6 +202,22 @@ impl App {
         }
     }
 
+    /// The schematic net under the cursor.
+    pub fn sheet_net(&self) -> Option<usize> {
+        let (x, y) = self.mouse;
+        if self.tab != Tab::Schematic || !inside(self.canvas_rect(), x, y) {
+            return None;
+        }
+        let w = self.sheet_world();
+        let reach = 6.0 / self.schematic.view.cam.z.max(0.1);
+        let nets = self.schematic.layout.nets.iter();
+        nets.flat_map(|n| n.segs.iter().map(move |s| (n.net, s)))
+            .map(|(n, s)| (n, crate::app::seg_dist(s.0, s.1, w)))
+            .filter(|(_, d)| *d <= reach)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(n, _)| n)
+    }
+
     fn spots(&mut self) -> &mut BTreeMap<u32, Spot> {
         if self.tab == Tab::Pcb {
             &mut self.project.pcb

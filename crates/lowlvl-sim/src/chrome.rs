@@ -5,8 +5,8 @@
 //! drawn inside a named region, so the layout test can prove nothing clips.
 
 use crate::app::{
-    Action, App, CTRL_H, Drag, Dropdown, Focus, Hits, MENU_H, MenuItem, SPEEDS, STATUS_H, Sel,
-    TAB_H, TIMEBASES, Tab, TriggerSet, ZOOM_STEPS, inside,
+    Action, App, CTRL_H, Drag, Dropdown, Focus, Hits, LinkState, MENU_H, MenuItem, SPEEDS,
+    STATUS_H, Sel, TAB_H, TIMEBASES, Tab, TriggerSet, ZOOM_STEPS, inside,
 };
 use crate::draw_parts::{CHANNEL, thumbnail};
 use crate::gfx::{Align, Gfx, Rgb};
@@ -27,13 +27,9 @@ const INSPECTOR_PAD: f32 = 14.0;
 const CARD_H: f32 = 92.0;
 const ROW_H: f32 = 22.0;
 
-/// Text on a filled accent: dark on light accents, light on dark ones.
+/// Text on a filled accent: near-black where it reads, else lighter.
 fn on(c: Rgb) -> Rgb {
-    if c.luma() > 0.55 {
-        Rgb::hex(0x0B0F16)
-    } else {
-        Rgb::hex(0xF8FAFC)
-    }
+    Rgb::hex(0x0B0F16).readable_on(c)
 }
 
 // ----------------------------------------------------------------- icons
@@ -200,6 +196,10 @@ impl App {
             .enumerate()
             .map(|(i, t)| check(t.label(), self.tab == *t, Action::Tab(i as u8)))
             .collect();
+        window.push(MenuItem {
+            keys: "Ctrl+B",
+            ..check("Right Dock", s.dock_open, Action::Dock)
+        });
         window.push(check("Scope Overlay", s.scope_dock, Action::ScopeDock));
         window.push(item("Themes…", "T", Action::Themes));
         vec![
@@ -233,6 +233,15 @@ impl App {
                 vec![
                     item("Zoom 100%", "", Action::Zoom(100)),
                     item("Fit Canvas", "Ctrl+0", Action::ResetZoom),
+                    MenuItem {
+                        // macOS keeps F11 for itself
+                        keys: if cfg!(target_os = "macos") {
+                            "Ctrl+Shift+B"
+                        } else {
+                            "F11"
+                        },
+                        ..check("Focus Canvas", self.focus_canvas, Action::FocusCanvas)
+                    },
                     check("Show Grid", s.grid, Action::Grid),
                     check("Snap 0.1\"", mode == 0, Action::GridMode(0)),
                     check("Snap 0.05\" (fine)", mode == 1, Action::GridMode(1)),
@@ -291,11 +300,13 @@ impl App {
 
     /// Everything around the canvas, drawn after it.
     pub fn chrome(&mut self, g: &mut Gfx, hits: &mut Hits) {
-        self.tab_bar(g, hits);
         self.control_bar(g, hits);
-        self.dock(g, hits);
-        self.status_bar(g, hits);
-        self.menu_bar(g, hits);
+        if !self.focus_canvas {
+            self.tab_bar(g, hits);
+            self.dock(g, hits);
+            self.status_bar(g, hits);
+            self.menu_bar(g, hits);
+        }
         self.popups(g, hits);
     }
 
@@ -439,7 +450,7 @@ impl App {
         action: Action,
     ) -> f32 {
         let pal = self.pal;
-        let y = MENU_H + TAB_H + 6.0;
+        let y = self.ctrl_y() + 6.0;
         let h = CTRL_H - 12.0;
         let iw = if icon.is_some() { 16.0 } else { 0.0 };
         let w = iw + g.text_width(label, FS) + 22.0;
@@ -469,22 +480,17 @@ impl App {
 
     fn control_bar(&mut self, g: &mut Gfx, hits: &mut Hits) {
         let pal = self.pal;
-        let (w, y) = (self.size.0, MENU_H + TAB_H);
+        let (w, y) = (self.size.0, self.ctrl_y());
         g.rect(0.0, y, w, CTRL_H, pal.panel.mix(pal.bg, 0.4));
         g.rect(0.0, y + CTRL_H - 1.0, w, 1.0, pal.border);
         g.push_region((0.0, y, w, CTRL_H), "control bar");
         let running = self.view.running;
-        let link = match &self.link {
-            Some(l) if l.clients() > 0 => {
-                (format!("● Linked to lowlvl-cli (Port {})", l.port), true)
-            }
-            _ => ("○ Connect to lowlvl-cli".to_string(), false),
-        };
         // long labels while they fit, short ones in narrow windows
         let speed = speed_text(self.view.speed);
         let run_long = format!("Run (Simulation Live - {speed}x)");
         let run_short = format!("Running {speed}x");
-        let needed = g.text_width(&run_long, FS) + g.text_width(&link.0, FS) + 790.0;
+        let needed =
+            g.text_width(&run_long, FS) + g.text_width("● Linked · ATmega328P", FS) + 790.0;
         let run_label = if !running {
             "Run".to_string()
         } else if needed <= w {
@@ -505,7 +511,10 @@ impl App {
         x += self.ctrl_button(g, hits, x, "Pause", Some(icon_pause), None, Action::Pause) + 6.0;
         x += self.ctrl_button(g, hits, x, "Reset", Some(icon_reset), None, Action::Reset) + 14.0;
         g.rect(x - 8.0, y + 9.0, 1.0, CTRL_H - 18.0, pal.border);
+        // narrow windows need the room for the link
+        let narrow = w < 900.0;
         let zoom = format!("Zoom: {}% ▾", self.zoom_pct());
+        let zoom = zoom.trim_start_matches(if narrow { "Zoom: " } else { "" });
         if self.dropdown == Some(Dropdown::Zoom) {
             hits.dropdown_at = (x, y + CTRL_H - 2.0);
         }
@@ -513,7 +522,7 @@ impl App {
             g,
             hits,
             x,
-            &zoom,
+            zoom,
             None,
             None,
             Action::OpenDropdown(Dropdown::Zoom),
@@ -524,6 +533,7 @@ impl App {
             (true, true) => "Grid: 0.05\" ▾",
             _ => "Grid: Off ▾",
         };
+        let grid = grid.trim_start_matches(if narrow { "Grid: " } else { "" });
         if self.dropdown == Some(Dropdown::Grid) {
             hits.dropdown_at = (x, y + CTRL_H - 2.0);
         }
@@ -551,38 +561,85 @@ impl App {
             Action::ProbeTool,
         ) + 6.0;
         x += self.ctrl_button(g, hits, x, "Examples", None, None, Action::Examples);
-        // the link pill, right-aligned
-        let lw = g.text_width(&link.0, FS) + 22.0;
-        let lx = w - PAD - lw;
-        if lx > x + 12.0 {
-            let (ly, lh) = (y + 6.0, CTRL_H - 12.0);
-            let hover = inside((lx, ly, lw, lh), self.mouse.0, self.mouse.1);
-            let (c, fill) = if link.1 {
-                (pal.ok, pal.ok.mix(pal.panel, 0.82))
-            } else {
-                (pal.muted, if hover { pal.selection } else { pal.elev })
-            };
-            g.rounded(lx, ly, lw, lh, lh / 2.0, fill, 1.0);
-            g.rounded_stroke(lx, ly, lw, lh, lh / 2.0, c.mix(pal.panel, 0.3), 1.0);
-            g.text(
-                lx + 11.0,
-                ly + 5.0,
-                FS,
-                if link.1 { pal.ok } else { pal.fg },
-                &link.0,
-                Align::Left,
-            );
-            hits.buttons.push((lx, ly, lw, lh, Action::LinkPill));
+        let mut right = w - PAD;
+        if self.focus_canvas {
+            let label = "Exit Focus";
+            let bw = g.text_width(label, FS) + 22.0;
+            self.ctrl_button(g, hits, right - bw, label, None, None, Action::FocusCanvas);
+            right -= bw + 6.0;
         }
+        self.link_pill(g, hits, x + 12.0, right);
         g.pop_region();
+    }
+
+    /// The link's state, right-aligned at `right`; the longest text that
+    /// starts after `left`. A click opens the Bridge tab.
+    fn link_pill(&self, g: &mut Gfx, hits: &mut Hits, left: f32, right: f32) {
+        let pal = self.pal;
+        let (c, texts) = match self.link_state() {
+            LinkState::Off => (pal.muted, vec!["○ Link IDE".to_string()]),
+            LinkState::Waiting => (
+                pal.warn,
+                vec!["◌ Waiting for IDE…".into(), "◌ Waiting…".into()],
+            ),
+            LinkState::Linked => {
+                let chip = self.chip().map(|c| format!("● Linked · {c}"));
+                let short = ["● Linked".to_string()];
+                (pal.ok, chip.into_iter().chain(short).collect())
+            }
+            LinkState::Flashing => (pal.accent, vec!["⚡ Flashing…".into()]),
+        };
+        let y = self.ctrl_y() + 6.0;
+        let h = CTRL_H - 12.0;
+        for t in texts {
+            let w = g.text_width(&t, FS) + 22.0;
+            let x = right - w;
+            if x < left {
+                continue;
+            }
+            let hover = inside((x, y, w, h), self.mouse.0, self.mouse.1);
+            let fill = if hover { pal.selection } else { pal.elev };
+            g.rounded(x, y, w, h, h / 2.0, fill, 1.0);
+            g.rounded_stroke(x, y, w, h, h / 2.0, c.mix(pal.panel, 0.3), 1.0);
+            let ink = c.readable_on(fill);
+            g.text(x + 11.0, y + 5.0, FS, ink, &t, Align::Left);
+            hits.buttons.push((x, y, w, h, Action::LinkPill));
+            return;
+        }
+    }
+
+    /// The tab on the dock's edge that hides it or brings it back.
+    fn dock_handle(&self, g: &mut Gfx, hits: &mut Hits, x0: f32, top: f32, h: f32) {
+        let pal = self.pal;
+        let r = (x0 - 15.0, top + (h - 48.0) / 2.0, 15.0, 48.0);
+        let hover = inside(r, self.mouse.0, self.mouse.1);
+        let fill = if hover { pal.selection } else { pal.elev };
+        g.rounded(r.0, r.1, r.2, r.3, 4.0, fill, 1.0);
+        let edge = if hover { pal.accent } else { pal.border };
+        g.rounded_stroke(r.0, r.1, r.2, r.3, 4.0, edge, 1.0);
+        let arrow = if self.dock_shown() { "›" } else { "‹" };
+        g.text(
+            r.0 + 7.5,
+            r.1 + 15.0,
+            FS + 2.0,
+            pal.fg,
+            arrow,
+            Align::Center,
+        );
+        hits.buttons.push((r.0, r.1, r.2, r.3, Action::Dock));
     }
 
     fn dock(&mut self, g: &mut Gfx, hits: &mut Hits) {
         let pal = self.pal;
+        let top = self.ctrl_y() + CTRL_H;
+        let h = self.size.1 - top - STATUS_H;
+        if !self.dock_shown() {
+            self.dock_handle(g, hits, self.size.0, top, h);
+            return;
+        }
         let dw = self.dock_w();
         let x0 = self.size.0 - dw;
-        let top = MENU_H + TAB_H + CTRL_H;
-        let h = self.size.1 - top - STATUS_H;
+        self.dock_handle(g, hits, x0, top, h);
         g.rect(x0, top, dw, h, pal.panel);
         let split_hover = matches!(self.drag, Drag::Splitter { .. })
             || inside((x0 - 3.0, top, 6.0, h), self.mouse.0, self.mouse.1);
@@ -1132,8 +1189,14 @@ impl App {
             self.dropdown_list(g, hits, x, y, &items);
         }
         if self.theme_picker {
-            let names = self.theme_list.clone();
-            let w = 270.0f32.min(self.size.0 - 20.0);
+            let missing = self.theme_missing.iter().map(|n| (n.clone(), false));
+            let names: Vec<(String, bool)> = self
+                .theme_list
+                .iter()
+                .map(|n| (n.clone(), true))
+                .chain(missing)
+                .collect();
+            let w = 330.0f32.min(self.size.0 - 20.0);
             let h = (names.len() as f32 * 24.0 + 40.0).min(self.size.1 - STATUS_H - 20.0);
             let x = self.size.0 - w - 10.0;
             let y = self.size.1 - STATUS_H - h - 6.0;
@@ -1155,26 +1218,31 @@ impl App {
                 .theme_scroll
                 .min(names.len().saturating_sub(shown) as f32);
             let first = self.theme_scroll as usize;
-            for (i, n) in names.iter().skip(first).enumerate() {
+            for (i, (n, installed)) in names.iter().skip(first).enumerate() {
                 let ry = y + 32.0 + i as f32 * 24.0;
                 if ry + 24.0 > y + h {
                     break;
                 }
-                let p = crate::theme::Palette::named(n, &self.themes);
                 if inside((x, ry, w, 24.0), self.mouse.0, self.mouse.1) {
                     g.rounded(x + 4.0, ry, w - 8.0, 24.0, 4.0, pal.selection, 1.0);
                 }
+                hits.themes.push((x, ry, w, 24.0, n.clone()));
+                if !installed {
+                    let tag = "(not installed)";
+                    let tw = g.text_width(tag, SMALL);
+                    let ink = pal.muted.readable_on(pal.elev);
+                    g.text(x + w - 12.0, ry + 6.0, SMALL, ink, tag, Align::Right);
+                    let label = g.fit(n, FS, w - 90.0 - tw);
+                    g.text(x + 66.0, ry + 5.0, FS, ink, &label, Align::Left);
+                    continue;
+                }
+                let p = crate::theme::Palette::named(n, &self.themes);
                 for (k, c) in [p.canvas, p.accent, p.accent2, p.ok].iter().enumerate() {
                     g.circle(x + 18.0 + k as f32 * 11.0, ry + 12.0, 5.0, *c, 1.0);
                 }
-                let mark = if *n == self.settings.theme {
-                    "✓ "
-                } else {
-                    ""
-                };
+                let mark = if n == self.theme_name() { "✓ " } else { "" };
                 let label = g.fit(&format!("{mark}{n}"), FS, w - 80.0);
                 g.text(x + 66.0, ry + 5.0, FS, pal.fg, &label, Align::Left);
-                hits.themes.push((x, ry, w, 24.0, n.clone()));
             }
             g.pop_region();
         }
@@ -1199,6 +1267,8 @@ impl App {
                 ("Note", "N · double-click a note to edit it"),
                 ("Probe", "P, then click a pin or wire"),
                 ("Zoom to fit", "Ctrl+0"),
+                ("Hide the right dock", "Ctrl+B"),
+                ("Focus Canvas", "F11 or Ctrl+Shift+B · Esc leaves"),
             ];
             let w = 600.0f32.min(self.size.0 - 40.0);
             let h = lines.len() as f32 * 22.0 + 52.0;
@@ -1489,10 +1559,12 @@ impl App {
                 break;
             }
             let label = self.channel_label(ch);
-            let label = g.fit(&label, SMALL - 0.5, pw - 12.0);
+            let label = g.fit(&label, SMALL - 0.5, pw - 38.0);
             let lw = g.text_width(&label, SMALL - 0.5);
-            g.rounded(px + 3.0, ly - 1.0, lw + 8.0, 14.0, 3.0, bg, 1.0);
-            g.text(px + 7.0, ly, SMALL - 0.5, CHANNEL[ch], &label, Align::Left);
+            // beside the pills of the lanes
+            let lx = px + crate::views::PILL_W + 3.0;
+            g.rounded(lx, ly - 1.0, lw + 8.0, 14.0, 3.0, bg, 1.0);
+            g.text(lx + 4.0, ly, SMALL - 0.5, CHANNEL[ch], &label, Align::Left);
         }
         g.pop_region();
         // resize grip
@@ -1901,9 +1973,26 @@ mod tests {
             .collect()
     }
 
+    // one test per window size, so that they run side by side
     #[test]
-    fn no_label_clips_at_any_size_or_theme() {
-        for size in [(1280.0, 720.0), (1440.0, 900.0), (1920.0, 1080.0)] {
+    fn no_label_clips_at_800x560() {
+        no_label_clips((800.0, 560.0));
+    }
+    #[test]
+    fn no_label_clips_at_1280x720() {
+        no_label_clips((1280.0, 720.0));
+    }
+    #[test]
+    fn no_label_clips_at_1440x900() {
+        no_label_clips((1440.0, 900.0));
+    }
+    #[test]
+    fn no_label_clips_at_1920x1080() {
+        no_label_clips((1920.0, 1080.0));
+    }
+
+    fn no_label_clips(size: (f32, f32)) {
+        {
             for theme in ["Lowlvl Dark", "Tokyo Night", crate::theme::FRITZING_LIGHT] {
                 let mut a = app(theme, size);
                 assert!(a.theme_list.iter().any(|t| t == theme), "{theme}");
@@ -1950,6 +2039,20 @@ mod tests {
                     ),
                     ("the theme picker", Box::new(|a| a.theme_picker = true)),
                     ("the shortcuts", Box::new(|a| a.shortcuts = true)),
+                    ("no dock", Box::new(|a| a.settings.dock_open = false)),
+                    ("a focused canvas", Box::new(|a| a.focus_canvas = true)),
+                    (
+                        "a long fault",
+                        Box::new(|a| {
+                            a.view.faults = vec![lowlvl_sim_core::sim::Fault {
+                                uid: None,
+                                message: "Burnt LED (320 mA > 30 mA max)".into(),
+                                fix: "Add a 220 Ω–330 Ω resistor in series, then press Reset."
+                                    .into(),
+                                severe: true,
+                            }];
+                        }),
+                    ),
                     (
                         "the question about unsaved changes",
                         Box::new(|a| {
@@ -1964,6 +2067,9 @@ mod tests {
                     a.shortcuts = false;
                     a.examples = false;
                     a.toast = None;
+                    a.settings.dock_open = true;
+                    a.focus_canvas = false;
+                    a.view.faults.clear();
                     set(&mut a);
                     let bad = overflows(&mut a);
                     assert!(
@@ -2018,6 +2124,76 @@ mod tests {
         a.action(Action::OpenDropdown(Dropdown::Zoom));
         a.action(Action::Zoom(150));
         assert_eq!((a.dropdown, a.zoom_pct()), (None, 150));
+    }
+
+    #[test]
+    fn the_dock_and_the_bars_make_room_for_the_canvas() {
+        let mut a = app("Lowlvl Dark", (800.0, 560.0));
+        let full = a.canvas_rect();
+        a.ctrl = true;
+        a.key(crate::input::Key::Char("b".into()));
+        assert_eq!(a.canvas_rect().2, 800.0);
+        overflows(&mut a);
+        // even the smallest window shows the link
+        assert!(a.hits.buttons.iter().any(|b| b.4 == Action::LinkPill));
+        // the handle on the edge brings it back
+        let h = a.hits.buttons.iter().find(|b| b.4 == Action::Dock).copied();
+        let h = h.expect("a handle");
+        a.ctrl = false;
+        a.mouse_move(h.0 + 4.0, h.1 + 4.0);
+        a.mouse_down(crate::input::Button::Left);
+        a.mouse_up(crate::input::Button::Left);
+        assert_eq!(a.canvas_rect(), full);
+        a.key(crate::input::Key::F(11));
+        assert_eq!(a.canvas_rect(), (0.0, CTRL_H, 800.0, 560.0 - CTRL_H));
+        overflows(&mut a);
+        assert!(a.hits.menus.is_empty() && a.hits.tabs.is_empty());
+        assert!(a.hits.buttons.iter().any(|b| b.4 == Action::FocusCanvas));
+        a.key(crate::input::Key::Escape);
+        assert_eq!(a.canvas_rect(), full);
+    }
+
+    #[test]
+    fn a_missing_theme_is_never_named_as_the_one_in_use() {
+        let mut a = app("Tokyo Night", (1280.0, 720.0));
+        assert_eq!(a.theme_name(), "Tokyo Night");
+        let settings = Settings {
+            theme: "Tokyo Night".into(),
+            ..Default::default()
+        };
+        a = App::new(settings, None, None, None, None, Box::new(|| {}));
+        assert_eq!(a.theme_name(), "Lowlvl Dark");
+        assert!(a.toast.as_ref().is_some_and(|t| t.0.contains("Download")));
+        assert_eq!(a.settings.theme, "Tokyo Night", "used once installed");
+        // picking it explains instead of repainting
+        a.toast = None;
+        a.apply_theme("One Dark", false);
+        assert!(a.toast.is_some());
+        assert_eq!(a.theme_name(), "Lowlvl Dark");
+        a.apply_theme("Nord", false);
+        assert_eq!(a.theme_name(), "Nord");
+    }
+
+    #[test]
+    fn the_link_pill_opens_the_bridge() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Some(dir.path().to_path_buf());
+        let mut a = App::new(
+            Settings::default(),
+            None,
+            None,
+            cache,
+            None,
+            Box::new(|| {}),
+        );
+        assert_eq!(a.link_state(), LinkState::Waiting);
+        a.disconnect();
+        assert_eq!(a.link_state(), LinkState::Off);
+        a.action(Action::LinkPill);
+        assert_eq!((a.link_state(), a.tab), (LinkState::Waiting, Tab::Bridge));
+        a.view.building = true;
+        assert_eq!(a.link_state(), LinkState::Flashing);
+        a.disconnect();
     }
 
     #[test]

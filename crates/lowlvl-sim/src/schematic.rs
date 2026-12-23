@@ -83,6 +83,8 @@ pub struct Wiring {
     pub segs: Vec<(Pt, Pt)>,
     pub dots: Vec<Pt>,
     pub label: Option<Rect>,
+    /// The label has room for HIGH or LOW beside the voltage.
+    pub with_level: bool,
     pub rail: bool,
 }
 
@@ -1083,6 +1085,7 @@ pub fn layout<'a>(
             segs,
             dots,
             label: None,
+            with_level: false,
             rail: rails.contains_key(net),
         });
     }
@@ -1178,11 +1181,19 @@ pub fn layout<'a>(
         if out.nets[i].rail {
             continue;
         }
-        let w = measure(&format!("{} · -00.0V", out.nets[i].name), LABEL_TEXT);
+        let widths = [("HIGH · 00.00 V", true), ("-00.0V", false)].map(|(v, level)| {
+            (
+                measure(&format!("{} · {v}", out.nets[i].name), LABEL_TEXT),
+                level,
+            )
+        });
         let mut segs = out.nets[i].segs.clone();
         segs.sort_by(|a, b| crate::ui::dist(b.0, b.1).total_cmp(&crate::ui::dist(a.0, a.1)));
         let mut spot = None;
-        'label: for s in &segs {
+        'label: for ((w, level), s) in widths
+            .iter()
+            .flat_map(|w| segs.iter().map(move |s| (*w, s)))
+        {
             let (x0, x1) = (s.0.0.min(s.1.0), s.0.0.max(s.1.0));
             let y = s.0.1;
             let mut tries: Vec<Rect> = Vec::new();
@@ -1206,14 +1217,15 @@ pub fn layout<'a>(
             }
             for r in tries {
                 if !hits(r, &solid) && !lines.iter().any(|l| overlaps(r, l.1)) {
-                    spot = Some(r);
+                    spot = Some((r, level));
                     break 'label;
                 }
             }
         }
-        if let Some(r) = spot {
+        if let Some((r, level)) = spot {
             solid.push(r);
             out.nets[i].label = Some(r);
+            out.nets[i].with_level = level;
         }
     }
     let mut b: Option<Rect> = None;
@@ -1344,15 +1356,25 @@ impl App {
             } else {
                 wire
             };
+            let hovered = self.hover_net == Some(n.net);
             for s in &n.segs {
+                if hovered {
+                    g.line(s.0.0, s.0.1, s.1.0, s.1.1, pal.accent, 4.0);
+                }
                 g.line(s.0.0, s.0.1, s.1.0, s.1.1, c, 1.6);
             }
             for d in &n.dots {
                 g.circle(d.0, d.1, 3.2, c, 1.0);
             }
             if let Some(b) = n.label {
-                let t = format!("{} · {v:.1}V", n.name);
-                g.text(b.0, b.1, LABEL_TEXT, pal.accent2, &t, Align::Left);
+                let value = if n.with_level {
+                    self.level_text(n.net)
+                } else {
+                    format!("{v:.1}V")
+                };
+                let t = format!("{} · {value}", n.name);
+                let ink = pal.accent2.readable_on(pal.canvas);
+                g.text(b.0, b.1, LABEL_TEXT, ink, &t, Align::Left);
             }
         }
         for s in &l.symbols {
@@ -1399,7 +1421,7 @@ impl App {
             let (x, y) = f.at;
             match f.kind {
                 FlagKind::Plus => {
-                    let c = Rgb::hex(0xEF5350);
+                    let c = Rgb::hex(0xEF5350).readable_on(pal.canvas);
                     g.line(x, y, x, y - 8.0, c, 1.6);
                     g.line(x - 9.0, y - 8.0, x + 9.0, y - 8.0, c, 2.2);
                     g.text(x, y - 23.0, LABEL_TEXT, c, &f.text, Align::Center);
@@ -1453,6 +1475,9 @@ impl App {
             "drag symbols · R rotates · wheel zooms",
             hits,
         );
+        if let Some(net) = self.hover_net.filter(|n| *n < self.netlist.nets.len()) {
+            self.net_badge(g, r, net, None);
+        }
     }
 }
 
@@ -1649,9 +1674,10 @@ mod tests {
 
     #[test]
     fn every_example_gives_a_clean_sheet() {
-        for i in 0..templates::EXAMPLES.len() {
-            let name = templates::EXAMPLES[i].title;
-            let l = build(&templates::build(i));
+        let examples = templates::EXAMPLES.iter().enumerate();
+        let sheets = examples.map(|(i, e)| (e.title, templates::build(i)));
+        for (name, p) in sheets.chain(templates::lessons()) {
+            let l = build(&p);
             check(name, &l);
             for n in l.nets.iter().filter(|n| !n.rail) {
                 assert!(n.label.is_some(), "{name}: {} has no label", n.name);
