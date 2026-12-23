@@ -338,6 +338,7 @@ pub fn render_drawer(store: &DiagStore, f: &mut Frame, area: Rect, pal: &Palette
     let block = Block::default()
         .borders(Borders::TOP)
         .border_style(pal.border(store.drawer_focused))
+        .title_style(pal.title(store.drawer_focused))
         .title(Span::styled(title, pal.fg(Slot::UiAccent)))
         .style(pal.base());
     let inner = block.inner(area);

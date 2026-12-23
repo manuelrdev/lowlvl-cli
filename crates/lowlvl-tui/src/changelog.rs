@@ -135,12 +135,7 @@ pub fn render(f: &mut Frame, screen: Rect, p: &Palette, scroll: u16) -> u16 {
     f.render_widget(
         Paragraph::new(Line::from(vec![
             Span::raw(" "),
-            Span::styled(
-                CLOSE,
-                p.bg(Slot::UiSelectionBg)
-                    .patch(p.fg(Slot::UiAccent))
-                    .add_modifier(Modifier::BOLD),
-            ),
+            Span::styled(CLOSE, p.selected(p.fg(Slot::UiAccent))),
             Span::raw("   "),
             Span::styled(NEVER, p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))),
             Span::styled("   ↑/↓ scroll", p.fg(Slot::UiMuted)),

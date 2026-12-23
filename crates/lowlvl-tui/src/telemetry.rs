@@ -107,43 +107,60 @@ pub async fn monitor(tx: watch::Sender<Reading>) {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     }
 }
+/// Full scale of the RAM bar in MB: what the app should stay under. The
+/// desktop edition also holds its window's pixels and font.
+const fn ram_ceiling(desktop: bool) -> f64 {
+    if desktop { 256. } else { 64. }
+}
+
+/// Color of a bar that is `ratio` full.
+fn level(ratio: f64) -> Slot {
+    if ratio >= 0.85 {
+        Slot::DiagError
+    } else if ratio >= 0.6 {
+        Slot::DiagWarning
+    } else {
+        Slot::UiOk
+    }
+}
+
 impl Reading {
     pub fn spans(self, mode: TelemetryStyle, available: usize, p: &Palette) -> Vec<Span<'static>> {
         if mode == TelemetryStyle::Off {
             return vec![];
         }
+        let ceiling = ram_ceiling(crate::is_desktop());
         for bars in [true, false] {
             if bars && mode != TelemetryStyle::Bar {
                 continue;
             }
-            let spans: Vec<_> = [("CPU", self.cpu, 100., "%"), ("RAM", self.mb, 64., " MB")]
-                .into_iter()
-                .flat_map(|(name, value, max, unit)| {
-                    let ratio = value.unwrap_or_default() / max;
-                    let slot = if value.is_none() {
-                        Slot::UiMuted
-                    } else if ratio >= 0.85 {
-                        Slot::DiagError
-                    } else if ratio >= 0.5 {
-                        Slot::DiagWarning
-                    } else {
-                        Slot::UiOk
-                    };
-                    let n = (ratio * 5.).ceil().clamp(0., 5.) as usize;
-                    let dim = p.fg(Slot::UiMuted);
-                    let mut parts = vec![Span::styled(format!(" {name} "), p.fg(Slot::UiFg))];
-                    if bars {
-                        parts.push(Span::styled("[", dim));
-                        if n > 0 {
-                            parts.push(Span::styled("█".repeat(n), p.fg(slot)));
-                        }
-                        parts.push(Span::styled(format!("{}] ", "░".repeat(5 - n)), dim));
+            let spans: Vec<_> = [
+                ("CPU", self.cpu, 100., "%"),
+                ("RAM", self.mb, ceiling, " MB"),
+            ]
+            .into_iter()
+            .flat_map(|(name, value, max, unit)| {
+                let ratio = value.unwrap_or_default() / max;
+                let slot = if value.is_none() {
+                    Slot::UiMuted
+                } else {
+                    level(ratio)
+                };
+                let n = (ratio * 5.).ceil().clamp(0., 5.) as usize;
+                let dim = p.fg(Slot::UiMuted);
+                let mut parts = vec![Span::styled(format!(" {name} "), p.fg(Slot::UiFg))];
+                if bars {
+                    parts.push(Span::styled("[", dim));
+                    if n > 0 {
+                        parts.push(Span::styled("█".repeat(n), p.fg(slot)));
                     }
-                    let number = value.map_or_else(|| "–".to_owned(), |v| format!("{v:.1}"));
-                    parts.push(Span::styled(format!("{number}{unit} "), p.fg(Slot::UiFg)));
-                    parts
-                })
-                .collect();
+                    parts.push(Span::styled(format!("{}] ", "░".repeat(5 - n)), dim));
+                }
+                let number = value.map_or_else(|| "–".to_owned(), |v| format!("{v:.1}"));
+                parts.push(Span::styled(format!("{number}{unit} "), p.fg(Slot::UiFg)));
+                parts
+            })
+            .collect();
             if spans.iter().map(Span::width).sum::<usize>() <= available {
                 return spans;
             }
@@ -154,6 +171,23 @@ impl Reading {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ram_bar_scale_follows_the_edition() {
+        let ram = |mb: f64, desktop| level(mb / ram_ceiling(desktop));
+        // Idle use, as measured: 11 MB in a terminal, 121 to 148 MB on the desktop.
+        assert_eq!(ram(11.1, false), Slot::UiOk);
+        assert_eq!(ram(148., true), Slot::UiOk);
+        assert_eq!(ram(148., false), Slot::DiagError);
+        for desktop in [false, true] {
+            let max = ram_ceiling(desktop);
+            assert_eq!(ram(max * 0.59, desktop), Slot::UiOk);
+            assert_eq!(ram(max * 0.6, desktop), Slot::DiagWarning);
+            assert_eq!(ram(max * 0.84, desktop), Slot::DiagWarning);
+            assert_eq!(ram(max * 0.85, desktop), Slot::DiagError);
+        }
+    }
+
     #[test]
     fn widths() {
         let pal = Palette::new(lowlvl_core::theme::Theme::terminal_native());

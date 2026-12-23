@@ -152,6 +152,18 @@ pub struct App {
     restart_trigger: RestartTrigger,
 }
 
+/// Window names in the tab bar, and the short form a narrow bar uses.
+pub(crate) const TABS: [(&str, &str); 8] = [
+    ("Home", "Home"),
+    ("Code Studio", "Code"),
+    ("Serial", "Serial"),
+    ("Plotter", "Plotter"),
+    ("Libs & Pkgs", "Libs"),
+    ("Preferences", "Prefs"),
+    ("RTOS/GDB", "RTOS"),
+    ("Hex/Mem/SVD", "Hex"),
+];
+
 impl App {
     pub fn new(
         opts: LaunchOptions,
@@ -1334,24 +1346,15 @@ impl App {
         let mut spans = Vec::new();
         let active = self.tab_number();
         let narrow = area.width < 125;
-        for (i, name) in [
-            "Home",
-            "Code Studio",
-            "Serial",
-            "Plotter",
-            "Libs & Pkgs",
-            "Preferences",
-            "RTOS/GDB",
-            "Hex/Mem/SVD",
-        ]
-        .iter()
-        .enumerate()
-        {
+        for (i, (name, short)) in TABS.iter().enumerate() {
             if i >= 6 && !self.unlocked(i - 6) {
                 continue;
             }
             let n = i + 1;
-            let text = if narrow {
+            // A narrow bar still names the open window.
+            let text = if narrow && active == n as u8 && area.width >= 60 {
+                format!("[{n}: {short}] ")
+            } else if narrow {
                 format!("[{n}] ")
             } else {
                 format!("[{n}: {name}] ")
@@ -1361,10 +1364,7 @@ impl App {
                 .tabs
                 .push((Rect::new(x, 0, text.len() as u16, 1), n));
             let style = if active == n as u8 {
-                self.pal
-                    .bg(Slot::UiSelectionBg)
-                    .patch(self.pal.fg(Slot::UiAccent))
-                    .add_modifier(ratatui::style::Modifier::BOLD)
+                self.pal.selected(self.pal.fg(Slot::UiAccent))
             } else if (n == 3 && !self.board_present()) || (n == 4 && !self.plot_available()) {
                 crate::noboard::unavailable(&self.pal)
             } else {
@@ -1861,7 +1861,12 @@ impl App {
                 let items: Vec<(String, String)> = self
                     .palette_items(&input.text)
                     .into_iter()
-                    .map(|(a, _)| (a.title(), crate::keybindings::labels(self.keymap.hint(a))))
+                    .map(|(a, _)| {
+                        (
+                            self.action_title(a),
+                            crate::keybindings::labels(self.keymap.hint(a)),
+                        )
+                    })
                     .collect();
                 overlays::render_list(
                     f,
@@ -1880,7 +1885,9 @@ impl App {
             Overlay::Confirm { title, body, .. } => {
                 overlays::render_confirm(f, area, pal, title, body)
             }
-            Overlay::NoBoard { note, .. } => crate::noboard::render(f, area, pal, note.as_deref()),
+            Overlay::NoBoard { note, .. } => {
+                crate::noboard::render(f, area, pal, &self.no_board_body(), note.as_deref());
+            }
             Overlay::Install { title, body, then } => {
                 crate::install::render(f, area, pal, title, body, then)
             }
@@ -1946,10 +1953,26 @@ impl App {
         v.into_iter().map(|(_, i)| i).take(500).collect()
     }
 
+    /// The palette names the windows, and says how to get the optional ones.
+    fn action_title(&self, a: Action) -> String {
+        match a {
+            Action::FocusWindow(n @ 1..=8) => {
+                let i = usize::from(n) - 1;
+                let get = if i >= 6 && !self.unlocked(i - 6) {
+                    " (optional: install it in window 5)"
+                } else {
+                    ""
+                };
+                format!("{}: {}{get}", a.title(), TABS[i].0)
+            }
+            _ => a.title(),
+        }
+    }
+
     pub fn palette_items(&self, q: &str) -> Vec<(Action, i64)> {
         let mut v: Vec<(Action, i64)> = Action::all()
             .into_iter()
-            .filter_map(|a| crate::widgets::fuzzy_score(q, &a.title()).map(|s| (a, s)))
+            .filter_map(|a| crate::widgets::fuzzy_score(q, &self.action_title(a)).map(|s| (a, s)))
             .collect();
         if !q.is_empty() {
             v.sort_by_key(|(_, s)| -s);
@@ -2139,6 +2162,11 @@ mod window_tests {
             );
             let text = screen_text(&mut a, 140, 30);
             assert!(text.contains(crate::noboard::TITLE) && text.contains("[R] Rescan Ports"));
+            assert!(
+                text.contains("lowlvl-sim") && text.contains("Ctrl+U"),
+                "{text}"
+            );
+            assert!(!text.contains("Ctrl+U /"), "one key is enough");
             let (row, line) = text
                 .lines()
                 .enumerate()
@@ -2189,6 +2217,52 @@ mod window_tests {
             !a.overlays
                 .iter()
                 .any(|o| matches!(o, Overlay::NoBoard { .. }))
+        );
+    }
+
+    #[test]
+    fn narrow_tab_bar_names_the_open_window() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.workspace_tab(1);
+        let bar = |a: &mut App, w| screen_text(a, w, 30).lines().next().unwrap().to_string();
+        assert!(bar(&mut a, 140).contains("[1: Home] [2: Code Studio]"));
+        for w in [80, 100, 124] {
+            assert!(bar(&mut a, w).contains("[1: Home] [2] [3]"), "{w}");
+        }
+        assert!(bar(&mut a, 50).starts_with("[1] [2] [3]"));
+        a.workspace_tab(6);
+        assert!(bar(&mut a, 80).contains("[5] [6: Prefs]"));
+        // A click after the wider label still opens the right window.
+        let first = a.desk.tabs[0].0;
+        let last = a.desk.tabs[5].0;
+        assert_eq!((first.width, last.x), (4, 20));
+    }
+
+    #[test]
+    fn optional_windows_say_how_to_get_them() {
+        let d = tempfile::tempdir().unwrap();
+        let mut a = app(d.path());
+        a.overlays.clear();
+        a.workspace_tab(1);
+        for (n, name) in [(7, "RTOS/GDB"), (8, "Hex/Mem/SVD")] {
+            assert!(!a.unlocked(usize::from(n) - 7));
+            a.workspace_tab(n);
+            assert_eq!(a.tab_number(), 1);
+            let text = screen_text(&mut a, 140, 30);
+            assert!(text.contains(&format!("{name} is optional")), "{text}");
+        }
+        let titles: Vec<String> = a
+            .palette_items("window 7")
+            .into_iter()
+            .map(|(x, _)| a.action_title(x))
+            .collect();
+        assert!(
+            titles
+                .iter()
+                .any(|t| t == "Go to Window 7: RTOS/GDB (optional: install it in window 5)"),
+            "{titles:?}"
         );
     }
 

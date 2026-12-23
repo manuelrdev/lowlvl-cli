@@ -429,7 +429,12 @@ impl App {
         let rect = |x, y, width, height| Rect::new(x, y, width, height).intersection(a);
         let accent = p.fg(Slot::UiAccent);
         let muted = p.fg(Slot::UiMuted);
-        let box_for = |name: String, on| Block::bordered().border_style(p.border(on)).title(name);
+        let box_for = |name: String, on| {
+            Block::bordered()
+                .border_style(p.border(on))
+                .title_style(p.title(on))
+                .title(name)
+        };
         crate::hover::modal(f, a);
         f.render_widget(Block::default().style(p.base()), a);
         let input = st.edit.as_ref().map(|(_, v)| v).unwrap_or(&st.query);
@@ -582,7 +587,7 @@ impl App {
                     11 => "Choose the interval between automatic board checks.",
                     41 => "Check the connected board now, even with automatic checks off.",
                     36 => "Inspect dependencies, paths and repair actions.",
-                    37 => "Manage optional tools and modules.",
+                    37 => "Install optional tools, and windows 7 (RTOS/GDB) and 8 (Hex/Mem/SVD).",
                     38 => "Show license, version and privacy information.",
                     13 => "Show CPU and RAM use in the tab bar (bar, text or off).",
                     14 => "List every shortcut for this keyboard and terminal.",

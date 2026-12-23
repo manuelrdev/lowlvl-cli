@@ -7,7 +7,7 @@ use crate::app::{App, LaunchOptions};
 use crate::msg::AppEvent;
 use crate::overlays::Overlay;
 use crate::rtos_ui::Panel;
-use crate::style::{MIN_FILL, Palette, contrast};
+use crate::style::{MIN_FILL, MIN_TEXT, Palette, contrast};
 use crate::views::manager::{Item, ItemAction};
 use crate::views::serial::{PlotView, SerialView};
 use crate::workspace::{Content, WindowKey};
@@ -286,8 +286,14 @@ fn a_selected_row_stands_out_in_every_theme() {
                 "{name}: the fill is too close to the page ({:.2})",
                 contrast(fill, page)
             );
+            // A 16-color terminal chooses its own shades: these are nominal.
+            let min = if matches!(st.bg, Some(Color::Rgb(..))) {
+                MIN_TEXT
+            } else {
+                3.0
+            };
             assert!(
-                contrast(channels(st.fg.unwrap()), fill) >= 3.0,
+                contrast(channels(st.fg.unwrap()), fill) >= min,
                 "{name}: {slot:?} is unreadable on the selection"
             );
         }

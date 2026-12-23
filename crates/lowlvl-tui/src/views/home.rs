@@ -246,6 +246,7 @@ fn card<'a>(pal: &Palette, title: &'a str) -> Block<'a> {
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(pal.border(false))
+        .title_style(pal.title(false))
         .title(Line::from(vec![
             Span::styled("─ ", pal.border(false)),
             Span::styled(
@@ -542,6 +543,7 @@ fn dashboard(
         Block::bordered()
             .border_type(BorderType::Rounded)
             .border_style(p.border(false))
+            .title_style(p.title(false))
             .style(alt)
             .title(Span::styled(format!(" {title} "), accent))
     };
@@ -685,7 +687,8 @@ fn dashboard(
             let block = Block::bordered()
                 .border_type(BorderType::Rounded)
                 .style(base)
-                .border_style(p.border(hot));
+                .border_style(p.border(hot))
+                .title_style(p.title(hot));
             let inner = block.inner(b);
             // Reset every cell, including padding left by the previous focus.
             f.render_widget(ratatui::widgets::Clear, b);

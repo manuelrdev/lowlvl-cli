@@ -43,7 +43,12 @@ research and engineering use.";
 #[command(
     name = "lowlvl-cli",
     about = "Ultra-lightweight terminal IDE for Arduino, C/C++ and RTOS",
-    after_help = "Subcommands:\n  lowlvl-cli setup-cpp   check and install compilers, CMake, Ninja, debuggers and clangd\n  lowlvl-cli clean       reclaim space from Arduino folders",
+    before_help = "Examples:
+  lowlvl-cli ~/sketches/Blink    open a sketch, project folder or source file
+  lowlvl-cli --doctor            check tools and drivers, with a fix for each problem
+  lowlvl-cli --import-pio .      turn this folder's platformio.ini into lowlvl.toml
+  lowlvl-cli clean --dry-run     see what Arduino folders could free; deletes nothing",
+    after_help = "Subcommands:\n  lowlvl-cli setup-cpp   check and install compilers, CMake, Ninja, debuggers and clangd\n  lowlvl-cli clean       reclaim space from Arduino folders\n\nLessons and exercises: the separate `lowlvl` program (start with `lowlvl init`)\nhttps://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/",
     disable_version_flag = true
 )]
 struct Cli {
@@ -670,6 +675,32 @@ mod tests {
         assert!(got.contains(&format!("{home}ita{sep}y")), "{got}");
         assert_eq!(abbreviate_home("x", None), "x");
         assert_eq!(abbreviate_home("/a", Some(OsStr::new("/"))), "/a");
+    }
+}
+
+#[test]
+fn help_starts_with_examples_that_parse() {
+    use clap::CommandFactory;
+    let help = Cli::command().render_help().to_string();
+    assert!(help.starts_with("Examples:\n"), "{help}");
+    let examples: Vec<Vec<&str>> = help
+        .lines()
+        .skip(1)
+        .take_while(|l| !l.is_empty())
+        .map(|l| {
+            let command = l.trim().split("  ").next().unwrap();
+            command.split(' ').collect()
+        })
+        .collect();
+    assert!((3..=5).contains(&examples.len()), "{examples:?}");
+    for args in examples {
+        assert_eq!(args[0], "lowlvl-cli");
+        let os: Vec<std::ffi::OsString> = args.iter().map(Into::into).collect();
+        if clean::wanted(&os) {
+            clean::CleanCli::try_parse_from(&os[1..]).unwrap();
+        } else {
+            Cli::try_parse_from(&os).unwrap();
+        }
     }
 }
 

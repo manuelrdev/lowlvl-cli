@@ -953,6 +953,7 @@ impl App {
             Block::bordered()
                 .title(title)
                 .border_style(p.border(active))
+                .title_style(p.title(active))
                 .style(p.base())
         };
         crate::hover::modal(f, a);

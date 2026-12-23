@@ -513,7 +513,7 @@ int main() {
     for(const b of tabs)b.classList.toggle("unavailable",(b.dataset.win==="3"&&!plugged)||(b.dataset.win==="4"&&!plotReady()));
   }
   function noBoard(then){
-    const form=localDialog("No Board Connected",`<p>${tr("Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)")}</p><p class="nb-note" hidden>${tr("Still no board. Try another cable or USB port.")}</p><div class="nb-actions"><button type="button" id="nb-rescan">[R] ${tr("Rescan Ports")}</button><button type="button" id="nb-boards">[B] ${tr("Boards Manager")}</button></div>`);
+    const form=localDialog("No Board Connected",`<p>${tr("Plug in a USB board with a data cable, or link lowlvl-sim, then press Ctrl+U. Verify works without a board.")}</p><p class="nb-note" hidden>${tr("Still no board. Try another cable or USB port.")}</p><div class="nb-actions"><button type="button" id="nb-rescan">[R] ${tr("Rescan Ports")}</button><button type="button" id="nb-boards">[B] ${tr("Boards Manager")}</button></div>`);
     form.querySelector("#local-close").textContent="[Esc] "+t("Close");
     const rescan=()=>{if(plugged){$("local-close").click();then();}else form.querySelector(".nb-note").hidden=false;};
     const boards=()=>{$("local-close").click();setWin(1);activate(7);};
@@ -524,7 +524,7 @@ int main() {
   function setWin(n, remember = true) {
     $("cancel-board")?.click();
     $("back-home")?.click();
-    if (n>6&&!installed.has(n-7))return;
+    if (n>6&&!installed.has(n-7)){setStep(t("{name} is optional. Open window 5, press 2 for Packages and install it.").replace("{name}",["RTOS/GDB","Hex/Mem/SVD"][n-7]));return;}
     if ((n===3&&!plugged)||(n===4&&!plotReady())) return noBoard(()=>setWin(n,remember));
     if (remember && n !== S.win) {
       rememberView();
@@ -1239,10 +1239,12 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
   function renderMeter() {
     const el = $("st-meter");
     const cpu = (S.running ? 1.2 + Math.sin(Date.now()/1300)*0.3 : 0.1).toFixed(1);
+    const mb = 9.4 + installed.size * .2;
+    const cells = Math.ceil(mb / 64 * 5); // the terminal edition's scale: 64 MB is full
     el.title = t("Simulated CPU and RAM");
     el.setAttribute("aria-label", el.title);
     el.dataset.mode = ["bar","numbers","off"][meter];
-    el.textContent = meter === 2 ? "·" : `CPU ${meter ? "" : "[█░░░░] "}${cpu}%  RAM ${meter ? "" : "[██░░░] "}${(9.4+installed.size*.2).toFixed(1)} MB`;
+    el.textContent = meter === 2 ? "·" : `CPU ${meter ? "" : "[█░░░░] "}${cpu}%  RAM ${meter ? "" : `[${"█".repeat(cells)}${"░".repeat(5 - cells)}] `}${mb.toFixed(1)} MB`;
   }
   function cycleMeter() { meter = (meter + 1) % 3; renderMeter(); }
   $("st-meter").onclick = cycleMeter;

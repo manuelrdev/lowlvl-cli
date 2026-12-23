@@ -693,6 +693,7 @@ impl ManagerView {
             Block::bordered()
                 .title(title)
                 .border_style(pal.border(active))
+                .title_style(pal.title(active))
                 .style(pal.base())
         };
         let visible = left.height.saturating_sub(2) as usize / 2;

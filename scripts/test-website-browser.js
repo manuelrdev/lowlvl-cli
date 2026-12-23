@@ -378,6 +378,7 @@ async function verifyModules(page) {
     assert.ok(await unlocked.isHidden());
     await act("pkg-"+i);
     const ram=async()=> (await page.locator("#st-meter").innerText()).split("RAM").at(-1);
+    assert.match(await ram(),/\[█░░░░\] 9\.\d MB/,"the RAM bar uses the app's 64 MB scale");
     const before=await ram();
     await act("install");assert.ok(await unlocked.isHidden(),"nothing installs before [Y]");
     await click("#yn-yes");assert.ok(await unlocked.isVisible());assert.notEqual(await ram(),before);

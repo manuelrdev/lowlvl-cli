@@ -286,7 +286,6 @@
     "Cmd": "Cmd",
     "Cmd keys": "Touches Cmd",
     "Cmd keys<0/>": "Touches Cmd<0/>",
-    "Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.": "Code Studio regroupe les fichiers ouverts. Les modules facultatifs activent les onglets 7 et 8.",
     "Colors look wrong": "Les couleurs semblent fausses",
     "Colors on older terminals": "Couleurs sur les anciens terminaux",
     "Colors on older terminals<0/>": "Couleurs sur les anciens terminaux<0/>",
@@ -659,7 +658,6 @@
     "Policy": "Règles",
     "PowerShell": "PowerShell",
     "Preferences": "Préférences",
-    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.": "Dans les préférences ou avec F1, choisissez bar, numbers ou off pour le suivi local du processeur et de la RAM. config.toml conserve telemetry_style. Le mode off arrête les mesures.",
     "Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.": "Les préférences s’ouvrent à gauche. Parcourez les catégories avec ↑ et ↓, accédez aux réglages avec → et revenez avec ←. Appuyez sur Entrée ou Espace, ou cliquez pour modifier une valeur. Utilisez / pour rechercher.",
     "Preferences<0/>": "Préférences<0/>",
     "Preset": "Préréglage",
@@ -865,7 +863,6 @@
     "The installer keeps lowlvl-cli and everything it needs in a single <0>Developer folder</0>. Nothing is scattered across hidden system folders, so it's easy to find your sketches, back them up, move to a new computer or remove it all.": "Le programme d’installation garde lowlvl-cli et tout ce dont il a besoin dans un seul <0>dossier Developer</0>. Rien n’est éparpillé dans des dossiers système cachés, il est donc facile de retrouver vos sketches, de les sauvegarder, de passer à un nouvel ordinateur ou de tout supprimer.",
     "The installer's WinLibs bundle provides gcc <0>and</0> clang in <1/>. LLVM from winget, MSYS2 and zig are found too. Visual Studio's compiler (MSVC) alone isn't enough yet.": "Le paquet WinLibs du programme d’installation fournit gcc <0>et</0> clang dans <1/>. LLVM de winget, MSYS2 et zig sont aussi détectés. Le compilateur de Visual Studio (MSVC) seul ne suffit pas encore.",
     "The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the <0>☰</0> button opens the sidebar. On wide screens, <1>On this page</1> on the right lists the sections of the current page and follows along as you scroll.": "La barre latérale gauche liste toutes les pages ; cliquez sur le nom d’une section pour l’ouvrir ou la fermer. La page actuelle est mise en évidence. Sur téléphone, le bouton <0>☰</0> ouvre la barre latérale. Sur grand écran, <1>Sur cette page</1> à droite liste les sections de la page actuelle et suit le défilement.",
-    "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "La ligne commençant par <0/> sous un problème est le correctif. Sur une installation avec dossier Developer, les outils requis manquants indiquent <1>relancez le programme d’installation</1> : il n’ajoute que ce qui manque et garde tout le reste.",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "La liste des empreintes de la version (<0/>) doit porter une <1>signature</1> valide de la clé de publication du projet. La clé publique est intégrée à lowlvl-cli lui-même, donc un téléchargement falsifié ne peut pas apporter la sienne.",
     "The main keys:": "Les touches principales :",
     "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "Le responsable a mesuré le démarrage et la mémoire sur les machines ci-dessous. Les barres comparent les archives publiées. Un tiret indique une mesure absente. Vos résultats restent locaux.",
@@ -2708,7 +2705,12 @@
     "Windows 7 (RTOS/GDB) and 8 (Hex/Mem/SVD) are advanced views. Install their packages in window 5 to open them.": "Les fenêtres 7 (RTOS/GDB) et 8 (Hex/Mem/SVD) sont des vues avancées. Installez leurs paquets dans la fenêtre 5 pour les ouvrir.",
     "macOS: if the system blocks an app you downloaded with a browser, install it with curl instead, or run <0/> or <1/>": "macOS : si le système bloque une app téléchargée avec un navigateur, installez-la avec curl ou lancez <0/> ou <1/>",
     "← Return to Lesson": "← Retour à la leçon",
-    "✔ Lab goal observed!": "✔ Objectif de l'atelier atteint !"
+    "✔ Lab goal observed!": "✔ Objectif de l'atelier atteint !",
+    "Code Studio groups open files.": "Code Studio regroupe les fichiers ouverts.",
+    "In a terminal narrower than 125 columns, tabs shrink to their numbers and only the open one keeps its name.": "Dans un terminal de moins de 125 colonnes, les onglets se réduisent à leur numéro et seul l’onglet ouvert garde son nom.",
+    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. The RAM bar is full at 64 MB in a terminal and at 256 MB in lowlvl-desktop, which also holds its window's pixels. It turns to the warning color at 60% and to the error color at 85%.": "Dans les préférences ou avec F1, choisissez bar, numbers ou off pour le suivi local du processeur et de la RAM. config.toml conserve telemetry_style. Le mode off arrête les mesures. La barre de RAM est pleine à 64 Mo dans un terminal et à 256 Mo dans lowlvl-desktop, qui garde aussi les pixels de sa fenêtre. Elle prend la couleur d’avertissement à 60 % et la couleur d’erreur à 85 %.",
+    "Tabs 7 and 8 are optional. To add them, open window 5, press <0/> for Packages and install <1>RTOS/GDB</1> or <2>Hex/Mem/SVD</2>. Until then, their keys and the command palette (F1) tell you so.": "Les onglets 7 et 8 sont facultatifs. Pour les ajouter, ouvrez la fenêtre 5, appuyez sur <0/> pour les paquets et installez <1>RTOS/GDB</1> ou <2>Hex/Mem/SVD</2>. D’ici là, leurs touches et la palette de commandes (F1) vous l’indiquent.",
+    "The line starting with <0/> is the next step. Every row that is not <1/> has one, usually a command to copy. On a Developer-folder install, missing required tools say <2>re-run the installer</2>: it adds only what's missing and keeps everything else.": "La ligne commençant par <0/> est l’étape suivante. Chaque ligne qui n’est pas <1/> en a une, le plus souvent une commande à copier. Sur une installation avec dossier Developer, les outils requis manquants indiquent <2>relancez le programme d’installation</2> : il n’ajoute que ce qui manque et garde tout le reste."
   },
   "attributes": {
     "alt": {
@@ -2923,7 +2925,7 @@
     "Detach": "Détacher",
     "Linked to IDE": "Relié à l’IDE",
     "No Board Connected": "Aucune carte connectée",
-    "Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)": "Connectez une carte avec un câble USB de données pour utiliser le moniteur série, le Braille Plotter ou le téléversement. (Vérifier/Compiler fonctionne hors ligne.)",
+    "Plug in a USB board with a data cable, or link lowlvl-sim, then press Ctrl+U. Verify works without a board.": "Branchez une carte USB avec un câble de données, ou reliez lowlvl-sim, puis appuyez sur Ctrl+U. La vérification fonctionne sans carte.",
     "Still no board. Try another cable or USB port.": "Toujours aucune carte. Essayez un autre câble ou port USB.",
     "Rescan Ports": "Rechercher les ports",
     "Boards Manager": "Gestionnaire de cartes",
@@ -3023,6 +3025,7 @@
     "Virtual USB": "USB virtuel",
     "Connected to lowlvl-sim": "Connecté à lowlvl-sim",
     "simulated board (virtual)": "carte simulée (virtuelle)",
-    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U flashe la carte simulée. Sa sortie série et ses sondes apparaissent dans le Moniteur série et le traceur."
+    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U flashe la carte simulée. Sa sortie série et ses sondes apparaissent dans le Moniteur série et le traceur.",
+    "{name} is optional. Open window 5, press 2 for Packages and install it.": "{name} est facultatif. Ouvrez la fenêtre 5, appuyez sur 2 pour les paquets et installez-le."
   }
 }

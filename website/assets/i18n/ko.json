@@ -286,7 +286,6 @@
     "Cmd": "Cmd",
     "Cmd keys": "Cmd 키",
     "Cmd keys<0/>": "Cmd 키<0/>",
-    "Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.": "Code Studio는 열린 파일을 모읍니다. 선택 모듈을 설치하면 탭 7과 8이 활성화됩니다.",
     "Colors look wrong": "색이 이상해 보임",
     "Colors on older terminals": "오래된 터미널의 색",
     "Colors on older terminals<0/>": "오래된 터미널의 색<0/>",
@@ -659,7 +658,6 @@
     "Policy": "정책",
     "PowerShell": "PowerShell",
     "Preferences": "환경설정",
-    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.": "환경 설정 또는 F1에서 로컬 CPU와 RAM 표시를 bar, numbers, off 중 선택합니다. telemetry_style은 config.toml에 저장됩니다. off는 측정을 중지합니다.",
     "Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.": "환경설정을 열면 왼쪽에 초점이 있습니다. ↑와 ↓로 탐색하고 →로 설정에 들어가며 ←로 돌아갑니다. Enter나 스페이스를 누르거나 클릭하여 값을 바꿉니다. /로 검색합니다.",
     "Preferences<0/>": "환경설정<0/>",
     "Preset": "프리셋",
@@ -865,7 +863,6 @@
     "The installer keeps lowlvl-cli and everything it needs in a single <0>Developer folder</0>. Nothing is scattered across hidden system folders, so it's easy to find your sketches, back them up, move to a new computer or remove it all.": "설치 프로그램은 lowlvl-cli와 필요한 모든 것을 하나의 <0>Developer 폴더</0>에 둡니다. 숨겨진 시스템 폴더에 흩어지지 않으므로 스케치를 찾고, 백업하고, 새 컴퓨터로 옮기고, 모두 지우기 쉽습니다.",
     "The installer's WinLibs bundle provides gcc <0>and</0> clang in <1/>. LLVM from winget, MSYS2 and zig are found too. Visual Studio's compiler (MSVC) alone isn't enough yet.": "설치 프로그램의 WinLibs 묶음은 <1/>에 gcc<0>와</0> clang을 제공합니다. winget, MSYS2, zig의 LLVM도 찾아냅니다. Visual Studio 컴파일러(MSVC)만으로는 아직 부족합니다.",
     "The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the <0>☰</0> button opens the sidebar. On wide screens, <1>On this page</1> on the right lists the sections of the current page and follows along as you scroll.": "왼쪽 사이드바에 모든 페이지가 나열됩니다. 섹션 이름을 클릭하면 열리거나 닫힙니다. 현재 페이지는 강조 표시됩니다. 휴대폰에서는 <0>☰</0> 버튼이 사이드바를 엽니다. 넓은 화면에서는 오른쪽의 <1>이 페이지에서</1>가 현재 페이지의 섹션을 나열하고 스크롤에 따라 움직입니다.",
-    "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "문제 아래 <0/>로 시작하는 줄이 해결 방법입니다. Developer 폴더 설치에서 필수 도구가 빠지면 <1>설치 프로그램을 다시 실행</1>하라고 나옵니다. 빠진 것만 추가하고 나머지는 그대로 둡니다.",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "릴리스의 파일 지문 목록(<0/>)에는 프로젝트 릴리스 키의 유효한 <1>서명</1>이 있어야 합니다. 공개 키는 lowlvl-cli 자체에 내장되어 있으므로, 변조된 다운로드가 자기 키를 가져올 수 없습니다.",
     "The main keys:": "주요 키:",
     "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "관리자가 아래 기기에서 시작 시간과 메모리를 측정했습니다. 막대는 배포 파일의 크기를 비교합니다. 대시는 측정값이 없음을 뜻합니다. 개인 결과는 로컬에만 저장됩니다.",
@@ -2708,7 +2705,12 @@
     "Windows 7 (RTOS/GDB) and 8 (Hex/Mem/SVD) are advanced views. Install their packages in window 5 to open them.": "창 7(RTOS/GDB)과 8(Hex/Mem/SVD)은 고급 화면입니다. 열려면 창 5에서 해당 패키지를 설치하세요.",
     "macOS: if the system blocks an app you downloaded with a browser, install it with curl instead, or run <0/> or <1/>": "macOS: 브라우저로 다운로드한 앱을 시스템이 차단하면 curl로 설치하거나 <0/> 또는 <1/>을 실행하세요",
     "← Return to Lesson": "← 강의로 돌아가기",
-    "✔ Lab goal observed!": "✔ 실습 목표 달성!"
+    "✔ Lab goal observed!": "✔ 실습 목표 달성!",
+    "Code Studio groups open files.": "Code Studio는 열린 파일을 모읍니다.",
+    "In a terminal narrower than 125 columns, tabs shrink to their numbers and only the open one keeps its name.": "너비가 125열보다 좁은 터미널에서는 탭이 번호만 표시되고 열린 탭만 이름을 유지합니다.",
+    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. The RAM bar is full at 64 MB in a terminal and at 256 MB in lowlvl-desktop, which also holds its window's pixels. It turns to the warning color at 60% and to the error color at 85%.": "환경 설정 또는 F1에서 로컬 CPU와 RAM 표시를 bar, numbers, off 중 선택합니다. telemetry_style은 config.toml에 저장됩니다. off는 측정을 중지합니다. RAM 막대는 터미널에서는 64 MB, 창의 픽셀도 저장하는 lowlvl-desktop에서는 256 MB일 때 가득 찹니다. 60%에서 경고 색, 85%에서 오류 색으로 바뀝니다.",
+    "Tabs 7 and 8 are optional. To add them, open window 5, press <0/> for Packages and install <1>RTOS/GDB</1> or <2>Hex/Mem/SVD</2>. Until then, their keys and the command palette (F1) tell you so.": "탭 7과 8은 선택 사항입니다. 추가하려면 창 5를 열고 <0/>를 눌러 패키지로 이동한 다음 <1>RTOS/GDB</1> 또는 <2>Hex/Mem/SVD</2>를 설치하세요. 그전까지는 해당 키와 명령 팔레트(F1)가 안내합니다.",
+    "The line starting with <0/> is the next step. Every row that is not <1/> has one, usually a command to copy. On a Developer-folder install, missing required tools say <2>re-run the installer</2>: it adds only what's missing and keeps everything else.": "<0/>로 시작하는 줄이 다음 단계입니다. <1/>가 아닌 모든 행에 있으며, 대부분 복사할 수 있는 명령입니다. Developer 폴더 설치에서 필수 도구가 빠지면 <2>설치 프로그램을 다시 실행</2>하라고 나옵니다. 빠진 것만 추가하고 나머지는 그대로 둡니다."
   },
   "attributes": {
     "alt": {
@@ -2923,7 +2925,7 @@
     "Detach": "분리",
     "Linked to IDE": "IDE 연결됨",
     "No Board Connected": "연결된 보드 없음",
-    "Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)": "시리얼 모니터, Braille Plotter, 업로드를 쓰려면 데이터 전송용 USB 케이블로 보드를 연결하세요. (검증/컴파일은 오프라인에서도 됩니다.)",
+    "Plug in a USB board with a data cable, or link lowlvl-sim, then press Ctrl+U. Verify works without a board.": "데이터 케이블로 USB 보드를 연결하거나 lowlvl-sim을 연결한 다음 Ctrl+U를 누르세요. 확인은 보드 없이도 됩니다.",
     "Still no board. Try another cable or USB port.": "아직 보드가 없습니다. 다른 케이블이나 USB 포트를 써 보세요.",
     "Rescan Ports": "포트 다시 검색",
     "Boards Manager": "보드 관리자",
@@ -3023,6 +3025,7 @@
     "Virtual USB": "가상 USB",
     "Connected to lowlvl-sim": "lowlvl-sim에 연결됨",
     "simulated board (virtual)": "시뮬레이션 보드(가상)",
-    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U로 시뮬레이션 보드에 굽습니다. 시리얼 출력과 프로브 값은 시리얼 모니터와 플로터에 나타납니다."
+    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U로 시뮬레이션 보드에 굽습니다. 시리얼 출력과 프로브 값은 시리얼 모니터와 플로터에 나타납니다.",
+    "{name} is optional. Open window 5, press 2 for Packages and install it.": "{name}은(는) 선택 사항입니다. 창 5를 열고 2를 눌러 패키지에서 설치하세요."
   }
 }

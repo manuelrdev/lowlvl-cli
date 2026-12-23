@@ -171,6 +171,13 @@ impl App {
             }
             6 => self.settings(0),
             7 | 8 if self.unlocked((n - 7) as usize) => self.open_module((n - 7) as usize),
+            7 | 8 => self.set_status(
+                format!(
+                    "{} is optional. Open window 5, press 2 for Packages and install it.",
+                    crate::app::TABS[usize::from(n) - 1].0
+                ),
+                false,
+            ),
             1..=4 => {
                 let id = self.ws.active().id;
                 let mut previous = std::mem::take(&mut self.overlays);
@@ -303,7 +310,7 @@ impl App {
                 }
                 f.render_widget(
                     Paragraph::new(name).style(if i == self.ws.active_index() {
-                        p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiAccent))
+                        p.selected(p.fg(Slot::UiAccent))
                     } else {
                         p.base()
                     }),
@@ -465,7 +472,8 @@ impl App {
                     " {} · Integrated Compile & Test Terminal ",
                     o.title
                 ))
-                .border_style(p.border(false));
+                .border_style(p.border(false))
+                .title_style(p.title(false));
             o.render(f, b.inner(out), p, false, "·");
             f.render_widget(b, out);
             if let Some(d) = self.diags.current() {

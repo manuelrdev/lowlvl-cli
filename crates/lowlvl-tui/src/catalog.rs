@@ -455,9 +455,7 @@ pub fn switcher(
         (3, "[3: RTOS]", section == 3),
     ] {
         let st = if on {
-            p.bg(Slot::UiSelectionBg)
-                .patch(p.fg(Slot::UiAccent))
-                .add_modifier(Modifier::BOLD)
+            p.selected(p.fg(Slot::UiAccent))
         } else {
             p.fg(Slot::UiTabInactiveFg)
         };

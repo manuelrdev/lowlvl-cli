@@ -205,13 +205,14 @@
 [ OK ] clang-tidy           23.1.7 (~/Developer/lowlvl-cli/bin/clang-tidy)
 [ OK ] arduino-fwuploader   2.4.1 (~/Developer/lowlvl-cli/bin/arduino-fwuploader)
 [INFO] cppcheck             not found — Static Code Check (alternative)
+       ↳ brew install cppcheck
 [ OK ] Arduino cores        arduino:avr, esp32:esp32
 [ OK ] Serial ports         /dev/cu.usbmodem1101
 
 10 ok, 0 warnings, 0 failures</code></pre></div>
 <h3 id="reading-the-report">Reading the report<a class="anchor" href="#reading-the-report" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Mark</th><th>Means</th><th>Do you need to act?</th></tr></thead><tbody><tr><td><code translate="no">[ OK ]</code></td><td>works</td><td>no</td></tr><tr><td><code translate="no">[INFO]</code></td><td>optional, or just for your information</td><td>only if you want that feature</td></tr><tr><td><code translate="no">[WARN]</code></td><td>works, but something you'll probably want is missing or misconfigured</td><td>soon</td></tr><tr><td><code translate="no">[FAIL]</code></td><td>a core feature won't work</td><td>yes; follow the <code translate="no">↳</code> line</td></tr></tbody></table></div>
-<p>The line starting with <code translate="no">↳</code> under a problem is the fix. On a Developer-folder install, missing required tools say <em>re-run the installer</em>: it adds only what's missing and keeps everything else.</p>
+<p>The line starting with <code translate="no">↳</code> is the next step. Every row that is not <code translate="no">[ OK ]</code> has one, usually a command to copy. On a Developer-folder install, missing required tools say <em>re-run the installer</em>: it adds only what's missing and keeps everything else.</p>
 <h3 id="what-it-checks">What it checks<a class="anchor" href="#what-it-checks" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Area</th><th>Checks</th></tr></thead><tbody><tr><td>Setup</td><td>the settings file, themes, and what your terminal supports (colors, keys)</td></tr><tr><td>Board tools</td><td>arduino-cli, arduino-fwuploader, installed board cores and their compilers</td></tr><tr><td>C/C++ tools</td><td>clang / gcc, clangd, clang-format, clang-tidy, cppcheck, gdb, PlatformIO (<code translate="no">pio</code>)</td></tr><tr><td>Serial</td><td>connected ports; on Linux also your serial-port group, the udev rules, ModemManager and brltty</td></tr><tr><td>Windows</td><td>Visual Studio Build Tools, if present (informational)</td></tr></tbody></table></div>
 <h3 id="in-scripts-and-ci">In scripts and CI<a class="anchor" href="#in-scripts-and-ci" aria-label="Link to this section" translate="no">#</a></h3>

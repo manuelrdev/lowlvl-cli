@@ -286,7 +286,6 @@
     "Cmd": "Cmd",
     "Cmd keys": "Cmd キー",
     "Cmd keys<0/>": "Cmd キー<0/>",
-    "Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.": "Code Studio は開いたファイルをまとめます。追加モジュールでタブ 7 と 8 が使えます。",
     "Colors look wrong": "色がおかしい",
     "Colors on older terminals": "古いターミナルでの色",
     "Colors on older terminals<0/>": "古いターミナルでの色<0/>",
@@ -659,7 +658,6 @@
     "Policy": "ポリシー",
     "PowerShell": "PowerShell",
     "Preferences": "設定",
-    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.": "設定または F1 でローカル CPU・RAM 表示を bar、numbers、off から選択します。telemetry_style は config.toml に保存されます。off で計測が停止します。",
     "Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.": "環境設定は左側から操作します。↑ と ↓ で項目を選び、→ で設定に移り、← で戻ります。Enter、スペース、またはクリックで値を変更します。/ で検索します。",
     "Preferences<0/>": "設定<0/>",
     "Preset": "プリセット",
@@ -865,7 +863,6 @@
     "The installer keeps lowlvl-cli and everything it needs in a single <0>Developer folder</0>. Nothing is scattered across hidden system folders, so it's easy to find your sketches, back them up, move to a new computer or remove it all.": "インストーラーは lowlvl-cli と必要なものすべてを 1 つの <0>Developer フォルダー</0>にまとめます。隠れたシステムフォルダーに散らばらないので、スケッチを見つけたり、バックアップしたり、新しいコンピューターに移したり、すべて削除したりするのが簡単です。",
     "The installer's WinLibs bundle provides gcc <0>and</0> clang in <1/>. LLVM from winget, MSYS2 and zig are found too. Visual Studio's compiler (MSVC) alone isn't enough yet.": "インストーラーの WinLibs パッケージは <1/> に gcc <0>と</0> clang を提供します。winget の LLVM、MSYS2、zig も検出されます。Visual Studio のコンパイラ（MSVC）だけではまだ足りません。",
     "The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the <0>☰</0> button opens the sidebar. On wide screens, <1>On this page</1> on the right lists the sections of the current page and follows along as you scroll.": "左のサイドバーにはすべてのページが並びます。セクション名をクリックすると開閉します。現在のページは強調表示されます。スマートフォンでは <0>☰</0> ボタンでサイドバーを開きます。幅の広い画面では、右側の<1>このページの内容</1>に現在のページのセクションが表示され、スクロールに合わせて追従します。",
-    "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "問題の下にある <0/> で始まる行が修正方法です。Developer フォルダーへのインストールでは、必須ツールがない場合に<1>インストーラーを再実行</1>と表示されます。足りないものだけを追加し、他はそのまま残します。",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "リリースのファイルフィンガープリント一覧（<0/>）には、プロジェクトのリリース鍵による有効な<1>署名</1>が必要です。公開鍵は lowlvl-cli 自体に組み込まれているので、改ざんされたダウンロードが自前の鍵を持ち込むことはできません。",
     "The main keys:": "主なキー:",
     "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "以下は管理者の実機で測った起動時間とメモリです。棒グラフは公開ファイルの比較です。未取得の値は横線で示します。自分の結果はローカルに保存されます。",
@@ -2708,7 +2705,12 @@
     "Windows 7 (RTOS/GDB) and 8 (Hex/Mem/SVD) are advanced views. Install their packages in window 5 to open them.": "ウィンドウ 7 (RTOS/GDB) と 8 (Hex/Mem/SVD) は上級者向けの画面です。開くにはウィンドウ 5 でパッケージをインストールしてください。",
     "macOS: if the system blocks an app you downloaded with a browser, install it with curl instead, or run <0/> or <1/>": "macOS: ブラウザーでダウンロードしたアプリがブロックされる場合は、curl でインストールするか、<0/> または <1/> を実行してください",
     "← Return to Lesson": "← レッスンに戻る",
-    "✔ Lab goal observed!": "✔ ラボの目標を達成しました!"
+    "✔ Lab goal observed!": "✔ ラボの目標を達成しました!",
+    "Code Studio groups open files.": "Code Studio は開いたファイルをまとめます。",
+    "In a terminal narrower than 125 columns, tabs shrink to their numbers and only the open one keeps its name.": "幅が 125 桁未満のターミナルでは、タブは番号だけになり、開いているタブだけが名前を表示します。",
+    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. The RAM bar is full at 64 MB in a terminal and at 256 MB in lowlvl-desktop, which also holds its window's pixels. It turns to the warning color at 60% and to the error color at 85%.": "設定または F1 でローカル CPU・RAM 表示を bar、numbers、off から選択します。telemetry_style は config.toml に保存されます。off で計測が停止します。RAM バーは、ターミナルでは 64 MB、ウィンドウの画素も保持する lowlvl-desktop では 256 MB で満杯になります。60% で警告色、85% でエラー色に変わります。",
+    "Tabs 7 and 8 are optional. To add them, open window 5, press <0/> for Packages and install <1>RTOS/GDB</1> or <2>Hex/Mem/SVD</2>. Until then, their keys and the command palette (F1) tell you so.": "タブ 7 と 8 は追加機能です。追加するには、ウィンドウ 5 を開き、<0/> を押してパッケージを表示し、<1>RTOS/GDB</1> または <2>Hex/Mem/SVD</2> をインストールします。それまでは、そのキーとコマンドパレット (F1) が案内を表示します。",
+    "The line starting with <0/> is the next step. Every row that is not <1/> has one, usually a command to copy. On a Developer-folder install, missing required tools say <2>re-run the installer</2>: it adds only what's missing and keeps everything else.": "<0/> で始まる行が次の手順です。<1/> 以外のすべての行にあり、多くはコピーできるコマンドです。Developer フォルダーへのインストールでは、必須ツールがない場合に<2>インストーラーを再実行</2>と表示されます。足りないものだけを追加し、他はそのまま残します。"
   },
   "attributes": {
     "alt": {
@@ -2923,7 +2925,7 @@
     "Detach": "切り離す",
     "Linked to IDE": "IDE に接続",
     "No Board Connected": "ボードが接続されていません",
-    "Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)": "シリアルモニタ、Braille Plotter、書き込みを使うには、データ通信対応の USB ケーブルでボードを接続してください。（検証/コンパイルはオフラインでも使えます。）",
+    "Plug in a USB board with a data cable, or link lowlvl-sim, then press Ctrl+U. Verify works without a board.": "データ通信対応ケーブルで USB ボードを接続するか、lowlvl-sim を接続してから Ctrl+U を押してください。検証はボードなしでも使えます。",
     "Still no board. Try another cable or USB port.": "まだボードが見つかりません。別のケーブルか USB ポートを試してください。",
     "Rescan Ports": "ポートを再スキャン",
     "Boards Manager": "ボードマネージャ",
@@ -3023,6 +3025,7 @@
     "Virtual USB": "仮想 USB",
     "Connected to lowlvl-sim": "lowlvl-sim に接続済み",
     "simulated board (virtual)": "シミュレートしたボード（仮想）",
-    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U でシミュレートしたボードに書き込みます。シリアル出力とプローブの値はシリアルモニタとプロッターに表示されます。"
+    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U でシミュレートしたボードに書き込みます。シリアル出力とプローブの値はシリアルモニタとプロッターに表示されます。",
+    "{name} is optional. Open window 5, press 2 for Packages and install it.": "{name} は追加機能です。ウィンドウ 5 を開き、2 を押してパッケージからインストールしてください。"
   }
 }

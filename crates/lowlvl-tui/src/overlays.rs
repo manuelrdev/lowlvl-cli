@@ -449,7 +449,8 @@ pub fn render_theme_picker(
     let preview = Block::bordered()
         .style(elev)
         .title(Span::styled(" LIVE PREVIEW — XIAO_SENSOR.INO ", accent))
-        .border_style(pal.border(false));
+        .border_style(pal.border(false))
+        .title_style(pal.title(false));
     let rect = preview.inner(right);
     f.render_widget(preview, right);
     let code = render_code_sample(pal, rect.width as usize);

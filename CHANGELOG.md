@@ -20,10 +20,16 @@ section matching the tag as the GitHub release notes.
 ### Changed
 
 - Website: each edition says what it is best for, the notes about checksums and system warnings are in one place, and the playground's demo buttons are grouped apart from the real controls.
+- lowlvl-desktop: the RAM bar is full at 256 MB instead of 64 MB, so normal use no longer shows as red. Both editions now warn at 60% and turn red at 85%.
+- In a narrow terminal, the tab bar keeps the name of the open window.
+- Pressing `7` or `8` before its package is installed says how to get it. The command palette names every window, and the *No Board Connected* dialog also points to lowlvl-sim.
+- `--doctor` gives a next step for every row that is not OK, and `--help` starts with examples to copy.
 - Lowlvl Dark: line numbers and comments are lighter and easier to read. In light mode, the website and the wiki use a darker teal, with white text on solid buttons.
 
 ### Fixed
 
+- The text of a selected row or tab is readable (4.5:1) in every true-color theme, also in custom ones.
+- The titles of panels without focus no longer fade into their border.
 - Playground: "Sensor → plotter" opens its own sketch again instead of `sensor.cpp`.
 - The website shows its measured numbers and the playground its real theme from the first paint, also without JavaScript.
 - Board logs and saved Plotter captures always get a readable UTC date in their file name. On Windows a slow PowerShell could leave a plain number instead.

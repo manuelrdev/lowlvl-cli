@@ -286,7 +286,6 @@
     "Cmd": "Cmd",
     "Cmd keys": "Cmd 键",
     "Cmd keys<0/>": "Cmd 键<0/>",
-    "Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.": "Code Studio 会对打开的文件分组。安装可选模块可解锁标签 7 和 8。",
     "Colors look wrong": "颜色看起来不对",
     "Colors on older terminals": "旧终端上的颜色",
     "Colors on older terminals<0/>": "旧终端上的颜色<0/>",
@@ -659,7 +658,6 @@
     "Policy": "政策",
     "PowerShell": "PowerShell",
     "Preferences": "偏好设置",
-    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.": "通过偏好设置或 F1 将本地 CPU 和内存显示切换为 bar、numbers 或 off。telemetry_style 保存在 config.toml 中。off 会停止采样。",
     "Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.": "偏好设置打开时焦点在左侧。用 ↑ 和 ↓ 浏览，→ 进入设置，← 返回。按 Enter、空格或单击更改值。按 / 搜索。",
     "Preferences<0/>": "偏好设置<0/>",
     "Preset": "预设",
@@ -865,7 +863,6 @@
     "The installer keeps lowlvl-cli and everything it needs in a single <0>Developer folder</0>. Nothing is scattered across hidden system folders, so it's easy to find your sketches, back them up, move to a new computer or remove it all.": "安装程序把 lowlvl-cli 及其所需的一切放在一个 <0>Developer 文件夹</0>中。不会散落在隐藏的系统文件夹里，所以很容易找到草图、备份、迁移到新电脑或全部删除。",
     "The installer's WinLibs bundle provides gcc <0>and</0> clang in <1/>. LLVM from winget, MSYS2 and zig are found too. Visual Studio's compiler (MSVC) alone isn't enough yet.": "安装程序的 WinLibs 软件包在 <1/> 中提供 gcc <0>和</0> clang。也能找到来自 winget 的 LLVM、MSYS2 和 zig。仅有 Visual Studio 的编译器（MSVC）暂时还不够。",
     "The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the <0>☰</0> button opens the sidebar. On wide screens, <1>On this page</1> on the right lists the sections of the current page and follows along as you scroll.": "左侧边栏列出所有页面；点击章节名称可展开或收起。当前页面会高亮显示。在手机上，<0>☰</0> 按钮打开侧边栏。在宽屏上，右侧的<1>本页内容</1>会列出当前页面的章节，并随滚动跟随。",
-    "The line starting with <0/> under a problem is the fix. On a Developer-folder install, missing required tools say <1>re-run the installer</1>: it adds only what's missing and keeps everything else.": "问题下方以 <0/> 开头的那一行就是修复方法。在 Developer 文件夹安装中，缺少必需工具时会提示<1>重新运行安装程序</1>：它只添加缺少的内容，保留其他一切。",
     "The list of file fingerprints for the release (<0/>) must carry a valid <1>signature</1> from the project's release key. The public key is built into lowlvl-cli itself, so a tampered download can't bring its own.": "版本的文件指纹列表（<0/>）必须带有项目发布密钥的有效<1>签名</1>。公钥内置在 lowlvl-cli 本身中，所以被篡改的下载无法自带一个公钥。",
     "The main keys:": "主要按键：",
     "The maintainer measured startup and memory on the machines listed below. Download bars compare published archives. A dash means no reading was available. Your own results stay local.": "维护者在下列设备上实测启动时间和内存。条形图比较已发布的下载文件。横线代表缺失读数。你的测试结果仅保存在本地。",
@@ -2708,7 +2705,12 @@
     "Windows 7 (RTOS/GDB) and 8 (Hex/Mem/SVD) are advanced views. Install their packages in window 5 to open them.": "窗口 7 (RTOS/GDB) 和 8 (Hex/Mem/SVD) 是高级视图。在窗口 5 中安装对应的软件包即可打开。",
     "macOS: if the system blocks an app you downloaded with a browser, install it with curl instead, or run <0/> or <1/>": "macOS：如果系统阻止用浏览器下载的应用，请改用 curl 安装，或运行 <0/> 或 <1/>",
     "← Return to Lesson": "← 返回课程",
-    "✔ Lab goal observed!": "✔ 已达成实验目标！"
+    "✔ Lab goal observed!": "✔ 已达成实验目标！",
+    "Code Studio groups open files.": "Code Studio 会对打开的文件分组。",
+    "In a terminal narrower than 125 columns, tabs shrink to their numbers and only the open one keeps its name.": "在宽度小于 125 列的终端中，标签只显示编号，只有打开的标签保留名称。",
+    "Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. The RAM bar is full at 64 MB in a terminal and at 256 MB in lowlvl-desktop, which also holds its window's pixels. It turns to the warning color at 60% and to the error color at 85%.": "通过偏好设置或 F1 将本地 CPU 和内存显示切换为 bar、numbers 或 off。telemetry_style 保存在 config.toml 中。off 会停止采样。内存条在终端中以 64 MB 为满格，在 lowlvl-desktop 中以 256 MB 为满格，因为后者还要保存窗口像素。达到 60% 时变为警告色，达到 85% 时变为错误色。",
+    "Tabs 7 and 8 are optional. To add them, open window 5, press <0/> for Packages and install <1>RTOS/GDB</1> or <2>Hex/Mem/SVD</2>. Until then, their keys and the command palette (F1) tell you so.": "标签 7 和 8 是可选的。要添加它们，请打开窗口 5，按 <0/> 进入软件包，然后安装 <1>RTOS/GDB</1> 或 <2>Hex/Mem/SVD</2>。在此之前，按下对应按键或打开命令面板 (F1) 时会有提示。",
+    "The line starting with <0/> is the next step. Every row that is not <1/> has one, usually a command to copy. On a Developer-folder install, missing required tools say <2>re-run the installer</2>: it adds only what's missing and keeps everything else.": "以 <0/> 开头的那一行是下一步操作。所有不是 <1/> 的行都有，通常是一条可复制的命令。在 Developer 文件夹安装中，缺少必需工具时会提示<2>重新运行安装程序</2>：它只添加缺少的内容，保留其他一切。"
   },
   "attributes": {
     "alt": {
@@ -2923,7 +2925,7 @@
     "Detach": "分离",
     "Linked to IDE": "已连接 IDE",
     "No Board Connected": "未连接开发板",
-    "Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)": "请用支持数据传输的 USB 线连接开发板，才能使用串口监视器、Braille Plotter 或上传。（验证/编译可离线使用。）",
+    "Plug in a USB board with a data cable, or link lowlvl-sim, then press Ctrl+U. Verify works without a board.": "用数据线连接 USB 开发板，或连接 lowlvl-sim，然后按 Ctrl+U。验证无需开发板。",
     "Still no board. Try another cable or USB port.": "仍未找到开发板。请换一根线或换一个 USB 口。",
     "Rescan Ports": "重新扫描端口",
     "Boards Manager": "开发板管理器",
@@ -3023,6 +3025,7 @@
     "Virtual USB": "虚拟 USB",
     "Connected to lowlvl-sim": "已连接到 lowlvl-sim",
     "simulated board (virtual)": "模拟开发板（虚拟）",
-    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U 会烧录模拟开发板。它的串口输出和探头读数显示在串口监视器和绘图仪中。"
+    "Ctrl+U flashes the simulated board. Its serial output and probes appear in the Serial Monitor and Plotter.": "Ctrl+U 会烧录模拟开发板。它的串口输出和探头读数显示在串口监视器和绘图仪中。",
+    "{name} is optional. Open window 5, press 2 for Packages and install it.": "{name} 是可选组件。打开窗口 5，按 2 进入软件包并安装。"
   }
 }

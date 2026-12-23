@@ -426,13 +426,11 @@ impl App {
         let mut x = bar.x + 1;
         for (i, (label, key)) in buttons.iter().enumerate() {
             let style = if i == 0 {
-                pal.bg(Slot::UiSelectionBg)
-                    .patch(pal.fg(if st.confirm {
-                        Slot::DiagError
-                    } else {
-                        Slot::UiOk
-                    }))
-                    .add_modifier(Modifier::BOLD)
+                pal.selected(pal.fg(if st.confirm {
+                    Slot::DiagError
+                } else {
+                    Slot::UiOk
+                }))
             } else {
                 pal.bg(Slot::UiBgElev).patch(accent)
             };

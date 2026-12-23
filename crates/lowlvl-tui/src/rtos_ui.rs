@@ -1364,9 +1364,7 @@ impl App {
             crate::hover::button(r);
             hits.push((r, Hit::Panel(panel)));
             let style = if panel == st.panel {
-                p.bg(Slot::UiSelectionBg)
-                    .patch(p.fg(Slot::UiAccent))
-                    .add_modifier(Modifier::BOLD)
+                p.selected(p.fg(Slot::UiAccent))
             } else {
                 p.fg(Slot::UiTabInactiveFg)
             };
@@ -1479,7 +1477,8 @@ impl App {
                 let det = Rect::new(body.x + split, body.y, body.width - split, body.height);
                 let blk = Block::bordered()
                     .title(" Details ")
-                    .border_style(p.border(false));
+                    .border_style(p.border(false))
+                    .title_style(p.title(false));
                 let inner = blk.inner(det);
                 f.render_widget(blk, det);
                 let mut lines: Vec<Line> = Vec::new();

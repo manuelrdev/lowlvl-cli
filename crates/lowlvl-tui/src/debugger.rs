@@ -607,7 +607,7 @@ pub fn render(d: &mut DebugUi, f: &mut Term, area: Rect, p: &Palette) {
     let mut x = row.x;
     for (i, t) in TABS.iter().enumerate() {
         let style = if i == d.tab {
-            p.bg(Slot::UiSelectionBg).patch(p.fg(Slot::UiAccent))
+            p.selected(p.fg(Slot::UiAccent))
         } else {
             p.fg(Slot::UiTabInactiveFg)
         };

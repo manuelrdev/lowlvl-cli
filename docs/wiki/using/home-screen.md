@@ -14,7 +14,9 @@ Esc goes back. Press Esc twice within 400 ms to return Home. Switching tabs clos
 ```
 
 - **Window 1 is always Home.** It can't be closed.
-- Code Studio groups open files. Installing optional modules unlocks tabs 7 and 8.
+- Code Studio groups open files.
+- Tabs 7 and 8 are optional. To add them, open window 5, press `2` for Packages and install **RTOS/GDB** or **Hex/Mem/SVD**. Until then, their keys and the command palette (F1) tell you so.
+- In a terminal narrower than 125 columns, tabs shrink to their numbers and only the open one keeps its name.
 - Ctrl+1 through Ctrl+8 switch workspaces.
 - Opt+W or Alt+W closes a code tab. Closing the last tab opens a blank sketch.
 
@@ -38,7 +40,7 @@ Open two projects, press F4 and choose Link A ↔ B. Set different ports before 
 
 Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then goes back one screen at a time. Home remembers your selection. Ctrl+W closes the tab.
 
-Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling.
+Preferences and F1 switch the local CPU and RAM meter between bar, numbers and off. The telemetry_style setting is saved in config.toml. Off stops sampling. The RAM bar is full at 64 MB in a terminal and at 256 MB in lowlvl-desktop, which also holds its window's pixels. It turns to the warning color at 60% and to the error color at 85%.
 
 ## Opening things
 

@@ -27,6 +27,7 @@ lowlvl-cli 0.3.3 environment doctor (aarch64-apple-darwin, macOS)
 [ OK ] clang-tidy           23.1.7 (~/Developer/lowlvl-cli/bin/clang-tidy)
 [ OK ] arduino-fwuploader   2.4.1 (~/Developer/lowlvl-cli/bin/arduino-fwuploader)
 [INFO] cppcheck             not found — Static Code Check (alternative)
+       ↳ brew install cppcheck
 [ OK ] Arduino cores        arduino:avr, esp32:esp32
 [ OK ] Serial ports         /dev/cu.usbmodem1101
 
@@ -42,7 +43,7 @@ lowlvl-cli 0.3.3 environment doctor (aarch64-apple-darwin, macOS)
 | `[WARN]` | works, but something you'll probably want is missing or misconfigured | soon |
 | `[FAIL]` | a core feature won't work | yes; follow the `↳` line |
 
-The line starting with `↳` under a problem is the fix. On a Developer-folder install, missing required tools say *re-run the installer*: it adds only what's missing and keeps everything else.
+The line starting with `↳` is the next step. Every row that is not `[ OK ]` has one, usually a command to copy. On a Developer-folder install, missing required tools say *re-run the installer*: it adds only what's missing and keeps everything else.
 
 ### What it checks
 

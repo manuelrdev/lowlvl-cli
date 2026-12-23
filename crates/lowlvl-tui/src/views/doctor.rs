@@ -106,7 +106,8 @@ impl DoctorView {
         );
         let footer = Block::default()
             .borders(Borders::TOP)
-            .border_style(pal.border(false));
+            .border_style(pal.border(false))
+            .title_style(pal.title(false));
         f.render_widget(
             Paragraph::new(clip(&action, area.width.saturating_sub(2) as usize))
                 .style(pal.fg(Slot::UiMuted))
@@ -230,7 +231,8 @@ fn render_checks(
             Block::default()
                 .title(" Dependencies ")
                 .borders(Borders::ALL)
-                .border_style(pal.border(false)),
+                .border_style(pal.border(false))
+                .title_style(pal.title(false)),
         ),
         area,
     );
@@ -288,7 +290,8 @@ fn render_detail(f: &mut Frame, area: Rect, pal: &Palette, check: Option<&Check>
                 Block::default()
                     .title(" Details ")
                     .borders(Borders::ALL)
-                    .border_style(pal.border(false)),
+                    .border_style(pal.border(false))
+                    .title_style(pal.title(false)),
             ),
         area,
     );

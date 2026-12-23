@@ -91,7 +91,8 @@ impl Palette {
     }
 
     /// Style of the selected row of a list. `st` is the row's normal style:
-    /// its color is kept while it stays readable. The fill always stands out
+    /// its color is kept while it reads at 4.5:1 (WCAG AA) on the fill, else
+    /// the theme's text color or the better of white and near-black is used. The fill always stands out
     /// from the page, even where a theme's `ui.selection_bg` nearly matches it.
     pub fn selected(&self, st: Style) -> Style {
         const PAGE: (u8, u8, u8) = (12, 14, 20);
@@ -128,16 +129,30 @@ impl Palette {
                 fill = channels(bg, TEXT);
             }
         }
-        let readable = |c: Color, min: f64| contrast(channels(c, TEXT), fill) >= min;
+        let ratio = |c: Color| contrast(channels(c, TEXT), fill);
         let fg = st
             .fg
-            .filter(|c| readable(*c, 3.0))
-            .or(Some(text_color).filter(|c| readable(*c, 4.5)))
+            .filter(|c| ratio(*c) >= MIN_TEXT)
+            .or(Some(text_color).filter(|c| ratio(*c) >= MIN_TEXT))
             .unwrap_or_else(|| {
-                if contrast((255, 255, 255), fill) >= contrast((0, 0, 0), fill) {
-                    Color::White
-                } else {
-                    Color::Black
+                let light = contrast((255, 255, 255), fill) >= contrast(PAGE, fill);
+                match bg {
+                    Color::Rgb(..) => {
+                        let ink = Color::Rgb(PAGE.0, PAGE.1, PAGE.2);
+                        let white = Color::Rgb(255, 255, 255);
+                        // A mid tone can leave both just under 4.5:1; pure
+                        // black is then always enough.
+                        if light && ratio(white) >= MIN_TEXT {
+                            white
+                        } else if ratio(ink) >= MIN_TEXT {
+                            ink
+                        } else {
+                            Color::Rgb(0, 0, 0)
+                        }
+                    }
+                    // 16/256-color terminal: its own white and black
+                    _ if light => Color::White,
+                    _ => Color::Black,
                 }
             });
         Style::default()
@@ -156,6 +171,15 @@ impl Palette {
             Slot::UiBorderFocused
         } else {
             Slot::UiBorder
+        })
+    }
+
+    /// Panel title: text, so it stays readable where the border is faint.
+    pub fn title(&self, focused: bool) -> Style {
+        self.fg(if focused {
+            Slot::UiBorderFocused
+        } else {
+            Slot::UiMuted
         })
     }
 
@@ -186,6 +210,8 @@ impl Palette {
 
 /// Lowest contrast between a selected row and the page.
 pub const MIN_FILL: f64 = 1.6;
+/// Lowest contrast between a selected row's text and its fill (WCAG AA).
+pub const MIN_TEXT: f64 = 4.5;
 
 fn channels(c: Color, default: (u8, u8, u8)) -> (u8, u8, u8) {
     match rgb(c, default) {
@@ -261,5 +287,77 @@ pub fn rgb(c: Color, default: (u8, u8, u8)) -> Color {
     } else {
         let v = 8 + (index - 232) * 10;
         Rgb(v, v, v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lowlvl_core::theme::ThemeRegistry;
+
+    fn check(pal: &Palette, name: &str) {
+        for slot in [
+            Slot::UiFg,
+            Slot::UiMuted,
+            Slot::UiAccent,
+            Slot::UiAccent2,
+            Slot::UiOk,
+            Slot::DiagError,
+            Slot::DiagWarning,
+        ] {
+            let s = pal.selected(pal.fg(slot));
+            let (fg, bg) = (
+                channels(s.fg.unwrap(), (0, 0, 0)),
+                channels(s.bg.unwrap(), (0, 0, 0)),
+            );
+            // A 16-color terminal chooses its own shades: these are nominal.
+            let min = if matches!(s.bg, Some(Color::Rgb(..))) {
+                MIN_TEXT
+            } else {
+                3.0
+            };
+            assert!(
+                contrast(fg, bg) >= min,
+                "{name} {slot:?}: {:.2}",
+                contrast(fg, bg)
+            );
+        }
+    }
+
+    #[test]
+    fn selected_rows_read_in_every_built_in_theme() {
+        let reg = ThemeRegistry::load(None);
+        assert!(reg.themes().len() >= 14);
+        for t in reg.themes() {
+            check(&Palette::new(t.clone()), &t.name);
+        }
+    }
+
+    #[test]
+    fn selected_rows_read_in_careless_themes() {
+        let theme = |page: &str, text: &str, accent: &str, fill: &str| {
+            let toml = format!(
+                "name = \"Bad\"\n[ui]\nbg = \"{page}\"\nfg = \"{text}\"\nmuted = \"{text}\"\naccent = \"{accent}\"\nselection_bg = \"{fill}\"\n"
+            );
+            Palette::new(Theme::from_toml(&toml).unwrap().0)
+        };
+        for (page, text, accent, fill) in [
+            // everything alike
+            ("#000000", "#000000", "#000000", "#000000"),
+            ("#ffffff", "#ffffff", "#ffffff", "#ffffff"),
+            ("#777777", "#777777", "#777777", "#777777"),
+            // loud colors on loud fills
+            ("#000000", "#ff0000", "#0000ff", "#ff0000"),
+            ("#ffff00", "#ffffff", "#00ff00", "#ffff66"),
+            // 16-color names
+            ("black", "white", "yellow", "white"),
+        ] {
+            check(&theme(page, text, accent, fill), fill);
+        }
+        // Every gray fill: near 46% neither white nor near-black reaches 4.5:1.
+        for v in 0..=255u8 {
+            let fill = format!("#{v:02x}{v:02x}{v:02x}");
+            check(&theme("#000000", "#808080", "#808080", &fill), &fill);
+        }
     }
 }

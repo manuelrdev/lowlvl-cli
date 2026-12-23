@@ -29,7 +29,6 @@ pub enum BoardTool {
 }
 
 pub const TITLE: &str = "No Board Connected";
-pub const BODY: &str = "Connect a board via a data-capable USB cable to use Serial Monitor, Braille Plotter, or Upload. (Verify/Compile still works offline.)";
 const WIDTH: u16 = 64;
 /// Button labels and their key, in display order.
 const BUTTONS: [(&str, char); 3] = [
@@ -110,6 +109,18 @@ impl App {
         self.board_present() || !self.run_needs_board()
     }
 
+    /// What to do next. Names the upload key in use now, not only the default.
+    pub(crate) fn no_board_body(&self) -> String {
+        let key = self
+            .keymap
+            .best_chord(Action::Upload, true)
+            .map_or_else(|| "Run".into(), |c| c.to_string());
+        format!(
+            "Plug in a USB board with a data cable, or link lowlvl-sim, then press {}. Verify works without a board.",
+            crate::keybindings::labels(key)
+        )
+    }
+
     pub(crate) fn no_board(&mut self, want: BoardTool) {
         self.overlays.push(Overlay::NoBoard { want, note: None });
     }
@@ -171,7 +182,7 @@ impl App {
             self.overlays.last(),
             Some(Overlay::NoBoard { note: Some(_), .. })
         );
-        let r = area(self.screen, note);
+        let r = area(self.screen, &self.no_board_body(), note);
         if !r.contains((x, y).into()) {
             return None;
         }
@@ -194,9 +205,9 @@ impl App {
     }
 }
 
-fn area(screen: Rect, note: bool) -> Rect {
+fn area(screen: Rect, body: &str, note: bool) -> Rect {
     let w = WIDTH.min(screen.width);
-    let lines = wrapped(BODY, w.saturating_sub(4)) + u16::from(note);
+    let lines = wrapped(body, w.saturating_sub(4)) + u16::from(note);
     // Borders, body, a blank row and the buttons.
     crate::widgets::centered(screen, w, (lines + 4).min(screen.height))
 }
@@ -222,13 +233,13 @@ pub fn unavailable(pal: &Palette) -> Style {
     pal.fg(Slot::UiMuted).add_modifier(Modifier::DIM)
 }
 
-pub fn render(f: &mut Frame, screen: Rect, pal: &Palette, note: Option<&str>) {
-    let r = area(screen, note.is_some());
+pub fn render(f: &mut Frame, screen: Rect, pal: &Palette, body: &str, note: Option<&str>) {
+    let r = area(screen, body, note.is_some());
     crate::hover::modal(f, r);
     let block = crate::widgets::popup_block(TITLE, pal);
     let inner = block.inner(r);
     f.render_widget(block, r);
-    let mut text = vec![Line::styled(BODY, pal.fg(Slot::UiFg))];
+    let mut text = vec![Line::styled(body.to_string(), pal.fg(Slot::UiFg))];
     if let Some(n) = note {
         text.push(Line::styled(n.to_string(), pal.fg(Slot::DiagWarning)));
     }
@@ -242,9 +253,7 @@ pub fn render(f: &mut Frame, screen: Rect, pal: &Palette, note: Option<&str>) {
     let mut spans = vec![Span::raw(" ")];
     for (i, (label, _)) in BUTTONS.iter().enumerate() {
         let style = if i == 0 {
-            pal.bg(Slot::UiSelectionBg)
-                .patch(pal.fg(Slot::UiAccent))
-                .add_modifier(Modifier::BOLD)
+            pal.selected(pal.fg(Slot::UiAccent))
         } else {
             pal.bg(Slot::UiBgElev).patch(pal.fg(Slot::UiAccent))
         };

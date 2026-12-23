@@ -1149,7 +1149,7 @@ pub fn render_board_prompt(
                 Span::styled(
                     text,
                     if sel == i {
-                        pal.bg(Slot::UiSelectionBg).patch(pal.fg(Slot::UiAccent))
+                        pal.selected(pal.fg(Slot::UiAccent))
                     } else {
                         pal.fg(Slot::UiFg)
                     },

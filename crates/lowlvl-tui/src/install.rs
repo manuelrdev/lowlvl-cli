@@ -12,7 +12,6 @@ use lowlvl_core::theme::Slot;
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
-use ratatui::style::Modifier;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
@@ -106,12 +105,7 @@ pub fn render(
     f.render_widget(
         Paragraph::new(Line::from(vec![
             Span::raw(" "),
-            Span::styled(
-                yes,
-                p.bg(Slot::UiSelectionBg)
-                    .patch(p.fg(Slot::UiOk))
-                    .add_modifier(Modifier::BOLD),
-            ),
+            Span::styled(yes, p.selected(p.fg(Slot::UiOk))),
             Span::raw("   "),
             Span::styled(NO, p.bg(Slot::UiBgElev).patch(p.fg(Slot::UiAccent))),
             Span::styled(

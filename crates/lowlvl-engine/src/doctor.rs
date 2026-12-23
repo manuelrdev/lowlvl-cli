@@ -234,9 +234,16 @@ impl Os {
             (_, "arduino-fwuploader") => {
                 "download it from https://github.com/arduino/arduino-fwuploader/releases (the installer adds it too)".into()
             }
-            (_, "pio") => {
-                "optional: https://docs.platformio.org/en/latest/core/installation/".into()
+            (Os::MacOs, "pio") => "brew install platformio   (optional)".into(),
+            (_, "pio") => "python3 -m pip install --user platformio   (optional)".into(),
+            (Os::MacOs, "gdb") => {
+                "brew install arm-none-eabi-gdb   (for ARM boards; lldb debugs programs on this Mac)".into()
             }
+            (_, "cmake" | "ninja" | "gdb" | "lldb" | "lldb-dap") | (Os::Windows, "make") => {
+                "lowlvl-cli setup-cpp   (shows what is missing and asks before installing)".into()
+            }
+            (Os::Fedora, "make") => "sudo dnf install make".into(),
+            (Os::MacOs | Os::Arch | Os::Debian, "make") => self.install_hint("gcc"),
             (_, other) => format!("install {other} with your package manager"),
         }
     }
@@ -453,6 +460,10 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
     let os = Os::detect();
     let mut checks = Vec::new();
     let mut push = |id: &str, title: &str, status: Status, detail: String, fix: Option<String>| {
+        debug_assert!(
+            status == Status::Ok || fix.is_some(),
+            "{id}: every row that is not OK names a next step"
+        );
         checks.push(Check {
             id: id.into(),
             title: title.into(),
@@ -522,7 +533,12 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
             "Config file",
             Status::Fail,
             "could not determine a config directory".into(),
-            Some("set LOWLVL_CONFIG_DIR to an absolute path".into()),
+            Some(if os == Os::Windows {
+                "setx LOWLVL_CONFIG_DIR \"%USERPROFILE%\\lowlvl-cli\"   then open a new terminal"
+                    .into()
+            } else {
+                "export LOWLVL_CONFIG_DIR=\"$HOME/.config/lowlvl-cli\"".into()
+            }),
         ),
     }
 
@@ -537,7 +553,7 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
         "Terminal",
         if depth == ColorDepth::Ansi16 { Status::Info } else { Status::Ok },
         format!("{term}, {} colors", depth.label()),
-        (depth == ColorDepth::Ansi16).then(|| "use the `Terminal Native` theme, or set COLORTERM=truecolor if your terminal supports it".into()),
+        (depth == ColorDepth::Ansi16).then(|| "lowlvl-cli --theme terminal-native   (or set COLORTERM=truecolor if your terminal supports it)".into()),
     );
 
     // --- toolchains -----------------------------------------------------
@@ -619,7 +635,7 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
             Some(p) => push(
                 "msvc",
                 "MSVC",
-                Status::Info,
+                Status::Ok,
                 format!("Visual Studio C++ found at {}", p.display()),
                 None,
             ),
@@ -628,7 +644,7 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
                 "MSVC",
                 Status::Info,
                 "not found (optional)".into(),
-                None,
+                Some("winget install Microsoft.VisualStudio.2022.BuildTools   (optional; only for MSVC projects)".into()),
             ),
         }
     }
@@ -638,7 +654,10 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
             "Embedded toolchains",
             Status::Info,
             "none installed yet".into(),
-            Some("install a board core, e.g. `arduino-cli core install arduino:avr`".into()),
+            Some(
+                "arduino-cli core install arduino:avr   (or pick your board in the Boards Manager)"
+                    .into(),
+            ),
         );
     } else {
         let list: Vec<String> = toolchains
@@ -695,7 +714,7 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
                 "Serial ports",
                 Status::Warn,
                 format!("enumeration failed: {e}"),
-                None,
+                driver_hint(os),
             );
             Vec::new()
         }
@@ -728,9 +747,9 @@ pub async fn run(opts: &DoctorOptions) -> DoctorReport {
 
 fn driver_hint(os: Os) -> Option<String> {
     match os {
-        Os::Windows => Some("CH340/CP210x clones may need a vendor driver; check Device Manager → Ports (COM & LPT)".into()),
-        Os::MacOs => Some("boards appear as /dev/cu.*; CH340 clones need macOS 11+ or the WCH driver".into()),
-        _ => Some("check `dmesg | tail` after plugging in the board".into()),
+        Os::Windows => Some("plug in the board, then: Get-PnpDevice -Class Ports   (CH340/CP210x clones may need a vendor driver)".into()),
+        Os::MacOs => Some("plug in the board, then: ls /dev/cu.*   (CH340 clones need macOS 11+ or the WCH driver)".into()),
+        _ => Some("plug in the board, then: sudo dmesg | tail".into()),
     }
 }
 
@@ -760,8 +779,10 @@ async fn linux_checks(
                 "serial-group",
                 "Serial permissions",
                 Status::Info,
-                format!("added to '{group}'; log out and back in once to use it"),
-                None,
+                format!("added to '{group}', but not active in this session yet"),
+                Some(format!(
+                    "log out and back in once, or for this terminal: newgrp {group}"
+                )),
             );
         }
         Some(_) => push(
@@ -781,7 +802,7 @@ async fn linux_checks(
             "Serial permissions",
             Status::Info,
             "could not determine group membership".into(),
-            None,
+            Some(format!("id -Gn   (the list should contain '{group}')")),
         ),
     }
     // the udev rules set ID_MM_DEVICE_IGNORE for known boards
@@ -809,7 +830,7 @@ async fn linux_checks(
                 push(
                     "modemmanager",
                     proc_name,
-                    Status::Info,
+                    Status::Ok,
                     "running; 60-lowlvl-arduino.rules keeps it away from boards".into(),
                     None,
                 );
@@ -1099,6 +1120,35 @@ mod tests {
         assert_eq!(Os::from_os_release("ID=nixos\n"), Os::OtherLinux);
         assert_eq!(Os::Arch.serial_group(), "uucp");
         assert_eq!(Os::Debian.serial_group(), "dialout");
+    }
+
+    #[tokio::test]
+    async fn every_row_that_is_not_ok_names_a_next_step() {
+        let dir = tempfile::tempdir().unwrap();
+        for paths in [
+            None,
+            Some(AppPaths {
+                config_dir: dir.path().into(),
+                cache_dir: dir.path().into(),
+                portable_root: None,
+            }),
+        ] {
+            let report = run(&DoctorOptions {
+                paths,
+                version: "0".into(),
+                target: "test".into(),
+            })
+            .await;
+            for c in &report.checks {
+                assert!(
+                    c.status == Status::Ok
+                        || c.fix.as_deref().is_some_and(|f| !f.trim().is_empty()),
+                    "{}: {}",
+                    c.id,
+                    c.detail
+                );
+            }
+        }
     }
 
     #[test]
