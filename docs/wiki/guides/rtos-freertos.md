@@ -1,6 +1,5 @@
 ---
 title: FreeRTOS
-nav: FreeRTOS
 description: Install the FreeRTOS kernel, create simulator and Arduino FreeRTOS projects, tune FreeRTOSConfig.h and watch tasks live in lowlvl-cli.
 ---
 ## Install

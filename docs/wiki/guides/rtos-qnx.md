@@ -1,6 +1,5 @@
 ---
-title: QNX
-nav: QNX SDP 8.0
+title: QNX SDP 8.0
 description: Set up the free non-commercial QNX SDP 8.0, build with CMake and qcc, run on QEMU or a Raspberry Pi over SSH and debug with pdebug and GDB.
 ---
 > [!WARNING] Licence

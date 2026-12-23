@@ -1,6 +1,5 @@
 ---
 title: Serial Monitor & Braille Plotter
-nav: Serial Monitor & Plotter
 description: Talk to your board, log what it says, decode ESP32 crashes, and plot live values with the Braille plotter.
 ---
 ![Filter serial messages in the monitor or plot named values as separate Braille traces.](screenshots/plotter.png)

@@ -1,6 +1,5 @@
 ---
 title: Where Files Live (Developer Folder)
-nav: Where Files Live
 description: The one folder that holds lowlvl-cli, its settings, board cores, tools and your sketches, and how to move or back it up.
 ---
 ## One folder for everything
@@ -17,8 +16,12 @@ Developer/
     │   └── arduino-cli.yaml
     ├── sketches/       your sketches and C/C++ projects (the sketchbook)
     │   └── libraries/  Arduino libraries from the Library Manager
-    ├── logs/           crash reports and the background log
-    └── tools/          bigger optional tools (Windows C/C++ toolchain, OpenOCD, PlatformIO)
+    ├── packages/       optional lowlvl-cli packages you installed
+    ├── toolchains/     optional cross compilers
+    ├── tools/          bigger optional tools (Windows C/C++ toolchain, OpenOCD, PlatformIO)
+    ├── cache/          temporary downloads
+    ├── benchmark/      reports of lowlvl-cli --bench
+    └── logs/           crash reports and the background log
 ```
 
 | Folder | What's in it | Back it up? |
@@ -28,6 +31,8 @@ Developer/
 | `arduino-data/` | board cores and their compilers; can be 1 GB or more | no, reinstall from the Boards Manager |
 | `bin/`, `tools/` | programs | no, re-run the installer |
 | `logs/` | logs | no |
+
+Some folders appear only after their first use. For the source repository, see [Source Code Layout](wiki:reference/folder-structure).
 
 ## Where the folder is
 

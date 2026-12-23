@@ -1,6 +1,5 @@
 ---
-title: Security, Checksums & Minisign
-nav: Security & Checksums
+title: Download & Verify
 description: How lowlvl-cli protects your computer and your boards, and how to check that a download is genuine.
 ---
 ## How lowlvl-cli keeps you safe

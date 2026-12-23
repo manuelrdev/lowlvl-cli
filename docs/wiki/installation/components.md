@@ -1,6 +1,5 @@
 ---
 title: Installed Components & Why
-nav: Installed Components & Why
 description: What the installer puts on your computer, what each piece is for, and which ones you can skip.
 ---
 ## Required components

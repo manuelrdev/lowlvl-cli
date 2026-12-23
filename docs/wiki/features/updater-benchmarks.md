@@ -36,18 +36,33 @@ irm https://raw.githubusercontent.com/manuelrdev/lowlvl-cli/main/scripts/bench-w
 
 Seven new processes render to a 120×36 virtual terminal. The first launch keeps OS caches. The next six give the median and p95 to first frame, excluding display latency. RSS uses Home and a disconnected monitor. Missing readings stay blank.
 
-| `OS / CPU` | `GPU` | `RAM (GiB)` | `Storage` | `Version / UTC` |
-|---|---|---|---|---|
-| `macos-arm64 27.3 · Apple M2 Pro (10 logical)` | `Apple M2 Pro` | 16.00 | `SSD` | `v0.3.5 · 2026-12-18` |
-| `macos-x64` | Pending local run | — | — | — |
-| `linux-x64 · AMD Ryzen 7 9800X3D (4 logical)` | — | 7.52 | — | `v0.3.4 · 2026-12-18` |
-| `linux-arm64` | Pending local run | — | — | — |
-| `windows-x64 10.0.26300 · AMD Ryzen 7 9800X3D (16 logical)` | `AMD Radeon Graphics` | 31.18 | `NVMe SSD` | `v0.3.4 · 2026-12-18` |
+{{bench:devices}}
 
-| `OS` | `First frame (ms)` | `p95 (ms)` | `Monitor RAM (MB)` | `Binary (MB)` | `Download (MB) / release` |
-|---|---|---|---|---|---|
-| `macos-arm64` | 11.40 | 12.41 | 8.31 | 8.94 | `4.46 · v0.4.0` |
-| `macos-x64` | Pending local run | — | — | — | `4.82 · v0.4.0` |
-| `linux-x64` | 2.72 | 2.93 | 5.20 | 11.11 | `5.01 · v0.4.0` |
-| `linux-arm64` | Pending local run | — | — | — | `4.55 · v0.4.0` |
-| `windows-x64` | 7.36 | 7.60 | 10.49 | 10.79 | `4.61 · v0.4.0` |
+{{bench:results}}
+
+Each row shows the version it was measured with. Rows for other systems stay at their older version until someone measures them again. Download sizes are from the current release.
+
+## Both editions on a MacBook Pro
+
+`{{bench:machine}}`
+
+| | lowlvl-cli | lowlvl-desktop |
+|---|---|---|
+| Binary size | `{{bench:cli-binary}}` | `{{bench:desktop-binary}}` |
+| Download size | `{{bench:cli-archive}}` | `{{bench:desktop-archive}}` |
+| Idle memory (RSS) | `{{bench:cli-rss}}` | — |
+| Idle memory footprint, 1280×720 window | — | `{{bench:desktop-small}}` |
+| Idle memory footprint, 1920×1080 window | — | `{{bench:desktop-large}}` |
+| Idle CPU | `{{bench:cli-cpu}}` | `{{bench:desktop-cpu}}` |
+| Startup to first painted frame | `{{bench:cli-start}}` | `{{bench:desktop-start}}` |
+
+The laptop's screen is smaller than a 1920×1080 window, so macOS shrinks it. The sizes in pixels are what was really drawn.
+
+| Disk | |
+|---|---|
+| Arduino data on this Mac | `{{bench:disk-total}}` |
+| Reclaimable with `lowlvl-cli clean --all --arduino-ide` | `{{bench:disk-reclaim}}` |
+
+This Mac was cleaned before, so little is left to reclaim. The first cleanup, with v1.2.0, found 18.6 GB in 31.4 GB. See [My Boards & Storage Cleanup](wiki:features/storage-cleanup).
+
+Idle numbers are medians after 8 seconds on the Home screen, with 5 runs of lowlvl-cli and 3 of each lowlvl-desktop window. The desktop start is the median of 15 runs. Other programs were running on the computer.

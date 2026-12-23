@@ -1,8 +1,10 @@
 ---
 title: Programming Introduction
-nav: Programming guide
 description: Learn the parts of a sketch, variables, control flow and the core Arduino functions with copy-paste examples.
 ---
+> [!TIP] Learning from the start?
+> The [Learning Roadmap](wiki:roadmap/start) teaches these topics step by step, with exercises that check your work. This page stays as a quick read.
+
 This guide teaches the basics of the Arduino language, which is C++ with a set of helper functions for pins, time and communication. It is based on the official [Arduino language reference](https://docs.arduino.cc/programming/) and written for lowlvl-cli. Paste each example into a new sketch (the **[+]** tab in Code Studio), verify with [[Ctrl+R]] and upload with [[Ctrl+U]].
 
 ## The shape of a sketch

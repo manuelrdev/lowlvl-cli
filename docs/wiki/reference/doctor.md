@@ -1,6 +1,5 @@
 ---
-title: Environment Doctor & Troubleshooting
-nav: Doctor & Troubleshooting
+title: Interactive Environment Doctor
 description: Check your whole setup with one command, read its report, and fix the most common problems.
 ---
 ![Doctor finds installers on PATH and in standard tool folders. Enter installs a dependency. D removes tracked files and keeps files needed by other tools.](screenshots/doctor.png)

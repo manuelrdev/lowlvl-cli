@@ -1,6 +1,5 @@
 ---
-title: Embedded firmware labs
-nav: Embedded firmware labs
+title: Embedded Firmware Labs
 description: Start with simulated signals. Replace them with calibrated readings at a known sample interval.
 ---
 ## Arduino Blink

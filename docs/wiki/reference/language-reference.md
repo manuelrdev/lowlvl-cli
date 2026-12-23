@@ -1,6 +1,5 @@
 ---
-title: Complete Arduino & Embedded C/C++ Language Reference
-nav: Arduino & C/C++ Language Reference
+title: Arduino & C/C++ Language Reference
 description: Every Arduino function, variable type and structure keyword with short examples, plus embedded C++ tips.
 ---
 Every part of the Arduino language in one place, grouped the way the [official Arduino language reference](https://docs.arduino.cc/language-reference/) groups it: **Functions**, **Variables** and **Structure**. Each group has a short example you can paste into Code Studio and verify with [[Ctrl+R]]. For a gentler introduction, start with [Arduino language basics](wiki:reference/arduino-language).

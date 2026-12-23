@@ -1,6 +1,5 @@
 ---
 title: Introduction & How lowlvl-cli Works
-nav: Introduction
 description: What lowlvl-cli is, how its workspaces fit together, and a short tour for macOS, Windows and Linux.
 ---
 ## What lowlvl-cli is
@@ -57,4 +56,4 @@ lowlvl-cli is one native program written in Rust. It draws text, not a web page,
 | Typical port name | `/dev/cu.usbmodem…` | `COM3` | `/dev/ttyACM0`, `/dev/ttyUSB0` |
 | Recommended terminal | Ghostty, iTerm2, Terminal | Windows Terminal | Any modern terminal |
 
-Next, learn the language in the [programming guide](wiki:guides/programming-guide) and check your wiring with [hardware essentials](wiki:guides/board-hardware-essentials).
+Next, follow the [Learning Roadmap](wiki:roadmap/start) and check your wiring with [Hardware Essentials](wiki:guides/board-hardware-essentials).

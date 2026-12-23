@@ -1,6 +1,5 @@
 ---
-title: Universal Hardware & Board Essentials
-nav: Hardware essentials
+title: Hardware Essentials
 description: Cables, ports, 3.3 V logic, bootloader recovery, battery power and antennas for Arduino, XIAO, ESP32, RP2040, STM32 and Teensy boards.
 ---
 These lessons apply to every board lowlvl-cli supports. They are inspired by the [Seeed Studio XIAO ESP32C6 getting-started guide](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) and generalized for Arduino, XIAO, ESP32, RP2040, STM32 and Teensy boards. Always check your own board's pinout and datasheet.
@@ -83,6 +82,6 @@ On boards without `analogReadMilliVolts()`, use `analogRead()` and scale by the 
 
 Wireless boards often have a small onboard antenna and a connector for an external one. Some, such as the XIAO ESP32-C6, select between them with an RF switch pin. Use the onboard antenna by default; switch only after attaching an external antenna, and check your board's documentation for the pin.
 
-Next: understand [baud rates and the plotter](wiki:guides/braille-plotter), or go back to the [programming guide](wiki:guides/programming-guide).
+Next: understand [baud rates and the plotter](wiki:guides/braille-plotter), or start the [Learning Roadmap](wiki:roadmap/start).
 
 Source: hardware lessons adapted from the [Seeed Studio Wiki](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). Seeed Studio and XIAO are trademarks of their owners. lowlvl-cli is not affiliated with them.

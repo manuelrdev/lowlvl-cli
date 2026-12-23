@@ -32,7 +32,7 @@ Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](
 5. **New in 1.4.0:** download **lowlvl-sim**, the companion circuit simulator, and open it from Home → Tools → **Circuit Simulator** (or the `[Sim]` button in Code Studio). Once it is running, Home shows `Board : [SIM] Arduino UNO R3` and `Port : sim://127.0.0.1:… (Virtual USB)`. `Ctrl+U` then flashes your sketch into the simulated board, and its serial output appears in the Serial Monitor. See the [Circuit Simulator guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/circuit-simulator/).
 6. **New in 1.3.0:** Home → **New C/C++ or RTOS Project**. Build a C++20 CMake project and step through it with the integrated debugger (`F9` breakpoint, `F5`/`F10`/`F11`), or run the FreeRTOS simulator and watch its tasks in the **RTOS Manager** (`Opt+Shift+R` / `Alt+Shift+R`). `lowlvl-cli setup-cpp` installs any missing compilers, CMake, Ninja or debuggers.
 
-**New here?** Start with the beginner guides: [Introduction](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/introduction/) · [Programming guide](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/programming-guide/) · [Hardware essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Baud rate & plotter](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Learn electronics](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/learn-electronics/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [C/C++ IDE](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/cpp-ide-guide/) · [RTOS overview](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/rtos-overview/) · [Circuit Simulator](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/circuit-simulator/) · [Language reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [Updates & bug reports](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
+**New here?** [Quick Start](https://manuelrdev.github.io/lowlvl-cli/wiki/getting-started/quick-start/) · [Learning Roadmap](https://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/) · [Circuit Simulator](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/circuit-simulator/) · [Hardware Essentials](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/board-hardware-essentials/) · [Braille Plotter Lab](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/braille-plotter/) · [Language Reference](https://manuelrdev.github.io/lowlvl-cli/wiki/reference/language-reference/) · [STM32 & ARM](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/stm32-arm-programming/) · [C/C++ IDE](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/cpp-ide-guide/) · [RTOS Overview](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/rtos-overview/) · [Updates & Feedback](https://manuelrdev.github.io/lowlvl-cli/wiki/guides/updates-and-feedback/)
 
 **Report what you find**
 
@@ -44,7 +44,7 @@ Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](
 
 Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`. Read them before pasting; nothing is uploaded automatically.
 
-**App size on Apple Silicon** · about 11 MB for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about **70 MB**. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
+**App size on Apple Silicon** · about <!--b:cli-binary-->12.0 MB<!--/b--> for the executable. With `arduino-cli` and `arduino-fwuploader`, the three executables total about <!--b:cli-with-tools-->71.9 MB<!--/b-->. Board packages, compilers and caches are separate and can take several GB. Sizes vary by platform.
 
 **Want a full course?** The [Learning Roadmap](https://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/) goes from Ohm's law to your own firmware in ten levels, with exercises that check themselves. Install it with `--with-learn` and start with the [student quickstart](learn/STUDENT_QUICKSTART.md). Lessons are free for non-commercial use (CC BY-NC-SA 4.0).
 
@@ -54,9 +54,9 @@ Logs for failed board updates are in `<LOWLVL_HOME>/logs/board-updates/<brand>/`
 |---|---|---|---|
 | What | the IDE, in a terminal | the same IDE in its own native window | circuit and microcontroller simulator |
 | Rendering | text cells in your terminal | CPU-only framebuffer: no GPU, OpenGL, Vulkan, Metal or DirectX | CPU-only (tiny-skia + softbuffer), no GPU API |
-| Binary (Apple Silicon, v1.4.2) | 12.0 MB | 12.5 MB | 6.6 MB |
-| Memory on macOS (measured) | 9.7 MB RSS idle | 61 MB footprint at 1280×720, 84 MB at 1920×1080 | 72 MB footprint (High) / 64 MB (Legacy), running, 2720×1654 px |
-| CPU (measured) | n/a | n/a | 0% paused · 63% of one core running (High), 54% (Legacy) |
+| Binary (Apple Silicon, <!--b:version-->v1.4.2<!--/b-->) | <!--b:cli-binary-->12.0 MB<!--/b--> | <!--b:desktop-binary-->12.4 MB<!--/b--> | 6.6 MB |
+| Memory on macOS (measured) | <!--b:cli-rss-->11.1 MB<!--/b--> RSS idle | <!--b:desktop-small-->121 MB (2560×1440 px)<!--/b--> footprint in a 1280×720 window, <!--b:desktop-large-->148 MB (3024×1654 px)<!--/b--> in a 1920×1080 window | 72 MB footprint (High) / 64 MB (Legacy), running, 2720×1654 px |
+| CPU (measured) | <!--b:cli-cpu-->0.3 %<!--/b--> idle | <!--b:desktop-cpu-->1.1–1.5 %<!--/b--> idle | 0% paused · 63% of one core running (High), 54% (Legacy) |
 | Download | `lowlvl-cli-<version>-<target>` | `lowlvl-desktop-<version>-<target>` | `lowlvl-sim-<version>-<target>` |
 
 All three are on every [release](https://github.com/manuelrdev/lowlvl-cli/releases/latest) and share the same projects, settings, themes and Developer folder. lowlvl-sim links with lowlvl-cli over loopback only (`127.0.0.1`, token-checked): `Ctrl+U` flashes the simulated board, and its serial output and probes reach the Serial Monitor and Plotter. The lowlvl-sim figures come from a Blink circuit running on Apple Silicon. `lowlvl-sim --stats` prints the frame rate on your machine.
@@ -81,7 +81,7 @@ lowlvl-cli clean                    # choose, then confirm with y
 lowlvl-cli clean --all --arduino-ide --dry-run
 ```
 
-On the author's Mac, 31.4 GB of Arduino data had 18.6 GB reclaimable (dry run). Nothing is deleted without confirmation, and developer `target/` folders are only reported.
+On the author's Mac, the first cleanup (v1.2.0) found 18.6 GB to reclaim in 31.4 GB of Arduino data. Nothing is deleted without confirmation, and developer `target/` folders are only reported.
 
 ![My Boards](docs/assets/my-boards.png)
 
@@ -131,7 +131,7 @@ Press `Opt+E` on macOS or `Alt+E` on Windows and Linux. Use `/` to find Blink or
 
 ![Built-in Examples](docs/assets/examples.png)
 
-[Six starter projects](docs/wiki/guides/programming-start.md) · [Braille Plotter walkthrough](docs/wiki/guides/braille-plotter.md) · [Arduino language reference](docs/wiki/reference/arduino-language.md)
+[Six starter projects](docs/wiki/guides/programming-start.md) · [Braille Plotter walkthrough](docs/wiki/guides/braille-plotter.md) · [Arduino & C/C++ Language Reference](docs/wiki/reference/language-reference.md)
 
 ![Import a custom board](docs/assets/custom-board.png)
 

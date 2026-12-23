@@ -1,6 +1,5 @@
 ---
-title: Supported Boards & USB Drivers
-nav: Boards & USB Drivers
+title: Board Detection & Hardware Setup
 description: Which boards work, how to install their cores, and how to get a board's USB port recognized on each system.
 ---
 ## Which boards work

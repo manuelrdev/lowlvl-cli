@@ -1,6 +1,5 @@
 ---
 title: Auto Updates & Board Firmware
-nav: Auto Updates & Board Firmware
 description: How lowlvl-cli updates itself safely, and how it offers core and firmware updates for the boards you plug in.
 ---
 ![Board updates, installs and uploads show live output. The bar moves until the tool reports a percentage. Use Page Up to review the log and End to follow it.](screenshots/progress.png)

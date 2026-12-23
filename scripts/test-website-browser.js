@@ -115,7 +115,7 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     if (isWiki) {
       const groups = page.locator(".sidebar details");
       const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json")));
-      const labels = ["Getting Started","Installers","Beginner Guides","Learning Roadmap","Electronics Foundations & Bench Mastery","Digital Logic & Embedded C/C++","Microcontrollers & Arduino","Interfacing & Protocols","Processors & RISC-V","Firmware Architecture & Capstone","C/C++ & RTOS","Installation","Guides","lowlvl-cli Features","Support","Policy"];
+      const labels = ["Start Here","Installation","Learning Roadmap","Electronics Foundations & Bench Mastery","Digital Logic & Embedded C/C++","Microcontrollers & Arduino","Interfacing & Protocols","Processors & RISC-V","Firmware Architecture & Capstone","Reference & Extra Labs","Using lowlvl-cli","Editions & Interface","Boards & Hardware","Packages & Storage","Diagnostics & Benchmarks","C/C++ & RTOS","Support","Policy"];
       assert.equal(await groups.count(), labels.length);
       await groups.evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
       assert.deepEqual(await page.locator(".sidebar summary").allTextContents(), labels.map(s => bundle.strings[s]));

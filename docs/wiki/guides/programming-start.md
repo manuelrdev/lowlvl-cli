@@ -1,6 +1,5 @@
 ---
-title: Where to Start — Embedded Programming with XIAO & Arduino
-nav: Start programming
+title: XIAO & Arduino Starter Projects
 description: Six hands-on projects, from a blinking LED to live plotting and an I2C display.
 ---
 ## Choose a board and open a copy

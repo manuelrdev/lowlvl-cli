@@ -1,6 +1,5 @@
 ---
-title: Zephyr RTOS
-nav: Zephyr
+title: Zephyr
 description: Set up an isolated Zephyr workspace with only the toolchains your boards need, build with west, run native_sim and QEMU, and edit prj.conf and overlays in lowlvl-cli.
 ---
 ## Install

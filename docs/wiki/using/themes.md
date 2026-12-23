@@ -1,6 +1,5 @@
 ---
 title: Themes & Live Preview
-nav: Themes & Live Preview
 description: Pick a theme with a live preview, make your own in a few lines of TOML, and download more.
 ---
 ## Picking a theme

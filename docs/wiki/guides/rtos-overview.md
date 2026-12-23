@@ -1,6 +1,5 @@
 ---
-title: RTOS Overview
-nav: RTOS Overview & Manager
+title: RTOS Overview & Manager
 description: Real-time operating systems in lowlvl-cli: FreeRTOS, Zephyr, QNX and VxWorks, the RTOS Manager, projects, the task inspector and the trace timeline.
 ---
 A real-time operating system (RTOS) runs several **tasks** (threads) on one processor and switches between them by priority, with predictable timing. lowlvl-cli supports four:

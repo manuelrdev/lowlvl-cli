@@ -1,8 +1,10 @@
 ---
 title: Arduino & Embedded C/C++ Essential Functions Reference
-nav: Arduino language
 description: Syntax, inputs, return values and practical examples for control flow, data, pins, timing, interrupts and buses.
 ---
+> [!TIP] Looking for every function?
+> The [Arduino & C/C++ Language Reference](wiki:reference/language-reference) is the complete list. This page stays as a short overview.
+
 Start with [six projects](wiki:guides/programming-start). Try one expression at a time inside a copy of BareMinimum. Use [[Ctrl+R]] to compile before connecting hardware. Functions marked `void` have no return value. Declarations and control statements describe program structure.
 
 ## Structure

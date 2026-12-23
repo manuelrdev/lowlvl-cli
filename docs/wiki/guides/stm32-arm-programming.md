@@ -1,6 +1,5 @@
 ---
-title: STM32 & ARM Cortex-M Programming Guide
-nav: STM32 & ARM Cortex-M Guide
+title: STM32 & ARM Cortex-M Guide
 description: Clocks, GPIO, interrupts, timers, ADC with DMA, UART, I2C, SPI and SWD debugging on STM32 boards with lowlvl-cli.
 ---
 A practical path from your first STM32 blink to timers, DMA and SWD debugging, using lowlvl-cli. For deeper reading, the [DeepBlue Embedded STM32 tutorials](https://deepbluembedded.com/stm32-arm-programming-tutorials/) and ST's reference manuals cover every peripheral register by register.
@@ -140,4 +139,4 @@ To check a bus you can't see, export a capture from a logic analyzer as CSV and 
 
 - [Embedded examples](wiki:guides/embedded-examples) for ready-to-run sketches.
 - [Arduino & embedded C/C++ language reference](wiki:reference/language-reference) for every function used above.
-- [Learn embedded electronics](wiki:guides/learn-electronics) for resistors, pull-ups and PWM.
+- [Learning Roadmap](wiki:roadmap/start) for resistors, pull-ups and PWM.

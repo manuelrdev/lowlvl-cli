@@ -1,6 +1,5 @@
 ---
-title: VxWorks
-nav: VxWorks SDK
+title: VxWorks SDK
 description: Set up the free non-commercial VxWorks SDK, build RTP and DKM projects with CMake and wr-cc, and run them on QEMU or a Raspberry Pi 4B.
 ---
 > [!WARNING] Licence

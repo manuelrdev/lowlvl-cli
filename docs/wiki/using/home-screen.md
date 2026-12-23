@@ -1,6 +1,5 @@
 ---
 title: Home Screen & Workspaces
-nav: Home Screen & Workspaces
 description: How windows work in lowlvl-cli, what the Home screen shows, and how to move between sketches, monitors and tools.
 ---
 ## Windows, not menus

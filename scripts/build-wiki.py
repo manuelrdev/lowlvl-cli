@@ -12,9 +12,11 @@ Standard library only. The Markdown dialect is small on purpose:
   ::: tabs  /  @@ Label  /  :::                   tabbed panels (OS pickers)
   [text](wiki:group/page#frag)  link to another wiki page
   [text](site:#playground)      link to the main website
+  {{bench:cli-rss}}             a number from website/assets/benchmarks.json
 
 Usage:
-  python3 scripts/build-wiki.py           write website/wiki/
+  python3 scripts/build-wiki.py           write website/wiki/, and the benchmark numbers
+                                          in website/index.html and README.md
   python3 scripts/build-wiki.py --check   exit 1 if website/wiki/ is out of date
 """
 from __future__ import annotations
@@ -25,62 +27,60 @@ import re
 import sys
 from pathlib import Path
 
+import bench_values
+
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf8"), re.M)[1]
 SRC = ROOT / "docs" / "wiki"
 OUT = ROOT / "website" / "wiki"
 REPO = "manuelrdev/lowlvl-cli"
-LAST_UPDATED = "2026-12-21"
+LAST_UPDATED = "2026-12-23"
 
+# The sidebar. A page's address is its path here, whatever section shows it, so
+# pages can move between sections without breaking links.
 NAV = [
-    ("getting-started", "Getting Started", [
-        "getting-started/navigation-guide", "getting-started/why", "reference/security",
-        ("Installers", ["getting-started/interactive", "getting-started/cli"]),
-        "getting-started/faq", "getting-started/quick-start"]),
-    ("guides", "Beginner Guides", [
-        "guides/introduction", "guides/programming-guide", "reference/arduino-language",
-        "reference/language-reference", "guides/programming-start", "guides/learn-electronics",
-        "guides/board-hardware-essentials", "guides/stm32-arm-programming", "guides/braille-plotter",
-        "guides/updates-and-feedback"]),
+    ("start-here", "Start Here", [
+        "getting-started/quick-start", "getting-started/why",
+        ("Installation", [
+            "installation/requirements", "installation/install",
+            "installation/macos", "installation/windows", "installation/linux",
+            "getting-started/interactive", "getting-started/cli", "installation/offline",
+            "reference/security", "support/source", "installation/components"]),
+        "getting-started/faq", "getting-started/navigation-guide"]),
     ("roadmap", "Learning Roadmap", [
-        "roadmap/start",
+        "roadmap/start", "guides/circuit-simulator",
         ("Electronics Foundations & Bench Mastery", ["roadmap/level-1", "roadmap/level-2"]),
         ("Digital Logic & Embedded C/C++", ["roadmap/level-3", "roadmap/level-4"]),
         ("Microcontrollers & Arduino", ["roadmap/level-5", "roadmap/level-6"]),
         ("Interfacing & Protocols", ["roadmap/level-7"]),
         ("Processors & RISC-V", ["roadmap/level-8"]),
-        ("Firmware Architecture & Capstone", ["roadmap/level-9", "roadmap/level-10"])]),
+        ("Firmware Architecture & Capstone", ["roadmap/level-9", "roadmap/level-10"]),
+        ("Reference & Extra Labs", [
+            "reference/language-reference", "guides/stm32-arm-programming", "guides/braille-plotter",
+            "guides/programming-start", "guides/embedded-examples"])]),
+    ("using", "Using lowlvl-cli", [
+        ("Editions & Interface", [
+            "guides/introduction", "features/editions", "using/home-screen", "using/keybindings",
+            "using/themes", "using/preferences"]),
+        ("Boards & Hardware", [
+            "hardware/boards-drivers", "guides/board-hardware-essentials", "using/serial",
+            "hardware/updates", "hardware/platformio"]),
+        ("Packages & Storage", [
+            "packages/modules", "packages/creating-packages", "features/storage-cleanup",
+            "installation/developer-folder", "reference/folder-structure"]),
+        ("Diagnostics & Benchmarks", [
+            "reference/doctor", "using/sdk-errors", "features/updater-benchmarks"])]),
     ("cpp-rtos", "C/C++ & RTOS", [
         "guides/cpp-ide-guide", "guides/rtos-overview", "guides/rtos-board-catalog",
-        "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks",
-        "guides/circuit-simulator"]),
-    ("installation", "Installation", [
-        "installation/requirements", "installation/offline",
-        ("Guides", ["installation/macos", "installation/windows", "installation/linux"]),
-        "installation/install", "installation/developer-folder", "installation/components"]),
-    ("features", "lowlvl-cli Features", [
-        "features/editions", "hardware/boards-drivers", "features/storage-cleanup", "reference/doctor", "using/sdk-errors", "using/serial",
-        "using/themes", "features/updater-benchmarks", "using/home-screen", "using/keybindings",
-        "hardware/updates", "hardware/platformio", "using/preferences",
-        "packages/modules", "packages/creating-packages", "guides/embedded-examples",
-        "reference/folder-structure"]),
-    ("support", "Support", ["support/report", "support/source"]),
+        "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks"]),
+    ("support", "Support", ["support/report", "guides/updates-and-feedback"]),
     ("policy", "Policy", ["policy/privacy", "policy/terms", "policy/repository",
                           "policy/trademark", "policy/community"]),
 ]
 
-LABELS = {
-    "getting-started/navigation-guide": "How to Navigate the Wiki",
-    "reference/security": "Download & Verify",
-    "hardware/boards-drivers": "Board Detection & Hardware Setup",
-    "reference/doctor": "Interactive Environment Doctor",
-    "using/sdk-errors": "Editor, clangd LSP & Error UI",
-    "using/serial": "Serial Monitor & Braille Plotter",
-    "using/themes": "Themes, Custom TOML & Keybindings",
-    "reference/language-reference": "Arduino & C/C++ Language Reference",
-    "guides/learn-electronics": "Learn Embedded Electronics & Tutorials",
-    "guides/stm32-arm-programming": "STM32 & ARM Cortex-M Guide",
-}
+# Older pages whose topics the roadmap or the language reference covers better.
+# They keep their address and stay searchable, and point to the newer page.
+UNLISTED = ["guides/programming-guide", "guides/learn-electronics", "reference/arduino-language"]
 
 
 # Lessons are written in English only (front matter "translate: no"). Their
@@ -96,6 +96,8 @@ def paths(items):
             yield item
 
 
+BENCH = bench_values.load()
+
 CALLOUTS = {
     "NOTE": ("note", "Note", "i"),
     "TIP": ("tip", "Tip", "✓"),
@@ -110,9 +112,12 @@ class Page:
         self.group, self.group_title, self.slug = group, group_title, slug
         self.src = SRC / group / f"{slug}.md"
         text = self.src.read_text(encoding="utf-8")
-        self.meta, self.body = front_matter(text, self.src)
+        self.meta, body = front_matter(text, self.src)
+        self.body = bench_values.expand(body, BENCH)
+        # one title for the sidebar, the heading, the pager and the search
         self.title = self.meta["title"]
-        self.nav_title = self.meta.get("nav", self.title)
+        if "nav" in self.meta:
+            sys.exit(f"{self.src}: use only title, so that the sidebar and the heading agree")
         self.description = self.meta.get("description", "")
         self.path = f"{group}/{slug}/"  # relative to the wiki root
         self.translate = self.meta.get("translate", "yes") != "no"
@@ -486,7 +491,7 @@ def sidebar(pages: list[Page], current: Page | None, here: str) -> str:
                 continue
             p = by_path[item]
             cur = ' aria-current="page" class="active"' if p is current else ""
-            label = html.escape(LABELS.get(item, p.nav_title))
+            label = html.escape(p.title)
             out.append(f'<li><a href="{rel(here, p.path)}"{cur}>{label}</a></li>')
         out.append("</ul></details>")
 
@@ -538,7 +543,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
   <nav class="w-links" aria-label="Site">
     <a href="https://github.com/{REPO}" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .7a7.3 7.3 0 0 0-2.3 14.2c.36.07.5-.16.5-.35v-1.3c-2 .44-2.43-.85-2.43-.85-.33-.84-.8-1.07-.8-1.07-.65-.45.05-.44.05-.44.72.05 1.1.74 1.1.74.64 1.1 1.68.78 2.1.6.06-.47.25-.78.46-.96-1.6-.18-3.28-.8-3.28-3.57 0-.79.28-1.43.74-1.94-.08-.18-.32-.92.07-1.91 0 0 .6-.19 2 .74a6.9 6.9 0 0 1 3.64 0c1.39-.93 1.99-.74 1.99-.74.4.99.15 1.73.08 1.91.46.51.74 1.15.74 1.94 0 2.78-1.69 3.39-3.3 3.57.26.22.49.66.49 1.33v1.96c0 .2.13.42.5.35A7.3 7.3 0 0 0 8 .7Z"/></svg>GitHub</a>
     <a href="https://github.com/{REPO}/releases" rel="noopener"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 3.5a5 5 0 1 1-10 0 .75.75 0 0 1 1.5 0 3.5 3.5 0 1 0 7 0 .75.75 0 0 1 1.5 0Z"/></svg>Releases</a>
-    <a href="{site}#playground"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm5.7 6.5h-2.1a11.5 11.5 0 0 0-1.03-4.1 5.77 5.77 0 0 1 3.13 4.1ZM8 2.25c.7 0 1.65 1.8 2.05 5H5.95c.4-3.2 1.35-5 2.05-5ZM5.43 3.15A11.5 11.5 0 0 0 4.4 7.25H2.3a5.77 5.77 0 0 1 3.13-4.1ZM2.3 8.75h2.1c.1 1.5.47 2.94 1.03 4.1a5.77 5.77 0 0 1-3.13-4.1ZM8 13.75c-.7 0-1.65-1.8-2.05-5h4.1c-.4 3.2-1.35 5-2.05 5Zm2.57-.9a11.5 11.5 0 0 0 1.03-4.1h2.1a5.77 5.77 0 0 1-3.13 4.1Z"/></svg>Website</a>
+    <a href="{site}"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm5.7 6.5h-2.1a11.5 11.5 0 0 0-1.03-4.1 5.77 5.77 0 0 1 3.13 4.1ZM8 2.25c.7 0 1.65 1.8 2.05 5H5.95c.4-3.2 1.35-5 2.05-5ZM5.43 3.15A11.5 11.5 0 0 0 4.4 7.25H2.3a5.77 5.77 0 0 1 3.13-4.1ZM2.3 8.75h2.1c.1 1.5.47 2.94 1.03 4.1a5.77 5.77 0 0 1-3.13-4.1ZM8 13.75c-.7 0-1.65-1.8-2.05-5h4.1c-.4 3.2-1.35 5-2.05 5Zm2.57-.9a11.5 11.5 0 0 0 1.03-4.1h2.1a5.77 5.77 0 0 1-3.13 4.1Z"/></svg>Website</a>
     <a href="{root}"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.25A1.25 1.25 0 0 1 3.25 1h9.5A1.25 1.25 0 0 1 14 2.25v11.5A1.25 1.25 0 0 1 12.75 15h-9.5A1.25 1.25 0 0 1 2 13.75Zm1.5.25v10.5h4V2.5Zm5.5 0V13h3.5V2.5Z"/></svg>Docs</a>
     <span class="nav-divider" aria-hidden="true"></span>
     <label class="theme-select-wrap" aria-label="Color theme">
@@ -593,11 +598,11 @@ def article(page: Page, body: str, prev: Page | None, nxt: Page | None) -> str:
     here = page.path
     pn = ['<nav class="pager" aria-label="Previous and next page">']
     if prev:
-        pn.append(f'<a class="prev" href="{rel(here, prev.path)}"><span>← Previous</span><b>{html.escape(prev.nav_title)}</b></a>')
+        pn.append(f'<a class="prev" href="{rel(here, prev.path)}"><span>← Previous</span><b>{html.escape(prev.title)}</b></a>')
     else:
         pn.append("<span></span>")
     if nxt:
-        pn.append(f'<a class="next" href="{rel(here, nxt.path)}"><span>Next →</span><b>{html.escape(nxt.nav_title)}</b></a>')
+        pn.append(f'<a class="next" href="{rel(here, nxt.path)}"><span>Next →</span><b>{html.escape(nxt.title)}</b></a>')
     pn.append("</nav>")
     lead = f'<p class="lead">{inline(page.description, here, set())}</p>' if page.description else ""
     if not page.translate:
@@ -619,7 +624,7 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
         ("Installation & Developer Folder Guide", "installation/developer-folder/", "Install safely and see where tools, settings, and projects live."),
         ("Interactive Environment Doctor & Dependencies", "reference/doctor/", "Check requirements and troubleshoot your development setup."),
         ("Keybindings (macOS Cmd / Windows & Linux Ctrl)", "using/keybindings/", "Navigate the terminal workspace with platform-aware shortcuts."),
-        ("FAQ, Performance & Troubleshooting", "getting-started/why/", "Learn what lowlvl-cli does and find help for common issues."),
+        ("FAQ, Performance & Troubleshooting", "getting-started/faq/", "Learn what lowlvl-cli does and find help for common issues."),
     ]
     cards_html = "".join(
         f'<a class="welcome-card" href="{href}"><span>{html.escape(label)}</span>'
@@ -634,13 +639,13 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
         '<h1>Welcome to the lowlvl-cli Wiki</h1>'
         '<p class="lead">Fast, lightweight Arduino &amp; C/C++ development in your terminal.</p>'
         '<div class="welcome-actions">'
-        '<a class="welcome-cta" href="getting-started/quick-start/">Getting Started <span aria-hidden="true">→</span></a>'
+        '<a class="welcome-cta" href="getting-started/quick-start/">Quick Start <span aria-hidden="true">→</span></a>'
         '<a class="welcome-cta secondary" href="../#playground">Website &amp; Playground</a>'
         f'<a class="welcome-cta secondary" href="https://github.com/{REPO}">GitHub</a>'
         '</div></div>'
         '<img src="../assets/lowlvl-logo.svg" alt="LOWLVL-CLI wordmark" class="welcome-logo">'
         '</section>'
-        '<h2 id="getting-started">Getting Started</h2>'
+        '<h2 id="start-here">Start Here</h2>'
         f'<div class="welcome-grid">{cards_html}</div>'
         f'<div class="welcome-intro">{intro}</div>'
         '<button type="button" class="home-search" data-open-search><span class="ic" aria-hidden="true">⌕</span>'
@@ -649,21 +654,28 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
     )
     return layout(title=meta["title"], description=meta.get("description", ""), here="", pages=pages,
                   current=None, article=art, toc=[
-                      (2, "overview", "Documentation"), (2, "getting-started", "Getting Started"), *r.toc
+                      (2, "overview", "Documentation"), (2, "start-here", "Start Here"), *r.toc
                   ]), r.sections
 
 
 # --------------------------------------------------------------------------- build
 def build() -> dict[Path, str]:
     pages = [Page(path.split("/")[0], gt, path.split("/")[1]) for _, gt, items in NAV for path in paths(items)]
+    listed = len(pages)
+    pages += [Page(path.split("/")[0], "Learning Roadmap", path.split("/")[1]) for path in UNLISTED]
     known = {p.path for p in pages}
+    if len(known) != len(pages):
+        sys.exit("a page is in the navigation twice")
+    sources = {f"{f.parent.name}/{f.stem}/" for f in SRC.glob("*/*.md")}
+    if sources != known:
+        sys.exit(f"not in the navigation: {', '.join(sorted(sources - known))}")
     files: dict[Path, str] = {}
     index = []
     for k, p in enumerate(pages):
         r = Renderer(p, known)
         body = r.render(p.body)
-        prev = pages[k - 1] if k > 0 else None
-        nxt = pages[k + 1] if k + 1 < len(pages) else None
+        prev = pages[k - 1] if 0 < k < listed else None
+        nxt = pages[k + 1] if k + 1 < listed else None
         files[OUT / p.group / p.slug / "index.html"] = layout(
             title=p.title, description=plain(p.description), here=p.path, pages=pages, current=p,
             article=article(p, body, prev, nxt), toc=r.toc)
@@ -676,7 +688,10 @@ def build() -> dict[Path, str]:
     files[OUT / "index.html"], _ = home(pages, known)
     check_fragments(files)
     files[OUT / "search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
-    return {p: content.replace("https://manuelrdev.github.io/lowlvl-cli/", "$SITE/") for p, content in files.items()}
+    files = {p: content.replace("https://manuelrdev.github.io/lowlvl-cli/", "$SITE/") for p, content in files.items()}
+    for path in (ROOT / "website/index.html", ROOT / "README.md"):
+        files[path] = bench_values.fill(path.read_text(encoding="utf-8"), BENCH)
+    return files
 
 
 def check_fragments(files: dict[Path, str]) -> None:
@@ -719,7 +734,7 @@ def main() -> int:
             return 1
         print(f"wiki up to date ({len(files)} files)")
         return 0
-    print(f"wrote {len(stale)} of {len(files)} files to {OUT.relative_to(ROOT)}/")
+    print(f"wrote {len(stale)} of {len(files)} files")
     return 0
 
 

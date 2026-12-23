@@ -1,6 +1,5 @@
 ---
-title: Create a local package
-nav: Create a local package
+title: Create a Local Package
 description: Review the code before running it. A checksum verifies file contents. Packages run with your permissions.
 ---
 ```text

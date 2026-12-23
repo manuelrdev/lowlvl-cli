@@ -1,6 +1,5 @@
 ---
-title: Keybindings (macOS / Windows / Linux)
-nav: Keybindings
+title: Keybindings
 description: Every important shortcut, why some keys have two versions, how to use Cmd on macOS, and how to change keys.
 ---
 ![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.png)

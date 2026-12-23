@@ -1,6 +1,5 @@
 ---
 title: Library & Package Manager
-nav: Library & Package Manager
 description: One tab for Arduino libraries, lowlvl-cli packages and third-party board support. Every install asks first.
 ---
 ![Library & Package Manager with the Libraries section and the Details pane](screenshots/libraries.png)

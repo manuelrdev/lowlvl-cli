@@ -1,6 +1,5 @@
 ---
-title: Braille Plotter step by step
-nav: Braille Plotter lab
+title: Braille Plotter Lab
 description: Send clean samples to the terminal, inspect channels and measure timing, dips and noise.
 ---
 ## First trace without wiring

@@ -1,6 +1,5 @@
 ---
-title: How Updates & Bug Reports Work
-nav: Updates & bug reports
+title: Updates & Feedback
 description: The three kinds of update, what happens on each system, and how to attach useful logs to a GitHub report.
 ---
 ## Three kinds of update

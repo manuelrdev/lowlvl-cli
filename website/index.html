@@ -107,7 +107,7 @@
         <h3><a href="wiki/installation/requirements/">System Requirements</a></h3>
         <p translate="no">macOS 12+ (Apple Silicon / Intel) · Windows 10/11 x64 · Linux x86_64 / arm64 (glibc / musl)</p>
         <p>64-bit CPU and a standard terminal. No GPU required. Allow 64 MB free RAM, preferably 256 MB with clangd, and about 15 MB of disk space plus toolchains.</p>
-        <p>On Apple Silicon, the v1.4.2 app is 11.42 MB, or 68.62 MB with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.</p>
+        <p>On Apple Silicon, the app is <span translate="no"><!--b:cli-binary-->12.0 MB<!--/b--></span>, or <span translate="no"><!--b:cli-with-tools-->71.9 MB<!--/b--></span> with arduino-cli and arduino-fwuploader. Board packages and compilers can add several GB.</p>
       </aside>
     </div>
   </div>
@@ -122,7 +122,7 @@
       <h3 translate="no">lowlvl-cli</h3>
       <p class="ed-tag">Terminal edition</p>
       <ul><li>Runs in any terminal: local, SSH, tmux, a Raspberry Pi console</li>
-        <li>About 9 MB of RAM at idle on macOS (measured)</li>
+        <li>About <span translate="no"><!--b:cli-rss-->11.1 MB<!--/b--></span> of RAM at idle on macOS (measured)</li>
         <li>Static Linux builds, no desktop session needed</li></ul>
       <div class="ed-links"><a class="btn ed-dl" data-repo-link="/releases/download/v1.4.2/lowlvl-cli-1.4.2-aarch64-apple-darwin.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.4.2/lowlvl-cli-1.4.2-aarch64-apple-darwin.tar.gz" translate="no">macOS Apple Silicon</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.4.2/lowlvl-cli-1.4.2-x86_64-apple-darwin.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.4.2/lowlvl-cli-1.4.2-x86_64-apple-darwin.tar.gz" translate="no">macOS Intel</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.4.2/lowlvl-cli-1.4.2-x86_64-pc-windows-msvc.zip" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.4.2/lowlvl-cli-1.4.2-x86_64-pc-windows-msvc.zip" translate="no">Windows x64</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.4.2/lowlvl-cli-1.4.2-x86_64-unknown-linux-musl.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.4.2/lowlvl-cli-1.4.2-x86_64-unknown-linux-musl.tar.gz" translate="no">Linux x86_64</a><a class="btn ed-dl" data-repo-link="/releases/download/v1.4.2/lowlvl-cli-1.4.2-aarch64-unknown-linux-musl.tar.gz" href="https://github.com/manuelrdev/lowlvl-cli/releases/download/v1.4.2/lowlvl-cli-1.4.2-aarch64-unknown-linux-musl.tar.gz" translate="no">Linux arm64</a></div>
     </article>
@@ -283,7 +283,7 @@
   <h2 id="public-test-title">Public test: try it and tell us</h2>
   <p class="sub">Install lowlvl-cli, plug in a board and report what works and what does not.</p>
   <div class="grid">
-    <article><h3>Learn</h3><p><a href="wiki/guides/introduction/">Introduction</a> · <a href="wiki/guides/programming-guide/">Programming guide</a> · <a href="wiki/guides/board-hardware-essentials/">Hardware essentials</a> · <a href="wiki/guides/braille-plotter/">Baud rate &amp; plotter</a></p></article>
+    <article><h3>Learn</h3><p><a href="wiki/getting-started/quick-start/">Quick Start</a> · <a href="wiki/roadmap/start/">Learning Roadmap</a> · <a href="wiki/guides/circuit-simulator/">Circuit Simulator</a> · <a href="wiki/guides/board-hardware-essentials/">Hardware Essentials</a></p></article>
     <article><h3>Try</h3><p>Upload Blink, open the Serial Monitor and the Braille Plotter, then unplug the board and see what changes.</p></article>
     <article><h3>Report</h3><p><a href="https://github.com/manuelrdev/lowlvl-cli/issues/new?template=bug_report.yml">Bug report</a> · <a href="https://github.com/manuelrdev/lowlvl-cli/issues/new?template=board_compatibility.yml">Board compatibility</a> · <a href="https://github.com/manuelrdev/lowlvl-cli/issues/new?template=feature_request.yml">Feature request</a> · <a href="wiki/guides/updates-and-feedback/">Where logs are</a></p></article>
   </div>
@@ -412,22 +412,24 @@ error = { color = "#ff5c6c", bold = true }</code></pre><button class="copy" type
   </div>
   <p class="note">We only compare what each project publishes. We don't publish RAM or startup numbers for other tools: measure on your own machine if you need them.</p>
 
-  <h3 class="boards-h" id="v12-bench">v1.2.0 on a MacBook Pro (Apple M-series, macOS)</h3>
-  <p class="note">Measured on the author's machine with the v1.2.0 release builds, December 2026. Estimated rows are labelled.</p>
+  <h3 class="boards-h" id="v12-bench">Measured on a MacBook Pro</h3>
+  <p class="note" translate="no"><!--b:machine-->v1.4.2 · 2026-12-23 · Apple M2 Pro · 16 GB · macOS 27.3<!--/b--></p>
   <div class="table-wrap"><table class="bench-table">
     <thead><tr><th>What</th><th translate="no">lowlvl-cli</th><th translate="no">lowlvl-desktop</th><th>Source</th></tr></thead>
     <tbody>
-      <tr><td>Binary size</td><td translate="no">11.2 MB</td><td translate="no">11.6 MB</td><td>Measured</td></tr>
-      <tr><td>Idle memory (RSS)</td><td translate="no">9 MB</td><td>—</td><td>Measured</td></tr>
-      <tr><td>Idle memory footprint, 1280×720 window</td><td>—</td><td translate="no">61 MB</td><td>Measured</td></tr>
-      <tr><td>Idle memory footprint, 1920×1080 window</td><td>—</td><td translate="no">84 MB</td><td>Measured</td></tr>
-      <tr><td>Idle CPU</td><td translate="no">0.0 %</td><td translate="no">0.0–0.6 %</td><td>Measured</td></tr>
+      <tr><td>Binary size</td><td translate="no"><!--b:cli-binary-->12.0 MB<!--/b--></td><td translate="no"><!--b:desktop-binary-->12.4 MB<!--/b--></td><td>Measured</td></tr>
+      <tr><td>Download size</td><td translate="no"><!--b:cli-archive-->5.9 MB<!--/b--></td><td translate="no"><!--b:desktop-archive-->6.2 MB<!--/b--></td><td>Measured</td></tr>
+      <tr><td>Idle memory (RSS)</td><td translate="no"><!--b:cli-rss-->11.1 MB<!--/b--></td><td>—</td><td>Measured</td></tr>
+      <tr><td>Idle memory footprint, 1280×720 window</td><td>—</td><td translate="no"><!--b:desktop-small-->121 MB (2560×1440 px)<!--/b--></td><td>Measured</td></tr>
+      <tr><td>Idle memory footprint, 1920×1080 window</td><td>—</td><td translate="no"><!--b:desktop-large-->148 MB (3024×1654 px)<!--/b--></td><td>Measured</td></tr>
+      <tr><td>Idle CPU</td><td translate="no"><!--b:cli-cpu-->0.3 %<!--/b--></td><td translate="no"><!--b:desktop-cpu-->1.1–1.5 %<!--/b--></td><td>Measured</td></tr>
       <tr><td>GPU APIs used</td><td>None (text)</td><td>None (CPU framebuffer)</td><td>By design</td></tr>
-      <tr><td>Startup to first painted frame</td><td>see chart above</td><td translate="no">195 ms (2560×1600)</td><td>Measured</td></tr>
-      <tr><td>Disk: Arduino data before cleanup</td><td colspan="2" translate="no">31.4 GB (11.1 + 20.3)</td><td>Measured</td></tr>
-      <tr><td>Disk: reclaimable with <code>lowlvl-cli clean --all --arduino-ide</code></td><td colspan="2" translate="no">18.6 GB</td><td>Measured (dry run)</td></tr>
+      <tr><td>Startup to first painted frame</td><td translate="no"><!--b:cli-start-->10.0 ms (p95 10.9 ms)<!--/b--></td><td translate="no"><!--b:desktop-start-->182 ms (p95 196 ms, 2560×1600 px)<!--/b--></td><td>Measured</td></tr>
+      <tr><td>Arduino data on this Mac</td><td colspan="2" translate="no"><!--b:disk-total-->13.1 GB (6.4 + 6.7)<!--/b--></td><td>Measured</td></tr>
+      <tr><td>Disk: reclaimable with <code>lowlvl-cli clean --all --arduino-ide</code></td><td colspan="2" translate="no"><!--b:disk-reclaim-->38 MB<!--/b--></td><td>Measured (dry run)</td></tr>
     </tbody>
   </table></div>
+  <p class="note">The laptop's screen is smaller than a 1920×1080 window, so macOS shrinks it. This Mac was cleaned before, so little is left to reclaim. <a href="wiki/features/updater-benchmarks/">All results and methods</a></p>
   <h3 class="boards-h">Hardware tiers</h3>
   <div class="table-wrap"><table class="bench-table">
     <thead><tr><th>Machine</th><th translate="no">lowlvl-cli</th><th translate="no">lowlvl-desktop</th><th>Source</th></tr></thead>

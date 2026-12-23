@@ -1,5 +1,5 @@
 ---
-title: Navigation Guide
+title: How to Navigate the Wiki
 description: How this wiki is organized, how to search it, and where to go when you're stuck.
 ---
 ![Open Preferences for themes, diagnostics and updates. Press F to filter recent projects.](screenshots/home.png)
@@ -8,15 +8,16 @@ Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then 
 
 ## Finding your way around
 
-The wiki has five sections, in the order most people need them:
+The wiki has six sections, in the order most people need them:
 
 | Section | Read it when |
 |---|---|
-| [Getting Started](wiki:getting-started/why) | you want to know what lowlvl-cli is and get a first sketch running |
-| [Installation](wiki:installation/install) | you're installing, moving or repairing lowlvl-cli |
-| [lowlvl-cli Features](wiki:using/home-screen) | you want to learn the windows, keys, errors, serial tools and themes |
-| [Support](wiki:support/report) | Get help with setup or report a problem. |
-| [Policy](wiki:policy/privacy) | Read about privacy, licensing and community rules. |
+| [Start Here](wiki:getting-started/quick-start) | you want to install lowlvl-cli and get a first sketch running |
+| [Learning Roadmap](wiki:roadmap/start) | you want to learn electronics and firmware step by step |
+| [Using lowlvl-cli](wiki:guides/introduction) | you want to learn the windows, keys, boards, packages and diagnostics |
+| [C/C++ & RTOS](wiki:guides/cpp-ide-guide) | you build C/C++ programs or use FreeRTOS, Zephyr, QNX or VxWorks |
+| [Support](wiki:support/report) | you want to report a bug or find the logs |
+| [Policy](wiki:policy/privacy) | you want to read about privacy, licensing and community rules |
 
 The left sidebar lists every page; click a section name to open or close it. The page you're on is highlighted. On a phone, the **☰** button opens the sidebar. On wide screens, **On this page** on the right lists the sections of the current page and follows along as you scroll.
 

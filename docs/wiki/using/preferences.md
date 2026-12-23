@@ -1,6 +1,5 @@
 ---
-title: Workspace preferences
-nav: Workspace preferences
+title: Workspace Preferences
 description: Preferences opens on the left. Use ↑ and ↓ to browse, → to enter settings and ← to return. Press Enter or Space, or click to change a value. Press / to search.
 ---
 ```text

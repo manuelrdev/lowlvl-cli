@@ -1,6 +1,5 @@
 ---
-title: C/C++ IDE Guide
-nav: C/C++ IDE (CMake, clangd, Debugger)
+title: C/C++ IDE (CMake, clangd, Debugger)
 description: Write, build, run and debug native C and C++ programs in lowlvl-cli, from a single file to a CMake project with clangd and an integrated GDB/LLDB debugger.
 ---
 lowlvl-cli is a complete C/C++ IDE for programs that run on your computer. You don't need a board. Code Studio shows **[Mode: C++20 · CMake]** (or similar) in the toolbar for these projects, and ▶ Run and Debug are always available.

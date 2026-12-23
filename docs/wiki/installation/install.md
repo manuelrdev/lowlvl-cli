@@ -1,13 +1,12 @@
 ---
 title: Step-by-Step Install
-nav: Step-by-Step Install
 description: Install lowlvl-cli on macOS (Apple Silicon and Intel), Windows and Linux (CachyOS/Arch, Fedora, Ubuntu/Debian), with one command or by hand.
 ---
 ## Before you start
 
 - **Time:** about 2 minutes, plus downloads. Windows takes longer the first time because it fetches a full C/C++ toolchain (424 MB).
 - **Rights:** no administrator rights are needed. On Linux, one optional step uses `sudo`, and only after showing you the exact command and asking.
-- **Disk:** about 30 MB for lowlvl-cli and the board tools; board cores add 100 MB to 1 GB each, installed later as you need them.
+- **Disk:** about 75 MB for lowlvl-cli and the board tools; board cores add 100 MB to 1 GB each, installed later as you need them.
 
 The one-line installer is the easiest route. It puts everything in one [Developer folder](wiki:installation/developer-folder), installs the [required components](wiki:installation/components), verifies each download's SHA-256, and finishes by running the Environment Doctor.
 

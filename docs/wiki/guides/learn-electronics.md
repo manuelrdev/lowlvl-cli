@@ -1,8 +1,10 @@
 ---
 title: Learn Embedded Electronics & Tutorials
-nav: Learn Embedded Electronics & Tutorials
 description: Sensors and actuators, Ohm's law, pull-ups, PWM and five step-by-step tutorials from Blink to an I2C scanner.
 ---
+> [!TIP] Learning from the start?
+> The [Learning Roadmap](wiki:roadmap/start) teaches these topics step by step, with exercises that check your work. This page stays as a quick read.
+
 How a microcontroller senses and controls the world, the few formulas you really need, and five tutorials that build on each other. The [Arduino Learn hub](https://docs.arduino.cc/learn/) goes further into each topic.
 
 ## Inputs, outputs and the microcontroller

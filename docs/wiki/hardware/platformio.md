@@ -1,6 +1,5 @@
 ---
 title: PlatformIO Migration
-nav: PlatformIO Migration
 description: Open PlatformIO projects in lowlvl-cli, convert platformio.ini to lowlvl.toml, or keep building with PlatformIO.
 ---
 ## Three choices

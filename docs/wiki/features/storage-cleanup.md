@@ -1,6 +1,5 @@
 ---
-title: My Boards and Storage & Cleanup
-nav: My Boards & Storage Cleanup
+title: My Boards & Storage Cleanup
 description: Keep a list of the boards you own, and remove board packages, old versions and caches that none of them need.
 ---
 Board packages are large. An ESP32 core alone can install compilers and SDKs for a dozen chips, and every update keeps the old version. lowlvl-cli can show what uses the space and remove what you don't need.
@@ -57,4 +56,4 @@ After every core, library or package install, lowlvl-cli runs `arduino-cli cache
 
 ## Example
 
-On one Mac with 31.4 GB of Arduino data (11.1 GB for lowlvl-cli and 20.3 GB for the Arduino IDE), `lowlvl-cli clean --all --arduino-ide --dry-run` found 18.6 GB to reclaim: 6.5 GB of installer archives, 6.4 GB of older versions, 0.9 GB of unused platforms and 4.8 GB of ESP32 chip SDKs.
+Before its first cleanup, with v1.2.0, one Mac had 31.4 GB of Arduino data (11.1 GB for lowlvl-cli and 20.3 GB for the Arduino IDE). There, `lowlvl-cli clean --all --arduino-ide --dry-run` found 18.6 GB to reclaim: 6.5 GB of installer archives, 6.4 GB of older versions, 0.9 GB of unused platforms and 4.8 GB of ESP32 chip SDKs.

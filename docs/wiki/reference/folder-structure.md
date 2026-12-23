@@ -1,33 +1,22 @@
 ---
-title: Developer folder and source tree
-nav: Developer folder and source tree
-description: Keep sketches and configuration backed up. Some directories appear only after first use.
+title: Source Code Layout
+description: What each folder of the lowlvl-cli source repository holds, for contributors.
 ---
-```text
-LOWLVL_HOME = ~/Developer/lowlvl-cli  |  C:\Developer\lowlvl-cli
-├── bin/                     lowlvl-cli, arduino-cli
-├── config/config.toml       settings, recent projects
-├── themes/                  custom TOML palettes
-├── packages/
-│   ├── installed.toml       managed IDs → SHA-256
-│   └── <id>/                package.toml + tool.py
-├── benchmark/               local measurement reports
-├── sketches/                Arduino and native projects
-│   └── libraries/           shared Arduino libraries
-├── arduino-data/            Arduino CLI configuration, cores, indexes
-├── toolchains/              optional cross compilers
-├── tools/                   external utilities
-├── cache/                   temporary downloads
-├── logs/                    local diagnostics
-└── installed-manifest.toml  installer file inventory
+This is the repository you get when you [build from source](wiki:support/source). For the folder an installed lowlvl-cli uses, see [Where Files Live](wiki:installation/developer-folder).
 
+```text
 lowlvl-cli-src/
 ├── Cargo.toml + Cargo.lock  workspace and pinned dependencies
 ├── src/                     CLI entry point
 ├── crates/
 │   ├── lowlvl-core/         configuration, lexer, keymap
 │   ├── lowlvl-engine/       builds, serial, tool discovery
-│   └── lowlvl-tui/          Ratatui workspace and input
+│   ├── lowlvl-tui/          Ratatui workspace and input
+│   ├── lowlvl-desktop/      the same IDE in its own window
+│   ├── lowlvl-sim-core/     circuit solver and processor cores
+│   ├── lowlvl-sim/          circuit simulator window
+│   └── lowlvl-learn/        exercise checker of the roadmap
+├── learn/                   roadmap exercises and solutions
 ├── packages/                optional tool sources
 ├── docs/wiki/               Markdown articles
 ├── docs/assets/             terminal captures

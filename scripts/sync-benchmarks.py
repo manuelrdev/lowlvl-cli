@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Validate private measurements. Only explicitly reviewed JSON enters the site."""
+"""Validate private measurements. Only explicitly reviewed JSON enters the site.
+
+website/assets/benchmarks.json is the one source of every number on the website,
+in the wiki and in the README. scripts/build-wiki.py writes them into the pages.
+"""
 import argparse
 import datetime
 import hashlib
@@ -18,7 +22,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "docs/benchmarks"
 SITE = ROOT / "website/assets/benchmarks.json"
-WIKI = ROOT / "docs/wiki/features/updater-benchmarks.md"
+EDITIONS = LOGS / "editions-macos-arm64.json"
 METRICS = "first_frame_ms fresh_process_ms ram_home_mb ram_monitor_open_mb idle_cpu_pct".split()
 FIELDS = set(METRICS + ("schema os_family os_version arch cpu_model cpu_logical_cores gpu_model "
                         "ram_total_gb storage_type lowlvl_version build_profile measured_date_utc "
@@ -131,37 +135,13 @@ def main():
     catalog = {"measurements": public, "releases": releases() if args.release else json.loads((ROOT / "scripts/release-sizes.json").read_text()),
                "arduino": {"macos":["macOS_arm64.dmg",198369391],"windows":["Windows_64bit.exe",160327776],
                            "linux":["Linux_64bit.AppImage",205407957]}, "arduino_version":"2.3.11"}
-    rows = ["| `OS / CPU` | `GPU` | `RAM (GiB)` | `Storage` | `Version / UTC` |",
-            "|---|---|---|---|---|"]
-    metrics = ["| `OS` | `First frame (ms)` | `p95 (ms)` | `Monitor RAM (MB)` | `Binary (MB)` | `Download (MB) / release` |",
-               "|---|---|---|---|---|---|"]
-    for key in TARGETS:
-        d = public.get(key)
-        asset = catalog["releases"].get(key)
-        archive = f"`{asset['size']/1e6:.2f} · v{asset['version']}`" if asset else "—"
-        if not d:
-            rows.append(f"| `{key}` | Pending local run | — | — | — |")
-            metrics.append(f"| `{key}` | Pending local run | — | — | — | {archive} |")
-            continue
-        if d["download_bytes"]:
-            archive = f"`{d['download_bytes']/1e6:.2f} · v{d['lowlvl_version']}`"
-        platform = key if d["os_version"] == "Unknown" else f"{key} {d['os_version']}"
-        cpu = f"{platform} · {d['cpu_model']} ({d['cpu_logical_cores']} logical)"
-        gpu = "—" if d["gpu_model"] == "Unknown" else f"`{d['gpu_model']}`"
-        storage = "—" if d["storage_type"] == "Unknown" else f"`{d['storage_type']}`"
-        ram = f"{d['ram_total_gb']:.2f}" if d["ram_total_gb"] else "—"
-        rows.append(f"| `{cpu}` | {gpu} | {ram} | {storage} | `v{d['lowlvl_version']} · {d['measured_date_utc']}` |")
-        monitor = d["ram_monitor_open_mb"]
-        rss = f"{monitor['median']:.2f}" if monitor else "—"
-        frame = d["first_frame_ms"]
-        metrics.append(f"| `{key}` | {frame['median']:.2f} | {frame['p95']:.2f} | {rss} | {d['binary_mb']:.2f} | {archive} |")
-    doc = WIKI.read_text(encoding="utf8").split("\n| `OS / CPU`")[0].rstrip()
-    doc += "\n\n" + "\n".join(rows) + "\n\n" + "\n".join(metrics) + "\n"
-    for path,text in ((WIKI,doc),(SITE,json.dumps(catalog,indent=2,ensure_ascii=False)+"\n")):
-        if args.check:
-            require(path.read_text(encoding="utf8") == text, "Stale benchmark output")
-        else:
-            path.write_text(text,encoding="utf8")
+    catalog["editions"] = json.loads(EDITIONS.read_text(encoding="utf8"))
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", catalog["editions"]["lowlvl_version"]), "Invalid version")
+    text = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
+    if args.check:
+        require(SITE.read_text(encoding="utf8") == text, "Stale benchmark output")
+    else:
+        SITE.write_text(text, encoding="utf8")
     print(f"Validated benchmarks. {len(public)} approved records.")
 
 

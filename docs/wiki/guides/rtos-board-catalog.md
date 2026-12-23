@@ -1,6 +1,5 @@
 ---
-title: RTOS Board Catalog
-nav: RTOS Board Catalog & MMU Rule
+title: RTOS Board Catalog & MMU Rule
 description: Which boards run FreeRTOS, Zephyr, QNX and VxWorks in lowlvl-cli, and why QNX and VxWorks need a processor with an MMU.
 ---
 The catalog ships inside lowlvl-cli (`assets/catalog/rtos-boards.json`), so it works offline. Browse it in **RTOS Manager → Board Catalog**:

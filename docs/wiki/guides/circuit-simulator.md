@@ -1,6 +1,5 @@
 ---
-title: Circuit Simulator (lowlvl-sim)
-nav: Circuit Simulator
+title: Circuit Simulator
 description: lowlvl-sim, the companion circuit and microcontroller simulator: breadboard, schematic, PCB and oscilloscope views, the ATmega328P core, Fritzing part import and the link to lowlvl-cli.
 ---
 **lowlvl-sim** is a separate desktop program that ships next to lowlvl-cli. You build a circuit on a breadboard, flash it from lowlvl-cli with `Ctrl+U`, and watch LEDs, motors, displays and an oscilloscope react. Its output reaches the Serial Monitor and Plotter in lowlvl-cli as if it came from a real board. Everything runs on your computer, without a GPU or internet connection.
