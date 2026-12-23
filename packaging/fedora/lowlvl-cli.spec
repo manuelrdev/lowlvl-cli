@@ -4,12 +4,13 @@
 # access during builds"). Not a Fedora-guidelines package: crates are not
 # split out as separate RPMs; their licenses ship in THIRD_PARTY_LICENSES.md.
 Name:           lowlvl-cli
-Version:        0.3.0
+Version:        1.5.0
 Release:        1%{?dist}
 Summary:        Ultra-lightweight keyboard-driven terminal IDE for Arduino and C/C++
 License:        Apache-2.0 AND MIT AND (Apache-2.0 OR MIT) AND BSD-3-Clause AND ISC AND Unicode-3.0
 URL:            https://github.com/manuelrdev/lowlvl-cli
 Source0:        %{url}/archive/refs/tags/v%{version}/%{name}-%{version}.tar.gz
+# Source0 SHA-256: 1e25afad0629e34e738a5ce07392bcfb10fc633697ca7ae72e5979ec127a4c07 (rendered from the tagged source archive).
 
 BuildRequires:  cargo >= 1.89
 BuildRequires:  rust >= 1.89
@@ -44,5 +45,5 @@ install -Dpm0644 scripts/60-lowlvl-arduino.rules %{buildroot}%{_udevrulesdir}/60
 %{_udevrulesdir}/60-lowlvl-arduino.rules
 
 %changelog
-* Fri Dec 18 2026 Emanuel Ramos - 0.3.0-1
-- Release 0.3.0
+* Wed Dec 23 2026 Emanuel Ramos - 1.5.0-1
+- Release 1.5.0

@@ -357,4 +357,36 @@ mod tests {
         assert!(b.compile().await.is_err());
         assert!(output.parent().unwrap().is_dir());
     }
+
+    /// Build and run one file the way the IDE does, with the compiler of this
+    /// computer (skipped when there is none).
+    #[tokio::test]
+    async fn a_single_file_builds_and_runs_on_a_fresh_install() {
+        let tools = crate::toolchain::detect(&Default::default()).await;
+        let Some(compiler) = HostCompiler::pick(&tools, "auto") else {
+            return;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("average.cpp");
+        std::fs::write(
+            &source,
+            "#include <cstdio>\nint main() { std::printf(\"average %d\\n\", 15 / 3); }\n",
+        )
+        .unwrap();
+        let output = crate::cpp::single_file_output(&dir.path().join("home"), &source);
+        let b = HostBuild {
+            compiler,
+            sources: vec![source],
+            output,
+            std: Some("c++17".into()),
+            flags: crate::cpp::single_file_flags("-O0"),
+            include_dirs: vec![],
+        };
+        let r = b.compile().await.unwrap();
+        let exe = r
+            .exe
+            .unwrap_or_else(|| panic!("{}", r.output.stderr_lossy()));
+        let out = ToolCommand::new(exe).run().await.unwrap();
+        assert_eq!(out.stdout_lossy().trim(), "average 5");
+    }
 }

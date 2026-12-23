@@ -661,15 +661,27 @@ mod tests {
     fn running_after_a_long_pause_starts_at_once() {
         let dir = tempfile::tempdir().unwrap();
         let (etx, _erx) = mpsc::channel();
-        let r = Runner::spawn(catalog(), dir.path().into(), etx, Box::new(|| {}));
+        // Read each frame on the simulation thread. Polling from here can miss
+        // the first one on a busy computer.
+        let view = Arc::new(std::sync::OnceLock::<Arc<Mutex<View>>>::new());
+        let first = Arc::new(Mutex::new(None));
+        let (seen, time) = (view.clone(), first.clone());
+        let notify = move || {
+            if let Some(v) = seen.get().map(|v| v.lock().unwrap())
+                && v.running
+            {
+                time.lock().unwrap().get_or_insert(v.time);
+            }
+        };
+        let r = Runner::spawn(catalog(), dir.path().into(), etx, Box::new(notify));
+        assert!(view.set(r.view.clone()).is_ok());
         r.send(Cmd::SetProject(uno_project()));
         r.send(Cmd::Speed(0.01));
-        let g = wait_view(&r, "the project", |v| v.generation > 0).generation;
+        wait_view(&r, "the project", |v| v.generation > 0);
         std::thread::sleep(Duration::from_millis(300));
         r.send(Cmd::Run);
-        let v = wait_view(&r, "the first frame", |v| v.generation > g);
-        assert!(v.running);
-        assert_eq!(v.time, 0.0, "the pause was simulated");
+        wait_view(&r, "simulated time", |v| v.time > 0.0);
+        assert_eq!(*first.lock().unwrap(), Some(0.0), "the pause was simulated");
     }
 
     #[test]

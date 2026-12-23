@@ -897,6 +897,7 @@ impl App {
                         }
                     }
                 }
+                self.lsp_after_build();
                 // give a port released for an upload back to the monitor
                 self.restore_handoff();
                 self.follow_up(outcome.follow);

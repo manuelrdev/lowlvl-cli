@@ -7,6 +7,12 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- A new FreeRTOS or Zephyr project no longer opens with false errors such as *FreeRTOS.h file not found*. The editor waits for the first build, then reads the settings that the build has written. CMake projects also pick them up after the first build, without reopening.
+- Windows: the FreeRTOS simulator project no longer asks for an output buffer that Windows does not allow.
+- Homebrew: the formula installs the current version again. Its checksums were placeholders.
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

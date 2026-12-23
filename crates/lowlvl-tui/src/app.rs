@@ -4592,6 +4592,30 @@ esac
         assert_eq!(a.desk.rtos.view, Some((1060.0, 1100.0)));
     }
 
+    #[test]
+    fn an_rtos_project_needs_a_build_before_clangd_can_judge_it() {
+        use lowlvl_core::project_mode::RtosKind;
+        use lowlvl_core::rtos::Catalog;
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        assert_eq!(a.missing_database(), None);
+        let board = Catalog::bundled().get("freertos_posix").unwrap();
+        lowlvl_engine::rtos::create_project(dir.path(), "sim", RtosKind::Freertos, board, false)
+            .unwrap();
+        lowlvl_engine::cpp::create_cmake_project(dir.path(), "hello", "c++20", false).unwrap();
+        for (name, before) in [("sim", Some(true)), ("hello", Some(false))] {
+            let root = dir.path().join(name);
+            let (project, _) = lowlvl_engine::project::Project::detect(&root).unwrap();
+            a.env_name = None;
+            a.project = Some(project);
+            assert_eq!(a.missing_database(), before, "{name}");
+            let build = root.join("build/debug");
+            std::fs::create_dir_all(&build).unwrap();
+            std::fs::write(build.join("compile_commands.json"), "[]").unwrap();
+            assert_eq!(a.missing_database(), None, "{name}");
+        }
+    }
+
     #[tokio::test]
     async fn guided_learning_opens_a_lesson_as_a_project() {
         let dir = tempfile::tempdir().unwrap();

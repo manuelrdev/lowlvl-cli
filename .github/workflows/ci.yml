@@ -112,6 +112,56 @@ jobs:
             fi
           done
 
+  lessons:
+    name: guided learning + FreeRTOS (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core update-index && arduino-cli core install arduino:avr
+        shell: bash
+      - run: cargo build --locked
+      - name: lowlvl-cli learn, with real builds
+        shell: bash
+        run: scripts/test-learn.sh target/debug/lowlvl-cli
+      - name: FreeRTOS simulator project builds and reports its tasks
+        shell: bash
+        run: |
+          home="$RUNNER_TEMP/rtos"
+          if command -v cygpath > /dev/null; then home=$(cygpath -m "$home"); fi
+          mkdir -p "$home"
+          LOWLVL_NET_TEST="$home" cargo test --locked -p lowlvl-engine --lib freertos_simulator -- --nocapture
+
+  homebrew:
+    name: Homebrew formula (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and test the released version
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          brew tap-new --no-git ci/lowlvl
+          mkdir -p "$(brew --repository ci/lowlvl)/Formula"
+          cp Formula/lowlvl-cli.rb "$(brew --repository ci/lowlvl)/Formula/"
+          brew install ci/lowlvl/lowlvl-cli
+          brew test ci/lowlvl/lowlvl-cli
+          "$(brew --prefix)/bin/lowlvl-cli" learn list
+
   learn:
     name: learning roadmap (every solution passes, no starter does)
     runs-on: ubuntu-latest

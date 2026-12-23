@@ -1,42 +1,42 @@
 {
   "macos-arm64": {
-    "name": "lowlvl-cli-1.4.2-aarch64-apple-darwin.tar.gz",
-    "version": "1.4.2",
-    "digest": "1a88b6152ef4d3da039f5e91db298cf70e562bf20e27256d19ed67581c0da00a",
+    "name": "lowlvl-cli-1.5.0-aarch64-apple-darwin.tar.gz",
+    "version": "1.5.0",
+    "digest": "8c37ab25ba270d2096b84132de6310554a2948b0c6d25c392521dba8b35af4a5",
     "target": "aarch64-apple-darwin",
-    "size": 5887641,
-    "binary_bytes": 11959184
+    "size": 5981513,
+    "binary_bytes": 12157952
   },
   "macos-x64": {
-    "name": "lowlvl-cli-1.4.2-x86_64-apple-darwin.tar.gz",
-    "version": "1.4.2",
-    "digest": "c2a24f9a4c708e9b131b0d5308e6c155269b48c72c215b031d30ff9aaa8caf79",
+    "name": "lowlvl-cli-1.5.0-x86_64-apple-darwin.tar.gz",
+    "version": "1.5.0",
+    "digest": "8e0ea5e7bc0b6428d72cf13dcfca72f19a2184c9a17c1c8126cf2d0c117eca49",
     "target": "x86_64-apple-darwin",
-    "size": 6375359,
-    "binary_bytes": 13927968
+    "size": 6474040,
+    "binary_bytes": 14178640
   },
   "linux-x64": {
-    "name": "lowlvl-cli-1.4.2-x86_64-unknown-linux-musl.tar.gz",
-    "version": "1.4.2",
-    "digest": "4ae7c59e82448d9d59c69552989abacad9f7683fbff74b7bf00192084717f4f0",
+    "name": "lowlvl-cli-1.5.0-x86_64-unknown-linux-musl.tar.gz",
+    "version": "1.5.0",
+    "digest": "9c42597752457742378634477b63bae9d2ce4ae630b9a81c02190e283b800ecf",
     "target": "x86_64-unknown-linux-musl",
-    "size": 6491118,
-    "binary_bytes": 14669768
+    "size": 6590595,
+    "binary_bytes": 14919688
   },
   "linux-arm64": {
-    "name": "lowlvl-cli-1.4.2-aarch64-unknown-linux-musl.tar.gz",
-    "version": "1.4.2",
-    "digest": "ca644fbd975f03fd727754fc1bfac6f18b41ac2a0c2b7d37b28a39a1c2c16536",
+    "name": "lowlvl-cli-1.5.0-aarch64-unknown-linux-musl.tar.gz",
+    "version": "1.5.0",
+    "digest": "523ebd479d413c1cab96c7216128bef2f2887e9136ee4e77396e2980396b3681",
     "target": "aarch64-unknown-linux-musl",
-    "size": 5897577,
-    "binary_bytes": 11613608
+    "size": 5988307,
+    "binary_bytes": 11810280
   },
   "windows-x64": {
-    "name": "lowlvl-cli-1.4.2-x86_64-pc-windows-msvc.zip",
-    "version": "1.4.2",
-    "digest": "96fed7d4202838002aca005ae5e9c394887d3c5b3d55368128e2814964b2fb98",
+    "name": "lowlvl-cli-1.5.0-x86_64-pc-windows-msvc.zip",
+    "version": "1.5.0",
+    "digest": "dbde6d3d92aa1da2755215eda85f6e87e021977afbfc14737c45877d5d68184f",
     "target": "x86_64-pc-windows-msvc",
-    "size": 6172964,
-    "binary_bytes": 15400960
+    "size": 6280559,
+    "binary_bytes": 15710208
   }
 }

@@ -35,6 +35,11 @@ pub struct LspState {
     client: LspClient,
     root: PathBuf,
     pub ready: bool,
+    /// An RTOS project that was never built: clangd cannot find the kernel's
+    /// headers yet, so its errors would be false.
+    unbuilt: bool,
+    /// `compile_commands.json` was missing when clangd started.
+    no_database: bool,
     docs: Vec<OpenDoc>,
     pending: HashMap<u64, Instant>,
 }
@@ -68,6 +73,33 @@ impl App {
             .as_ref()?
             .path("clangd")
             .map(Path::to_path_buf)
+    }
+
+    /// `Some(is RTOS)` when CMake or west has not written the project's
+    /// `compile_commands.json` yet; `None` when it is there or not needed.
+    pub(crate) fn missing_database(&self) -> Option<bool> {
+        let project = self.project.as_ref()?;
+        let (_, env) = project.env(self.env_name.as_deref())?;
+        let dir = match env.kind {
+            EnvKind::Cmake => lowlvl_engine::cpp::cmake_build_dir(
+                &project.root,
+                env.preset.as_deref().unwrap_or("debug"),
+            ),
+            EnvKind::West => project.root.join("build"),
+            _ => return None,
+        };
+        let rtos = project
+            .manifest
+            .as_ref()
+            .is_some_and(|m| m.project.rtos.is_some());
+        (!dir.join("compile_commands.json").is_file()).then_some(rtos)
+    }
+
+    /// After a build: let clangd read the file that the build has written.
+    pub(crate) fn lsp_after_build(&mut self) {
+        if self.lsp.as_ref().is_some_and(|l| l.no_database) && self.missing_database().is_none() {
+            self.lsp_restart();
+        }
     }
 
     /// (Re)start clangd for the current project and environment.
@@ -191,12 +223,15 @@ impl App {
                 }
             }
         });
+        let missing = self.missing_database();
         match LspClient::start(clangd, root, &args, etx) {
             Ok(client) => {
                 self.lsp = Some(LspState {
                     client,
                     root: root.to_path_buf(),
                     ready: false,
+                    unbuilt: missing == Some(true),
+                    no_database: missing.is_some(),
                     docs: Vec::new(),
                     pending: HashMap::new(),
                 });
@@ -223,7 +258,9 @@ impl App {
                 }
             }
             LspEvent::Diagnostics { path, diagnostics } => {
-                let Some(l) = &self.lsp else { return };
+                let Some(l) = self.lsp.as_ref().filter(|l| !l.unbuilt) else {
+                    return;
+                };
                 let mapped: Option<(PathBuf, Vec<Diagnostic>)> =
                     match l.docs.iter().find(|d| d.doc_path == path) {
                         Some(OpenDoc {

@@ -439,7 +439,12 @@ static void monitor_task( void * arg )
 
 int main( void )
 {
+#ifdef _WIN32
+    /* Windows has no line buffering */
+    setvbuf( stdout, NULL, _IONBF, 0 );
+#else
     setvbuf( stdout, NULL, _IOLBF, 0 );
+#endif
     samples = xQueueCreate( 8, sizeof( int ) );
     xTaskCreate( sensor_task, "sensor", STACK_WORDS, NULL, 2, NULL );
     xTaskCreate( logger_task, "logger", STACK_WORDS, NULL, 1, NULL );
@@ -1077,9 +1082,6 @@ mod net_tests {
         let Some(home) = std::env::var_os("LOWLVL_NET_TEST").map(PathBuf::from) else {
             return;
         };
-        if cfg!(windows) {
-            return;
-        }
         let tools = crate::cpp::portable_tools(std::env::consts::OS, std::env::consts::ARCH);
         for t in &tools {
             crate::cpp::install_portable(t, &home, |_, _| {})
@@ -1100,7 +1102,13 @@ mod net_tests {
         .freertos()
         .unwrap();
         assert_eq!(sdk.version.as_deref(), Some(FREERTOS_VERSION));
-        let board = Catalog::bundled().get("freertos_posix").unwrap();
+        let board = Catalog::bundled()
+            .get(if cfg!(windows) {
+                "freertos_win32"
+            } else {
+                "freertos_posix"
+            })
+            .unwrap();
         let projects = home.join("projects");
         std::fs::create_dir_all(&projects).unwrap();
         let _ = std::fs::remove_dir_all(projects.join("sim"));
@@ -1136,7 +1144,7 @@ mod net_tests {
         let inter = ToolCommand::new(&exe).spawn_interactive(tx).unwrap();
         let mut table = TaskTable::default();
         let mut tl = lowlvl_core::rtos::trace::Timeline::default();
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
         while let Ok(Some(ev)) = tokio::time::timeout_at(deadline, rx.recv()).await {
             if let ProcEvent::Stdout(l) = ev {
                 table.feed(&l);
