@@ -19,7 +19,7 @@
   <p><a href="https://github.com/manuelrdev/lowlvl-cli/releases/latest">All files, SHA-256 checksums, and release notes</a></p>
 </div>
 
-## Public test (v1.4.2): try it and report feedback
+## Public test (v1.5.0): try it and report feedback
 
 Thanks for testing lowlvl-cli. Install it with one command (see [Quick install](#quick-install)), plug in a board, and tell us what works and what does not.
 

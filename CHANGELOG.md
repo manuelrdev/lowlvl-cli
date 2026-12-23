@@ -7,9 +7,11 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-23
+
 ### Added
 
-- **Learning Roadmap:** ten levels from Ohm's law to your own firmware, with a wiki page for each level. The new `lowlvl` program (`crates/lowlvl-learn`) creates exercise files, checks answers and opens the next level. All ten levels are complete with 69 exercises: electricity and the multimeter, oscilloscopes and datasheets, binary and C, pointers and memory, Arduino, bare-metal programming, serial buses and sensor drivers, RISC-V assembly, startup code and scheduling, and a thermostat firmware as the final project. `lowlvl` is built from source for now. The lesson and exercise texts use the CC BY-NC-SA 4.0 license.
+- **Learning Roadmap:** ten levels from Ohm's law to your own firmware, with a wiki page for each level. The new `lowlvl` program (`crates/lowlvl-learn`) creates exercise files, checks answers and opens the next level. All ten levels are complete with 69 exercises: electricity and the multimeter, oscilloscopes and datasheets, binary and C, pointers and memory, Arduino, bare-metal programming, serial buses and sensor drivers, RISC-V assembly, startup code and scheduling, and a thermostat firmware as the final project. The lesson and exercise texts use the CC BY-NC-SA 4.0 license.
 - The installers can add `lowlvl`: `--with-learn` on macOS and Linux, `-WithLearn` on Windows, or the add-ons menu. Each release has a `lowlvl-learn` archive for all platforms.
 - `lowlvl open` shows the circuit of an exercise in lowlvl-sim, also when the simulator is installed as a macOS app.
 - lowlvl-sim: SPI devices, the ATmega328P watchdog timer and an RV32I processor core in the simulation engine. They are available to the exercise checker, not in the simulator window yet.
@@ -591,7 +593,23 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.2...v1.5.0
+[1.4.2]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.1...v1.4.2
+[1.4.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.2.2...v1.3.0
+[1.2.2]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.5.0...v1.0.0
+[0.5.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.5...v0.4.0
+[0.3.5]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v0.1.1...v0.2.0
