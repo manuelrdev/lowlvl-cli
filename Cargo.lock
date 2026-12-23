@@ -1630,7 +1630,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lowlvl-cli"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "clap",
  "lowlvl-core",
@@ -1643,7 +1643,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-core"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "directories",
  "proptest",
@@ -1656,7 +1656,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-desktop"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "arboard",
  "clap",
@@ -1676,7 +1676,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-engine"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "flate2",
  "lowlvl-core",
@@ -1697,7 +1697,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-learn"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "clap",
  "lowlvl-core",
@@ -1710,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-sim"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "ab_glyph",
  "bytemuck",
@@ -1734,7 +1734,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-sim-core"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "flate2",
  "getrandom 0.4.4",
@@ -1748,7 +1748,7 @@ dependencies = [
 
 [[package]]
 name = "lowlvl-tui"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "getrandom 0.4.4",
  "lowlvl-core",

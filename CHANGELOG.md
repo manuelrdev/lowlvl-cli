@@ -7,6 +7,8 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-23
+
 ### Added
 
 - **Learning Roadmap: 32 new exercises, 101 in total.** Many start with an empty desk or a failed device instead of a finished circuit: bench labs, blank-desk designs, fault finding, C and C++ drivers, and a capstone at the end of every level. If you had already finished a level, its new exercises have to be passed before the next level opens again. Your earlier results stay.
@@ -608,7 +610,8 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.0...v1.4.1
