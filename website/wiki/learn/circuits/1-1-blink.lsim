@@ -1,0 +1,149 @@
+{
+  "format": "lowlvl-sim/1",
+  "name": "Lesson 1.1 Blink",
+  "parts": [
+    {
+      "uid": 1,
+      "part": "arduino-uno-r3",
+      "x": 0.0,
+      "y": 0.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 2,
+      "part": "breadboard-830",
+      "x": 34.0,
+      "y": 1.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 5,
+      "part": "led",
+      "x": 49.0,
+      "y": 9.0,
+      "rot": 2,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "color": "red"
+      }
+    },
+    {
+      "uid": 6,
+      "part": "resistor",
+      "x": 50.0,
+      "y": 14.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "ohms": "220"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "uid": 3,
+      "a": {
+        "uid": 1,
+        "pin": "GND"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "TN1"
+      },
+      "bends": [
+        [
+          11.0,
+          -1.5
+        ],
+        [
+          38.0,
+          -1.5
+        ]
+      ],
+      "color": "Black"
+    },
+    {
+      "uid": 4,
+      "a": {
+        "uid": 2,
+        "pin": "TN2"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "BN2"
+      },
+      "bends": [],
+      "color": "Black"
+    },
+    {
+      "uid": 7,
+      "a": {
+        "uid": 1,
+        "pin": "D13"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "A13"
+      },
+      "bends": [
+        [
+          12.0,
+          -0.5
+        ],
+        [
+          31.0,
+          -0.5
+        ],
+        [
+          31.0,
+          23.0
+        ],
+        [
+          49.0,
+          23.0
+        ]
+      ],
+      "color": "Yellow"
+    },
+    {
+      "uid": 8,
+      "a": {
+        "uid": 2,
+        "pin": "A18"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "BN15"
+      },
+      "bends": [],
+      "color": "Black"
+    }
+  ],
+  "notes": [
+    {
+      "uid": 9,
+      "x": 0.0,
+      "y": 25.0,
+      "w": 30.0,
+      "h": 5.0,
+      "text": "1. In lowlvl-cli, open the Blink example and press Ctrl+U.\n2. Watch D13 switch the LED on and off."
+    },
+    {
+      "uid": 10,
+      "x": 34.0,
+      "y": 25.0,
+      "w": 30.0,
+      "h": 5.0,
+      "text": "D13 = 5 V when HIGH, 0 V when LOW.\nR1 = 220 Ω keeps the LED near 12 mA. Its limit here is 30 mA."
+    }
+  ],
+  "next_uid": 11
+}

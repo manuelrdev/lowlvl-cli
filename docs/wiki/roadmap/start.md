@@ -6,6 +6,8 @@ The roadmap teaches embedded systems in ten levels. Each level has one lesson an
 
 It is a free learning tool for students. The lessons and exercises use the CC BY-NC-SA 4.0 license, so they may not be used commercially.
 
+If you have never written a sketch, begin with [Guided Learning](wiki:learn). Its lessons take 5 to 10 minutes each and link to the matching levels here.
+
 ## Get started
 
 Install `lowlvl` together with the circuit simulator:

@@ -1,0 +1,149 @@
+{
+  "format": "lowlvl-sim/1",
+  "name": "Lesson 2.1 Potentiometer",
+  "parts": [
+    {
+      "uid": 1,
+      "part": "arduino-uno-r3",
+      "x": 0.0,
+      "y": 0.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 2,
+      "part": "potentiometer",
+      "x": 38.0,
+      "y": 8.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 6,
+      "part": "scope-probe",
+      "x": 39.0,
+      "y": 8.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "channel": "1"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "uid": 3,
+      "a": {
+        "uid": 1,
+        "pin": "GND2"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "2"
+      },
+      "bends": [
+        [
+          14.0,
+          22.0
+        ],
+        [
+          30.0,
+          22.0
+        ],
+        [
+          30.0,
+          4.0
+        ],
+        [
+          40.0,
+          4.0
+        ]
+      ],
+      "color": "Black"
+    },
+    {
+      "uid": 4,
+      "a": {
+        "uid": 1,
+        "pin": "A0"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "W"
+      },
+      "bends": [
+        [
+          19.0,
+          23.0
+        ],
+        [
+          31.0,
+          23.0
+        ],
+        [
+          31.0,
+          5.0
+        ],
+        [
+          39.0,
+          5.0
+        ]
+      ],
+      "color": "Yellow"
+    },
+    {
+      "uid": 5,
+      "a": {
+        "uid": 1,
+        "pin": "5V"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "1"
+      },
+      "bends": [
+        [
+          13.0,
+          24.0
+        ],
+        [
+          32.0,
+          24.0
+        ],
+        [
+          32.0,
+          6.0
+        ],
+        [
+          38.0,
+          6.0
+        ]
+      ],
+      "color": "Red"
+    }
+  ],
+  "notes": [
+    {
+      "uid": 7,
+      "x": 0.0,
+      "y": 25.5,
+      "w": 30.0,
+      "h": 5.0,
+      "text": "analogRead(A0) turns 0-5 V into 0-1023.\nPrint it with Serial.println at 9600 baud."
+    },
+    {
+      "uid": 8,
+      "x": 34.0,
+      "y": 18.0,
+      "w": 28.0,
+      "h": 6.4,
+      "text": "10 kΩ between 5 V and GND. A0 reads the wiper.\nPress Run and drag the knob; CH1 follows."
+    }
+  ],
+  "next_uid": 9
+}

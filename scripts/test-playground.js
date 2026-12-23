@@ -6,6 +6,7 @@
 "use strict";
 globalThis.window = globalThis;
 globalThis.document = { readyState: "complete", getElementById: () => null };
+const fs = require("fs"), path = require("path");
 require(require("path").join(__dirname, "..", "website", "assets", "playground.js"));
 const { lex, parse, makeVM, CompileError, RuntimeError, EXAMPLES } = window.lowlvlPlayground;
 function run(src, simMs, opts = {}) {
@@ -72,4 +73,61 @@ void loop() { delay(1000); }`, 10);
 check("language features", r.serial === "2.75\n3\n3.50\nFF\nt=42\n8\neight\n44\n127\n0\n", JSON.stringify(r.serial));
 const t0 = Date.now(); r = run("unsigned long n = 0; void setup(){} void loop(){ n++; if (n == 200000) Serial.println(n); }", 1e9);
 check("busy loop speed (200k iterations, < 20 s even on slow CI)", r.serial.includes("200000") && Date.now() - t0 < 20000, (Date.now() - t0) + " ms");
+
+// Each lab: its starting sketch must not reach the goal, the lesson's solution must.
+const labs = (() => {
+  const window = {}, off = { getElementById: () => null };
+  new Function("window", "document", "location", "localStorage", "URLSearchParams", "CustomEvent",
+    fs.readFileSync(path.join(__dirname, "../website/assets/labs.js"), "utf8"))(
+    window, off, { search: "", href: "https://x.test/", origin: "https://x.test", pathname: "/" }, { getItem: () => null }, URLSearchParams, class {});
+  return window.lowlvlLab.all;
+})();
+function reaches(lab, src, { press = null, sweep = false } = {}) {
+  const goal = lab.goal();
+  let hit = false, t = 0, line = "", held = 0;
+  const say = (event) => { hit = goal({ at: t, ...event }) || hit; };
+  const pressed = () => (press !== null && t % press[1] >= press[0] && t % press[1] < press[0] + 200 ? 1 : 0);
+  const board = {
+    now: () => t, pinMode() {}, tone() {}, serialBegin() {},
+    digitalWrite(pin, v) { say({ type: "pin", pin, value: v ? 1 : 0 }); },
+    analogWrite(pin, value) { say({ type: "pwm", pin, value }); },
+    digitalRead(pin) {
+      const now = pin === 2 ? pressed() : 0;
+      if (now !== held) { held = now; say({ type: "button", value: now }); }
+      return pin === 2 ? 1 - now : 1;
+    },
+    analogRead() { const value = sweep ? Math.min(1023, t / 4) : 600; say({ type: "analog", pin: 0, value, plotter: true }); return value; },
+    serialWrite(s) {
+      line += s;
+      for (let i; (i = line.indexOf("\n")) >= 0; line = line.slice(i + 1)) say({ type: "serial", line: line.slice(0, i) });
+    },
+  };
+  say({ type: "run" });
+  const vm = makeVM(parse(lex(src)), board);
+  for (let n = 0; t < 20000 && !hit && n < 5e6; n++) { const r = vm.next(); if (r.done) break; t += r.value > 0 ? r.value : 0.05; }
+  return hit;
+}
+// The studio calls the interpreter's "sensor" example "potentiometer".
+const starter = (id) => EXAMPLES[labs[id].example.replace("potentiometer", "sensor")].code;
+const lessonDir = path.join(__dirname, "../docs/wiki/learn");
+for (const [id, how] of Object.entries({
+  "1-1-blink": {}, "2-2-serial": {}, "4-1-pwm": {}, "1-4-sos-beacon": { press: [1000, 15000] },
+})) {
+  const md = fs.readFileSync(path.join(lessonDir, id + ".md"), "utf8");
+  const solution = md.match(/```cpp title="Solution"\n([\s\S]*?)```/)[1];
+  check(`lab ${id}: starter does not reach the goal`, !reaches(labs[id], starter(id), how));
+  check(`lab ${id}: solution reaches the goal`, reaches(labs[id], solution, how));
+}
+for (const [id, how] of Object.entries({ "1-3-button": { press: [500, 1000] }, "2-1-potentiometer": { sweep: true }, "2-3-plotter": { sweep: true } })) {
+  check(`lab ${id}: not reached without the learner`, !reaches(labs[id], starter(id)));
+  check(`lab ${id}: reached with the pin or knob`, reaches(labs[id], starter(id), how));
+}
+check("lab 0-1-choose-your-lab: reached by the first run", reaches(labs["0-1-choose-your-lab"], EXAMPLES.blink.code));
+check("lab 3-2-diagnostics: the solution compiles", (() => {
+  parse(lex(fs.readFileSync(path.join(lessonDir, "3-2-diagnostics.md"), "utf8").match(/title="Solution"\n([\s\S]*?)```/)[1])); return true;
+})());
+// The build checks each lesson; this checks that the site offers a lab for each browser lesson.
+const course = JSON.parse(fs.readFileSync(path.join(__dirname, "../website/wiki/learn/manifest.json"), "utf8")).modules.flatMap((m) => m.lessons);
+check("every browser lesson has a lab", course.filter((x) => x.playground_example).every((x) =>
+  labs[x.id] && labs[x.id].example === x.playground_example && labs[x.id].page === `wiki/${x.slug}`));
 process.exit(fail ? 1 : 0);

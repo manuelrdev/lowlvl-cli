@@ -107,6 +107,7 @@ int main() {
 
 ## Where to next
 
+- Learn step by step, with short lessons: [Guided Learning](wiki:learn)
 - Learn the windows and the Home screen: [Home Screen & Workspaces](wiki:using/home-screen)
 - Every shortcut, and Cmd keys on macOS: [Keybindings](wiki:using/keybindings)
 - Make errors look the way you like: [C/C++ SDK & Error Warnings](wiki:using/sdk-errors)

@@ -447,6 +447,7 @@ int main() {
     S.diags = d;
     S.live = [];
     S.verified = !d.length;
+    window.lowlvlLab.event({ type: "verify", ok: S.verified });
     if (!quiet) {
       setWin(2);
       renderDiags(d.length ? "" : S.ex.kind === "cpp" ? `${S.ex.file}: no errors (browser check; the IDE runs clang++)` : `Verify: ${S.ex.file} compiles (browser check)`);
@@ -530,6 +531,7 @@ int main() {
       rememberView();
     }
     S.win = n;
+    window.lowlvlLab.event({ type: "window", win: n });
     if(n===6) collapsed=false;
     for (const b of tabs) b.setAttribute("aria-selected", String(Number(b.dataset.win) === n));
     for (const w of root.querySelectorAll(".t-win")) w.hidden = Number(w.dataset.win) !== n;
@@ -1133,7 +1135,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
     if(id==="rtos-new"){const b=rtosRows()[rtos];if(b){modeOverride=b.rtos.some(r=>r.os==="zephyr"&&r.status!=="unsupported")?"zephyr":"freertos";$("console").textContent="✓ "+t("New RTOS Project")+" · "+b.name+" · ["+modeBadge()+"]";}}
     if(id.startsWith("lib-")&&Number.isInteger(i)) lib=i;
     if(id.startsWith("preset-")){marked.clear();presets[i].forEach(j=>marked.add(j));pkg=presets[i][0];}
-    if(id.startsWith("check-")) doctor=i;
+    if(id.startsWith("check-")) {doctor=i;window.lowlvlLab.event({type:"doctor"});}
     if(id.startsWith("task-")) task=i;
     if(id.startsWith("bit-")) word=(word^(1<<i))>>>0;
     if(id.startsWith("theme-")) { $("st-theme").value=String(i); applyTheme(THEMES[i]); }
@@ -1470,6 +1472,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
       const line = S.partial.slice(0, nl).replace(/\r$/, "");
       S.partial = S.partial.slice(nl + 1);
       serialPush(line);
+      window.lowlvlLab.event({ type: "serial", line });
       plotLine(line);
     }
     if (S.partial.length > 2000) { serialPush(S.partial); S.partial = ""; }
@@ -1493,6 +1496,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
     renderSerial(true);
     clearTimeout(S.panicT);
     S.panicT = setTimeout(() => {
+      window.lowlvlLab.event({ type: "panic" });
       serialPush("decoded backtrace:", "note");
       for (const l of ["  0x400d1a2c: readSensor() at xiao_esp32s3_temp.ino:18", "  0x400d1b05: loop() at xiao_esp32s3_temp.ino:27", "  0x400e3a1d: loopTask(void*) at cores/esp32/main.cpp:74"]) serialPush(l, "dec");
       serialPush("(the IDE does this with the board's addr2line and the .elf from your last build)", "note");
@@ -1858,7 +1862,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
     now: () => S.vt,
     pinMode(p, m) { S.pins.set(p, { mode: m, v: 0 }); },
     digitalWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.v = v ? 1 : 0; delete s.pwm; S.pins.set(p, s); if (S.running) pinEvent(p, v); },
-    analogWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.pwm = v; s.v = v > 0 ? 1 : 0; S.pins.set(p, s); },
+    analogWrite(p, v) { const s = S.pins.get(p) || { mode: 1 }; s.pwm = v; s.v = v > 0 ? 1 : 0; S.pins.set(p, s); lab.event({ type: "pwm", pin: p, value: v }); },
     digitalRead(p) { if (p === 2) return S.button ? 0 : 1; const s = S.pins.get(p); return s ? s.v : 0; },
     analogRead(p) {
       if (p !== 14) return 300 + Math.round(Math.random() * 20);
@@ -1920,7 +1924,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
 
   let runToken = 0;
   function run(opts) {
-    const show = !(opts && opts.quiet);
+    const show = S.shown = !(opts && opts.quiet);
     if (!verify(!show)) { if (!show) verify(false); return; }
     stop(true);
     const token = ++runToken;
@@ -1972,6 +1976,7 @@ Update : ${esc(t("simulated board (virtual)"))}</pre><p>${esc(t("Ctrl+U flashes 
     }
     S.running = true;
     lab.start(S.ex.id);
+    if (S.shown) lab.event({ type: "run" });
     S.wall0 = performance.now();
     $("st-run").disabled = false;
     $("st-stop").disabled = false;

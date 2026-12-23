@@ -115,7 +115,7 @@ async function verifyTranslationPage(browser, origin, prefix, pageName, viewport
     if (isWiki) {
       const groups = page.locator(".sidebar details");
       const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT,"assets","i18n",lang+".json")));
-      const labels = ["Start Here","Installation","Learning Roadmap","Electronics Foundations & Bench Mastery","Digital Logic & Embedded C/C++","Microcontrollers & Arduino","Interfacing & Protocols","Processors & RISC-V","Firmware Architecture & Capstone","Reference & Extra Labs","Using lowlvl-cli","Editions & Interface","Boards & Hardware","Packages & Storage","Diagnostics & Benchmarks","C/C++ & RTOS","Support","Policy"];
+      const labels = ["Start Here","Installation","Guided Learning","Ready to Build","First Signals (Digital I/O)","Sensing & Live Telemetry","Real-World Embedded Workflows","Signals, Memory & Hardware Design","Advanced Systems","Learning Roadmap","Electronics Foundations & Bench Mastery","Digital Logic & Embedded C/C++","Microcontrollers & Arduino","Interfacing & Protocols","Processors & RISC-V","Firmware Architecture & Capstone","Reference & Extra Labs","Using lowlvl-cli","Editions & Interface","Boards & Hardware","Packages & Storage","Diagnostics & Benchmarks","C/C++ & RTOS","Support","Policy"];
       assert.equal(await groups.count(), labels.length);
       await groups.evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
       assert.deepEqual(await page.locator(".sidebar summary").allTextContents(), labels.map(s => bundle.strings[s]));
@@ -151,8 +151,9 @@ async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
   const keys = await page.evaluate(() => window.lowlvlI18n.keys());
   assert.ok(keys.length > 10, `${route}: expected translatable text, found ${keys.length} strings`);
   assert.ok(codeBefore.length > 0, `${route}: expected code blocks`);
-  // Roadmap lessons stay in English in every language.
-  const lesson = /roadmap\/level-/.test(route) ? await page.locator(".lesson").innerText() : null;
+  // Lessons stay in English in every language.
+  const prose = () => page.locator("#content [lang=en]").evaluateAll((els) => els.map((el) => el.textContent));
+  const lesson = /roadmap\/level-|learn\/\d/.test(route) ? await prose() : null;
 
   for (const lang of LANGUAGES.filter((code) => code !== "en")) {
     const bundle = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "assets", "i18n", `${lang}.json`), "utf8"));
@@ -166,7 +167,8 @@ async function verifyWikiCoverage(browser, origin, prefix, route, viewport) {
     assert.equal(await page.title(), bundle.strings[titleBefore], `${route}: ${lang} title not translated`);
     assert.deepEqual(await codeText(), codeBefore, `${route}: ${lang} changed a code block`);
     if (lesson !== null) {
-      assert.equal(await page.locator(".lesson").innerText(), lesson, `${route}: ${lang} changed an English-only lesson`);
+      assert.ok(lesson.length);
+      assert.deepEqual(await prose(), lesson, `${route}: ${lang} changed an English-only lesson`);
       assert.ok(await page.locator(".english-only").isVisible(), `${route}: ${lang} does not say that the lesson is in English`);
     }
   }
@@ -777,6 +779,151 @@ async function verifyLabs(browser, origin, prefix) {
   ]);
 }
 
+async function verifyLearn(browser, origin, prefix) {
+  const hub = `${origin}${prefix}/wiki/learn/`;
+  const open = async (url) => {
+    const page = await browser.newPage();
+    page.failures = watchErrors(page);
+    await page.goto(url);
+    await page.waitForFunction(() => window.lowlvlI18n);
+    return page;
+  };
+  const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem("lowlvl_learn_v1")));
+
+  await Promise.all([
+    (async () => { // Progress: complete, continue, undo, resume, export, reset, import.
+      const page = await open(hub);
+      assert.equal(await page.locator("#learn-start").evaluate(a => a.href), `${hub}0-1-choose-your-lab/`);
+      assert.ok(!await page.locator("#learn-resume").isVisible());
+      await page.locator("#learn-start").click();
+      await page.waitForURL(`${hub}0-1-choose-your-lab/`);
+      await page.locator("[data-check]").first().check();
+      await page.getByLabel("Circuit Simulator").check();
+      await page.reload();
+      assert.ok(await page.locator("[data-check]").first().isChecked(), "the checklist is remembered");
+      assert.ok(await page.locator('[name="learn-mode"][value="sim"]').isChecked());
+      assert.equal(await page.locator('[role=tab][aria-selected="true"]').textContent(), "Simulator");
+      await page.locator(".lesson-done").click();
+      await page.waitForURL(`${hub}0-2-install-and-doctor/`);
+      const mode = page.locator('[data-store] > .tab-list [aria-selected="true"]');
+      assert.equal(await mode.textContent(), "Simulator", "the next lesson opens with the same choice");
+      await page.locator('[data-store] > .tab-list [data-tab="hardware"]').click();
+      assert.equal(await page.evaluate(() => localStorage.getItem("lowlvl-wiki-tab")), null, "the OS tabs have their own memory");
+      assert.ok(await page.locator('.sidebar a[data-lesson="0-1-choose-your-lab"] .tick').evaluate(el => !el.hidden));
+      assert.ok(await page.locator('.sidebar a[data-lesson="0-2-install-and-doctor"] .tick').evaluate(el => el.hidden));
+
+      await page.goto(hub);
+      assert.ok(!await page.locator("#learn-start").isVisible());
+      assert.match(await page.locator("#learn-resume").textContent(), /0\.2/);
+      assert.equal(await page.locator(".resume progress").evaluate(el => el.value), 1);
+      assert.equal(await page.locator('[data-module="0"] progress').evaluate(el => el.value), 1);
+      assert.ok(await page.locator('[name="learn-mode"][value="hardware"]').isChecked());
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#learn-export").click()]);
+      const file = fs.readFileSync(await download.path());
+      await page.locator("#learn-reset").click();
+      await page.locator("#learn-reset-no").click();
+      assert.ok((await saved(page)).lessons["0-1-choose-your-lab"], "Keep it keeps it");
+      await page.locator("#learn-reset").click();
+      await page.locator("#learn-reset-yes").click();
+      assert.equal(await saved(page), null);
+      assert.ok(await page.locator("#learn-start").isVisible());
+      const load = buffer => page.locator("#learn-file").setInputFiles({ name: "p.json", mimeType: "application/json", buffer });
+      await load(Buffer.from('{"version":1,"lessons":"x","checks":[1]}'));
+      await page.locator('[data-say="imported"]').waitFor();
+      assert.deepEqual((await saved(page)).lessons, {}, "a damaged file adds nothing");
+      await load(Buffer.from("<b>no</b>"));
+      await page.locator('[data-say="bad"]').waitFor();
+      await load(file);
+      await page.locator("#learn-resume").waitFor();
+      assert.ok((await saved(page)).lessons["0-1-choose-your-lab"]);
+
+      await page.goto(`${hub}0-1-choose-your-lab/`);
+      assert.ok(!await page.locator(".lesson-done").isVisible());
+      await page.locator(".lesson-undo").click();
+      assert.ok(await page.locator(".lesson-done").isVisible());
+      assert.deepEqual((await saved(page)).lessons, {});
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => { // Quiz feedback, predictions, and damaged storage.
+      const page = await open(`${hub}1-1-blink/`);
+      await page.evaluate(() => localStorage.setItem("lowlvl_learn_v1", '{"labs":null,"lessons":[7],"checks":{"1-1-blink":"x"}}'));
+      await page.reload();
+      const answers = page.locator(".quiz input");
+      for (let i = 0; i < await answers.count(); i++) {
+        await answers.nth(i).check();
+        const why = page.locator(".quiz .why:visible");
+        assert.equal(await why.count(), 1);
+        assert.match(await why.textContent(), i === 0 ? /Correct/ : /Not quite/);
+      }
+      const answer = page.locator(".predict details > div");
+      assert.ok(!await answer.isVisible());
+      await page.getByText("Check your prediction").click();
+      assert.ok(await answer.isVisible());
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => { // The hub in every language.
+      const page = await open(hub);
+      const keys = await page.evaluate(() => window.lowlvlI18n.keys());
+      for (const lang of LANGUAGES.filter(code => code !== "en")) {
+        const { strings } = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "assets", "i18n", `${lang}.json`), "utf8"));
+        assert.deepEqual(keys.filter(key => !(key in strings)), []);
+        await setLanguage(page, lang);
+        for (const width of [375, 1280]) { await page.setViewportSize({ width, height: 900 }); await checkWidth(page); }
+        assert.equal(await page.title(), strings["Guided Learning · lowlvl-cli Wiki"]);
+      }
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => { // Search: kinds, filters and the keyboard.
+      const page = await open(`${origin}${prefix}/wiki/`);
+      await page.locator("#search-open").click();
+      await page.locator("#search-q").fill("serial");
+      await page.locator(".r-kind").first().waitFor();
+      for (const [button, wanted] of [["lesson", /^Lesson$/], ["reference", /^Reference$/], ["howto", /^(How-To|Support)$/]]) {
+        await page.locator(`.search-kinds [data-kind="${button}"]`).click();
+        const tags = await page.locator(".r-kind").allTextContents();
+        assert.ok(tags.length > 0 && tags.every(tag => wanted.test(tag)), `${button}: ${tags}`);
+      }
+      await page.locator("#search-q").focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      assert.equal(await page.locator('.search-kinds [aria-pressed="true"]').textContent(), "All");
+      await page.keyboard.press("Shift+Tab");
+      assert.ok(await page.locator("#search-q").evaluate(el => el === document.activeElement));
+      assert.deepEqual(page.failures, []);
+      await page.close();
+    })(),
+    (async () => { // The labs that work without a running sketch.
+      const lab = async (id, act) => {
+        const page = await open(`${hub}${id}/`);
+        await page.locator('a[href*="lesson="]').click();
+        await page.locator("#lab-bar").waitFor();
+        await page.waitForFunction(() => window.lowlvlI18n);
+        assert.ok(!await page.locator("#lab-done").isVisible());
+        await act(page);
+        await page.locator("#lab-done").waitFor({ state: "visible", timeout: 10000 });
+        assert.equal(await page.locator("#lab-return").evaluate(a => a.href), `${hub}${id}/`);
+        assert.deepEqual(page.failures, []);
+        await page.close();
+      };
+      const tab = (page, n) => page.locator(`#st-tabs [data-win="${n}"]`).click();
+      await Promise.all([
+        lab("0-3-navigation", async page => { for (const n of [2, 3, 4, 5, 6, 1]) await tab(page, n); }),
+        lab("3-2-diagnostics", async page => {
+          const verify = async () => { await page.locator("#st-verify").click(); await page.keyboard.press("Enter"); };
+          await verify();
+          const code = page.locator("#st-code");
+          await code.fill((await code.inputValue()).replace("pinMode(LED_BUILTIN, OUTPUT)", "pinMode(LED_BUILTIN, OUTPUT);"));
+          await verify();
+        }),
+        lab("3-4-backtrace", async page => { await tab(page, 3); await page.locator("#st-panic").click(); }),
+      ]);
+    })(),
+  ]);
+}
+
 async function checkComparison(page, measurements) {
   const track = page.locator("#bench-track");
   const section = page.locator("#benchmarks");
@@ -895,13 +1042,13 @@ async function main() {
       await verifyCrossNavigation(browser, origin, prefix);
       await verifyThemeSwitch(browser, origin, prefix);
       await verifyInstallCard(browser, origin, prefix);
-      await verifyLabs(browser, origin, prefix);
-      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/serial/", "/wiki/using/home-screen/", "/wiki/using/preferences/", "/wiki/packages/modules/", "/wiki/packages/creating-packages/", "/wiki/guides/embedded-examples/", "/wiki/reference/folder-structure/"]) {
+      await Promise.all([verifyLabs(browser, origin, prefix), verifyLearn(browser, origin, prefix)]);
+      for (const route of ["/wiki/", "/wiki/reference/doctor/", "/wiki/using/keybindings/", "/wiki/using/serial/", "/wiki/using/home-screen/", "/wiki/using/preferences/", "/wiki/packages/modules/", "/wiki/packages/creating-packages/", "/wiki/guides/embedded-examples/", "/wiki/reference/folder-structure/", "/wiki/learn/1-2-ohms-law/"]) {
         await verifyWikiCoverage(browser, origin, prefix, route, {width:1440,height:900});
       }
       const page = await browser.newPage();
       const errors = watchErrors(page);
-      for (const route of ["/wiki/","/wiki/using/themes/","/wiki/features/updater-benchmarks/"]) {
+      for (const route of ["/wiki/","/wiki/using/themes/","/wiki/features/updater-benchmarks/","/wiki/learn/","/wiki/learn/1-1-blink/"]) {
         await page.goto(origin+prefix+route);
         for (const width of [375,1023,1024,1199,1200,1280,1440,1920,2560,3440,5120]) {
           await page.setViewportSize({width,height:900});

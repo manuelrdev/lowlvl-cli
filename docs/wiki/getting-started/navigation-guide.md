@@ -8,11 +8,12 @@ Arrows follow the tool grid. Esc closes a dialog or clears a filter first, then 
 
 ## Finding your way around
 
-The wiki has six sections, in the order most people need them:
+The wiki has seven sections, in the order most people need them:
 
 | Section | Read it when |
 |---|---|
 | [Start Here](wiki:getting-started/quick-start) | you want to install lowlvl-cli and get a first sketch running |
+| [Guided Learning](wiki:learn) | you are new and want short lessons, with or without a board |
 | [Learning Roadmap](wiki:roadmap/start) | you want to learn electronics and firmware step by step |
 | [Using lowlvl-cli](wiki:guides/introduction) | you want to learn the windows, keys, boards, packages and diagnostics |
 | [C/C++ & RTOS](wiki:guides/cpp-ide-guide) | you build C/C++ programs or use FreeRTOS, Zephyr, QNX or VxWorks |
@@ -28,6 +29,7 @@ At the bottom of each page, **Previous** and **Next** take you through the wiki 
 Press [[Ctrl+K]] (or [[⌘+K]] on a Mac), or [[/]], from any page. Search looks through every page and section title and the text under it, so you can type a command (`--doctor`), a key (`Alt+M`), an error (`permission denied`) or a board name (`XIAO`).
 
 - [[↑]] and [[↓]] choose a result, [[Enter]] opens it, [[Esc]] closes search.
+- The buttons under the search field show only lessons, reference pages or guides.
 - Results point at the exact section, not just the page.
 - Search runs in your browser. Nothing you type is sent anywhere.
 

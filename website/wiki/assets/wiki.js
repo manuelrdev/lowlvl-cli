@@ -68,9 +68,10 @@
   /* ---------- tabs (remembered, and OS tabs follow your OS) ---------- */
   const ua = navigator.userAgent;
   const os = /Windows/.test(ua) ? "windows" : /Mac/.test(ua) ? "macos" : /Linux|X11|CrOS/.test(ua) ? "linux" : "";
-  let saved = "";
-  try { saved = localStorage.getItem("lowlvl-wiki-tab") || ""; } catch (_) { /* storage off */ }
-  function selectTab(tabs, key, remember) {
+  // Lesson tabs (browser, simulator, board) remember their choice on their own.
+  const storeOf = (tabs) => tabs.dataset.store || "lowlvl-wiki-tab";
+  const stored = (key) => { try { return localStorage.getItem(key) || ""; } catch (_) { return ""; } };
+  function selectTab(tabs, key) {
     const btn = tabs.querySelector(`[role="tab"][data-tab="${CSS.escape(key)}"]`);
     if (!btn) return false;
     for (const b of tabs.querySelectorAll('[role="tab"]')) {
@@ -79,21 +80,21 @@
       b.tabIndex = on ? 0 : -1;
       $(b.getAttribute("aria-controls")).hidden = !on;
     }
-    if (remember) try { localStorage.setItem("lowlvl-wiki-tab", key); } catch (_) { /* storage off */ }
     return true;
   }
   const allTabs = [...document.querySelectorAll(".tabs")];
   for (const tabs of allTabs) {
     const keys = [...tabs.querySelectorAll('[role="tab"]')].map((b) => b.dataset.tab);
-    const pick = [saved, os].find((k) => k && keys.some((x) => x === k || x.startsWith(k)));
-    if (pick) selectTab(tabs, keys.find((x) => x === pick || x.startsWith(pick)), false);
+    const pick = [stored(storeOf(tabs)), os].find((k) => k && keys.some((x) => x === k || x.startsWith(k)));
+    if (pick) selectTab(tabs, keys.find((x) => x === pick || x.startsWith(pick)));
     tabs.querySelector(".tab-list").addEventListener("click", (e) => {
       const b = e.target.closest('[role="tab"]');
       if (!b) return;
       const key = b.dataset.tab;
       // switch every tab group on the page that has the same choice
-      for (const t of allTabs) selectTab(t, key, false);
-      try { localStorage.setItem("lowlvl-wiki-tab", key); } catch (_) { /* storage off */ }
+      for (const t of allTabs) if (storeOf(t) === storeOf(tabs)) selectTab(t, key);
+      try { localStorage.setItem(storeOf(tabs), key); } catch (_) { /* storage off */ }
+      if (tabs.dataset.store) window.dispatchEvent(new CustomEvent("lowlvl:mode", { detail: key }));
       b.focus();
     });
     tabs.querySelector(".tab-list").addEventListener("keydown", (e) => {
@@ -105,6 +106,10 @@
       bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length].click();
     });
   }
+
+  window.addEventListener("lowlvl:mode", (e) => {
+    for (const t of allTabs) if (t.dataset.store) selectTab(t, e.detail);
+  });
 
   /* ---------- "On this page" follows the scroll ---------- */
   const tocLinks = [...document.querySelectorAll(".toc a")];
@@ -136,6 +141,8 @@
   let index = null;
   let results = [];
   let sel = 0;
+  let kind = ""; // the chosen filter: "" (all), lesson, reference, howto (with support)
+  const kinds = [...document.querySelectorAll(".search-kinds button")];
   let lastFocus = null;
 
   async function loadIndex() {
@@ -202,12 +209,13 @@
     const terms = q.split(/\s+/).filter(Boolean);
     list.textContent = "";
     if (!index) return;
+    const pages = index.filter((e) => !kind || e.t === kind || (kind === "howto" && e.t === "support"));
     if (!terms.length) {
       const seen = new Set();
-      results = index.filter((e) => !e.s && !seen.has(e.u) && seen.add(e.u)).slice(0, 16);
+      results = pages.filter((e) => !e.s && !seen.has(e.u) && seen.add(e.u)).slice(0, 16);
     } else {
       const seen = new Set();
-      results = index.map((e) => ({ e, s: score(e, terms) })).filter((r) => r.s > 0)
+      results = pages.map((e) => ({ e, s: score(e, terms) })).filter((r) => r.s > 0)
         .sort((a, b) => b.s - a.s).map((r) => r.e).filter((e) => !seen.has(e.u) && seen.add(e.u)).slice(0, 12);
     }
     sel = 0;
@@ -233,7 +241,10 @@
       const text = document.createElement("span");
       text.className = "r-text";
       highlight(text, snippet(e.x, terms), terms);
-      a.append(path, title, text);
+      const tag = document.createElement("span");
+      tag.className = "r-kind";
+      tag.textContent = document.querySelector(`#kind-names [data-name="${e.t}"]`).textContent;
+      a.append(tag, path, title, text);
       a.addEventListener("click", () => { if (a.pathname === location.pathname) close(); });
       li.append(a);
       list.append(li);
@@ -249,6 +260,18 @@
     for (const b of document.querySelectorAll("#search-open, [data-open-search]")) b.addEventListener("click", open);
     modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
     input.addEventListener("input", run);
+    for (const b of kinds) b.addEventListener("click", () => {
+      kind = b.dataset.kind;
+      for (const x of kinds) x.setAttribute("aria-pressed", String(x === b));
+      run();
+    });
+    // Tab stays in the dialog: the search field, then the filters.
+    modal.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      const stops = [input, ...kinds], at = stops.indexOf(document.activeElement);
+      stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
+    });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(results.length - 1, sel + 1); mark(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
@@ -256,7 +279,7 @@
         e.preventDefault();
         const a = list.children[sel] && list.children[sel].querySelector("a");
         if (a) a.click();
-      } else if (e.key === "Tab") { e.preventDefault(); }
+      }
     });
     document.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();

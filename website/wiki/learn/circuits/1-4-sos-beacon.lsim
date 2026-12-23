@@ -1,0 +1,206 @@
+{
+  "format": "lowlvl-sim/1",
+  "name": "Lesson 1.4 SOS Beacon",
+  "parts": [
+    {
+      "uid": 1,
+      "part": "arduino-uno-r3",
+      "x": 0.0,
+      "y": 0.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 2,
+      "part": "breadboard-830",
+      "x": 34.0,
+      "y": 1.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 5,
+      "part": "led",
+      "x": 49.0,
+      "y": 9.0,
+      "rot": 2,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "color": "red"
+      }
+    },
+    {
+      "uid": 6,
+      "part": "resistor",
+      "x": 50.0,
+      "y": 14.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "ohms": "220"
+      }
+    },
+    {
+      "uid": 9,
+      "part": "pushbutton",
+      "x": 66.0,
+      "y": 6.0,
+      "rot": 1,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 12,
+      "part": "scope-probe",
+      "x": 49.0,
+      "y": 15.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "channel": "1"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "uid": 3,
+      "a": {
+        "uid": 1,
+        "pin": "GND"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "TN1"
+      },
+      "bends": [
+        [
+          11.0,
+          -1.5
+        ],
+        [
+          38.0,
+          -1.5
+        ]
+      ],
+      "color": "Black"
+    },
+    {
+      "uid": 4,
+      "a": {
+        "uid": 2,
+        "pin": "TN2"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "BN2"
+      },
+      "bends": [],
+      "color": "Black"
+    },
+    {
+      "uid": 7,
+      "a": {
+        "uid": 1,
+        "pin": "D13"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "A13"
+      },
+      "bends": [
+        [
+          12.0,
+          -0.5
+        ],
+        [
+          31.0,
+          -0.5
+        ],
+        [
+          31.0,
+          23.0
+        ],
+        [
+          49.0,
+          23.0
+        ]
+      ],
+      "color": "Yellow"
+    },
+    {
+      "uid": 8,
+      "a": {
+        "uid": 2,
+        "pin": "A18"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "BN15"
+      },
+      "bends": [],
+      "color": "Black"
+    },
+    {
+      "uid": 10,
+      "a": {
+        "uid": 1,
+        "pin": "D2"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "J30"
+      },
+      "bends": [
+        [
+          24.0,
+          -2.5
+        ],
+        [
+          66.0,
+          -2.5
+        ]
+      ],
+      "color": "Blue"
+    },
+    {
+      "uid": 11,
+      "a": {
+        "uid": 2,
+        "pin": "J32"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "TN26"
+      },
+      "bends": [],
+      "color": "Black"
+    }
+  ],
+  "notes": [
+    {
+      "uid": 13,
+      "x": 0.0,
+      "y": 25.0,
+      "w": 30.0,
+      "h": 6.4,
+      "text": "Goal: one press on D2 (INPUT_PULLUP) sends SOS on D13, without a fault.\nDot 200 ms, dash 600 ms."
+    },
+    {
+      "uid": 14,
+      "x": 34.0,
+      "y": 25.0,
+      "w": 32.0,
+      "h": 6.4,
+      "text": "CH1 shows D13: three short, three long, three short pulses.\nR1 = 220 Ω protects the LED."
+    }
+  ],
+  "next_uid": 15
+}

@@ -10,6 +10,7 @@ Standard library only. The Markdown dialect is small on purpose:
   ```output              output only (no Copy button)
   > [!NOTE] / [!TIP] / [!WARNING] / [!CAUTION]  callouts (optional title after)
   ::: tabs  /  @@ Label  /  :::                   tabbed panels (OS pickers)
+  :::predict, lab …      blocks for docs/wiki/learn/, see scripts/wiki_learn.py
   [text](wiki:group/page#frag)  link to another wiki page
   [text](site:#playground)      link to the main website
   {{bench:cli-rss}}             a number from website/assets/benchmarks.json
@@ -28,6 +29,7 @@ import sys
 from pathlib import Path
 
 import bench_values
+import wiki_learn
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf8"), re.M)[1]
@@ -88,6 +90,17 @@ UNLISTED = ["guides/programming-guide", "guides/learn-electronics", "reference/a
 ENGLISH_ONLY = re.compile(r"roadmap/level-\d+/")
 
 
+def category(page) -> str:
+    """What a page is for, shown in the search results."""
+    if page.lesson or re.fullmatch(r"roadmap/level-\d+/", page.path):
+        return "lesson"
+    if page.group in ("support", "policy") or page.slug == "faq":
+        return "support"
+    if page.group == "reference" or page.slug in ("keybindings", "editions", "updater-benchmarks", "rtos-board-catalog"):
+        return "reference"
+    return "howto"
+
+
 def paths(items):
     for item in items:
         if isinstance(item, tuple):
@@ -97,6 +110,30 @@ def paths(items):
 
 
 BENCH = bench_values.load()
+
+
+def front_matter(text: str, path: Path) -> tuple[dict, str]:
+    """`key: value` lines. A value may be a ["list"], or a list of `  - "…"` lines."""
+    if not text.startswith("---\n"):
+        sys.exit(f"{path}: missing front matter")
+    end = text.index("\n---\n", 4)
+    meta, key = {}, ""
+    for line in text[4:end].splitlines():
+        if line.startswith("  - "):
+            if not isinstance(meta.get(key), list):
+                sys.exit(f"{path}: a list item needs a `key:` line above it")
+            meta[key].append(line[4:].strip().strip('"'))
+        elif line.strip():
+            key, v = (x.strip() for x in line.split(":", 1))
+            meta[key] = json.loads(v) if v.startswith("[") else v.strip('"') if v else []
+    if "title" not in meta:
+        sys.exit(f"{path}: front matter needs a title")
+    return meta, text[end + 5 :]
+
+
+LESSONS = wiki_learn.load(SRC / "learn", front_matter)
+NAV.insert(1, ("learn", "Guided Learning", [
+    (g["title"], [f"learn/{m['id']}" for m in g["lessons"]]) for g in wiki_learn.modules(LESSONS)]))
 
 CALLOUTS = {
     "NOTE": ("note", "Note", "i"),
@@ -119,24 +156,13 @@ class Page:
         if "nav" in self.meta:
             sys.exit(f"{self.src}: use only title, so that the sidebar and the heading agree")
         self.description = self.meta.get("description", "")
+        self.lesson = next((m for m in LESSONS if group == "learn" and m["id"] == slug), None)
+        if self.lesson:
+            self.meta, self.description = self.lesson, "; ".join(self.lesson["objectives"]) + "."
         self.path = f"{group}/{slug}/"  # relative to the wiki root
         self.translate = self.meta.get("translate", "yes") != "no"
         if not self.translate and not ENGLISH_ONLY.fullmatch(self.path):
             sys.exit(f"{self.src}: only roadmap lessons may set translate: no")
-
-
-def front_matter(text: str, path: Path) -> tuple[dict, str]:
-    if not text.startswith("---\n"):
-        sys.exit(f"{path}: missing front matter")
-    end = text.index("\n---\n", 4)
-    meta = {}
-    for line in text[4:end].splitlines():
-        if line.strip():
-            k, v = line.split(":", 1)
-            meta[k.strip()] = v.strip().strip('"')
-    if "title" not in meta:
-        sys.exit(f"{path}: front matter needs a title")
-    return meta, text[end + 5 :]
 
 
 def slugify(s: str) -> str:
@@ -476,13 +502,19 @@ ONLY_EN = ' lang="en" translate="no"'
 
 def sidebar(pages: list[Page], current: Page | None, here: str) -> str:
     out = ['<nav class="sidebar" id="sidebar" aria-label="Wiki pages">']
-    out.append(f'<a class="side-home{" active" if current is None else ""}" href="{rel(here, "") or "./"}">Wiki home</a>')
+    out.append(f'<a class="side-home{"" if here else " active"}" href="{rel(here, "") or "./"}">Wiki home</a>')
     by_path = {p.path.rstrip("/"): p for p in pages}
 
     def group(slug, title, items):
-        opened = " open" if current and current.path.rstrip("/") in paths(items) else ""
+        opened = " open" if current and current.path.rstrip("/") in paths(items) or here == slug + "/" else ""
         out.append(f'<details class="group" data-group="{slug}"{opened}>'
                    f"<summary>{html.escape(title)}</summary><ul>")
+        if slug == "learn":
+            count = len(LESSONS)
+            on = ' aria-current="page" class="active"' if here == "learn/" else ""
+            out.append(f'<li class="side-progress"><progress max="{count}" value="0" aria-label="Course progress"></progress>'
+                       f'<span translate="no"><span data-done>0</span>/{count}</span></li>'
+                       f'<li><a href="{rel(here, "learn/")}"{on}>Learning Hub</a></li>')
         for item in items:
             if isinstance(item, tuple):
                 out.append("<li>")
@@ -492,6 +524,10 @@ def sidebar(pages: list[Page], current: Page | None, here: str) -> str:
             p = by_path[item]
             cur = ' aria-current="page" class="active"' if p is current else ""
             label = html.escape(p.title)
+            if p.lesson:
+                cur += f' data-lesson="{p.slug}"'
+                label = (f'<span class="num" translate="no">{p.lesson["number"]}</span> {html.escape(p.lesson["name"])} '
+                         '<span class="tick" hidden>✔</span>')
             out.append(f'<li><a href="{rel(here, p.path)}"{cur}>{label}</a></li>')
         out.append("</ul></details>")
 
@@ -505,14 +541,15 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
            article: str, toc: list[tuple[int, str, str]]) -> str:
     root = rel(here, "") or "./"
     site = rel(here, "../")
-    edit_path = "docs/wiki/index.md" if current is None else f"docs/wiki/{current.group}/{current.slug}.md"
+    edit_path = ("scripts/wiki_learn.py" if here == "learn/" else "docs/wiki/index.md" if current is None
+                 else f"docs/wiki/{current.group}/{current.slug}.md")
     edit_url = f"https://github.com/{REPO}/edit/main/{edit_path}"
     toc_html = ""
     if toc:
         items = "".join(f'<li class="l{lv}"><a href="#{hid}">{txt}</a></li>' for lv, hid, txt in toc)
         toc_html = (f'<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p>'
                     f"<ul{ONLY_EN if current and not current.translate else ''}>{items}</ul></aside>")
-    full_title = f"{title} · lowlvl-cli Wiki" if current else "lowlvl-cli Wiki"
+    full_title = f"{title} · lowlvl-cli Wiki" if here else "lowlvl-cli Wiki"
     return f"""<!DOCTYPE html>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Generated by scripts/build-wiki.py from docs/wiki/. Edit those files, not this one. -->
@@ -530,6 +567,7 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
 <link rel="stylesheet" href="{site}assets/boards.css">
 <script src="{root}assets/theme.js"></script>
 <script src="{root}assets/wiki.js" defer></script>
+<script src="{root}assets/learn.js" defer></script>
 <script src="{site}assets/i18n.js" defer></script>
 </head>
 <body>
@@ -585,6 +623,10 @@ def layout(*, title: str, description: str, here: str, pages: list[Page], curren
     <div class="search-input"><span class="ic" aria-hidden="true">⌕</span>
       <input id="search-q" type="search" placeholder="Search pages, commands, errors…" autocomplete="off" spellcheck="false" aria-controls="search-results">
       <kbd>Esc</kbd></div>
+    <div class="search-kinds" role="group" aria-label="Filter results">
+      <button type="button" data-kind="" aria-pressed="true">All</button><button type="button" data-kind="lesson" aria-pressed="false">Lessons</button><button type="button" data-kind="reference" aria-pressed="false">Reference</button><button type="button" data-kind="howto" aria-pressed="false">Guides</button>
+      <span hidden id="kind-names"><span data-name="lesson">Lesson</span><span data-name="howto">How-To</span><span data-name="reference">Reference</span><span data-name="support">Support</span></span>
+    </div>
     <ul id="search-results" role="listbox" aria-label="Results"></ul>
     <p class="search-foot"><kbd>↑</kbd><kbd>↓</kbd> choose · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</p>
   </div>
@@ -639,9 +681,10 @@ def home(pages: list[Page], known: set[str]) -> tuple[str, list]:
         '<h1>Welcome to the lowlvl-cli Wiki</h1>'
         '<p class="lead">Fast, lightweight Arduino &amp; C/C++ development in your terminal.</p>'
         '<div class="welcome-actions">'
-        '<a class="welcome-cta" href="getting-started/quick-start/">Quick Start <span aria-hidden="true">→</span></a>'
-        '<a class="welcome-cta secondary" href="../#playground">Website &amp; Playground</a>'
-        f'<a class="welcome-cta secondary" href="https://github.com/{REPO}">GitHub</a>'
+        '<a class="welcome-cta" href="learn/">Start Guided Learning <span aria-hidden="true">→</span></a>'
+        '<a class="welcome-cta secondary" href="getting-started/quick-start/">Quick Start</a>'
+        '<a class="welcome-cta secondary" href="using/keybindings/">Quick Reference</a>'
+        '<a class="welcome-cta secondary" href="reference/doctor/">Install &amp; Doctor</a>'
         '</div></div>'
         '<img src="../assets/lowlvl-logo.svg" alt="LOWLVL-CLI wordmark" class="welcome-logo">'
         '</section>'
@@ -666,12 +709,27 @@ def build() -> dict[Path, str]:
     known = {p.path for p in pages}
     if len(known) != len(pages):
         sys.exit("a page is in the navigation twice")
+    known.add("learn/")  # the hub, which has no Markdown file
     sources = {f"{f.parent.name}/{f.stem}/" for f in SRC.glob("*/*.md")}
-    if sources != known:
+    if sources | {"learn/"} != known:
         sys.exit(f"not in the navigation: {', '.join(sorted(sources - known))}")
     files: dict[Path, str] = {}
     index = []
+    hints = {}
+    lesson_renderer = wiki_learn.lesson_renderer(Renderer)
     for k, p in enumerate(pages):
+        kind = category(p)
+        if p.lesson:
+            r = lesson_renderer(p, known)
+            art = wiki_learn.lesson_article(p.lesson, r.render(p.body), LESSONS, r.il)
+            hints[p.slug] = r.hints
+            files[OUT / p.group / p.slug / "index.html"] = layout(
+                title=p.title, description=plain(p.description), here=p.path, pages=pages, current=p,
+                article=art, toc=r.toc)
+            text = " ".join([plain(p.description), *(x for s in r.sections for x in s["x"])])
+            index.append({"p": p.title, "g": p.group_title, "t": kind, "s": "", "u": p.path,
+                          "x": re.sub(r"\s+", " ", text)})
+            continue
         r = Renderer(p, known)
         body = r.render(p.body)
         prev = pages[k - 1] if 0 < k < listed else None
@@ -682,9 +740,16 @@ def build() -> dict[Path, str]:
         for s in r.sections:
             text = " ".join(s["x"])
             text = re.sub(r"\s+", " ", text).strip()
-            index.append({"p": p.title, "g": p.group_title, "s": s["s"], "u": p.path + (f"#{s['id']}" if s["id"] else ""),
+            index.append({"p": p.title, "g": p.group_title, "t": kind, "s": s["s"], "u": p.path + (f"#{s['id']}" if s["id"] else ""),
                           "x": text[:700]})
-        index.append({"p": p.title, "g": p.group_title, "s": "", "u": p.path, "x": plain(p.description)})
+        index.append({"p": p.title, "g": p.group_title, "t": kind, "s": "", "u": p.path, "x": plain(p.description)})
+    art, toc = wiki_learn.hub(LESSONS)
+    files[OUT / "learn/index.html"] = layout(
+        title="Guided Learning", description="Short lessons on embedded programming, from the first blink to an RTOS. "
+        "Start in the browser, in the simulator or on a board.", here="learn/", pages=pages, current=None, article=art, toc=toc)
+    files[OUT / "learn/manifest.json"] = wiki_learn.manifest(LESSONS, hints, VERSION)
+    for name in sorted({m["sim_project"] for m in LESSONS if "sim_project" in m}):
+        files[OUT / "learn/circuits" / name] = (ROOT / "learn/circuits" / name).read_text(encoding="utf-8")
     files[OUT / "index.html"], _ = home(pages, known)
     check_fragments(files)
     files[OUT / "search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -721,7 +786,7 @@ def main() -> int:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
     # generated pages that no longer have a source
-    for html_file in OUT.rglob("index.html"):
+    for html_file in [*OUT.rglob("index.html"), *OUT.rglob("*.lsim")]:
         if html_file not in files:
             stale.append(html_file)
             if not check:
