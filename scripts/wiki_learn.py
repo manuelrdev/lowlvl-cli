@@ -42,6 +42,44 @@ LESSON_KEYS = {"id": str, "title": str, "track": str, "module": int, "module_tit
 VERIFY = {"doctor": None, "compile": None, "envs": "min", "ram": "max_bytes"}
 
 
+def plain(md: str) -> str:
+    """Lesson text for a terminal: no links or bold, code blocks indented."""
+    out, code = [], False
+    for line in md.strip().split("\n"):
+        if line.strip().startswith("```"):
+            code = not code
+            continue
+        if code:
+            out.append(f"    {line}".rstrip())
+            continue
+        line = re.sub(r"\[\[(.+?)\]\]", r"\1", line)
+        line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
+        out.append(line.replace("**", ""))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n")
+
+
+def starters(folder, lessons: list[dict]) -> dict[str, dict[str, str]]:
+    """The files `lowlvl-cli learn start` writes: the lesson's own sketch (its
+    first code block with a file name), learn/starters/<id>.ino, or the sketch
+    of the lesson named in `starter`. A sketch is called like its folder."""
+    own: dict[str, dict[str, str]] = {}
+    for m in lessons:
+        extra = folder.parents[2] / "learn/starters" / f"{m['id']}.ino"
+        md = (folder / f"{m['id']}.md").read_text(encoding="utf-8")
+        named = re.search(r'```\w+ title="([\w.-]+\.(?:ino|ini|cpp))"\n(.*?)```', md, re.S)
+        if m.get("starter"):
+            name, code = next(iter(own[m["starter"]].items()))
+        elif extra.is_file():
+            name, code = "x.ino", extra.read_text(encoding="utf-8")
+        elif named:
+            name, code = named[1], named[2]
+        else:
+            own[m["id"]] = {}
+            continue
+        own[m["id"]] = {f"{m['id']}.ino" if name.endswith(".ino") else name: code}
+    return own
+
+
 def load(folder, front_matter) -> list[dict]:
     """The front matter of every lesson, in course order, checked."""
     lessons = []
@@ -52,7 +90,7 @@ def load(folder, front_matter) -> list[dict]:
                 meta[key] = int(meta[key])
             if not isinstance(meta.get(key), kind):
                 sys.exit(f"{file}: front matter needs {key} ({kind.__name__})")
-        unknown = set(meta) - set(LESSON_KEYS) - {"playground_example", "sim_project", "verify"}
+        unknown = set(meta) - set(LESSON_KEYS) - {"playground_example", "sim_project", "verify", "starter", "board"}
         number = f"{meta['module']}.{meta['step']}"
         prefix = f"Lesson {number}: "
         if unknown:
@@ -163,6 +201,7 @@ def lesson_renderer(base):
             super().__init__(page, known)
             self.quizzes = self.checks = 0
             self.hints: list[str] = []
+            self.checklist: list[str] = []
 
         def en(self, lines: list[str], cls: str = "") -> str:
             cls = f' class="{cls}"' if cls else ""
@@ -293,12 +332,13 @@ def lesson_renderer(base):
                     sys.exit(f"{self.page.src}: a checklist line is '- [ ] result', not {row!r}")
                 out.append(f'<label><input type="checkbox" data-check="{self.checks}">{self.en_inline(row[6:])}</label>')
                 self.checks += 1
+                self.checklist.append(plain(row[6:]))
             return (f'<fieldset class="checklist"><legend class="card-label">Verify your work</legend>'
                     f'{"".join(out)}</fieldset>')
 
         def hint_list(self, run):
             names = ["Hint 1: a nudge", "Hint 2: where to look", "Hint 3: the solution"]
-            self.hints = ["\n".join(body).strip() for _, _, body in run]
+            self.hints = [plain("\n".join(body)) for _, _, body in run]
             return '<div class="hints">' + "".join(
                 f"<details><summary>{names[k]}</summary>{self.en(body)}</details>"
                 for k, (_, _, body) in enumerate(run)) + "</div>"
@@ -386,6 +426,7 @@ def hub(lessons: list[dict]) -> tuple[str, list[tuple[int, str, str]]]:
 {"".join(cards)}
 <section class="progress-tools"><h2 id="your-progress">Your progress</h2>
 <p>Progress is saved only in this browser. There are no accounts, and nothing is sent anywhere. Export it to move to another computer.</p>
+<p>In a terminal, <code>lowlvl-cli learn</code> lists the lessons, creates the starter files and checks your work. It keeps its own progress in <code>learn-progress.json</code>, in the settings folder. You can import that file here.</p>
 <div><button type="button" id="learn-export">Export Progress (JSON)</button>
 <button type="button" id="learn-import">Import Progress</button><input type="file" id="learn-file" accept="application/json,.json" aria-label="Progress file" hidden>
 <button type="button" id="learn-reset">Reset Progress</button></div>
@@ -405,7 +446,7 @@ def mode_picker() -> str:
         + "<p>Lessons open with this choice. You can switch at any time.</p></fieldset>")
 
 
-def manifest(lessons: list[dict], hints: dict[str, list[str]], version: str) -> str:
+def manifest(lessons: list[dict], texts: dict[str, dict], files: dict[str, dict[str, str]], version: str) -> str:
     def verify(m):
         kind, _, value = m["verify"].partition(":")
         return {"kind": kind, **({VERIFY[kind]: int(value)} if value else {})}
@@ -419,7 +460,7 @@ def manifest(lessons: list[dict], hints: dict[str, list[str]], version: str) -> 
                 "id": m["id"], "slug": f"learn/{m['id']}/", "number": m["number"], "title": m["name"],
                 **{k: m[k] for k in ("step", "duration_min", "difficulty", "modes", "prereqs", "objectives")},
                 "playground_example": m.get("playground_example"), "sim_project": m.get("sim_project"),
-                "verify": verify(m) if "verify" in m else None, "hints": hints[m["id"]],
+                "verify": verify(m) if "verify" in m else None, "board": m.get("board"), "files": files[m["id"]], **texts[m["id"]],
             } for m in g["lessons"]],
         } for g in modules(lessons)],
     }, ensure_ascii=False, indent=1) + "\n"

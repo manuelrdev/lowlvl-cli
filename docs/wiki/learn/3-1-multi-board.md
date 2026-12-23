@@ -11,6 +11,7 @@ modes: ["sim", "cli"]
 prereqs: ["1-1-blink"]
 sim_project: "1-1-blink.lsim"
 verify: "envs:2"
+starter: "1-1-blink"
 objectives:
   - "Describe two boards in one lowlvl.toml"
   - "Build the same sketch for each of them"

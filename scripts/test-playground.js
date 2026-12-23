@@ -130,4 +130,8 @@ check("lab 3-2-diagnostics: the solution compiles", (() => {
 const course = JSON.parse(fs.readFileSync(path.join(__dirname, "../website/wiki/learn/manifest.json"), "utf8")).modules.flatMap((m) => m.lessons);
 check("every browser lesson has a lab", course.filter((x) => x.playground_example).every((x) =>
   labs[x.id] && labs[x.id].example === x.playground_example && labs[x.id].page === `wiki/${x.slug}`));
+for (const file of fs.readdirSync(path.join(__dirname, "../learn/starters"))) {
+  const id = file.replace(".ino", "");
+  check(`learn/starters/${file} matches the playground`, fs.readFileSync(path.join(__dirname, "../learn/starters", file), "utf8") === starter(id));
+}
 process.exit(fail ? 1 : 0);

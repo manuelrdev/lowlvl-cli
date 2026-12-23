@@ -16,6 +16,7 @@ section matching the tag as the GitHub release notes.
 - `lowlvl-sim --render picture.png circuit.lsim` draws a saved circuit without opening a window.
 - Website: the wiki's Auto/Dark/Light choice is now in the website header too, and both share it.
 - **Guided Learning:** 21 lessons of 5 to 10 minutes in the wiki, from the first blink to an RTOS. In each one you predict, run, investigate, change and build. A lesson can be done in the browser, in lowlvl-sim, on a board or in the terminal, as it says at the top. It has quizzes, three hints, a checklist and a circuit to download where one is useful. Progress stays in your browser; you can export, import and reset it. The lesson texts are in English, everything around them in all eight languages.
+- **`lowlvl-cli learn`:** the same lessons in the terminal, without a network connection. `learn start 1.1` creates a folder with the sketch, `lowlvl.toml` and the circuit, `learn check` builds your sketch and tests what the lesson asks for, `learn hint 2` helps, `learn reset` starts over. In the IDE, the `F1` palette has *Guided Learning*. The wiki can import the progress file.
 - Wiki search shows if a result is a lesson, a how-to, a reference or a support page, and can filter by kind.
 - Playground: links can open an example or a guided lab. Level 5 of the Learning Roadmap has three labs (Blink, Button, Analog input), and Guided Learning has twelve; the page shows the task, notices when the running sketch reaches the goal and leads back to the lesson. Progress stays in your browser.
 

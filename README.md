@@ -71,6 +71,17 @@ All three are on every [release](https://github.com/manuelrdev/lowlvl-cli/releas
 
 ![lowlvl-desktop drawing the Home dashboard with its CPU renderer](website/assets/desktop/home.png)
 
+## Learn with short lessons: `lowlvl-cli learn`
+
+[Guided Learning](https://manuelrdev.github.io/lowlvl-cli/wiki/learn/) has 21 lessons of 5 to 10 minutes. Read them in the wiki and practice in the terminal, or press `F1` in the IDE and choose *Guided Learning*.
+
+```sh
+lowlvl-cli learn                    # lessons, progress and what comes next
+lowlvl-cli learn start 1.1          # create ./lowlvl-learn/1-1-blink with the starter files
+lowlvl-cli learn check              # build the sketch and test the goal
+lowlvl-cli learn hint 2             # 1 nudge, 2 where to look, 3 solution
+```
+
 ## Free disk space: My Boards and `lowlvl-cli clean`
 
 The Boards Manager opens on **My Boards**, the boards you own. `lowlvl-cli clean` (or Preferences → Application → Storage & Cleanup) uses that list to find what you can delete: installer archives, older core versions, platforms none of your boards use and ESP32 chip SDKs for chips you don't own.

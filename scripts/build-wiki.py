@@ -715,14 +715,14 @@ def build() -> dict[Path, str]:
         sys.exit(f"not in the navigation: {', '.join(sorted(sources - known))}")
     files: dict[Path, str] = {}
     index = []
-    hints = {}
+    texts = {}
     lesson_renderer = wiki_learn.lesson_renderer(Renderer)
     for k, p in enumerate(pages):
         kind = category(p)
         if p.lesson:
             r = lesson_renderer(p, known)
             art = wiki_learn.lesson_article(p.lesson, r.render(p.body), LESSONS, r.il)
-            hints[p.slug] = r.hints
+            texts[p.slug] = {"hints": r.hints, "checklist": r.checklist}
             files[OUT / p.group / p.slug / "index.html"] = layout(
                 title=p.title, description=plain(p.description), here=p.path, pages=pages, current=p,
                 article=art, toc=r.toc)
@@ -747,7 +747,8 @@ def build() -> dict[Path, str]:
     files[OUT / "learn/index.html"] = layout(
         title="Guided Learning", description="Short lessons on embedded programming, from the first blink to an RTOS. "
         "Start in the browser, in the simulator or on a board.", here="learn/", pages=pages, current=None, article=art, toc=toc)
-    files[OUT / "learn/manifest.json"] = wiki_learn.manifest(LESSONS, hints, VERSION)
+    files[OUT / "learn/manifest.json"] = wiki_learn.manifest(
+        LESSONS, texts, wiki_learn.starters(SRC / "learn", LESSONS), VERSION)
     for name in sorted({m["sim_project"] for m in LESSONS if "sim_project" in m}):
         files[OUT / "learn/circuits" / name] = (ROOT / "learn/circuits" / name).read_text(encoding="utf-8")
     files[OUT / "index.html"], _ = home(pages, known)

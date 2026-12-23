@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod clean;
+mod learn;
 mod setup_cpp;
 
 use clap::Parser;
@@ -48,7 +49,7 @@ research and engineering use.";
   lowlvl-cli --doctor            check tools and drivers, with a fix for each problem
   lowlvl-cli --import-pio .      turn this folder's platformio.ini into lowlvl.toml
   lowlvl-cli clean --dry-run     see what Arduino folders could free; deletes nothing",
-    after_help = "Subcommands:\n  lowlvl-cli setup-cpp   check and install compilers, CMake, Ninja, debuggers and clangd\n  lowlvl-cli clean       reclaim space from Arduino folders\n\nLessons and exercises: the separate `lowlvl` program (start with `lowlvl init`)\nhttps://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/",
+    after_help = "Subcommands:\n  lowlvl-cli setup-cpp   check and install compilers, CMake, Ninja, debuggers and clangd\n  lowlvl-cli clean       reclaim space from Arduino folders\n  lowlvl-cli learn       short lessons, from the first blink to an RTOS\n\nThe Learning Roadmap's exercises: the separate `lowlvl` program (start with `lowlvl init`)\nhttps://manuelrdev.github.io/lowlvl-cli/wiki/roadmap/start/",
     disable_version_flag = true
 )]
 struct Cli {
@@ -134,6 +135,9 @@ fn main() -> ExitCode {
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if clean::wanted(&args) {
         return clean::run(args[1..].to_vec());
+    }
+    if learn::wanted(&args) {
+        return learn::run(args[1..].to_vec(), VERSION, TARGET);
     }
     if setup_cpp::wanted(&args) {
         return setup_cpp::run(args[1..].to_vec());

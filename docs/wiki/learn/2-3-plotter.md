@@ -11,6 +11,8 @@ modes: ["playground", "sim", "hardware"]
 prereqs: ["2-1-potentiometer", "2-2-serial"]
 playground_example: "potentiometer"
 sim_project: "2-1-potentiometer.lsim"
+starter: "2-1-potentiometer"
+verify: "compile"
 objectives:
   - "Plot named values as live traces"
   - "Measure peak-to-peak, RMS and time between two points"

@@ -111,6 +111,7 @@ actions! {
     ThemePicker => "tools.theme_picker", "Theme Picker";
     ThemeCreator => "tools.theme_creator", "Theme Creator / Duplicator";
     ThemeDownload => "tools.theme_download", "Download Theme";
+    GuidedLearning => "help.learn", "Guided Learning (short lessons)";
     KeyHelp => "help.keys", "Keyboard Shortcuts";
     Reference => "help.reference", "Arduino & C/C++ Reference";
     About => "help.about", "About / License";

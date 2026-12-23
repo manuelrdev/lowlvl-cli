@@ -2891,7 +2891,8 @@
     "The buttons under the search field show only lessons, reference pages or guides.": "Les boutons sous le champ de recherche n'affichent que les leçons, les pages de référence ou les guides.",
     "you are new and want short lessons, with or without a board": "vous débutez et voulez de courtes leçons, avec ou sans carte",
     "The wiki has seven sections, in the order most people need them:": "Le wiki compte sept sections, dans l'ordre où la plupart des gens en ont besoin :",
-    "Want to go deeper? Follow the <0>Learning Roadmap</0>: ten levels from Ohm's law to your own firmware, with exercises that check your work. You can try circuits without a board in the <1>Circuit Simulator</1>.": "Envie d'aller plus loin ? Suivez le <0>Parcours d'apprentissage</0> : dix niveaux, de la loi d'Ohm à votre propre firmware, avec des exercices qui vérifient votre travail. Le <1>Simulateur de circuits</1> permet d'essayer des circuits sans carte."
+    "Want to go deeper? Follow the <0>Learning Roadmap</0>: ten levels from Ohm's law to your own firmware, with exercises that check your work. You can try circuits without a board in the <1>Circuit Simulator</1>.": "Envie d'aller plus loin ? Suivez le <0>Parcours d'apprentissage</0> : dix niveaux, de la loi d'Ohm à votre propre firmware, avec des exercices qui vérifient votre travail. Le <1>Simulateur de circuits</1> permet d'essayer des circuits sans carte.",
+    "In a terminal, <0/> lists the lessons, creates the starter files and checks your work. It keeps its own progress in <1/>, in the settings folder. You can import that file here.": "Dans un terminal, <0/> liste les leçons, crée les fichiers de départ et vérifie votre travail. La commande garde sa propre progression dans <1/>, dans le dossier de configuration. Vous pouvez importer ce fichier ici."
   },
   "attributes": {
     "alt": {

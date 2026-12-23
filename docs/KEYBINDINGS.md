@@ -216,6 +216,7 @@ drifts).
 | Debug: Stop | `Shift+F5` | `debug.stop` |
 | Debug: Add Watch Expression | palette (`F1`) | `debug.add_watch` |
 | Switch Project Mode (Arduino / C/C++ / RTOS) | palette (`F1`) | `project.mode` |
+| Guided Learning (short lessons) | palette (`F1`) | `help.learn` |
 | Keyboard Shortcuts | `Ctrl+Shift+K` / `Alt+K` | `help.keys` |
 | Arduino & C/C++ Reference | `Ctrl+Shift+F` / `Alt+R` | `help.reference` |
 | About / License | palette (`F1`) | `help.about` |

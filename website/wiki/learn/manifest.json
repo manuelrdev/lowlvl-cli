@@ -31,10 +31,17 @@
      "playground_example": "blink",
      "sim_project": null,
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
       "The number in the parentheses is a time in milliseconds.",
       "Look at the last line inside `loop()`.",
-      "```cpp\ndelay(1000);\n```"
+      "    delay(1000);"
+     ],
+     "checklist": [
+      "The LED blinks in the playground",
+      "It blinks slower after your change",
+      "You chose how you want to work"
      ]
     },
     {
@@ -62,10 +69,16 @@
      "verify": {
       "kind": "doctor"
      },
+     "board": null,
+     "files": {},
      "hints": [
       "Start with `FAIL`, then `WARN`. You may ignore `INFO`.",
       "If the command `lowlvl-cli` is not found, you are probably still in the old terminal window.",
-      "Copy the command after `↳`, run it, then run the Doctor again:\n\n```sh\nlowlvl-cli --doctor\n```"
+      "Copy the command after `↳`, run it, then run the Doctor again:\n\n    lowlvl-cli --doctor"
+     ],
+     "checklist": [
+      "The report ends with 0 failures, or you work in the browser",
+      "You can say what the `↳` line is for"
      ]
     },
     {
@@ -91,10 +104,16 @@
      "playground_example": "blink",
      "sim_project": null,
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
       "Themes are a command too.",
-      "Press [[F1]] and type `theme`.",
-      "[[F1]], type `theme`, [[Enter]]. Move with [[↑]] and [[↓]] to preview, then press [[Enter]] to keep a theme or [[Esc]] to cancel."
+      "Press F1 and type `theme`.",
+      "F1, type `theme`, Enter. Move with ↑ and ↓ to preview, then press Enter to keep a theme or Esc to cancel."
+     ],
+     "checklist": [
+      "You reached all six windows without the mouse",
+      "You ran a command from the palette"
      ]
     }
    ]
@@ -132,10 +151,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "1-1-blink.ino": "const int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(500);\n}\n"
+     },
      "hints": [
       "Which line decides how long the LED stays in one state?",
       "Change the number in `delay(500)`. It is a time in milliseconds.",
-      "```cpp title=\"Solution\"\nconst int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(250);\n}\n```"
+      "    const int LED = LED_BUILTIN;\n    int state = LOW;\n\n    void setup() {\n      pinMode(LED, OUTPUT);\n      Serial.begin(115200);\n    }\n\n    void loop() {\n      state = !state;\n      digitalWrite(LED, state);\n      Serial.print(\"led:\");\n      Serial.println(state);\n      delay(250);\n    }"
+     ],
+     "checklist": [
+      "The LED blinks at least twice as fast",
+      "The sketch builds with 0 errors",
+      "Your heartbeat has two flashes and a pause"
      ]
     },
     {
@@ -160,10 +188,17 @@
      "playground_example": null,
      "sim_project": "1-2-ohms-law.lsim",
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
-      "The current must pass through the LED **and** the resistor, one after the other.",
+      "The current must pass through the LED and the resistor, one after the other.",
       "The resistor R1 is in the columns 14 to 18. The black wire skips it.",
-      "1. Click the black wire and press [[Del]].\n2. Click the `-` terminal of the supply, then hole `A18`.\n3. Press **Reset**. The banner goes away and the LED lights up."
+      "1. Click the black wire and press Del.\n2. Click the `-` terminal of the supply, then hole `A18`.\n3. Press Reset. The banner goes away and the LED lights up."
+     ],
+     "checklist": [
+      "You saw the burnt LED banner",
+      "The repaired circuit shows no banner",
+      "Your own resistor gives about 9 mA"
      ]
     },
     {
@@ -192,10 +227,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "1-3-button.ino": "const int BUTTON = 2;\nconst int LED = 13;\nbool ledOn = false;\nint lastReading = HIGH;\nint stableState = HIGH;\nunsigned long lastChange = 0;\n\nvoid setup() {\n  pinMode(BUTTON, INPUT_PULLUP);\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  int reading = digitalRead(BUTTON);\n  if (reading != lastReading) {\n    lastChange = millis();\n  }\n  if (millis() - lastChange > 30 && reading != stableState) {\n    stableState = reading;\n    if (stableState == LOW) {\n      ledOn = !ledOn;\n      digitalWrite(LED, ledOn);\n    }\n  }\n  lastReading = reading;\n}\n"
+     },
      "hints": [
       "You no longer need `ledOn`. The state of the button says it all.",
       "Pressed is `LOW`, but the LED needs `HIGH`. Use `!`.",
-      "```cpp\nif (millis() - lastChange > 30 && reading != stableState) {\n  stableState = reading;\n  digitalWrite(LED, !stableState);\n}\n```"
+      "    if (millis() - lastChange > 30 && reading != stableState) {\n      stableState = reading;\n      digitalWrite(LED, !stableState);\n    }"
+     ],
+     "checklist": [
+      "One press toggles the LED exactly once",
+      "The LED follows the button in your changed version",
+      "You can explain why pressed means `LOW`"
      ]
     },
     {
@@ -224,10 +268,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "1-4-sos-beacon.ino": "// Morse code SOS with a helper function\nconst int LED = LED_BUILTIN;\nconst int UNIT = 150;\n\nvoid pulse(int units) {\n  digitalWrite(LED, HIGH);\n  delay(units * UNIT);\n  digitalWrite(LED, LOW);\n  delay(UNIT);\n}\n\nvoid letter(const char* code) {\n  for (int i = 0; code[i] != 0; i++) {\n    pulse(code[i] == '-' ? 3 : 1);\n  }\n  delay(2 * UNIT);\n}\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  letter(\"...\");\n  letter(\"---\");\n  letter(\"...\");\n  Serial.println(\"SOS sent\");\n  delay(7 * UNIT);\n}\n"
+     },
      "hints": [
       "Two things are missing: a pin mode for the button, and a condition around the signal.",
       "Use `pinMode(2, INPUT_PULLUP)` in `setup()`. In `loop()`, test `digitalRead(2) == LOW`.",
-      "```cpp title=\"Solution\"\nconst int BUTTON = 2;\nconst int LED = 13;\nconst int UNIT = 200;\n\nvoid pulse(int units) {\n  digitalWrite(LED, HIGH);\n  delay(units * UNIT);\n  digitalWrite(LED, LOW);\n  delay(UNIT);\n}\n\nvoid letter(const char* code) {\n  for (int i = 0; code[i] != 0; i++) {\n    pulse(code[i] == '-' ? 3 : 1);\n  }\n  delay(2 * UNIT);\n}\n\nvoid setup() {\n  pinMode(BUTTON, INPUT_PULLUP);\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON) == LOW) {\n    letter(\"...\");\n    letter(\"---\");\n    letter(\"...\");\n  }\n}\n```"
+      "    const int BUTTON = 2;\n    const int LED = 13;\n    const int UNIT = 200;\n\n    void pulse(int units) {\n      digitalWrite(LED, HIGH);\n      delay(units * UNIT);\n      digitalWrite(LED, LOW);\n      delay(UNIT);\n    }\n\n    void letter(const char* code) {\n      for (int i = 0; code[i] != 0; i++) {\n        pulse(code[i] == '-' ? 3 : 1);\n      }\n      delay(2 * UNIT);\n    }\n\n    void setup() {\n      pinMode(BUTTON, INPUT_PULLUP);\n      pinMode(LED, OUTPUT);\n    }\n\n    void loop() {\n      if (digitalRead(BUTTON) == LOW) {\n        letter(\"...\");\n        letter(\"---\");\n        letter(\"...\");\n      }\n    }"
+     ],
+     "checklist": [
+      "The LED stays dark until you press the button",
+      "One press sends three short, three long and three short flashes",
+      "The simulator shows no fault banner, if you use it"
      ]
     }
    ]
@@ -264,10 +317,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "2-1-potentiometer.ino": "const int SENSOR = A0;\nfloat smooth = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int raw = analogRead(SENSOR);\n  smooth = smooth * 0.9 + raw * 0.1;\n  Serial.print(\"raw:\");\n  Serial.print(raw);\n  Serial.print(\" avg:\");\n  Serial.println(smooth);\n  delay(50);\n}\n"
+     },
      "hints": [
       "Divide the reading by its highest value, then multiply by the supply voltage.",
       "Use `1023.0`, not `1023`. With two whole numbers, C drops the fraction.",
-      "```cpp\n  Serial.print(\" avg:\");\n  Serial.print(smooth);\n  Serial.print(\" volts:\");\n  Serial.println(raw / 1023.0 * 5.0);\n```"
+      "      Serial.print(\" avg:\");\n      Serial.print(smooth);\n      Serial.print(\" volts:\");\n      Serial.println(raw / 1023.0 * 5.0);"
+     ],
+     "checklist": [
+      "The reading goes from about 0 to about 1023",
+      "`volts` shows about 2.5 with the knob in the middle",
+      "The LED switches near 3 V"
      ]
     },
     {
@@ -296,10 +358,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "2-2-serial.ino": "const int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(500);\n}\n"
+     },
      "hints": [
       "Only the text in quotes changes. The variable can stay as it is.",
       "Look for `Serial.print(\"led:\")`.",
-      "```cpp title=\"Solution\"\nconst int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"state:\");\n  Serial.println(state);\n  delay(500);\n}\n```"
+      "    const int LED = LED_BUILTIN;\n    int state = LOW;\n\n    void setup() {\n      pinMode(LED, OUTPUT);\n      Serial.begin(115200);\n    }\n\n    void loop() {\n      state = !state;\n      digitalWrite(LED, state);\n      Serial.print(\"state:\");\n      Serial.println(state);\n      delay(500);\n    }"
+     ],
+     "checklist": [
+      "The monitor prints `state:1` and `state:0`",
+      "You can explain what `println` adds",
+      "The LED obeys `1` and `0`, or you work in the browser"
      ]
     },
     {
@@ -325,11 +396,22 @@
      ],
      "playground_example": "potentiometer",
      "sim_project": "2-1-potentiometer.lsim",
-     "verify": null,
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "2-3-plotter.ino": "const int SENSOR = A0;\nfloat smooth = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int raw = analogRead(SENSOR);\n  smooth = smooth * 0.9 + raw * 0.1;\n  Serial.print(\"raw:\");\n  Serial.print(raw);\n  Serial.print(\" avg:\");\n  Serial.println(smooth);\n  delay(50);\n}\n"
+     },
      "hints": [
       "The two factors decide how much of the old value stays.",
       "They must add up to 1. Keep more of the old value than 0.9.",
-      "```cpp\nsmooth = smooth * 0.95 + raw * 0.05;\n```"
+      "    smooth = smooth * 0.95 + raw * 0.05;"
+     ],
+     "checklist": [
+      "Two named traces move when you turn the knob",
+      "You measured a peak-to-peak value near 1023",
+      "Your calmer `avg` lags behind more than before"
      ]
     }
    ]
@@ -366,10 +448,19 @@
       "kind": "envs",
       "min": 2
      },
+     "board": null,
+     "files": {
+      "3-1-multi-board.ino": "const int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(500);\n}\n"
+     },
      "hints": [
       "Copy the block `[env.uno]` and change two things.",
-      "You need a new name after `env.` and the FQBN of the other board. The Boards Manager ([[Alt+B]]) shows it.",
-      "```toml\n[env.r4]\nfqbn = \"arduino:renesas_uno:unor4wifi\"\nmonitor_baud = 115200\n```"
+      "You need a new name after `env.` and the FQBN of the other board. The Boards Manager (Alt+B) shows it.",
+      "    [env.r4]\n    fqbn = \"arduino:renesas_uno:unor4wifi\"\n    monitor_baud = 115200"
+     ],
+     "checklist": [
+      "`lowlvl.toml` has at least two `[env.…]` blocks",
+      "The sketch builds for the first board",
+      "The same sketch builds for the second board"
      ]
     },
     {
@@ -396,10 +487,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "3-2-diagnostics.ino": "// This one has a typo on purpose\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED_BUILTIN, OUTPUT)\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(250);\n}\n"
+     },
      "hints": [
       "Read the message aloud. It names the missing character.",
       "Look at the end of the line with `pinMode`.",
-      "```cpp title=\"Solution\"\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(250);\n}\n```"
+      "    void setup() {\n      Serial.begin(115200);\n      pinMode(LED_BUILTIN, OUTPUT);\n    }\n\n    void loop() {\n      digitalWrite(LED_BUILTIN, HIGH);\n      delay(250);\n    }"
+     ],
+     "checklist": [
+      "The repaired sketch builds with 0 errors",
+      "You tried at least two error styles",
+      "You know the message for each of your three mistakes"
      ]
     },
     {
@@ -426,10 +526,19 @@
       "kind": "envs",
       "min": 2
      },
+     "board": null,
+     "files": {
+      "platformio.ini": "[platformio]\ndefault_envs = uno\n\n[env]\nframework = arduino\nmonitor_speed = 9600\n\n[env:uno]\nplatform = atmelavr\nboard = uno\n\n[env:esp32dev]\nplatform = espressif32\nboard = esp32dev\nlib_deps = bblanchon/ArduinoJson@^7.0.4\n"
+     },
      "hints": [
       "The setting has a different name than in PlatformIO.",
       "`monitor_speed` became `monitor_baud`.",
-      "```toml\n[env.uno]\nkind = \"arduino\"\nfqbn = \"arduino:avr:uno\"\nmonitor_baud = 115200\n```"
+      "    [env.uno]\n    kind = \"arduino\"\n    fqbn = \"arduino:avr:uno\"\n    monitor_baud = 115200"
+     ],
+     "checklist": [
+      "`lowlvl.toml` has two environments",
+      "You read every note",
+      "`platformio.ini` is unchanged"
      ]
     },
     {
@@ -455,10 +564,19 @@
      "playground_example": "xiao",
      "sim_project": null,
      "verify": null,
+     "board": "esp32:esp32:XIAO_ESP32S3",
+     "files": {
+      "3-4-backtrace.ino": "int* sensor = nullptr;\n\nvoid readSensor() {\n  Serial.println(*sensor);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  delay(2000);\n}\n\nvoid loop() {\n  readSensor();\n}\n"
+     },
      "hints": [
       "`sensor` points nowhere. A pointer needs something to point to.",
       "Make a normal variable and store its address in the pointer.",
-      "```cpp\nint value = 42;\nint* sensor = &value;\n```"
+      "    int value = 42;\n    int* sensor = &value;"
+     ],
+     "checklist": [
+      "You found the line that crashed",
+      "You can say who called the function that crashed",
+      "Your repaired sketch checks the pointer before it uses it"
      ]
     }
    ]
@@ -495,10 +613,19 @@
      "verify": {
       "kind": "compile"
      },
+     "board": null,
+     "files": {
+      "4-1-pwm.ino": "// Fade an LED with PWM\nconst int LED = 9;\nint brightness = 0;\nint step = 5;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  analogWrite(LED, brightness);\n  Serial.println(brightness);\n  brightness += step;\n  if (brightness <= 0 || brightness >= 255) {\n    step = -step;\n  }\n  delay(30);\n}\n"
+     },
      "hints": [
       "You no longer need the variables `brightness` and `step`.",
       "25 % of 255 is about 64.",
-      "```cpp title=\"Solution\"\nvoid setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  analogWrite(9, 64);\n  delay(100);\n}\n```"
+      "    void setup() {\n      pinMode(9, OUTPUT);\n    }\n\n    void loop() {\n      analogWrite(9, 64);\n      delay(100);\n    }"
+     ],
+     "checklist": [
+      "The duty cycle stays at 25 %",
+      "You measured about 490 Hz and about 0.5 ms, if you use the simulator",
+      "You compared five steps of brightness"
      ]
     },
     {
@@ -527,10 +654,19 @@
       "kind": "ram",
       "max_bytes": 300
      },
+     "board": null,
+     "files": {
+      "4-2-memory.ino": "char history[600];\nunsigned int used = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  Serial.println(\"Weather station starting, please wait\");\n  Serial.println(\"Commands: r = read, c = clear, h = help\");\n}\n\nvoid loop() {\n  history[used] = analogRead(A0) / 4;\n  used = (used + 1) % sizeof(history);\n  Serial.println(history[used]);\n  delay(500);\n}\n"
+     },
      "hints": [
       "There are two things to change: the array and the texts.",
       "Use `history[60]`, a `byte` for the values, and `F(\"…\")` around each text.",
-      "```cpp title=\"Weather.ino\"\nbyte history[60];\nbyte used = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  Serial.println(F(\"Weather station starting, please wait\"));\n  Serial.println(F(\"Commands: r = read, c = clear, h = help\"));\n}\n\nvoid loop() {\n  history[used] = analogRead(A0) / 4;\n  used = (used + 1) % sizeof(history);\n  Serial.println(history[used]);\n  delay(500);\n}\n```\n\nThe result is 249 bytes (12 %) of RAM. The flash grows a little, to 2070 bytes. That is a good trade on an UNO."
+      "    byte history[60];\n    byte used = 0;\n\n    void setup() {\n      Serial.begin(9600);\n      Serial.println(F(\"Weather station starting, please wait\"));\n      Serial.println(F(\"Commands: r = read, c = clear, h = help\"));\n    }\n\n    void loop() {\n      history[used] = analogRead(A0) / 4;\n      used = (used + 1) % sizeof(history);\n      Serial.println(history[used]);\n      delay(500);\n    }\n\nThe result is 249 bytes (12 %) of RAM. The flash grows a little, to 2070 bytes. That is a good trade on an UNO."
+     ],
+     "checklist": [
+      "The build reports less than 300 bytes of RAM",
+      "You found the largest variable in the inspector",
+      "You can say when `F()` helps"
      ]
     },
     {
@@ -554,10 +690,17 @@
      "playground_example": null,
      "sim_project": "4-1-pwm.lsim",
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
       "Put parts that belong together close to each other.",
       "Drag a footprint to move it and press `R` to turn it. The traces follow.",
       "Put the LED and R1 next to pin D9 of the UNO. Turn R1 until its pad for the LED faces the LED. Switch the ratsnest on to see which pads belong together."
+     ],
+     "checklist": [
+      "You found `NET_D9` in the breadboard and in the schematic",
+      "You moved a footprint and its traces followed",
+      "The second LED appears in all three views"
      ]
     },
     {
@@ -581,10 +724,17 @@
      "playground_example": null,
      "sim_project": null,
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
       "The command has an option that limits it to some groups.",
       "The option is `--only`, followed by the name of a group.",
-      "```sh\nlowlvl-cli clean --only caches --dry-run\n```"
+      "    lowlvl-cli clean --only caches --dry-run"
+     ],
+     "checklist": [
+      "You know how much space your packages use",
+      "Your boards are in My Boards",
+      "You did a dry run before the real one"
      ]
     }
    ]
@@ -618,10 +768,17 @@
      "playground_example": null,
      "sim_project": null,
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
       "You need a mask that has ones only in the bits you keep.",
       "Four ones are `0x0F`. The operation is `and`.",
-      "```text\ncalc 0xAB and 0x0F\n```\n\nThe result is 11, which is `0xB`."
+      "    calc 0xAB and 0x0F\n\nThe result is 11, which is `0xB`."
+     ],
+     "checklist": [
+      "Window 8 opens",
+      "`flip 0x10 3` gives the value you predicted",
+      "You looked into a file with `dump`"
      ]
     },
     {
@@ -645,10 +802,19 @@
      "playground_example": null,
      "sim_project": null,
      "verify": null,
+     "board": null,
+     "files": {
+      "average.cpp": "#include <cstdio>\n\nint main() {\n  int values[] = {2, 4, 9};\n  int sum = 0;\n  for (int i = 1; i < 3; ++i) {\n    sum += values[i];\n  }\n  std::printf(\"average %d\\n\", sum / 3);\n  return 0;\n}\n"
+     },
      "hints": [
       "Compare the first value of `i` with the index of the number 2.",
       "Change the start value in the `for` line.",
-      "```cpp\nfor (int i = 0; i < 3; ++i) {\n```\n\nAfter the loop, `sum` is 15 and the average is 5."
+      "    for (int i = 0; i < 3; ++i) {\n\nAfter the loop, `sum` is 15 and the average is 5."
+     ],
+     "checklist": [
+      "The program stopped at your breakpoint",
+      "You saw the wrong value of `i` in Locals",
+      "The repaired program prints `average 5`"
      ]
     },
     {
@@ -672,10 +838,17 @@
      "playground_example": null,
      "sim_project": null,
      "verify": null,
+     "board": null,
+     "files": {},
      "hints": [
       "The priority is a number in the call that creates the task.",
       "Look for `xTaskCreate`. The fifth argument is the priority.",
-      "```cpp\nxTaskCreate(sensor_task, \"sensor\", STACK_WORDS, NULL, 1, NULL);\n```\n\nKeep the names that your template uses. Give the other two tasks a priority above 1."
+      "    xTaskCreate(sensor_task, \"sensor\", STACK_WORDS, NULL, 1, NULL);\n\nKeep the names that your template uses. Give the other two tasks a priority above 1."
+     ],
+     "checklist": [
+      "The three tasks appear in the Task Inspector",
+      "The timeline looks different after your change",
+      "You can name one project that needs an RTOS, and one that does not"
      ]
     }
    ]

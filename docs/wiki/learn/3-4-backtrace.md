@@ -10,6 +10,7 @@ difficulty: "intermediate"
 modes: ["playground", "hardware"]
 prereqs: ["2-2-serial", "3-2-diagnostics"]
 playground_example: "xiao"
+board: "esp32:esp32:XIAO_ESP32S3"
 objectives:
   - "Find the source line behind a Guru Meditation Error"
   - "Explain what a backtrace is"

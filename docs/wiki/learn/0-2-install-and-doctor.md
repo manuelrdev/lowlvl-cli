@@ -108,6 +108,8 @@ lowlvl-cli --doctor
 
 ## Make
 
+From now on, lowlvl-cli can prepare the lessons for you. `lowlvl-cli learn` lists them, `learn start` creates a folder with the starter files, and `learn check` tests your work.
+
 :::check
 - [ ] The report ends with 0 failures, or you work in the browser
 - [ ] You can say what the `↳` line is for

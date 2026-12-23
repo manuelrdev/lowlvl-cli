@@ -68,6 +68,8 @@ pub enum PickerKind {
     NewStd,
     NewRtos,
     NewBoard(lowlvl_core::project_mode::RtosKind),
+    /// Guided Learning: the lesson to start.
+    Lesson,
 }
 
 pub struct CreatorState {

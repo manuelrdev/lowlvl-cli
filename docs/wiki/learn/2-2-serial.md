@@ -12,6 +12,7 @@ prereqs: ["1-1-blink"]
 playground_example: "blink"
 sim_project: "1-1-blink.lsim"
 verify: "compile"
+starter: "1-1-blink"
 objectives:
   - "Send readable values from the board to the computer"
   - "Find the cause of unreadable characters"

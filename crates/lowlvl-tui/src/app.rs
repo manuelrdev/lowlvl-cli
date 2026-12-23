@@ -4593,6 +4593,35 @@ esac
     }
 
     #[tokio::test]
+    async fn guided_learning_opens_a_lesson_as_a_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app(dir.path());
+        a.overlays.clear();
+        a.dispatch(Action::GuidedLearning);
+        let text = screen_text(&mut a, 100, 30);
+        assert!(text.contains("0 of 21 completed"), "{text}");
+        assert!(text.contains("0.1") && text.contains("Choose Your Lab"));
+        a.overlays.clear();
+        a.start_lesson_in("1-1-blink", dir.path());
+        let root = dir.path().join("lowlvl-learn/1-1-blink");
+        assert!(root.join("1-1-blink.ino").is_file());
+        assert_eq!(
+            a.project.as_ref().unwrap().root.canonicalize().unwrap(),
+            root.canonicalize().unwrap()
+        );
+        assert!(
+            a.status
+                .as_ref()
+                .unwrap()
+                .0
+                .contains("/wiki/learn/1-1-blink/")
+        );
+        let file = crate::learn::progress_file(a.paths.as_ref().unwrap());
+        let saved = crate::learn::Progress::load(&file).unwrap();
+        assert_eq!(saved.active.unwrap().lesson, "1-1-blink");
+    }
+
+    #[tokio::test]
     async fn every_tool_and_dialog_renders_at_any_size() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("a.ino");
@@ -4614,6 +4643,7 @@ esac
             Action::SelectBoardPort,
             Action::MemoryInspector,
             Action::Doctor,
+            Action::GuidedLearning,
             Action::ThemePicker,
             Action::ThemeCreator,
             Action::KeyHelp,

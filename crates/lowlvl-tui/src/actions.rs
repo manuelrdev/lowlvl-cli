@@ -281,6 +281,7 @@ impl App {
             CodeCheck => self.code_check(),
             RunTests => self.run_tests(),
             Doctor => self.run_doctor(),
+            GuidedLearning => self.open_lessons(),
             ThemePicker => {
                 let names = self.theme_names();
                 let sel = names
@@ -2565,6 +2566,7 @@ impl App {
     fn picker_submit(&mut self, kind: PickerKind, value: String) {
         match kind {
             PickerKind::Mode => self.apply_mode(&value),
+            PickerKind::Lesson => self.start_lesson(&value),
             PickerKind::NewKind
             | PickerKind::NewStd
             | PickerKind::NewRtos

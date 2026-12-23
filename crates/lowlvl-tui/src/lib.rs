@@ -24,6 +24,7 @@ mod identity;
 pub mod input;
 mod install;
 mod jobs;
+pub mod learn;
 mod lspglue;
 mod modes;
 pub mod msg;

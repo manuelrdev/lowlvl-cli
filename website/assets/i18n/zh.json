@@ -2891,7 +2891,8 @@
     "The buttons under the search field show only lessons, reference pages or guides.": "搜索框下方的按钮可只显示课程、参考页面或指南。",
     "you are new and want short lessons, with or without a board": "你是新手，想要短课，有无开发板均可",
     "The wiki has seven sections, in the order most people need them:": "本 Wiki 有七个部分，按大多数人需要的顺序排列：",
-    "Want to go deeper? Follow the <0>Learning Roadmap</0>: ten levels from Ohm's law to your own firmware, with exercises that check your work. You can try circuits without a board in the <1>Circuit Simulator</1>.": "想深入学习？请跟随<0>学习路线图</0>：从欧姆定律到自己的固件，共十个级别，练习会检查您的成果。没有开发板也可以在<1>电路模拟器</1>中试验电路。"
+    "Want to go deeper? Follow the <0>Learning Roadmap</0>: ten levels from Ohm's law to your own firmware, with exercises that check your work. You can try circuits without a board in the <1>Circuit Simulator</1>.": "想深入学习？请跟随<0>学习路线图</0>：从欧姆定律到自己的固件，共十个级别，练习会检查您的成果。没有开发板也可以在<1>电路模拟器</1>中试验电路。",
+    "In a terminal, <0/> lists the lessons, creates the starter files and checks your work. It keeps its own progress in <1/>, in the settings folder. You can import that file here.": "在终端中，<0/> 会列出课程、创建起始文件并检查你的成果。它把自己的进度保存在设置文件夹的 <1/> 中。你可以在这里导入该文件。"
   },
   "attributes": {
     "alt": {

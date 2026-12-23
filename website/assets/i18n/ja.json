@@ -2891,7 +2891,8 @@
     "The buttons under the search field show only lessons, reference pages or guides.": "検索欄の下のボタンで、レッスン、リファレンス、ガイドだけを表示できます。",
     "you are new and want short lessons, with or without a board": "初めてで、ボードの有無にかかわらず短いレッスンで学びたいとき",
     "The wiki has seven sections, in the order most people need them:": "Wiki には 7 つのセクションがあり、多くの人が必要とする順に並んでいます：",
-    "Want to go deeper? Follow the <0>Learning Roadmap</0>: ten levels from Ohm's law to your own firmware, with exercises that check your work. You can try circuits without a board in the <1>Circuit Simulator</1>.": "もっと深く学びたいなら<0>学習ロードマップ</0>へ：オームの法則から自作ファームウェアまでの 10 レベルで、演習が結果を確認します。<1>回路シミュレーター</1>ならボードなしで回路を試せます。"
+    "Want to go deeper? Follow the <0>Learning Roadmap</0>: ten levels from Ohm's law to your own firmware, with exercises that check your work. You can try circuits without a board in the <1>Circuit Simulator</1>.": "もっと深く学びたいなら<0>学習ロードマップ</0>へ：オームの法則から自作ファームウェアまでの 10 レベルで、演習が結果を確認します。<1>回路シミュレーター</1>ならボードなしで回路を試せます。",
+    "In a terminal, <0/> lists the lessons, creates the starter files and checks your work. It keeps its own progress in <1/>, in the settings folder. You can import that file here.": "ターミナルでは、<0/> がレッスンの一覧表示、開始ファイルの作成、作業の確認を行います。進捗は設定フォルダーの <1/> に別に保存されます。そのファイルはここでインポートできます。"
   },
   "attributes": {
     "alt": {
