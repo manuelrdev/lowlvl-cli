@@ -50,7 +50,7 @@ NAV = [
             "reference/security", "support/source", "installation/components"]),
         "getting-started/faq", "getting-started/navigation-guide"]),
     ("roadmap", "Learning Roadmap", [
-        "roadmap/start", "guides/circuit-simulator",
+        "roadmap/start", "roadmap/engineering-playbook", "guides/circuit-simulator",
         ("Electronics Foundations & Bench Mastery", ["roadmap/level-1", "roadmap/level-2"]),
         ("Digital Logic & Embedded C/C++", ["roadmap/level-3", "roadmap/level-4"]),
         ("Microcontrollers & Arduino", ["roadmap/level-5", "roadmap/level-6"]),
@@ -87,12 +87,12 @@ UNLISTED = ["guides/programming-guide", "guides/learn-electronics", "reference/a
 
 # Lessons are written in English only (front matter "translate: no"). Their
 # title and everything around them is translated like any other page.
-ENGLISH_ONLY = re.compile(r"roadmap/level-\d+/")
+ENGLISH_ONLY = re.compile(r"roadmap/(level-\d+|engineering-playbook)/")
 
 
 def category(page) -> str:
     """What a page is for, shown in the search results."""
-    if page.lesson or re.fullmatch(r"roadmap/level-\d+/", page.path):
+    if page.lesson or ENGLISH_ONLY.fullmatch(page.path):
         return "lesson"
     if page.group in ("support", "policy") or page.slug == "faq":
         return "support"

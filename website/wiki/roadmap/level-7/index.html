@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -275,6 +276,10 @@
 <h3 id="checksums">Checksums<a class="anchor" href="#checksums" aria-label="Link to this section" translate="no">#</a></h3>
 <p>Long wires, motors and loose plugs change bits. A <strong>parity bit</strong> finds one wrong bit, but not two. A <strong>CRC</strong> treats the data as one long binary number, divides it by a fixed polynomial and sends the remainder. The division uses XOR instead of subtraction, so it needs only shifts. An 8-bit CRC lets through about one in 256 random errors, and with a suitable polynomial it finds every single wrong bit.</p>
 <p>A CRC finds errors. It does not protect against intent, because anybody can calculate it.</p>
+<h3 id="find-a-bus-fault-layer-by-layer">Find a bus fault layer by layer<a class="anchor" href="#find-a-bus-fault-layer-by-layer" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Do not change the code first. Ask from the bottom to the top, and stop at the first "no":</p>
+<div class="table"><table><thead><tr><th>Question</th><th>Tool</th><th>If not</th></tr></thead><tbody><tr><td>Is the supply right, and is ground common?</td><td>Multimeter</td><td>Wiring, regulator</td></tr><tr><td>Does the line rest at the right level?</td><td>Multimeter</td><td>Pull-ups missing, line held low</td></tr><tr><td>Are there edges, and are they steep enough?</td><td>Oscilloscope</td><td>Pin number, pull-ups too large</td></tr><tr><td>Is the timing right?</td><td>Logic analyzer</td><td>Baud rate, SPI mode</td></tr><tr><td>Does the chip answer?</td><td>Logic analyzer, I2C scan</td><td>Address, chip select, reset pin</td></tr><tr><td>Are the bytes right?</td><td>Print them in hexadecimal</td><td>Byte order, register number</td></tr><tr><td>Is the number right?</td><td>A known value</td><td>Formula, overflow</td></tr></tbody></table></div>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>The first thing I read from any new sensor is its ID register. It never changes, the datasheet prints the value, and if it is right, seven things are right at once. I do not touch the measurement registers before that.</p></aside>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>A weather sensor on I2C at 100 kHz delivers 8 bytes. The program reads it 10 times per second. How much time does the bus need, and is that a problem?</strong></p>
 <ol>
@@ -296,14 +301,18 @@
 <li>Calculate the CRC over exactly the bytes the datasheet names, in the order in which they arrive.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. Level 8 opens when all ten are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l7-bus-numbers</code>: Calculate bus timing</li>
 <li><code translate="no">l7-uart-decode</code>: Decode a UART signal</li>
 <li><code translate="no">l7-spi-bitbang</code>: Make SPI with four pins</li>
 <li><code translate="no">l7-bme280-id</code>: Read a chip ID over SPI and I2C</li>
 <li><code translate="no">l7-crc8</code>: Protect data with a CRC</li>
-<li><code translate="no">l7-sht31-driver</code>: Write a sensor driver from its datasheet</li>
+<li><code translate="no">l7-sht31-driver</code>: Write a sensor driver from its datasheet (thought to code)</li>
+<li><code translate="no">l7-blank-desk</code>: Blank desk: plan the buses (blank desk)</li>
+<li><code translate="no">l7-why-is-it-silent</code>: Why does the chip not answer? (fault finding)</li>
 <li><code translate="no">l7-bme280-temperature</code>: Read a calibrated temperature</li>
+<li><code translate="no">l7-sensor-node</code>: Run two sensors from one C++ driver (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l7-bus-numbers
 lowlvl check l7-bus-numbers</code></pre></div>
@@ -319,7 +328,7 @@ lowlvl check l7-bus-numbers</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-6/"><span>← Previous</span><b>Level 6: Bare-Metal Microcontrollers</b></a><a class="next" href="../../roadmap/level-8/"><span>Next →</span><b>Level 8: Processor Internals &amp; RISC-V Assembly</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#three-buses">Three buses</a></li><li class="l3"><a href="#uart">UART</a></li><li class="l3"><a href="#spi">SPI</a></li><li class="l3"><a href="#i2c">I2C</a></li><li class="l3"><a href="#from-the-datasheet-to-a-driver">From the datasheet to a driver</a></li><li class="l3"><a href="#checksums">Checksums</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#three-buses">Three buses</a></li><li class="l3"><a href="#uart">UART</a></li><li class="l3"><a href="#spi">SPI</a></li><li class="l3"><a href="#i2c">I2C</a></li><li class="l3"><a href="#from-the-datasheet-to-a-driver">From the datasheet to a driver</a></li><li class="l3"><a href="#checksums">Checksums</a></li><li class="l3"><a href="#find-a-bus-fault-layer-by-layer">Find a bus fault layer by layer</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-7.md" rel="noopener">Edit page on GitHub</a>

@@ -62,6 +62,13 @@ The loop never waits. It asks: Is there a character? Is it time to measure? Inte
 
 The checker runs your compiled program on a simulated ATmega328P. It sees only pins and the serial port, as a customer would. It changes the temperature, takes the sensor away, sends damaged lines and lets the program hang. On a real board you do the same with a warm finger, a loose wire and a terminal.
 
+### Hardware and firmware decide together
+
+Fill the gaps that software cannot fill with hardware. A pull-down resistor keeps the heater off while the chip starts, a thermal fuse works even if the program does not, and a capacitor of a few hundred microfarads gives the EEPROM time to finish its write. The page [How an Engineer Thinks](wiki:roadmap/engineering-playbook) has the whole order, from requirements to bring-up. Use it as your checklist here.
+
+> [!TIP] Principal Engineer's Notebook
+> A project is finished when I can answer three questions without looking: what happens if the power fails at the worst moment, what happens if the sensor cable breaks, and how will I find out what went wrong in a device that is 500 km away? Until then it is a demonstration.
+
 ## Worked Example
 
 **The main loop sends an answer of 24 characters and waits until all are out. Can it lose commands that arrive in the meantime?**
@@ -89,11 +96,15 @@ Do this calculation for every buffer. A buffer that is only just large enough fa
 
 ## Hands-On Exercises
 
-- `l10-plan`: Plan the budget
+Do them in this order. All seven together are the end of the roadmap. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
+- `l10-plan`: Plan the budget (blank desk)
+- `l10-blank-desk`: Blank desk: design the whole product (blank desk)
 - `l10-protocol`: Receive commands safely
 - `l10-settings`: Save settings that survive a power cut
-- `l10-control`: Control a heater safely
-- `l10-capstone`: Build the thermostat
+- `l10-control`: Control a heater safely (thought to code)
+- `l10-field-report`: Read the reports from the field (fault finding)
+- `l10-capstone`: Build the thermostat (mini-capstone)
 
 ```sh
 lowlvl start l10-plan

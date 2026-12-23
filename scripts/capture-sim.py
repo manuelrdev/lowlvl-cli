@@ -12,14 +12,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "website/assets/sim"
-FIRST = ROOT / "learn/solutions/l1-first-circuit/first.lsim"
+LEARN = ROOT / "learn/solutions"
 SHOTS = {
     "breadboard.png": ["--template", "0", "--run", "0.6"],
     "scope.png": ["--template", "0", "--run", "0.6", "--tab", "5"],
     "schematic.png": ["--template", "3", "--run", "0.5", "--tab", "2"],
     "pcb.png": ["--template", "3", "--tab", "3"],
     "h-bridge-light.png": ["--template", "3", "--run", "0.5", "--theme", "Fritzing Classic Light"],
-    "first-circuit.png": ["--run", "0.1", str(FIRST)],
+    "first-circuit.png": ["--run", "0.1", str(LEARN / "l1-first-circuit/first.lsim")],
+    "ammeter.png": ["--run", "0.1", str(LEARN / "l1-break-the-branch/meter.lsim")],
+    "time-constant.png": ["--run", "0.2", str(LEARN / "l2-time-constant-lab/rc.lsim")],
 }
 
 

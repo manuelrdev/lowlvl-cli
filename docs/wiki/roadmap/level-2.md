@@ -26,7 +26,90 @@ A multimeter gives one number. An oscilloscope draws voltage over time, so it sh
 
 The **trigger** decides when the drawing starts. Set it to a rising edge at about half the signal's height, and each sweep starts at the same place, so the picture stands still. If the picture runs across the screen, the trigger level lies outside the signal.
 
-**DC coupling** shows the signal as it is. **AC coupling** removes the constant part, which helps to see small ripple on a large supply voltage.
+### The front panel, knob by knob
+
+Every oscilloscope has the same four groups of controls. Learn what each one does to the picture, and you can use any of them.
+
+**Vertical: how high**
+
+| Control | What it does | How to set it |
+|---|---|---|
+| Volts per division | The height of one box | The signal should fill 4 to 6 of the 8 boxes. 5 V fits well at 1 V/div |
+| Position | Moves the trace up and down | A marker at the left edge shows where 0 V is. Put it on a line of the grid, then count |
+| `CH1`, `CH2` | Switch the channels on and off | Input on one, output on the other: now you see what the circuit does |
+| Coupling DC | Shows everything | The normal setting |
+| Coupling AC | Blocks the constant part | For 20 mV of ripple on a 5 V rail. It distorts slow signals |
+| Coupling GND | Shows 0 V, whatever the probe touches | To find the zero line. Newer scopes show a marker instead |
+| Probe 1x / 10x | Tells the channel what the probe divides by | It has to match the switch on the probe |
+
+**Horizontal: how long**
+
+| Control | What it does | How to set it |
+|---|---|---|
+| Time per division | The width of one box | Two or three periods on the screen. Three periods of 1 kHz take 3 ms, so 500 µs/div shows them in 6 boxes |
+| Position | Moves the trigger point left and right | In the middle, you see what happened before and after |
+
+**Trigger: when the picture starts**
+
+| Control | What it does | Use |
+|---|---|---|
+| Source | The channel that is watched | The slowest or the cleanest one |
+| Level | The voltage that has to be crossed | About half the height of the signal |
+| Slope | Rising or falling edge | A button with a pull-up: falling |
+| Auto | Draws even without a trigger | To find out if anything is there |
+| Normal | Draws only when the trigger fires | Rare events. The screen keeps the last one |
+| Single | Waits for one trigger, draws once, stops | One-time events: power-on, a button bouncing, the first byte |
+
+**Run and measure**
+
+| Control | What it does |
+|---|---|
+| Run/Stop | Freezes the picture, so that you can move and measure it |
+| Auto-set | Guesses all the settings. Good as a start, useless for single events, and not a substitute for knowing the knobs |
+| Measure | Calculates frequency, Vpp, duty cycle or rise time from the picture. It is wrong if the picture is: too few points per edge, or a signal cut off at the top |
+| Cursors | Two lines that you place yourself. They show the difference in time and voltage. Use them when noise confuses *Measure* |
+
+> [!TIP] The order that always works
+> Ground clip first. Then coupling DC and probe factor. Then volts per division until you see the full height. Then time per division until you see two periods. Then the trigger level into the middle. If you turn knobs at random, you lose the picture.
+
+**One circuit, two measurements in lowlvl-sim**
+
+The scope in lowlvl-sim has fewer controls, because some problems do not exist there: no ground clip, no probe factor, no coupling. It sets the height by itself. These are the ones that remain:
+
+| On a real scope | In lowlvl-sim |
+|---|---|
+| Connect probe and ground clip | Press `P` and click a pin or wire. Up to four channels |
+| Time per division | The first list, from `100 µs/div` to `500 ms/div`, or *Auto-fit the signal*. The mouse wheel does the same |
+| Trigger source, slope, level | The list `Trig: CH1 ↗`: channel, rising or falling, 50 %, 0.8 V, 1.65 V or 2.5 V |
+| Auto, Normal, Single | *Auto*, *Free-Run* (no trigger) and *Single-Shot*, or the button **Single** |
+| Stop | **Hold** |
+| Measure | The line above the picture shows frequency and pulse length. The **Logic Analyzer** (key `5`) adds Vmin, Vmax and Vavg |
+| Volts per division | Automatic. The scale stands at the left edge of the Logic Analyzer |
+
+**Period, frequency, voltage and duty cycle**
+
+1. Choose **Examples → Blink**, press **Run** (`F5`) and then `5`.
+2. CH1 is pin D9, a PWM signal. Choose `500 µs/div`.
+3. Count from one rising edge to the next: about 4 boxes. `4.1 × 500 µs = 2.04 ms`, so `f = 1 / T = 490 Hz`.
+4. The high part takes about 2 boxes, 1.02 ms. The duty cycle is `1.02 / 2.04 = 50 %`.
+5. The top line lies at 5 V, the bottom at 0 V: `Vpp = 5 V`. The average is `5 V × 50 % = 2.5 V`.
+6. Compare with the line above the picture: `490.2 Hz, 1024 µs`, and with Vmin, Vmax and Vavg.
+
+**Rise time and time constant**
+
+![The charging curve of 2.2 kΩ and 10 µF on the scope of lowlvl-sim](sim/time-constant.png)
+
+1. Build a supply, a resistor and a capacitor in series, as in `l2-time-constant-lab`. Put the probe on the point between resistor and capacitor.
+2. Choose `10 ms/div` and press **Single**.
+3. Press **Reset**, then **Run**. The capacitor charges, and the scope keeps this one curve.
+4. Find 63.2 % of the final voltage: `0.632 × 5 V = 3.16 V`.
+5. The time from the start to this height is `τ`. With 2.2 kΩ and 10 µF it is 2.2 boxes, 22 ms.
+6. Turn it round: `C = τ / R = 22 ms / 2.2 kΩ = 10 µF`. You have measured a capacitor without a capacitance meter.
+
+On a real scope it is the same: *Single*, rising edge, level at about 1 V, then switch the supply on. Discharge the capacitor before each new try.
+
+> [!TIP] Principal Engineer's Notebook
+> When a digital circuit fails now and then, I look at the supply pin of the chip before I look at the data. DC coupling first: is it really 3.3 V? Then AC coupling, 50 mV/div, with the short ground spring: how deep does it dip when the radio sends? Half of all "software bugs" on a new board are found there.
 
 ### Edges and the RC time constant
 
@@ -112,14 +195,20 @@ You can try this in lowlvl-sim: build the circuit, choose **Probe** (`P`), click
 
 ## Hands-On Exercises
 
-Do them in this order. Level 3 opens when all six are passed.
+Do them in this order. Level 3 opens when all twelve are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
 
-- `l2-read-the-scope`: Read a waveform
+- `l2-read-the-scope`: Read a waveform (bench lab)
+- `l2-scope-controls`: Choose the right scope setting (bench lab)
+- `l2-pwm-scope-lab`: Measure two signals in the simulator (bench lab)
 - `l2-rc-rise-time`: Shape an edge with an RC filter
+- `l2-time-constant-lab`: Read a time constant from the screen (bench lab)
 - `l2-schematic-to-netlist`: Turn a schematic into a netlist
 - `l2-datasheet-limits`: Find the limits in a datasheet
 - `l2-timing-budget`: Work out a timing budget
-- `l2-probe-loading`: Choose the right probe
+- `l2-probe-loading`: Choose the right probe (bench lab)
+- `l2-blank-desk`: Blank desk: sensor, button, fan and display (blank desk)
+- `l2-why-did-it-smoke`: Why did it fail? (fault finding)
+- `l2-sensor-input`: Design a protected sensor input (mini-capstone)
 
 ```sh
 lowlvl start l2-read-the-scope
@@ -129,7 +218,7 @@ lowlvl hint l2-read-the-scope
 
 ## Book References
 
-- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592. §7.5.6 Oscilloscope Probes, pp. 600-607
+- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592, with §7.4.6 Measuring Things with Scopes, pp. 586-590. §7.5.6 Oscilloscope Probes, pp. 600-607
 - *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055
 - *Beginner's Guide to Reading Schematics*, 4th ed. (Gibilisco): Chapter 3, PDF pp. 42-82
 - *Electronic Devices*, Conventional Current Version (Floyd): §2-9 The Diode Datasheet, pp. 67-70

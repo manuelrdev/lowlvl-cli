@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -279,6 +280,25 @@ int main(void) {                     // the program starts here
 <p><code translate="no">int</code> has 16 bits on an Arduino UNO and 32 on most larger chips. Firmware therefore uses the types from <code translate="no">stdint.h</code>:</p>
 <div class="table"><table><thead><tr><th>Type</th><th>Bits</th><th>Range</th></tr></thead><tbody><tr><td><code translate="no">uint8_t</code></td><td>8</td><td>0 to 255</td></tr><tr><td><code translate="no">int8_t</code></td><td>8</td><td>-128 to 127</td></tr><tr><td><code translate="no">uint16_t</code></td><td>16</td><td>0 to 65,535</td></tr><tr><td><code translate="no">int16_t</code></td><td>16</td><td>-32,768 to 32,767</td></tr><tr><td><code translate="no">uint32_t</code></td><td>32</td><td>0 to 4,294,967,295</td></tr></tbody></table></div>
 <p>Integer division drops the remainder: <code translate="no">7 / 2</code> is 3. So multiply first, divide last, and make sure the product fits the type.</p>
+<h3 id="from-a-sentence-to-a-state-machine">From a sentence to a state machine<a class="anchor" href="#from-a-sentence-to-a-state-machine" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Requirements come as sentences, programs need states. Do the translation on paper:</p>
+<ol>
+<li><strong>Underline the nouns and the numbers.</strong> They become inputs, outputs and constants.</li>
+<li><strong>List the states</strong> in which the device can stay for a while: <em>closed</em>, <em>open</em>, <em>alarm</em>. "The door is being opened" is an event, not a state.</li>
+<li><strong>Make a table:</strong> one row per state, one column per event. An empty cell is a question you have not asked yet.</li>
+<li><strong>Decide the start and the fault.</strong> Which state comes after power-on? Which one if an input is impossible?</li>
+<li><strong>Only then write the <code translate="no">switch</code>.</strong> Each cell becomes one line.</li>
+</ol>
+<div class="code" data-lang="c"><div class="code-head"><span>c</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">typedef enum { CLOSED, OPEN, ALARM } door_state;
+
+switch (state) {
+case OPEN:
+    if (!door_open) state = CLOSED;
+    else if (now - since &gt;= 30000u) state = ALARM;
+    break;
+/* ... */
+}</code></pre></div>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>The empty cells of the table are the best part of the work. "What happens if the button is pressed during the alarm?" costs a minute on paper and a week when a customer finds it. I ask about every empty cell before I open the editor.</p></aside>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>A sensor delivers the byte <code translate="no">0xE7</code>. It is a temperature in degrees Celsius, in two's complement. What does it say, and how does C get there?</strong></p>
 <ol>
@@ -301,14 +321,17 @@ int main(void) {                     // the program starts here
 <li><code translate="no">'7'</code> is a character with the code 55. The number is <code translate="no">'7' - '0'</code>.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. Level 4 opens when all nine are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l3-number-systems</code>: Read binary and hexadecimal</li>
 <li><code translate="no">l3-gates-to-adder</code>: Build an adder from gates</li>
 <li><code translate="no">l3-parity</code>: Compute a parity bit</li>
 <li><code translate="no">l3-integer-math</code>: Scale a sensor value with integers</li>
 <li><code translate="no">l3-number-to-text</code>: Turn numbers into text</li>
-<li><code translate="no">l3-state-machine</code>: Control a traffic light</li>
-<li><code translate="no">l3-fix-the-bugs</code>: Fix four classic C bugs</li>
+<li><code translate="no">l3-state-machine</code>: Control a traffic light (thought to code)</li>
+<li><code translate="no">l3-plan-the-logic</code>: Blank desk: plan a door alarm (blank desk)</li>
+<li><code translate="no">l3-fix-the-bugs</code>: Fix four classic C bugs (fault finding)</li>
+<li><code translate="no">l3-fan-controller</code>: Turn a requirement into code (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l3-number-systems
 lowlvl check l3-number-systems</code></pre></div>
@@ -322,7 +345,7 @@ lowlvl check l3-number-systems</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-2/"><span>← Previous</span><b>Level 2: Oscilloscopes, Schematics &amp; Datasheets</b></a><a class="next" href="../../roadmap/level-4/"><span>Next →</span><b>Level 4: Pointers, Memory &amp; Bit Manipulation</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#numbers-are-patterns-of-bits">Numbers are patterns of bits</a></li><li class="l3"><a href="#negative-numbers">Negative numbers</a></li><li class="l3"><a href="#gates">Gates</a></li><li class="l3"><a href="#the-structure-of-a-c-program">The structure of a C program</a></li><li class="l3"><a href="#types-with-a-known-size">Types with a known size</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#numbers-are-patterns-of-bits">Numbers are patterns of bits</a></li><li class="l3"><a href="#negative-numbers">Negative numbers</a></li><li class="l3"><a href="#gates">Gates</a></li><li class="l3"><a href="#the-structure-of-a-c-program">The structure of a C program</a></li><li class="l3"><a href="#types-with-a-known-size">Types with a known size</a></li><li class="l3"><a href="#from-a-sentence-to-a-state-machine">From a sentence to a state machine</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-3.md" rel="noopener">Edit page on GitHub</a>

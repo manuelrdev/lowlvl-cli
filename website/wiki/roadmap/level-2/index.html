@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery" open><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -248,7 +249,41 @@
 <p>A multimeter gives one number. An oscilloscope draws voltage over time, so it shows edges, pulses and noise. The screen is a grid. <strong>Volts per division</strong> sets the vertical scale and <strong>time per division</strong> the horizontal one. Count divisions, then multiply.</p>
 <div class="table"><table><thead><tr><th>Quantity</th><th>How to read it</th></tr></thead><tbody><tr><td>Peak-to-peak voltage</td><td>Lowest to highest level, in divisions × volts/div</td></tr><tr><td>Period <code translate="no">T</code></td><td>One rising edge to the next, in divisions × time/div</td></tr><tr><td>Frequency</td><td><code translate="no">f = 1 / T</code></td></tr><tr><td>Duty cycle</td><td>Time high / period, in percent</td></tr><tr><td>Rise time</td><td>From 10 % to 90 % of the step</td></tr><tr><td>Average</td><td>For a pulse that starts at 0 V: height × duty cycle</td></tr></tbody></table></div>
 <p>The <strong>trigger</strong> decides when the drawing starts. Set it to a rising edge at about half the signal's height, and each sweep starts at the same place, so the picture stands still. If the picture runs across the screen, the trigger level lies outside the signal.</p>
-<p><strong>DC coupling</strong> shows the signal as it is. <strong>AC coupling</strong> removes the constant part, which helps to see small ripple on a large supply voltage.</p>
+<h3 id="the-front-panel-knob-by-knob">The front panel, knob by knob<a class="anchor" href="#the-front-panel-knob-by-knob" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Every oscilloscope has the same four groups of controls. Learn what each one does to the picture, and you can use any of them.</p>
+<p><strong>Vertical: how high</strong></p>
+<div class="table"><table><thead><tr><th>Control</th><th>What it does</th><th>How to set it</th></tr></thead><tbody><tr><td>Volts per division</td><td>The height of one box</td><td>The signal should fill 4 to 6 of the 8 boxes. 5 V fits well at 1 V/div</td></tr><tr><td>Position</td><td>Moves the trace up and down</td><td>A marker at the left edge shows where 0 V is. Put it on a line of the grid, then count</td></tr><tr><td><code translate="no">CH1</code>, <code translate="no">CH2</code></td><td>Switch the channels on and off</td><td>Input on one, output on the other: now you see what the circuit does</td></tr><tr><td>Coupling DC</td><td>Shows everything</td><td>The normal setting</td></tr><tr><td>Coupling AC</td><td>Blocks the constant part</td><td>For 20 mV of ripple on a 5 V rail. It distorts slow signals</td></tr><tr><td>Coupling GND</td><td>Shows 0 V, whatever the probe touches</td><td>To find the zero line. Newer scopes show a marker instead</td></tr><tr><td>Probe 1x / 10x</td><td>Tells the channel what the probe divides by</td><td>It has to match the switch on the probe</td></tr></tbody></table></div>
+<p><strong>Horizontal: how long</strong></p>
+<div class="table"><table><thead><tr><th>Control</th><th>What it does</th><th>How to set it</th></tr></thead><tbody><tr><td>Time per division</td><td>The width of one box</td><td>Two or three periods on the screen. Three periods of 1 kHz take 3 ms, so 500 µs/div shows them in 6 boxes</td></tr><tr><td>Position</td><td>Moves the trigger point left and right</td><td>In the middle, you see what happened before and after</td></tr></tbody></table></div>
+<p><strong>Trigger: when the picture starts</strong></p>
+<div class="table"><table><thead><tr><th>Control</th><th>What it does</th><th>Use</th></tr></thead><tbody><tr><td>Source</td><td>The channel that is watched</td><td>The slowest or the cleanest one</td></tr><tr><td>Level</td><td>The voltage that has to be crossed</td><td>About half the height of the signal</td></tr><tr><td>Slope</td><td>Rising or falling edge</td><td>A button with a pull-up: falling</td></tr><tr><td>Auto</td><td>Draws even without a trigger</td><td>To find out if anything is there</td></tr><tr><td>Normal</td><td>Draws only when the trigger fires</td><td>Rare events. The screen keeps the last one</td></tr><tr><td>Single</td><td>Waits for one trigger, draws once, stops</td><td>One-time events: power-on, a button bouncing, the first byte</td></tr></tbody></table></div>
+<p><strong>Run and measure</strong></p>
+<div class="table"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>Run/Stop</td><td>Freezes the picture, so that you can move and measure it</td></tr><tr><td>Auto-set</td><td>Guesses all the settings. Good as a start, useless for single events, and not a substitute for knowing the knobs</td></tr><tr><td>Measure</td><td>Calculates frequency, Vpp, duty cycle or rise time from the picture. It is wrong if the picture is: too few points per edge, or a signal cut off at the top</td></tr><tr><td>Cursors</td><td>Two lines that you place yourself. They show the difference in time and voltage. Use them when noise confuses <em>Measure</em></td></tr></tbody></table></div>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>The order that always works</p><p>Ground clip first. Then coupling DC and probe factor. Then volts per division until you see the full height. Then time per division until you see two periods. Then the trigger level into the middle. If you turn knobs at random, you lose the picture.</p></aside>
+<p><strong>One circuit, two measurements in lowlvl-sim</strong></p>
+<p>The scope in lowlvl-sim has fewer controls, because some problems do not exist there: no ground clip, no probe factor, no coupling. It sets the height by itself. These are the ones that remain:</p>
+<div class="table"><table><thead><tr><th>On a real scope</th><th>In lowlvl-sim</th></tr></thead><tbody><tr><td>Connect probe and ground clip</td><td>Press <code translate="no">P</code> and click a pin or wire. Up to four channels</td></tr><tr><td>Time per division</td><td>The first list, from <code translate="no">100 µs/div</code> to <code translate="no">500 ms/div</code>, or <em>Auto-fit the signal</em>. The mouse wheel does the same</td></tr><tr><td>Trigger source, slope, level</td><td>The list <code translate="no">Trig: CH1 ↗</code>: channel, rising or falling, 50 %, 0.8 V, 1.65 V or 2.5 V</td></tr><tr><td>Auto, Normal, Single</td><td><em>Auto</em>, <em>Free-Run</em> (no trigger) and <em>Single-Shot</em>, or the button <strong>Single</strong></td></tr><tr><td>Stop</td><td><strong>Hold</strong></td></tr><tr><td>Measure</td><td>The line above the picture shows frequency and pulse length. The <strong>Logic Analyzer</strong> (key <code translate="no">5</code>) adds Vmin, Vmax and Vavg</td></tr><tr><td>Volts per division</td><td>Automatic. The scale stands at the left edge of the Logic Analyzer</td></tr></tbody></table></div>
+<p><strong>Period, frequency, voltage and duty cycle</strong></p>
+<ol>
+<li>Choose <strong>Examples → Blink</strong>, press <strong>Run</strong> (<code translate="no">F5</code>) and then <code translate="no">5</code>.</li>
+<li>CH1 is pin D9, a PWM signal. Choose <code translate="no">500 µs/div</code>.</li>
+<li>Count from one rising edge to the next: about 4 boxes. <code translate="no">4.1 × 500 µs = 2.04 ms</code>, so <code translate="no">f = 1 / T = 490 Hz</code>.</li>
+<li>The high part takes about 2 boxes, 1.02 ms. The duty cycle is <code translate="no">1.02 / 2.04 = 50 %</code>.</li>
+<li>The top line lies at 5 V, the bottom at 0 V: <code translate="no">Vpp = 5 V</code>. The average is <code translate="no">5 V × 50 % = 2.5 V</code>.</li>
+<li>Compare with the line above the picture: <code translate="no">490.2 Hz, 1024 µs</code>, and with Vmin, Vmax and Vavg.</li>
+</ol>
+<p><strong>Rise time and time constant</strong></p>
+<figure class="screen"><img src="../../../assets/sim/time-constant.png" alt="The charging curve of 2.2 kΩ and 10 µF on the scope of lowlvl-sim" width="2720" height="1680"><figcaption>The charging curve of 2.2 kΩ and 10 µF on the scope of lowlvl-sim</figcaption></figure>
+<ol>
+<li>Build a supply, a resistor and a capacitor in series, as in <code translate="no">l2-time-constant-lab</code>. Put the probe on the point between resistor and capacitor.</li>
+<li>Choose <code translate="no">10 ms/div</code> and press <strong>Single</strong>.</li>
+<li>Press <strong>Reset</strong>, then <strong>Run</strong>. The capacitor charges, and the scope keeps this one curve.</li>
+<li>Find 63.2 % of the final voltage: <code translate="no">0.632 × 5 V = 3.16 V</code>.</li>
+<li>The time from the start to this height is <code translate="no">τ</code>. With 2.2 kΩ and 10 µF it is 2.2 boxes, 22 ms.</li>
+<li>Turn it round: <code translate="no">C = τ / R = 22 ms / 2.2 kΩ = 10 µF</code>. You have measured a capacitor without a capacitance meter.</li>
+</ol>
+<p>On a real scope it is the same: <em>Single</em>, rising edge, level at about 1 V, then switch the supply on. Discharge the capacitor before each new try.</p>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>When a digital circuit fails now and then, I look at the supply pin of the chip before I look at the data. DC coupling first: is it really 3.3 V? Then AC coupling, 50 mV/div, with the short ground spring: how deep does it dip when the radio sends? Half of all "software bugs" on a new board are found there.</p></aside>
 <h3 id="edges-and-the-rc-time-constant">Edges and the RC time constant<a class="anchor" href="#edges-and-the-rc-time-constant" aria-label="Link to this section" translate="no">#</a></h3>
 <p>No real edge is vertical. Any resistance and capacitance along the way form a low-pass filter. The voltage on the capacitor follows</p>
 <div class="code" data-lang="text"><div class="code-head"><span>Text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">v(t) = V x (1 - e^(-t / RC))</code></pre></div>
@@ -309,21 +344,27 @@
 <li><strong>Trusting a crossing.</strong> No dot means no connection. When in doubt, check with the continuity test, with the power off.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Do them in this order. Level 3 opens when all six are passed.</p>
+<p>Do them in this order. Level 3 opens when all twelve are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
-<li><code translate="no">l2-read-the-scope</code>: Read a waveform</li>
+<li><code translate="no">l2-read-the-scope</code>: Read a waveform (bench lab)</li>
+<li><code translate="no">l2-scope-controls</code>: Choose the right scope setting (bench lab)</li>
+<li><code translate="no">l2-pwm-scope-lab</code>: Measure two signals in the simulator (bench lab)</li>
 <li><code translate="no">l2-rc-rise-time</code>: Shape an edge with an RC filter</li>
+<li><code translate="no">l2-time-constant-lab</code>: Read a time constant from the screen (bench lab)</li>
 <li><code translate="no">l2-schematic-to-netlist</code>: Turn a schematic into a netlist</li>
 <li><code translate="no">l2-datasheet-limits</code>: Find the limits in a datasheet</li>
 <li><code translate="no">l2-timing-budget</code>: Work out a timing budget</li>
-<li><code translate="no">l2-probe-loading</code>: Choose the right probe</li>
+<li><code translate="no">l2-probe-loading</code>: Choose the right probe (bench lab)</li>
+<li><code translate="no">l2-blank-desk</code>: Blank desk: sensor, button, fan and display (blank desk)</li>
+<li><code translate="no">l2-why-did-it-smoke</code>: Why did it fail? (fault finding)</li>
+<li><code translate="no">l2-sensor-input</code>: Design a protected sensor input (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l2-read-the-scope
 lowlvl check l2-read-the-scope
 lowlvl hint l2-read-the-scope</code></pre></div>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592. §7.5.6 Oscilloscope Probes, pp. 600-607</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592, with §7.4.6 Measuring Things with Scopes, pp. 586-590. §7.5.6 Oscilloscope Probes, pp. 600-607</li>
 <li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055</li>
 <li><em>Beginner's Guide to Reading Schematics</em>, 4th ed. (Gibilisco): Chapter 3, PDF pp. 42-82</li>
 <li><em>Electronic Devices</em>, Conventional Current Version (Floyd): §2-9 The Diode Datasheet, pp. 67-70</li>
@@ -333,7 +374,7 @@ lowlvl hint l2-read-the-scope</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-1/"><span>← Previous</span><b>Level 1: Electricity, Components &amp; Multimeter</b></a><a class="next" href="../../roadmap/level-3/"><span>Next →</span><b>Level 3: Binary, Logic Gates &amp; C Basics</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-an-oscilloscope-shows">What an oscilloscope shows</a></li><li class="l3"><a href="#edges-and-the-rc-time-constant">Edges and the RC time constant</a></li><li class="l3"><a href="#the-probe-is-part-of-the-circuit">The probe is part of the circuit</a></li><li class="l3"><a href="#reading-a-schematic">Reading a schematic</a></li><li class="l3"><a href="#reading-a-datasheet">Reading a datasheet</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-an-oscilloscope-shows">What an oscilloscope shows</a></li><li class="l3"><a href="#the-front-panel-knob-by-knob">The front panel, knob by knob</a></li><li class="l3"><a href="#edges-and-the-rc-time-constant">Edges and the RC time constant</a></li><li class="l3"><a href="#the-probe-is-part-of-the-circuit">The probe is part of the circuit</a></li><li class="l3"><a href="#reading-a-schematic">Reading a schematic</a></li><li class="l3"><a href="#reading-a-datasheet">Reading a datasheet</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-2.md" rel="noopener">Edit page on GitHub</a>

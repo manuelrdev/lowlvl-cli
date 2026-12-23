@@ -80,6 +80,20 @@ data     .   .   A   B   C   .   .   .
 
 The writer stores at `head` and moves it on. The reader takes from `tail` and moves it on. Each index has only one writer and fits into one byte, so no interrupt lock is needed. If `head` equals `tail`, the buffer is empty. One place stays free, so that full looks different.
 
+### Share out the hardware first
+
+Timers, channels and interrupts are parts, just like resistors, and the chip has only a few of them. List the jobs, then give each one to the hardware:
+
+| Job | Best done by |
+|---|---|
+| Exact pulses, PWM | A timer with an output pin. The processor is not involved |
+| A steady tick | A timer in CTC mode with an interrupt |
+| Rare, short events | An external or pin-change interrupt |
+| Slow things | The main loop |
+
+> [!TIP] Principal Engineer's Notebook
+> When a register does not do what I want, I read it back and print it in hexadecimal. Then I compare bit by bit with the datasheet. Nine times out of ten, the clock of the module is off, a mode bit is in the second control register, or a later line has overwritten the first one.
+
 ## Worked Example
 
 **Timer 1 has to call a handler exactly 200 times per second. Which registers, and which values?**
@@ -108,13 +122,18 @@ If the handler takes 60 clock cycles, it uses 200 x 60 = 12,000 of 16,000,000 cy
 
 ## Hands-On Exercises
 
+Do them in this order. Level 7 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 - `l6-register-math`: Calculate register values
 - `l6-gpio-registers`: Switch pins without Arduino
-- `l6-timer-tick`: Build your own millis()
+- `l6-timer-tick`: Build your own millis() (thought to code)
 - `l6-servo-pwm`: Drive a servo with Timer 1
 - `l6-pin-interrupt`: Count pulses with an interrupt
 - `l6-ring-buffer`: Write a ring buffer
+- `l6-plan-the-chip`: Blank desk: share out the timers (blank desk)
+- `l6-why-does-it-hang`: Find out why the program hangs (fault finding)
 - `l6-uart-interrupt`: A serial port that never waits
+- `l6-fan-speed`: Control a fan without any library (mini-capstone)
 
 ```sh
 lowlvl start l6-register-math

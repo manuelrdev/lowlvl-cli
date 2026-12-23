@@ -80,6 +80,23 @@ Long wires, motors and loose plugs change bits. A **parity bit** finds one wrong
 
 A CRC finds errors. It does not protect against intent, because anybody can calculate it.
 
+### Find a bus fault layer by layer
+
+Do not change the code first. Ask from the bottom to the top, and stop at the first "no":
+
+| Question | Tool | If not |
+|---|---|---|
+| Is the supply right, and is ground common? | Multimeter | Wiring, regulator |
+| Does the line rest at the right level? | Multimeter | Pull-ups missing, line held low |
+| Are there edges, and are they steep enough? | Oscilloscope | Pin number, pull-ups too large |
+| Is the timing right? | Logic analyzer | Baud rate, SPI mode |
+| Does the chip answer? | Logic analyzer, I2C scan | Address, chip select, reset pin |
+| Are the bytes right? | Print them in hexadecimal | Byte order, register number |
+| Is the number right? | A known value | Formula, overflow |
+
+> [!TIP] Principal Engineer's Notebook
+> The first thing I read from any new sensor is its ID register. It never changes, the datasheet prints the value, and if it is right, seven things are right at once. I do not touch the measurement registers before that.
+
 ## Worked Example
 
 **A weather sensor on I2C at 100 kHz delivers 8 bytes. The program reads it 10 times per second. How much time does the bus need, and is that a problem?**
@@ -106,13 +123,18 @@ At 400 kHz the same transfer takes 0.26 ms.
 
 ## Hands-On Exercises
 
+Do them in this order. Level 8 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 - `l7-bus-numbers`: Calculate bus timing
 - `l7-uart-decode`: Decode a UART signal
 - `l7-spi-bitbang`: Make SPI with four pins
 - `l7-bme280-id`: Read a chip ID over SPI and I2C
 - `l7-crc8`: Protect data with a CRC
-- `l7-sht31-driver`: Write a sensor driver from its datasheet
+- `l7-sht31-driver`: Write a sensor driver from its datasheet (thought to code)
+- `l7-blank-desk`: Blank desk: plan the buses (blank desk)
+- `l7-why-is-it-silent`: Why does the chip not answer? (fault finding)
 - `l7-bme280-temperature`: Read a calibrated temperature
+- `l7-sensor-node`: Run two sensors from one C++ driver (mini-capstone)
 
 ```sh
 lowlvl start l7-bus-numbers

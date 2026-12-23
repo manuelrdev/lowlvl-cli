@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/" aria-current="page" class="active">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -261,16 +262,26 @@ lowlvl check l1-led-resistor</code></pre></div>
 <li>If you are stuck, <code translate="no">lowlvl hint</code> gives you up to three hints.</li>
 </ol>
 <p><code translate="no">lowlvl open</code> shows the circuit of an exercise in the simulator. <code translate="no">lowlvl watch</code> checks again each time you save. <code translate="no">lowlvl reset</code> brings the original files back and keeps a copy of yours.</p>
+<h2 id="five-kinds-of-exercises">Five kinds of exercises<a class="anchor" href="#five-kinds-of-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Copying a circuit teaches little. Many exercises therefore start with an empty desk or with a device that has failed. The list in each level names the kind:</p>
+<ul>
+<li><strong>Bench lab:</strong> set up a multimeter or an oscilloscope, then measure in the simulator.</li>
+<li><strong>Blank desk:</strong> you get only the requirements and choose parts, pins and values.</li>
+<li><strong>Fault finding:</strong> something failed. Find the cause from the measurements.</li>
+<li><strong>Thought to code:</strong> turn a requirement into tested C or C++.</li>
+<li><strong>Mini-capstone:</strong> the last exercise of a level uses everything in it.</li>
+</ul>
+<p><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks</a> shows the steps from a requirement to a working device. Read it before Level 2 and keep it open.</p>
 <h2 id="how-levels-open">How levels open<a class="anchor" href="#how-levels-open" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Level 1 is open. Every other level opens when you have passed all required exercises of the level before it. <code translate="no">lowlvl roadmap</code> shows your progress, which is stored only on your computer.</p>
 <h2 id="what-you-need">What you need<a class="anchor" href="#what-you-need" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Circuits and firmware run in the built-in simulator, so you need no hardware. Some levels need another program:</p>
 <div class="table"><table><thead><tr><th>Levels</th><th>Tool</th><th>Where to get it</th></tr></thead><tbody><tr><td>1, 2</td><td><code translate="no">lowlvl-sim</code></td><td><a href="../../guides/circuit-simulator/">Circuit Simulator</a></td></tr><tr><td>3 to 10</td><td>C and C++ compiler</td><td><a href="../../guides/cpp-ide-guide/">C/C++ setup guide</a></td></tr><tr><td>5, 6, 7, 9, 10</td><td>Arduino AVR Boards</td><td><a href="../../hardware/boards-drivers/">Boards Manager</a></td></tr><tr><td>8, 9</td><td>RISC-V compiler</td><td>The esp32 boards in the Boards Manager, or your package manager</td></tr></tbody></table></div>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Real circuits</p><p>The exercises use low voltages in a simulator. Never work on circuits that are connected to mains power.</p></aside>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../learn/5-3-choose-rtos/"><span>← Previous</span><b>Lesson 5.3: Choose an RTOS</b></a><a class="next" href="../../guides/circuit-simulator/"><span>Next →</span><b>Circuit Simulator</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../learn/5-3-choose-rtos/"><span>← Previous</span><b>Lesson 5.3: Choose an RTOS</b></a><a class="next" href="../../roadmap/engineering-playbook/"><span>Next →</span><b>How an Engineer Thinks: Blank Desk to Working Hardware</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#get-started">Get started</a></li><li class="l2"><a href="#work-on-an-exercise">Work on an exercise</a></li><li class="l2"><a href="#how-levels-open">How levels open</a></li><li class="l2"><a href="#what-you-need">What you need</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#get-started">Get started</a></li><li class="l2"><a href="#work-on-an-exercise">Work on an exercise</a></li><li class="l2"><a href="#five-kinds-of-exercises">Five kinds of exercises</a></li><li class="l2"><a href="#how-levels-open">How levels open</a></li><li class="l2"><a href="#what-you-need">What you need</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/start.md" rel="noopener">Edit page on GitHub</a>

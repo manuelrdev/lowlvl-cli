@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -268,6 +269,9 @@
 <h3 id="memory">Memory<a class="anchor" href="#memory" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Memory</th><th>Size on an ATmega328P</th><th>Contents</th></tr></thead><tbody><tr><td>Flash</td><td>32 KB</td><td>Program, <code translate="no">PROGMEM</code> tables</td></tr><tr><td>RAM</td><td>2 KB</td><td>Variables, stack, and every text without <code translate="no">F()</code></td></tr><tr><td>EEPROM</td><td>1 KB</td><td>Settings that survive a power cut</td></tr></tbody></table></div>
 <p>Text in quotes takes RAM too. <code translate="no">Serial.println(F("Ready"))</code> leaves it in flash. For tables, use <code translate="no">PROGMEM</code> and <code translate="no">pgm_read_byte()</code>. The EEPROM survives about 100,000 writes per cell, so never write to it in every pass of <code translate="no">loop()</code>.</p>
+<h3 id="think-before-you-wire">Think before you wire<a class="anchor" href="#think-before-you-wire" aria-label="Link to this section" translate="no">#</a></h3>
+<p>An example sketch tells you which pin somebody else used. For your own device, fill in a pin table first: signal, direction, voltage, special function, level at reset. Then ask for each output whether the pin can drive the load at all. A pin drives an LED through a resistor. A relay, a motor or a strip needs a transistor, and a coil also needs a diode.</p>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>"It works on the UNO" says little about another board. On an ESP32-S3 I check four things before the first wire: 3.3 V only, no strapping pin for a button, no pin that the flash uses, and the ADC on a pin that works together with Wi-Fi. The table in <a href="../../roadmap/engineering-playbook/">How an Engineer Thinks</a> has them for five chip families.</p></aside>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>A fan has to run at a speed set by a knob, and a status LED has to blink once per second. How do both fit into one loop?</strong></p>
 <ol>
@@ -307,6 +311,7 @@ void loop() {
 <li>The <code translate="no">String</code> class takes blocks from a very small heap. Prefer a <code translate="no">char</code> array of fixed size.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. Level 6 opens when all nine are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <h3 id="warm-up-in-the-browser">Warm up in the browser<a class="anchor" href="#warm-up-in-the-browser" aria-label="Link to this section" translate="no">#</a></h3>
 <p>These three labs run in the website's playground. You need no board and no installation. The page tells you when it has seen the result.</p>
 <div class="table"><table><thead><tr><th>Lab</th><th>Task</th></tr></thead><tbody><tr><td><a href="../../../?example=blink&amp;lesson=5-blink&amp;return=wiki/roadmap/level-5/#playground">Blink</a></td><td>Make the LED blink faster</td></tr><tr><td><a href="../../../?example=button&amp;lesson=5-button&amp;return=wiki/roadmap/level-5/#playground">Button</a></td><td>Switch the LED with a button</td></tr><tr><td><a href="../../../?example=potentiometer&amp;lesson=5-knob&amp;return=wiki/roadmap/level-5/#playground">Analog input</a></td><td>Watch a knob in the Serial Plotter</td></tr></tbody></table></div>
@@ -316,9 +321,11 @@ void loop() {
 <li><code translate="no">l5-blink-millis</code>: Blink without delay()</li>
 <li><code translate="no">l5-analog-pwm</code>: Dim an LED with a knob</li>
 <li><code translate="no">l5-debounce</code>: Count button presses</li>
-<li><code translate="no">l5-serial-commands</code>: Obey commands from the serial port</li>
+<li><code translate="no">l5-serial-commands</code>: Obey commands from the serial port (thought to code)</li>
 <li><code translate="no">l5-flash-table</code>: Keep a table in flash</li>
-<li><code translate="no">l5-crossing</code>: Build a pedestrian crossing</li>
+<li><code translate="no">l5-blank-desk</code>: Blank desk: a plant monitor with an ESP32-S3 (blank desk)</li>
+<li><code translate="no">l5-why-does-it-freeze</code>: Repair a sketch that freezes (fault finding)</li>
+<li><code translate="no">l5-crossing</code>: Build a pedestrian crossing (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l5-button-led
 lowlvl check l5-button-led</code></pre></div>
@@ -331,7 +338,7 @@ lowlvl check l5-button-led</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-4/"><span>← Previous</span><b>Level 4: Pointers, Memory &amp; Bit Manipulation</b></a><a class="next" href="../../roadmap/level-6/"><span>Next →</span><b>Level 6: Bare-Metal Microcontrollers</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#setup-and-loop">setup and loop</a></li><li class="l3"><a href="#digital-pins">Digital pins</a></li><li class="l3"><a href="#analog-input-and-pwm">Analog input and PWM</a></li><li class="l3"><a href="#timing-without-waiting">Timing without waiting</a></li><li class="l3"><a href="#buttons-bounce">Buttons bounce</a></li><li class="l3"><a href="#the-serial-port">The serial port</a></li><li class="l3"><a href="#memory">Memory</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#warm-up-in-the-browser">Warm up in the browser</a></li><li class="l3"><a href="#exercises">Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#setup-and-loop">setup and loop</a></li><li class="l3"><a href="#digital-pins">Digital pins</a></li><li class="l3"><a href="#analog-input-and-pwm">Analog input and PWM</a></li><li class="l3"><a href="#timing-without-waiting">Timing without waiting</a></li><li class="l3"><a href="#buttons-bounce">Buttons bounce</a></li><li class="l3"><a href="#the-serial-port">The serial port</a></li><li class="l3"><a href="#memory">Memory</a></li><li class="l3"><a href="#think-before-you-wire">Think before you wire</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#warm-up-in-the-browser">Warm up in the browser</a></li><li class="l3"><a href="#exercises">Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-5.md" rel="noopener">Edit page on GitHub</a>

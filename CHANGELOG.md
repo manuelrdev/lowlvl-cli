@@ -7,6 +7,13 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Learning Roadmap: 32 new exercises, 101 in total.** Many start with an empty desk or a failed device instead of a finished circuit: bench labs, blank-desk designs, fault finding, C and C++ drivers, and a capstone at the end of every level. If you had already finished a level, its new exercises have to be passed before the next level opens again. Your earlier results stay.
+- **How an Engineer Thinks:** a new wiki guide from requirements and power budget to pins, protection, circuit board, first power-on and firmware layers, with a pin table for ATmega328P, ESP32, ESP32-S3, ESP32-C6 and STM32F411.
+- Level 1 explains every dial position, button and socket of a multimeter, and measures resistance, current and capacitance step by step. Level 2 does the same for the oscilloscope. Both show the real board and lowlvl-sim side by side.
+- The Circuit Simulator guide shows how to measure branch currents, resistance and time constants, in all eight languages.
+
 ### Fixed
 
 - A new FreeRTOS or Zephyr project no longer opens with false errors such as *FreeRTOS.h file not found*. The editor waits for the first build, then reads the settings that the build has written. CMake projects also pick them up after the first build, without reopening.

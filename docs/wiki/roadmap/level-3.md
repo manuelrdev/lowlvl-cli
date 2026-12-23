@@ -89,6 +89,31 @@ The compiler translates each `.c` file on its own. A **header** (`.h`) holds the
 
 Integer division drops the remainder: `7 / 2` is 3. So multiply first, divide last, and make sure the product fits the type.
 
+### From a sentence to a state machine
+
+Requirements come as sentences, programs need states. Do the translation on paper:
+
+1. **Underline the nouns and the numbers.** They become inputs, outputs and constants.
+2. **List the states** in which the device can stay for a while: *closed*, *open*, *alarm*. "The door is being opened" is an event, not a state.
+3. **Make a table:** one row per state, one column per event. An empty cell is a question you have not asked yet.
+4. **Decide the start and the fault.** Which state comes after power-on? Which one if an input is impossible?
+5. **Only then write the `switch`.** Each cell becomes one line.
+
+```c
+typedef enum { CLOSED, OPEN, ALARM } door_state;
+
+switch (state) {
+case OPEN:
+    if (!door_open) state = CLOSED;
+    else if (now - since >= 30000u) state = ALARM;
+    break;
+/* ... */
+}
+```
+
+> [!TIP] Principal Engineer's Notebook
+> The empty cells of the table are the best part of the work. "What happens if the button is pressed during the alarm?" costs a minute on paper and a week when a customer finds it. I ask about every empty cell before I open the editor.
+
 ## Worked Example
 
 **A sensor delivers the byte `0xE7`. It is a temperature in degrees Celsius, in two's complement. What does it say, and how does C get there?**
@@ -115,13 +140,17 @@ Integer division drops the remainder: `7 / 2` is 3. So multiply first, divide la
 
 ## Hands-On Exercises
 
+Do them in this order. Level 4 opens when all nine are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 - `l3-number-systems`: Read binary and hexadecimal
 - `l3-gates-to-adder`: Build an adder from gates
 - `l3-parity`: Compute a parity bit
 - `l3-integer-math`: Scale a sensor value with integers
 - `l3-number-to-text`: Turn numbers into text
-- `l3-state-machine`: Control a traffic light
-- `l3-fix-the-bugs`: Fix four classic C bugs
+- `l3-state-machine`: Control a traffic light (thought to code)
+- `l3-plan-the-logic`: Blank desk: plan a door alarm (blank desk)
+- `l3-fix-the-bugs`: Fix four classic C bugs (fault finding)
+- `l3-fan-controller`: Turn a requirement into code (mini-capstone)
 
 ```sh
 lowlvl start l3-number-systems

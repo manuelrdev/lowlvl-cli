@@ -92,6 +92,17 @@ f:
 
 The names begin with the compiler's prefix, for example `riscv64-unknown-elf-objdump`. `gcc -S` writes the assembly instead of a program. Compare `-O0` with `-Os`, and you see what the optimizer does.
 
+### Choose a processor with numbers
+
+"Is this chip fast enough?" has an answer: `clock / events per second` is the number of cycles you have for each event. Compare it with what the work costs, and leave half of it free. Then check what cannot be changed later: memory, voltage, pins, radio, and whether you can still buy the chip in five years.
+
+### Read a crash
+
+A RISC-V chip that stops leaves three clues: `mcause` says **why**, `mepc` says **where**, and `mtval` says **which address**. `ra` shows who called. Look up `mepc` in the disassembly, find the register in the brackets, and go back to the line where it got its value.
+
+> [!TIP] Principal Engineer's Notebook
+> I keep the ELF file of every version that leaves the house. A crash address from the field is worthless without the exact file it came from, and priceless with it: `addr2line` gives me the line in a second.
+
 ## Worked Example
 
 **What does the compiler make of `x = a[i]`, if `a` is an array of `int`, its address is in `a0`, and `i` is in `a1`?**
@@ -124,6 +135,8 @@ If the loop runs over the whole array, a good compiler keeps a pointer instead, 
 
 ## Hands-On Exercises
 
+Do them in this order. Level 9 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 - `l8-read-assembly`: Read a disassembled function
 - `l8-sum-array`: Sum an array in RISC-V assembly
 - `l8-uppercase`: Change text byte by byte
@@ -131,7 +144,10 @@ If the loop runs over the whole array, a good compiler keeps a pointer instead, 
 - `l8-uart`: Talk to a serial port in assembly
 - `l8-call-function`: Call a function from assembly
 - `l8-binary-tools`: Find out what fills the memory
-- `l8-tiny-cpu`: Build a processor in C
+- `l8-choose-the-chip`: Blank desk: choose the processor (blank desk)
+- `l8-why-did-it-crash`: Read a crash report (fault finding)
+- `l8-tiny-cpu`: Build a processor in C (thought to code)
+- `l8-memory-monitor`: Write a memory monitor (mini-capstone)
 
 ```sh
 lowlvl start l8-read-assembly

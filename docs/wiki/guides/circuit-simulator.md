@@ -46,6 +46,41 @@ For more room, hide the right dock with `Ctrl+B` or the arrow on its edge. **Vie
 
 The oscilloscope and the Logic Analyzer share their controls: time per division (or auto-fit), trigger, **Single**, **Hold**, **Clear** and simulation speed from 0.05× to 1×. The trigger starts on the rising edge of CH1 at half the signal's height, so a PWM signal stands still. Its list has the other channels, the falling edge, single-shot, free-run and fixed levels.
 
+## Measure in the simulator
+
+The simulator has no multimeter part. These steps give you the same results. [Level 1](wiki:roadmap/level-1) and [Level 2](wiki:roadmap/level-2) of the Learning Roadmap show the same measurements on a real board, side by side.
+
+| You want | Do this |
+|---|---|
+| Voltage | Press **Run** and point at a wire. The value is measured against ground |
+| Current, quick look | Point at a wire and read the value in mA |
+| Current, as on a real board | Break the branch and put a 1 Ω resistor in series, as described below |
+| Resistance | Connect the part alone to 5 V, read its current in the inspector and calculate `R = V / I` |
+| Frequency and duty cycle | Attach a probe (`P`), then press `5` for the Logic Analyzer |
+| Capacitance | Measure the time constant on the oscilloscope and calculate `C = τ / R` |
+
+### Measure a branch current
+
+1. Press **Pause**. On a real board you would switch the power off here.
+2. Click a wire of the branch and press `Del`. The branch is open now.
+3. Drag a resistor into the gap and set it to 1 Ω in the inspector. It is your ammeter.
+4. Connect it to both loose ends, so that the whole current flows through it.
+5. Press **Run**, click the 1 Ω resistor and read **Current** in the inspector.
+6. Press **Pause**, delete the resistor and put the wire back.
+
+![Two ammeters in lowlvl-sim: a 1 Ω resistor in the main line and one in the branch of R2](sim/ammeter.png)
+
+### Measure a time constant
+
+1. Put a probe on the point between the resistor and the capacitor.
+2. Choose a time per division close to `R × C`, then press **Single**.
+3. Press **Reset**, then **Run**. The oscilloscope keeps the one charging curve.
+4. Find 63.2 % of the final voltage. The time from the start to this point is `τ = R × C`.
+
+![The charging curve of 2.2 kΩ and 10 µF on the scope of lowlvl-sim](sim/time-constant.png)
+
+## Size and look of the parts
+
 To resize a part, select it and drag a corner, press `+` or `-`, or type a **Size %** in the inspector. A part plugged into a breadboard keeps its leads in their holes, so the circuit stays the same. Breadboards cannot be resized.
 
 The parts are drawn from detailed SVG artwork. The palette on the right has a search field (`/`), brand filters (Arduino, Seeed Studio, Adafruit, SparkFun, Generic, Imported) and 33 built-in parts. Select a part to edit its properties in the **inspector**: resistance with its IEC 60062 color bands, LED color, button state, potentiometer position and more.

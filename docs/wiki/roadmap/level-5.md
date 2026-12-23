@@ -66,6 +66,13 @@ A contact closes and opens several times within a few milliseconds before it res
 
 Text in quotes takes RAM too. `Serial.println(F("Ready"))` leaves it in flash. For tables, use `PROGMEM` and `pgm_read_byte()`. The EEPROM survives about 100,000 writes per cell, so never write to it in every pass of `loop()`.
 
+### Think before you wire
+
+An example sketch tells you which pin somebody else used. For your own device, fill in a pin table first: signal, direction, voltage, special function, level at reset. Then ask for each output whether the pin can drive the load at all. A pin drives an LED through a resistor. A relay, a motor or a strip needs a transistor, and a coil also needs a diode.
+
+> [!TIP] Principal Engineer's Notebook
+> "It works on the UNO" says little about another board. On an ESP32-S3 I check four things before the first wire: 3.3 V only, no strapping pin for a button, no pin that the flash uses, and the ADC on a pin that works together with Wi-Fi. The table in [How an Engineer Thinks](wiki:roadmap/engineering-playbook) has them for five chip families.
+
 ## Worked Example
 
 **A fan has to run at a speed set by a knob, and a status LED has to blink once per second. How do both fit into one loop?**
@@ -111,6 +118,8 @@ void loop() {
 
 ## Hands-On Exercises
 
+Do them in this order. Level 6 opens when all nine are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 ### Warm up in the browser
 
 These three labs run in the website's playground. You need no board and no installation. The page tells you when it has seen the result.
@@ -127,9 +136,11 @@ These three labs run in the website's playground. You need no board and no insta
 - `l5-blink-millis`: Blink without delay()
 - `l5-analog-pwm`: Dim an LED with a knob
 - `l5-debounce`: Count button presses
-- `l5-serial-commands`: Obey commands from the serial port
+- `l5-serial-commands`: Obey commands from the serial port (thought to code)
 - `l5-flash-table`: Keep a table in flash
-- `l5-crossing`: Build a pedestrian crossing
+- `l5-blank-desk`: Blank desk: a plant monitor with an ESP32-S3 (blank desk)
+- `l5-why-does-it-freeze`: Repair a sketch that freezes (fault finding)
+- `l5-crossing`: Build a pedestrian crossing (mini-capstone)
 
 ```sh
 lowlvl start l5-button-led

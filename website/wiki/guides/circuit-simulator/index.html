@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/" aria-current="page" class="active">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -262,6 +263,28 @@
 <p>Pointing at a wire in the schematic shows its net, <code translate="no">HIGH</code> or <code translate="no">LOW</code>, and the voltage. In the oscilloscope and the Logic Analyzer, each trace has its channel number (<code translate="no">CH1</code> to <code translate="no">CH4</code>) at its left edge, so you never have to tell signals apart by color alone.</p>
 <p>For more room, hide the right dock with <code translate="no">Ctrl+B</code> or the arrow on its edge. <strong>View → Focus Canvas</strong> leaves only the canvas and the control bar; <code translate="no">Esc</code> brings the rest back.</p>
 <p>The oscilloscope and the Logic Analyzer share their controls: time per division (or auto-fit), trigger, <strong>Single</strong>, <strong>Hold</strong>, <strong>Clear</strong> and simulation speed from 0.05× to 1×. The trigger starts on the rising edge of CH1 at half the signal's height, so a PWM signal stands still. Its list has the other channels, the falling edge, single-shot, free-run and fixed levels.</p>
+<h2 id="measure-in-the-simulator">Measure in the simulator<a class="anchor" href="#measure-in-the-simulator" aria-label="Link to this section" translate="no">#</a></h2>
+<p>The simulator has no multimeter part. These steps give you the same results. <a href="../../roadmap/level-1/">Level 1</a> and <a href="../../roadmap/level-2/">Level 2</a> of the Learning Roadmap show the same measurements on a real board, side by side.</p>
+<div class="table"><table><thead><tr><th>You want</th><th>Do this</th></tr></thead><tbody><tr><td>Voltage</td><td>Press <strong>Run</strong> and point at a wire. The value is measured against ground</td></tr><tr><td>Current, quick look</td><td>Point at a wire and read the value in mA</td></tr><tr><td>Current, as on a real board</td><td>Break the branch and put a 1 Ω resistor in series, as described below</td></tr><tr><td>Resistance</td><td>Connect the part alone to 5 V, read its current in the inspector and calculate <code translate="no">R = V / I</code></td></tr><tr><td>Frequency and duty cycle</td><td>Attach a probe (<code translate="no">P</code>), then press <code translate="no">5</code> for the Logic Analyzer</td></tr><tr><td>Capacitance</td><td>Measure the time constant on the oscilloscope and calculate <code translate="no">C = τ / R</code></td></tr></tbody></table></div>
+<h3 id="measure-a-branch-current">Measure a branch current<a class="anchor" href="#measure-a-branch-current" aria-label="Link to this section" translate="no">#</a></h3>
+<ol>
+<li>Press <strong>Pause</strong>. On a real board you would switch the power off here.</li>
+<li>Click a wire of the branch and press <code translate="no">Del</code>. The branch is open now.</li>
+<li>Drag a resistor into the gap and set it to 1 Ω in the inspector. It is your ammeter.</li>
+<li>Connect it to both loose ends, so that the whole current flows through it.</li>
+<li>Press <strong>Run</strong>, click the 1 Ω resistor and read <strong>Current</strong> in the inspector.</li>
+<li>Press <strong>Pause</strong>, delete the resistor and put the wire back.</li>
+</ol>
+<figure class="screen"><img src="../../../assets/sim/ammeter.png" alt="Two ammeters in lowlvl-sim: a 1 Ω resistor in the main line and one in the branch of R2" width="2720" height="1680"><figcaption>Two ammeters in lowlvl-sim: a 1 Ω resistor in the main line and one in the branch of R2</figcaption></figure>
+<h3 id="measure-a-time-constant">Measure a time constant<a class="anchor" href="#measure-a-time-constant" aria-label="Link to this section" translate="no">#</a></h3>
+<ol>
+<li>Put a probe on the point between the resistor and the capacitor.</li>
+<li>Choose a time per division close to <code translate="no">R × C</code>, then press <strong>Single</strong>.</li>
+<li>Press <strong>Reset</strong>, then <strong>Run</strong>. The oscilloscope keeps the one charging curve.</li>
+<li>Find 63.2 % of the final voltage. The time from the start to this point is <code translate="no">τ = R × C</code>.</li>
+</ol>
+<figure class="screen"><img src="../../../assets/sim/time-constant.png" alt="The charging curve of 2.2 kΩ and 10 µF on the scope of lowlvl-sim" width="2720" height="1680"><figcaption>The charging curve of 2.2 kΩ and 10 µF on the scope of lowlvl-sim</figcaption></figure>
+<h2 id="size-and-look-of-the-parts">Size and look of the parts<a class="anchor" href="#size-and-look-of-the-parts" aria-label="Link to this section" translate="no">#</a></h2>
 <p>To resize a part, select it and drag a corner, press <code translate="no">+</code> or <code translate="no">-</code>, or type a <strong>Size %</strong> in the inspector. A part plugged into a breadboard keeps its leads in their holes, so the circuit stays the same. Breadboards cannot be resized.</p>
 <p>The parts are drawn from detailed SVG artwork. The palette on the right has a search field (<code translate="no">/</code>), brand filters (Arduino, Seeed Studio, Adafruit, SparkFun, Generic, Imported) and 33 built-in parts. Select a part to edit its properties in the <strong>inspector</strong>: resistance with its IEC 60062 color bands, LED color, button state, potentiometer position and more.</p>
 <p>An LED's forward voltage follows its color until you set one. Servos turn over 544–2400 µs pulses, as in the Arduino Servo library. Closing the window or opening another circuit with unsaved changes asks whether to save them first.</p>
@@ -315,10 +338,10 @@ Update : simulated board (virtual)</code></pre></div>
 <div class="table"><table><thead><tr><th>Mode</th><th>CPU paused</th><th>CPU running Blink</th><th>Memory (footprint)</th></tr></thead><tbody><tr><td>High quality</td><td>0%</td><td>63% of one core</td><td>72 MB</td></tr><tr><td>Legacy</td><td>0%</td><td>54% of one core</td><td>64 MB</td></tr></tbody></table></div>
 <p>Running, much of the CPU time goes into emulating the UNO's processor at its real 16 MHz. The window itself takes 35 MB at this size, in either mode.</p>
 <p><code translate="no">lowlvl-sim --stats</code> prints the frame rate on your own machine. The status bar shows it too, or <em>Paused (0% sim CPU)</em>.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/start/"><span>← Previous</span><b>Learning Roadmap</b></a><a class="next" href="../../roadmap/level-1/"><span>Next →</span><b>Level 1: Electricity, Components &amp; Multimeter</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/engineering-playbook/"><span>← Previous</span><b>How an Engineer Thinks: Blank Desk to Working Hardware</b></a><a class="next" href="../../roadmap/level-1/"><span>Next →</span><b>Level 1: Electricity, Components &amp; Multimeter</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#start-it">Start it</a></li><li class="l2"><a href="#the-window">The window</a></li><li class="l2"><a href="#how-it-simulates">How it simulates</a></li><li class="l2"><a href="#linking-with-lowlvl-cli">Linking with lowlvl-cli</a></li><li class="l2"><a href="#importing-parts">Importing parts</a></li><li class="l2"><a href="#performance">Performance</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#start-it">Start it</a></li><li class="l2"><a href="#the-window">The window</a></li><li class="l2"><a href="#measure-in-the-simulator">Measure in the simulator</a></li><li class="l3"><a href="#measure-a-branch-current">Measure a branch current</a></li><li class="l3"><a href="#measure-a-time-constant">Measure a time constant</a></li><li class="l2"><a href="#size-and-look-of-the-parts">Size and look of the parts</a></li><li class="l2"><a href="#how-it-simulates">How it simulates</a></li><li class="l2"><a href="#linking-with-lowlvl-cli">Linking with lowlvl-cli</a></li><li class="l2"><a href="#importing-parts">Importing parts</a></li><li class="l2"><a href="#performance">Performance</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/guides/circuit-simulator.md" rel="noopener">Edit page on GitHub</a>

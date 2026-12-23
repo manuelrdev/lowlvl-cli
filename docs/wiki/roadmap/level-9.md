@@ -67,6 +67,21 @@ Two well-known problems come with locks. In a **deadlock**, two tasks each hold 
 
 A watchdog is a timer that resets the chip unless the program feeds it in time. It helps only if feeding means "everything is well". Let each task report, and feed when all reports are there. After a reset, read the cause and store or send it. Otherwise nobody learns that the device has restarted.
 
+### Plan the tasks on paper
+
+For each job write down: period, time it needs, latest moment it may finish, and what it waits for. Then:
+
+1. Shortest period, highest priority.
+2. Add up the load. Above about 70 % it needs a careful look.
+3. Draw an arrow for each piece of data between tasks. Every arrow becomes a **queue**, and every place where two arrows meet the same variable needs an explanation.
+4. Interrupt handlers only put data into a queue.
+5. Give each stack a reserve of about 30 % and measure it.
+
+If all jobs are short, a simple event loop is enough. An RTOS adds stacks, switches and new kinds of errors, so it should solve a problem you really have.
+
+> [!TIP] Principal Engineer's Notebook
+> A system that "hangs sometimes" nearly always has two parties that touch the same thing. I list everything that is shared: variables, buses, buffers inside library functions. The fault is on that list, usually in the line where somebody wrote "cannot happen".
+
 ## Worked Example
 
 **Task A runs every 10 ms and needs 2 ms. Task B runs every 50 ms and needs 15 ms. A has the higher priority. Does it work?**
@@ -92,13 +107,18 @@ A watchdog is a timer that resets the chip unless the program feeds it in time. 
 
 ## Hands-On Exercises
 
+Do them in this order. Level 10 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 - `l9-schedule-math`: Calculate a schedule
 - `l9-linker-script`: Write a linker script
 - `l9-startup`: Write the code before main()
 - `l9-scheduler`: Write a cooperative scheduler
 - `l9-watchdog`: Supervise three tasks with a watchdog
 - `l9-context-switch`: Switch between two stacks
-- `l9-rtos-core`: Decide which task runs
+- `l9-plan-the-tasks`: Blank desk: divide the work into tasks (blank desk)
+- `l9-why-does-it-stall`: Why does the system stall? (fault finding)
+- `l9-rtos-core`: Decide which task runs (thought to code)
+- `l9-event-kernel`: Build a small event kernel (mini-capstone)
 
 ```sh
 lowlvl start l9-schedule-math

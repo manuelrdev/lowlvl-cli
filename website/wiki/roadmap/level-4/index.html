@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -277,6 +278,9 @@ uint16_t *p = &amp;value;   // &amp; takes the address
 <li><strong><code translate="no">static_assert</code></strong> stops the build when an assumption is wrong.</li>
 </ul>
 <p>Exceptions, run-time type information and containers that use the heap do have a cost. Embedded projects often switch them off.</p>
+<h3 id="c-or-c-for-a-driver">C or C++ for a driver?<a class="anchor" href="#c-or-c-for-a-driver" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Both languages produce the same instructions for the same register access. C gives you a small, portable interface that every project can use. C++ checks more while compiling: a pin number out of range becomes a build error, and an object releases what it took. The <a href="../../roadmap/engineering-playbook/">engineer's guide</a> has a table for the decision, and <code translate="no">l4-c-and-cpp-driver</code> lets you write one driver both ways.</p>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>Before I write a data structure, I write its budget: how many records, how many bytes each, how long until the memory is full. Half of my designs change at this point. A record that shrinks from 12 to 8 bytes stores 50 % more, and no clever code later achieves that.</p></aside>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>The timer of a chip has the control register <code translate="no">TCR</code> at address 0x40001000. Bits 2:0 select the prescaler and bit 7 starts the timer. Set prescaler 5 and start it, without touching the other bits.</strong></p>
 <ol>
@@ -299,6 +303,7 @@ uint16_t *p = &amp;value;   // &amp; takes the address
 <li>An object with a destructor that releases something must not be copied by accident. Delete the copy constructor.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. Level 5 opens when all eleven are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l4-pointer-basics</code>: Work with pointers</li>
 <li><code translate="no">l4-bit-fields</code>: Pack fields into a register</li>
@@ -307,7 +312,10 @@ uint16_t *p = &amp;value;   // &amp; takes the address
 <li><code translate="no">l4-byte-order</code>: Read and write byte order</li>
 <li><code translate="no">l4-block-pool</code>: Replace malloc with a block pool</li>
 <li><code translate="no">l4-cpp-guard</code>: Let C++ clean up for you</li>
-<li><code translate="no">l4-memory-bugs</code>: Fix four memory bugs</li>
+<li><code translate="no">l4-plan-the-data</code>: Blank desk: plan the memory of a logger (blank desk)</li>
+<li><code translate="no">l4-c-and-cpp-driver</code>: One driver in C and in C++ (thought to code)</li>
+<li><code translate="no">l4-memory-bugs</code>: Fix four memory bugs (fault finding)</li>
+<li><code translate="no">l4-portable-driver</code>: Write a driver that fits any board (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l4-pointer-basics
 lowlvl check l4-pointer-basics</code></pre></div>
@@ -321,7 +329,7 @@ lowlvl check l4-pointer-basics</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-3/"><span>← Previous</span><b>Level 3: Binary, Logic Gates &amp; C Basics</b></a><a class="next" href="../../roadmap/level-5/"><span>Next →</span><b>Level 5: Arduino &amp; Rapid Prototyping</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#pointers">Pointers</a></li><li class="l3"><a href="#where-data-lives">Where data lives</a></li><li class="l3"><a href="#bits-and-masks">Bits and masks</a></li><li class="l3"><a href="#registers-and-volatile">Registers and volatile</a></li><li class="l3"><a href="#byte-order">Byte order</a></li><li class="l3"><a href="#the-parts-of-c-that-cost-nothing">The parts of C++ that cost nothing</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#pointers">Pointers</a></li><li class="l3"><a href="#where-data-lives">Where data lives</a></li><li class="l3"><a href="#bits-and-masks">Bits and masks</a></li><li class="l3"><a href="#registers-and-volatile">Registers and volatile</a></li><li class="l3"><a href="#byte-order">Byte order</a></li><li class="l3"><a href="#the-parts-of-c-that-cost-nothing">The parts of C++ that cost nothing</a></li><li class="l3"><a href="#c-or-c-for-a-driver">C or C++ for a driver?</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-4.md" rel="noopener">Edit page on GitHub</a>

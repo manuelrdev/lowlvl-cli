@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -281,6 +282,11 @@ done:</code></pre></div>
 <h3 id="looking-into-a-program">Looking into a program<a class="anchor" href="#looking-into-a-program" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="table"><table><thead><tr><th>Tool</th><th>Shows</th></tr></thead><tbody><tr><td><code translate="no">objdump -d file.elf</code></td><td>The instructions</td></tr><tr><td><code translate="no">objdump -S file.elf</code></td><td>Instructions with the C lines, if compiled with <code translate="no">-g</code></td></tr><tr><td><code translate="no">nm -S --size-sort file.elf</code></td><td>Every function and variable with address and size</td></tr><tr><td><code translate="no">size file.elf</code></td><td>Bytes for text, data and bss</td></tr><tr><td><code translate="no">addr2line -e file.elf 0x800001a4</code></td><td>The C line for an address</td></tr></tbody></table></div>
 <p>The names begin with the compiler's prefix, for example <code translate="no">riscv64-unknown-elf-objdump</code>. <code translate="no">gcc -S</code> writes the assembly instead of a program. Compare <code translate="no">-O0</code> with <code translate="no">-Os</code>, and you see what the optimizer does.</p>
+<h3 id="choose-a-processor-with-numbers">Choose a processor with numbers<a class="anchor" href="#choose-a-processor-with-numbers" aria-label="Link to this section" translate="no">#</a></h3>
+<p>"Is this chip fast enough?" has an answer: <code translate="no">clock / events per second</code> is the number of cycles you have for each event. Compare it with what the work costs, and leave half of it free. Then check what cannot be changed later: memory, voltage, pins, radio, and whether you can still buy the chip in five years.</p>
+<h3 id="read-a-crash">Read a crash<a class="anchor" href="#read-a-crash" aria-label="Link to this section" translate="no">#</a></h3>
+<p>A RISC-V chip that stops leaves three clues: <code translate="no">mcause</code> says <strong>why</strong>, <code translate="no">mepc</code> says <strong>where</strong>, and <code translate="no">mtval</code> says <strong>which address</strong>. <code translate="no">ra</code> shows who called. Look up <code translate="no">mepc</code> in the disassembly, find the register in the brackets, and go back to the line where it got its value.</p>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>I keep the ELF file of every version that leaves the house. A crash address from the field is worthless without the exact file it came from, and priceless with it: <code translate="no">addr2line</code> gives me the line in a second.</p></aside>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>What does the compiler make of <code translate="no">x = a[i]</code>, if <code translate="no">a</code> is an array of <code translate="no">int</code>, its address is in <code translate="no">a0</code>, and <code translate="no">i</code> is in <code translate="no">a1</code>?</strong></p>
 <ol>
@@ -306,6 +312,7 @@ done:</code></pre></div>
 <li><code translate="no">size</code> shows only what the linker knows. Stack and heap come on top.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. Level 9 opens when all eleven are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l8-read-assembly</code>: Read a disassembled function</li>
 <li><code translate="no">l8-sum-array</code>: Sum an array in RISC-V assembly</li>
@@ -314,7 +321,10 @@ done:</code></pre></div>
 <li><code translate="no">l8-uart</code>: Talk to a serial port in assembly</li>
 <li><code translate="no">l8-call-function</code>: Call a function from assembly</li>
 <li><code translate="no">l8-binary-tools</code>: Find out what fills the memory</li>
-<li><code translate="no">l8-tiny-cpu</code>: Build a processor in C</li>
+<li><code translate="no">l8-choose-the-chip</code>: Blank desk: choose the processor (blank desk)</li>
+<li><code translate="no">l8-why-did-it-crash</code>: Read a crash report (fault finding)</li>
+<li><code translate="no">l8-tiny-cpu</code>: Build a processor in C (thought to code)</li>
+<li><code translate="no">l8-memory-monitor</code>: Write a memory monitor (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l8-read-assembly
 lowlvl check l8-read-assembly</code></pre></div>
@@ -327,7 +337,7 @@ lowlvl check l8-read-assembly</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-7/"><span>← Previous</span><b>Level 7: Serial Buses &amp; Sensor Drivers</b></a><a class="next" href="../../roadmap/level-9/"><span>Next →</span><b>Level 9: Startup Code, Linker Scripts &amp; Concurrency</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-a-processor-does">What a processor does</a></li><li class="l3"><a href="#registers">Registers</a></li><li class="l3"><a href="#the-most-important-instructions">The most important instructions</a></li><li class="l3"><a href="#from-c-to-instructions">From C to instructions</a></li><li class="l3"><a href="#looking-into-a-program">Looking into a program</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-a-processor-does">What a processor does</a></li><li class="l3"><a href="#registers">Registers</a></li><li class="l3"><a href="#the-most-important-instructions">The most important instructions</a></li><li class="l3"><a href="#from-c-to-instructions">From C to instructions</a></li><li class="l3"><a href="#looking-into-a-program">Looking into a program</a></li><li class="l3"><a href="#choose-a-processor-with-numbers">Choose a processor with numbers</a></li><li class="l3"><a href="#read-a-crash">Read a crash</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-8.md" rel="noopener">Edit page on GitHub</a>

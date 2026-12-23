@@ -107,20 +107,117 @@ Gold as the last band means ±5 %. Brown, black, orange, gold is 1, 0 and three 
 
 On a **breadboard**, the five holes of a short row are connected, and the gap in the middle separates the two halves. The long rails at the edges carry the supply and ground.
 
-### Using a multimeter
+### Get to know your multimeter
 
-| You want | Connect the meter | Circuit power | The meter acts like |
+A multimeter is three instruments behind one dial. Most mistakes happen before the probes touch anything: wrong dial position or wrong socket. Set both, say aloud what you expect to read, and only then measure.
+
+**The dial**
+
+| Symbol | Measures | How to connect | Circuit power |
 |---|---|---|---|
-| Voltage | Across the part, in parallel | On | A very large resistor, often 10 MΩ |
-| Current | Into the opened loop, in series | On | A piece of wire |
-| Resistance | Across the part, one end disconnected | **Off** | A small test source |
-| Continuity | Across the connection | **Off** | A test source that beeps |
-| Capacitance | Across the capacitor, removed from the circuit | **Off** | A small source that charges it and times the rise |
+| `V⎓` | DC voltage: batteries, USB, logic pins | Across two points | On |
+| `V~` | AC voltage: a transformer's output. Not the wall socket in this course | Across two points | On |
+| `Ω` | Resistance | Across the part, one leg free | **Off** |
+| `•)))` | Continuity: beeps below about 30 Ω to 50 Ω | Across a wire, track or switch | **Off** |
+| `▶│` | Forward voltage of a diode or LED | Red on the anode | **Off** |
+| `┤├` or `F` | Capacitance | Across a discharged capacitor, out of the circuit | **Off** |
+| `µA`, `mA`, `A` | Current, with `⎓` or `~` | **In series**, into the opened circuit | On |
+| `Hz %` | Frequency and duty cycle of a regular signal | Across two points | On |
 
-> [!CAUTION] Before you measure a capacitor
-> **Discharge it first**, through a resistor of about 1 kΩ, and check with the voltage range that it reads close to 0 V. A charged capacitor can damage the meter, and a large one can hurt you. **Take it out of the circuit**, or lift one lead, because the parts around it change the reading. **Watch the polarity** of an electrolytic: red probe on the positive lead, black probe on the side with the stripe. Not every multimeter has this range (`F` or a capacitor symbol).
+On `V~`, a cheap meter is only right for a sine wave of 50 Hz to 60 Hz. For PWM use an oscilloscope. In the diode mode, a good silicon diode shows about 0.5 V to 0.7 V one way and `OL` the other way. A red LED shows about 1.8 V and glows weakly. Many meters cannot light a blue one.
+
+`OL` or `1` at the left edge means *over the limit*: the value is larger than the range, or the circuit is open. It is a result, not a fault of the meter.
+
+**The buttons**
+
+| Button | What it does | Watch out for |
+|---|---|---|
+| `HOLD` | Freezes the display, so that you can look away from the probes | The voltage can change while the number does not. Switch it off before you decide that something is dead |
+| `RANGE` | Leaves auto-range and steps through the ranges. Hold it to go back | A fixed range answers faster and does not jump. The smallest range that fits shows the most digits |
+| `REL` or `Δ` | Takes the present reading as zero and shows the difference | Short the probes, press `REL`, and the resistance of the leads is gone. Press again to leave the mode |
+| `MIN/MAX` | Remembers the lowest and highest value | It misses pulses that are shorter than one measurement, often 0.3 s |
+| `SELECT` or `FUNC` | Switches between the symbols that share a dial position, such as `Ω`, `•)))`, `▶│` and `F` | Look at the display: it shows the active one |
+| `Hz %` | Switches from voltage to frequency and duty cycle | Needs a signal that crosses the trigger level of the meter |
+| Lamp | Lights the display | It drains the battery. A low battery gives wrong readings |
+
+A meter without auto-range has several positions, such as `2 V`, `20 V` and `200 V`. Each number is the largest value of the range. Start above what you expect and turn down.
+
+**The sockets**
+
+| Socket | Lead | Use |
+|---|---|---|
+| `COM` | Black, always | The reference for every measurement |
+| `VΩ` (on some meters `VΩmA`) | Red | Voltage, resistance, continuity, diodes, capacitance, frequency |
+| `mA` or `µA mA` | Red | Small currents. Fused, often at 200 mA to 500 mA |
+| `10A` | Red | Large currents, usually for a few seconds only. Has its own fuse, or none at all: read what is printed beside it |
+
+> [!CAUTION] Red lead in a current socket, probes on a voltage
+> The current sockets are connected to `COM` through a resistor of a few ohms, or 0.01 Ω at `10A`. With the red lead there, the meter is a **piece of wire**, whatever the dial says. (With a shared `VΩmA` socket, a dial left on `mA` does the same.) Touch a 5 V supply with it, and you have made a short circuit. If you are lucky, the fuse blows. If the socket has no fuse, the leads, the board or the battery take the damage. So **move the red lead back to `VΩ` as soon as a current measurement is over**, before you put the meter down.
+
+Replace a blown fuse only with the same type: same current, same voltage, same speed. To test it, set the meter to `Ω` with the red lead in `VΩ` and touch the inside of the `mA` socket with the red probe. A few ohms: the fuse is good. `OL`: it is blown.
+
+### Measure a voltage
+
+1. Black lead in `COM`, red lead in `VΩ`, dial on `V⎓`.
+2. Clip the black probe to ground. Now you need only one hand near the circuit.
+3. Touch the point with the red probe. A minus sign means that the probes are the wrong way round. That is harmless.
 
 Start with voltage. It needs no change to the circuit, and most faults can be found with it alone. To find a break, keep the black probe on ground and follow the supply voltage from part to part until it disappears.
+
+### Measure a resistance
+
+| On a real board | In lowlvl-sim |
+|---|---|
+| 1. Switch the power **off** and discharge the capacitors | 1. The simulator has no ohmmeter, so use Ohm's law. Put the part alone across a 5 V supply |
+| 2. Lift **one leg** of the resistor, or pull it out of the breadboard. Otherwise you measure everything that is in parallel with it, and your fingers too | 2. Remove other paths: click a wire and press `Del` |
+| 3. Red lead in `VΩ`, dial on `Ω` | 3. Press **Run** (`F5`) and click the resistor |
+| 4. Below 10 Ω, hold the probes together and press `REL` first | 4. Read **Current** in the inspector |
+| 5. Hold one probe at each leg and wait until the number rests | 5. `R = V / I`: 5 V and 5.00 mA are 1 kΩ |
+| 6. Compare with the color bands: is it inside the tolerance? | 6. Compare with the value in the inspector |
+
+A reading that is **too low** nearly always means a second path. One that is **too high** means a bad contact or a damaged part. Resistors that were overheated usually read too high.
+
+The exercise `l1-resistance-lab` has five circuits for this: a single part, series, parallel, an open one and one with a short.
+
+### Measure a current
+
+Voltage is measured *across*, current is measured *through*. The circuit has to be opened, and the meter closes the gap.
+
+| Step | On a real breadboard | In lowlvl-sim |
+|---|---|---|
+| 1 | Estimate the current with Ohm's law. Choose `mA` if it is below the fuse's value, else `10A` | Estimate it in the same way |
+| 2 | Power **off** | Press **Pause** |
+| 3 | Break the branch: move one leg of the part to an **empty row** | Click the wire of the branch and press `Del` |
+| 4 | Black lead in `COM`, red lead in `mA` or `10A`. Dial on `mA⎓` or `A⎓` | Drag a resistor into the gap and set it to `1` Ω. It is your ammeter |
+| 5 | Put the red probe on the side towards `+` and the black probe on the other side. The meter is now **in series** | Wire it between the two loose ends |
+| 6 | Power **on**. Read the value. If the display shows `0.00`, the fuse may be blown | Press **Run**, click the 1 Ω resistor and read **Current** in the inspector |
+| 7 | Power **off** | Press **Pause** |
+| 8 | Put the leg back. Move the red lead to `VΩ` | Delete the 1 Ω resistor and put the wire back |
+
+![Two ammeters in lowlvl-sim: a 1 Ω resistor in the main line and one in the branch of R2](sim/ammeter.png)
+
+This is the solution of `l1-break-the-branch`. The left 1 Ω resistor carries the total current, the lower one only the branch of R2.
+
+For a quick look in the simulator you do not have to open anything: point at a wire, and its net appears with voltage and current. Learn the long way all the same. It is the only one on a real board.
+
+A real ammeter adds a small resistance too, the **burden**. A `mA` range of 2 Ω in a 5 V circuit with 1 kΩ changes the current by 0.2 %. In a 1.2 V line that carries 200 mA, it takes 0.4 V and the chip restarts.
+
+> [!TIP] Without opening the circuit
+> Is there already a resistor in the branch? Measure the voltage across it and divide by its value. 0.33 V across 330 Ω is 1 mA. Engineers do this far more often than they use the `mA` socket.
+
+### Measure a capacitance
+
+1. Power **off**. **Discharge the capacitor** through a resistor of about 1 kΩ, and check with `V⎓` that it reads close to 0 V. A charged capacitor can damage the meter, and a large one can hurt you.
+2. **Take it out of the circuit**, or lift one lead. The parts around it change the reading.
+3. Red lead in `VΩ` (some meters have two slots of their own), dial on `F`, then `SELECT` if the position is shared.
+4. **Watch the polarity** of an electrolytic: red probe on the positive lead, black probe on the side with the stripe.
+5. Wait. The meter charges it with a known current and times the rise. 1000 µF can take several seconds.
+6. Compare with the tolerance. Electrolytics are often sold with ±20 %, so 82 µF on a 100 µF part is fine and 40 µF is not.
+
+The simulator has no such range. There you measure the time constant with the oscilloscope and calculate `C = τ / R`. [Level 2](wiki:roadmap/level-2) shows how.
+
+> [!TIP] Principal Engineer's Notebook
+> I write the expected value on paper before I touch the circuit. If the meter then shows something else, I have learned something: about the circuit, about the meter's setting, or about my own understanding. A reading without a prediction teaches nothing.
 
 ## Worked Example
 
@@ -140,7 +237,7 @@ Step 6 is the habit to keep: write down what the meter should show *before* you 
 > [!CAUTION] Mains power
 > Never open or measure equipment that is connected to the wall socket. Mains voltage kills. Large capacitors in power supplies stay charged after the plug is pulled. This course uses batteries and supplies of 12 V or less.
 
-- **Ammeter across a supply.** An ammeter is almost a short circuit. In parallel with a battery it blows its fuse, or worse. Move the red lead back to the voltage socket after every current measurement.
+- **Ammeter across a supply.** An ammeter is almost a short circuit. In parallel with a battery it blows its fuse, or worse.
 - **Measuring resistance with the power on.** The reading is wrong and the meter can be damaged. Parts in parallel also falsify it, so lift one end.
 - **An LED without a resistor.** Above its forward voltage, an LED's current rises very steeply. The resistor is what sets it.
 - **Using the supply voltage in Ohm's law.** Use the voltage across that one part.
@@ -150,15 +247,20 @@ Step 6 is the habit to keep: write down what the meter should show *before* you 
 
 ## Hands-On Exercises
 
-Do them in this order. Level 2 opens when all seven are passed.
+Do them in this order. Level 2 opens when all twelve are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
 
 - `l1-first-circuit`: Light your first LED
 - `l1-ohms-law`: Ohm's law and power
 - `l1-series-parallel`: Series and parallel resistors
+- `l1-resistance-lab`: Measure resistance five times (bench lab)
 - `l1-led-resistor`: Choose an LED resistor
 - `l1-voltage-divider`: Divide 5 V down to 3.3 V
-- `l1-multimeter`: Use a multimeter correctly
-- `l1-find-the-fault`: Find the broken part
+- `l1-meter-setup`: Set up a multimeter (bench lab)
+- `l1-multimeter`: Use a multimeter correctly (bench lab)
+- `l1-break-the-branch`: Break the circuit to measure current (bench lab)
+- `l1-blown-fuse`: Why did the meter die? (fault finding)
+- `l1-find-the-fault`: Find the broken part (fault finding)
+- `l1-status-panel`: Design a battery status panel (mini-capstone)
 
 ```sh
 lowlvl start l1-first-circuit
@@ -168,7 +270,9 @@ lowlvl hint l1-first-circuit
 
 ## Book References
 
-- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223. Chapter 10 Capacitors, measuring capacitance, p. 413
+- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §3.12 Ohmmeters, p. 90. §4.7 Fuses, from p. 122. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223, with §6.11 Troubleshooting, pp. 222-223. Chapter 10 Capacitors, measuring capacitance, p. 413
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575
-- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221
+- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 4 fuse, p. 21. Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221
 - *Make: Electronics* (Platt): Experiment 4, varying the voltage, p. 20
+
+The books do not explain every button of a modern meter, nor measurements in lowlvl-sim. Those parts were written for this roadmap. Your meter's manual has the last word on its sockets and fuses.

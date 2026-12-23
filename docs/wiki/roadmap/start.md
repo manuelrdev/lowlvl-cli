@@ -54,6 +54,18 @@ lowlvl check l1-led-resistor
 
 `lowlvl open` shows the circuit of an exercise in the simulator. `lowlvl watch` checks again each time you save. `lowlvl reset` brings the original files back and keeps a copy of yours.
 
+## Five kinds of exercises
+
+Copying a circuit teaches little. Many exercises therefore start with an empty desk or with a device that has failed. The list in each level names the kind:
+
+- **Bench lab:** set up a multimeter or an oscilloscope, then measure in the simulator.
+- **Blank desk:** you get only the requirements and choose parts, pins and values.
+- **Fault finding:** something failed. Find the cause from the measurements.
+- **Thought to code:** turn a requirement into tested C or C++.
+- **Mini-capstone:** the last exercise of a level uses everything in it.
+
+[How an Engineer Thinks](wiki:roadmap/engineering-playbook) shows the steps from a requirement to a working device. Read it before Level 2 and keep it open.
+
 ## How levels open
 
 Level 1 is open. Every other level opens when you have passed all required exercises of the level before it. `lowlvl roadmap` shows your progress, which is stored only on your computer.

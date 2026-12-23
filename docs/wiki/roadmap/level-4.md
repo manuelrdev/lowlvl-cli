@@ -85,6 +85,13 @@ The number 0x1234 takes two bytes. **Little-endian** machines, such as AVR, most
 
 Exceptions, run-time type information and containers that use the heap do have a cost. Embedded projects often switch them off.
 
+### C or C++ for a driver?
+
+Both languages produce the same instructions for the same register access. C gives you a small, portable interface that every project can use. C++ checks more while compiling: a pin number out of range becomes a build error, and an object releases what it took. The [engineer's guide](wiki:roadmap/engineering-playbook) has a table for the decision, and `l4-c-and-cpp-driver` lets you write one driver both ways.
+
+> [!TIP] Principal Engineer's Notebook
+> Before I write a data structure, I write its budget: how many records, how many bytes each, how long until the memory is full. Half of my designs change at this point. A record that shrinks from 12 to 8 bytes stores 50 % more, and no clever code later achieves that.
+
 ## Worked Example
 
 **The timer of a chip has the control register `TCR` at address 0x40001000. Bits 2:0 select the prescaler and bit 7 starts the timer. Set prescaler 5 and start it, without touching the other bits.**
@@ -111,6 +118,8 @@ Exceptions, run-time type information and containers that use the heap do have a
 
 ## Hands-On Exercises
 
+Do them in this order. Level 5 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+
 - `l4-pointer-basics`: Work with pointers
 - `l4-bit-fields`: Pack fields into a register
 - `l4-register-bits`: Set and clear register bits
@@ -118,7 +127,10 @@ Exceptions, run-time type information and containers that use the heap do have a
 - `l4-byte-order`: Read and write byte order
 - `l4-block-pool`: Replace malloc with a block pool
 - `l4-cpp-guard`: Let C++ clean up for you
-- `l4-memory-bugs`: Fix four memory bugs
+- `l4-plan-the-data`: Blank desk: plan the memory of a logger (blank desk)
+- `l4-c-and-cpp-driver`: One driver in C and in C++ (thought to code)
+- `l4-memory-bugs`: Fix four memory bugs (fault finding)
+- `l4-portable-driver`: Write a driver that fits any board (mini-capstone)
 
 ```sh
 lowlvl start l4-pointer-basics

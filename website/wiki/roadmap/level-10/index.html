@@ -129,6 +129,7 @@
 </ul></details>
 <details class="group" data-group="roadmap" open><summary>Learning Roadmap</summary><ul>
 <li><a href="../../roadmap/start/">Learning Roadmap</a></li>
+<li><a href="../../roadmap/engineering-playbook/">How an Engineer Thinks: Blank Desk to Working Hardware</a></li>
 <li><a href="../../guides/circuit-simulator/">Circuit Simulator</a></li>
 <li>
 <details class="group" data-group="electronics foundations & bench mastery"><summary>Electronics Foundations &amp; Bench Mastery</summary><ul>
@@ -271,6 +272,9 @@ bme280.c      sensor and I2C</code></pre></div>
 <p>The loop never waits. It asks: Is there a character? Is it time to measure? Interrupts only put things aside: a character in the ring buffer, a tick in the counter. If each pass is short, the program needs no RTOS.</p>
 <h3 id="testing-from-the-outside">Testing from the outside<a class="anchor" href="#testing-from-the-outside" aria-label="Link to this section" translate="no">#</a></h3>
 <p>The checker runs your compiled program on a simulated ATmega328P. It sees only pins and the serial port, as a customer would. It changes the temperature, takes the sensor away, sends damaged lines and lets the program hang. On a real board you do the same with a warm finger, a loose wire and a terminal.</p>
+<h3 id="hardware-and-firmware-decide-together">Hardware and firmware decide together<a class="anchor" href="#hardware-and-firmware-decide-together" aria-label="Link to this section" translate="no">#</a></h3>
+<p>Fill the gaps that software cannot fill with hardware. A pull-down resistor keeps the heater off while the chip starts, a thermal fuse works even if the program does not, and a capacitor of a few hundred microfarads gives the EEPROM time to finish its write. The page <a href="../../roadmap/engineering-playbook/">How an Engineer Thinks</a> has the whole order, from requirements to bring-up. Use it as your checklist here.</p>
+<aside class="callout tip"><p class="callout-title"><span class="ic" aria-hidden="true">✓</span>Principal Engineer's Notebook</p><p>A project is finished when I can answer three questions without looking: what happens if the power fails at the worst moment, what happens if the sensor cable breaks, and how will I find out what went wrong in a device that is 500 km away? Until then it is a demonstration.</p></aside>
 <h2 id="worked-example">Worked Example<a class="anchor" href="#worked-example" aria-label="Link to this section" translate="no">#</a></h2>
 <p><strong>The main loop sends an answer of 24 characters and waits until all are out. Can it lose commands that arrive in the meantime?</strong></p>
 <ol>
@@ -293,12 +297,15 @@ bme280.c      sensor and I2C</code></pre></div>
 <li>Test the watchdog on purpose. A watchdog that has never triggered may never have been switched on.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>Do them in this order. All seven together are the end of the roadmap. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
-<li><code translate="no">l10-plan</code>: Plan the budget</li>
+<li><code translate="no">l10-plan</code>: Plan the budget (blank desk)</li>
+<li><code translate="no">l10-blank-desk</code>: Blank desk: design the whole product (blank desk)</li>
 <li><code translate="no">l10-protocol</code>: Receive commands safely</li>
 <li><code translate="no">l10-settings</code>: Save settings that survive a power cut</li>
-<li><code translate="no">l10-control</code>: Control a heater safely</li>
-<li><code translate="no">l10-capstone</code>: Build the thermostat</li>
+<li><code translate="no">l10-control</code>: Control a heater safely (thought to code)</li>
+<li><code translate="no">l10-field-report</code>: Read the reports from the field (fault finding)</li>
+<li><code translate="no">l10-capstone</code>: Build the thermostat (mini-capstone)</li>
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l10-plan
 lowlvl check l10-plan</code></pre></div>
@@ -314,7 +321,7 @@ lowlvl check l10-plan</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-9/"><span>← Previous</span><b>Level 9: Startup Code, Linker Scripts &amp; Concurrency</b></a><a class="next" href="../../reference/language-reference/"><span>Next →</span><b>Arduino &amp; C/C++ Language Reference</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#the-product">The product</a></li><li class="l3"><a href="#layers">Layers</a></li><li class="l3"><a href="#decide-what-happens-when-it-goes-wrong">Decide what happens when it goes wrong</a></li><li class="l3"><a href="#order-of-the-start">Order of the start</a></li><li class="l3"><a href="#the-main-loop">The main loop</a></li><li class="l3"><a href="#testing-from-the-outside">Testing from the outside</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#the-product">The product</a></li><li class="l3"><a href="#layers">Layers</a></li><li class="l3"><a href="#decide-what-happens-when-it-goes-wrong">Decide what happens when it goes wrong</a></li><li class="l3"><a href="#order-of-the-start">Order of the start</a></li><li class="l3"><a href="#the-main-loop">The main loop</a></li><li class="l3"><a href="#testing-from-the-outside">Testing from the outside</a></li><li class="l3"><a href="#hardware-and-firmware-decide-together">Hardware and firmware decide together</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-10.md" rel="noopener">Edit page on GitHub</a>
