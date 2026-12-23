@@ -1742,6 +1742,14 @@ mod tests {
                 a.tick();
             }
         };
+        let until_running = |a: &mut App, on: bool| {
+            let start = std::time::Instant::now();
+            while a.view.running != on {
+                assert!(start.elapsed().as_secs() < 10, "running is not {on}");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                a.tick();
+            }
+        };
         settle(&mut a);
         for _ in 0..200 {
             assert!(!a.tick(), "nothing changed");
@@ -1749,10 +1757,11 @@ mod tests {
         assert_eq!(a.next_deadline(), None);
         // running, then paused again
         a.action(Action::Run);
+        until_running(&mut a, true);
         settle(&mut a);
-        assert!(a.view.running);
         a.action(Action::Pause);
-        settle(&mut a);
+        // the last frame may come late on a busy computer, and light the TX LED
+        until_running(&mut a, false);
         std::thread::sleep(crate::app::FLASH);
         a.tick();
         for _ in 0..200 {
