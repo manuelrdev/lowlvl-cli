@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 370" width="530" role="img" aria-label="Schematic: U1, an ATmega328P board, and U2, a BME280 board at address 0x77, share two lines. SDA joins pin A4 of U1, pin SDI of U2 and R1 4.7 kiloohm to +5V. SCL joins pin A5 of U1, pin SCK of U2 and R2 4.7 kiloohm to +5V. The line of R2 crosses SDA without a connection. U2 has VIN at +5V and its own ground connection" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <rect x="45" y="90" width="105" height="200" rx="3"/>
+  <text fill="currentColor" stroke="none" x="97.5" y="64" text-anchor="middle" font-weight="700">U1</text>
+  <text fill="currentColor" stroke="none" x="97.5" y="82" text-anchor="middle" font-size="14">ATmega328P</text>
+  <circle cx="57" cy="102" r="3" fill="currentColor" stroke="none"/>
+  <text fill="currentColor" stroke="none" x="142" y="215" text-anchor="end" font-size="14">SDA</text>
+  <path d="M150 210 L160 210"/>
+  <text fill="currentColor" stroke="none" x="142" y="255" text-anchor="end" font-size="14">SCL</text>
+  <path d="M150 250 L160 250"/>
+  <path d="M82 290 L82 300"/>
+  <path d="M82 300 v10 M68 310 h28 M73 316 h18 M78 322 h8"/>
+  <text fill="currentColor" stroke="none" x="82" y="282" text-anchor="middle" font-size="14">GND</text>
+  <path d="M45 130 L23 130 L23 116"/>
+  <path d="M23 116 v-14 M10 102 h26"/>
+  <text fill="currentColor" stroke="none" x="23" y="94" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="53" y="135" font-size="14">5V</text>
+  <text fill="currentColor" stroke="none" x="60" y="215" font-size="12">A4</text>
+  <text fill="currentColor" stroke="none" x="60" y="255" font-size="12">A5</text>
+  <path d="M260 60 v-14 M247 46 h26"/>
+  <text fill="currentColor" stroke="none" x="260" y="38" text-anchor="middle" font-weight="700">+5V</text>
+  <circle cx="260" cy="75" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M260 60 L260 75"/>
+  <path d="M230 75 L290 75"/>
+  <path d="M230 75 L230 90"/>
+  <path d="M290 75 L290 90"/>
+  <path d="M230 90 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="208" y="125" text-anchor="end" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="208" y="144" text-anchor="end">4.7 kΩ</text>
+  <path d="M290 90 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="312" y="125" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="312" y="144">4.7 kΩ</text>
+  <path d="M230 170 L230 210"/>
+  <circle cx="230" cy="210" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M290 170 L290 250"/>
+  <circle cx="290" cy="250" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M155 210 L390 210"/>
+  <path d="M155 250 L390 250"/>
+  <text fill="currentColor" stroke="none" x="380" y="202" text-anchor="end" font-weight="700" class="tp">SDA</text>
+  <text fill="currentColor" stroke="none" x="380" y="242" text-anchor="end" font-weight="700" class="tp">SCL</text>
+  <rect x="390" y="150" width="100" height="140" rx="3"/>
+  <text fill="currentColor" stroke="none" x="440.0" y="124" text-anchor="middle" font-weight="700">U2</text>
+  <text fill="currentColor" stroke="none" x="440.0" y="142" text-anchor="middle" font-size="14">BME280 board</text>
+  <text fill="currentColor" stroke="none" x="398" y="215" font-size="14">SDI</text>
+  <text fill="currentColor" stroke="none" x="398" y="255" font-size="14">SCK</text>
+  <text fill="currentColor" stroke="none" x="482" y="215" text-anchor="end" font-size="12">0x77</text>
+  <path d="M440 290 L440 300"/>
+  <path d="M440 300 v10 M426 310 h28 M431 316 h18 M436 322 h8"/>
+  <text fill="currentColor" stroke="none" x="440" y="282" text-anchor="middle" font-size="14">GND</text>
+  <path d="M490 175 L510 175 L510 140"/>
+  <path d="M510 140 v-14 M497 126 h26"/>
+  <text fill="currentColor" stroke="none" x="510" y="118" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="482" y="180" text-anchor="end" font-size="14">VIN</text>
+  </g>
+</svg>

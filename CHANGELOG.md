@@ -7,6 +7,11 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Learning Roadmap: eight breadboard builds, 109 exercises in total.** You get a schematic, a kit and an empty breadboard in Levels 1, 2, 5, 6 and 7, and in the last three you also write the firmware that runs in your circuit. Every layout that is electrically right passes. The checker looks for danger first, then shows expected and measured values and names likely causes such as a reversed LED, a missing ground or a floating input. If you had already finished a level, its new builds have to be passed before the next level opens again. Your earlier results stay.
+- The wiki shows a schematic, a parts list, a checklist before power-on and quick fault finding for each build.
+
 ## [1.5.1] - 2026-12-23
 
 ### Added

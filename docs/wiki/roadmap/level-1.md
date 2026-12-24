@@ -118,7 +118,7 @@ A multimeter is three instruments behind one dial. Most mistakes happen before t
 | `V⎓` | DC voltage: batteries, USB, logic pins | Across two points | On |
 | `V~` | AC voltage: a transformer's output. Not the wall socket in this course | Across two points | On |
 | `Ω` | Resistance | Across the part, one leg free | **Off** |
-| `•)))` | Continuity: beeps below about 30 Ω to 50 Ω | Across a wire, track or switch | **Off** |
+| `•)))` or 🔊 | Continuity: beeps below about 30 Ω to 50 Ω | Across a wire, track or switch | **Off** |
 | `▶│` | Forward voltage of a diode or LED | Red on the anode | **Off** |
 | `┤├` or `F` | Capacitance | Across a discharged capacitor, out of the circuit | **Off** |
 | `µA`, `mA`, `A` | Current, with `⎓` or `~` | **In series**, into the opened circuit | On |
@@ -247,17 +247,20 @@ Step 6 is the habit to keep: write down what the meter should show *before* you 
 
 ## Hands-On Exercises
 
-Do them in this order. Level 2 opens when all twelve are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 2 opens when all fifteen are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l1-first-circuit`: Light your first LED
 - `l1-ohms-law`: Ohm's law and power
 - `l1-series-parallel`: Series and parallel resistors
 - `l1-resistance-lab`: Measure resistance five times (bench lab)
 - `l1-led-resistor`: Choose an LED resistor
+- `l1-build-led`: Build it: an LED and its resistor (breadboard build)
 - `l1-voltage-divider`: Divide 5 V down to 3.3 V
+- `l1-build-divider`: Build it: a voltage divider (breadboard build)
 - `l1-meter-setup`: Set up a multimeter (bench lab)
 - `l1-multimeter`: Use a multimeter correctly (bench lab)
 - `l1-break-the-branch`: Break the circuit to measure current (bench lab)
+- `l1-build-parallel-kcl`: Build it: two branches and one current law (breadboard build)
 - `l1-blown-fuse`: Why did the meter die? (fault finding)
 - `l1-find-the-fault`: Find the broken part (fault finding)
 - `l1-status-panel`: Design a battery status panel (mini-capstone)
@@ -268,11 +271,147 @@ lowlvl check l1-first-circuit
 lowlvl hint l1-first-circuit
 ```
 
+### Breadboard builds
+
+You get a schematic, a kit and an empty breadboard. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. These rules hold for every build:
+
+- A **dot** joins lines. Lines that cross without a dot are not connected.
+- The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.
+- The **Schematic** tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.
+
+#### Build: one LED, one resistor
+
+The smallest complete circuit: a source, a load and something that limits the current.
+
+![l1-build-led: +5V, R1, TP1, D1, GND](schematics/l1-build-led.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| +5V, GND | DC supply, 5.0 V | `+` feeds the + rail, `-` feeds the − rail |
+| R1 | 220 Ω (red, red, brown) | None: it works both ways |
+| D1 | Red LED, about 1.8 V | Anode `A`: long lead, towards +. Cathode `K`: short lead, flat edge, towards GND |
+
+**Your task**
+
+Wire it in lowlvl-sim, save with `Ctrl+S`, then check it.
+
+```sh
+lowlvl start l1-build-led
+lowlvl open l1-build-led
+lowlvl check l1-build-led
+```
+
+**Before you power on**
+
+- The supply shows 5.0 V, and you have not pressed **Run** yet.
+- No wire leads from + to − without a part in between.
+- The arrow of D1 points from + to GND.
+- Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are **not** joined inside the board.
+- You have written down the current that you expect.
+
+**Expected behavior**
+
+- D1 is lit.
+- TP1 is at about 1.9 V, and R1 has about 3.1 V across it.
+- About 14 mA flow, the same in every part of the loop.
+
+**It doesn't do that? Quick bench triage**
+
+- **D1 is dark, TP1 is close to 5 V:** no current flows. Is D1 turned round, or does its cathode never reach GND?
+- **D1 is dark, TP1 is 0 V:** the 5 V never arrive. Is the + rail connected, and is R1 one row off?
+- **Safety fault, burned LED:** nothing limits the current. Do both leads of R1 sit in the same row?
+
+#### Build: a voltage divider
+
+Two resistors share one current, so they share the voltage in proportion to their resistance.
+
+![l1-build-divider: R1 and R2 between +5V and GND, V_OUT in the middle](schematics/l1-build-divider.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| +5V, GND | DC supply, 5.0 V | `+` feeds the + rail, `-` feeds the − rail |
+| R1, R2 | 10 kΩ each (brown, black, orange) | None: they work both ways |
+
+**Your task**
+
+Wire it in lowlvl-sim, save with `Ctrl+S`, then check it.
+
+```sh
+lowlvl start l1-build-divider
+lowlvl open l1-build-divider
+lowlvl check l1-build-divider
+```
+
+**Before you power on**
+
+- No wire leads from + to − without a part in between.
+- R1 and R2 share exactly one row. That row is V_OUT.
+- Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are **not** joined inside the board.
+
+**Expected behavior**
+
+- V_OUT is at 2.50 V, within 5 %.
+- The supply delivers 0.25 mA.
+
+**It doesn't do that? Quick bench triage**
+
+- **V_OUT is 5 V:** the lower resistor carries no current. Does it reach GND?
+- **V_OUT is 0 V:** the upper resistor does not reach +5V.
+- **The supply delivers four times the current:** both resistors lie side by side between the rails. They are in parallel, not in series.
+
+#### Build: two branches
+
+The current splits at one point and joins again at another. Kirchhoff says that nothing gets lost on the way.
+
+![l1-build-parallel-kcl: two resistor and LED branches between the same two rails](schematics/l1-build-parallel-kcl.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| +5V, GND | DC supply, 5.0 V | `+` feeds the + rail, `-` feeds the − rail |
+| R1 | 330 Ω (orange, orange, brown) | None |
+| R2 | 680 Ω (blue, gray, brown) | None |
+| D1, D2 | Red LEDs | Each anode towards its resistor, each cathode towards GND |
+
+**Your task**
+
+Wire both branches. Measure I1 and I2, add them, and only then look at the current of the supply. Wire it in lowlvl-sim, save with `Ctrl+S`, then check it.
+
+```sh
+lowlvl start l1-build-parallel-kcl
+lowlvl open l1-build-parallel-kcl
+lowlvl check l1-build-parallel-kcl
+```
+
+**Before you power on**
+
+- No wire leads from + to − without a part in between.
+- TP1 and TP2 are two different rows.
+- Every LED has its own resistor.
+- Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are **not** joined inside the board.
+
+**Expected behavior**
+
+- I1 is about 9.4 mA and I2 about 4.6 mA. D1 is the brighter one.
+- The supply delivers about 14.1 mA, which is I1 + I2.
+- Without one branch, the other one does not change.
+
+**It doesn't do that? Quick bench triage**
+
+- **Only one LED is lit:** follow the dark branch alone, from + to GND.
+- **Both have the same brightness:** compare the color bands. Is it really 330 Ω in one branch and 680 Ω in the other?
+- **The sum does not fit:** is there a third path between the rails?
+
 ## Book References
 
-- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §3.12 Ohmmeters, p. 90. §4.7 Fuses, from p. 122. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223, with §6.11 Troubleshooting, pp. 222-223. Chapter 10 Capacitors, measuring capacitance, p. 413
-- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575
-- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 4 fuse, p. 21. Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221
+- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §3.12 Ohmmeters, p. 90. §4.7 Fuses, from p. 122. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. §5.13 Protoboards, from p. 168. Chapter 6 Parallel Circuits, pp. 187-223, with §6.5 Kirchhoff's Current Law, from p. 205, §6.11 Troubleshooting, pp. 222-223, and §6.12 Protoboards, from p. 223. Chapter 10 Capacitors, measuring capacitance, p. 413
+- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §5.3.3 More on LEDs, from p. 502. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575
+- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 4 fuse, p. 21. Chapter 10 resistor, p. 75, voltage divider, p. 86. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221
 - *Make: Electronics* (Platt): Experiment 4, varying the voltage, p. 20
 
 The books do not explain every button of a modern meter, nor measurements in lowlvl-sim. Those parts were written for this roadmap. Your meter's manual has the last word on its sockets and fuses.

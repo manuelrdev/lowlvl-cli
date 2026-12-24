@@ -1,0 +1,170 @@
+id = "l5-build-arduino-io"
+title = "Build it: LED, button and firmware"
+level = 5
+order = 35
+category = "microcontrollers"
+mode = "co-sim-build"
+starter_files = ["board.lsim", "l5-build-arduino-io.ino"]
+problem = """
+Wire an ATmega328P board (an Arduino UNO) to an LED and a button, and write the
+firmware for it.
+
+    D8   ->  R1 220 ohm  ->  TP1  ->  D1 red LED  ->  GND
+    +5V  ->  R2 10 kohm  ->  BTN_NODE  ->  S1 button  ->  GND
+    D2   ->  BTN_NODE
+
+Open the circuit with `lowlvl open l5-build-arduino-io` and wire it from the schematic on the level's
+wiki page. Then write the program in l5-build-arduino-io.ino. `lowlvl check` first measures the
+circuit without a program, then compiles your sketch and runs it in **your**
+circuit. The layout does not matter.
+
+The program:
+
+- After power-on, D1 blinks at 1 Hz: 500 ms on, 500 ms off. This is "slow".
+- Each press of S1 switches between "slow" and "fast". Fast is 5 Hz.
+- A press counts once, although the contact bounces, and only when it has been
+  down for 20 ms without a change. Releasing changes nothing.
+- Each change prints the new mode on its own line at 9600 baud: `fast` or `slow`.
+- The LED keeps blinking while S1 is held. So nothing may wait: no `delay()`.
+
+R2 is the pull-up. Leave the one inside the chip switched off.
+"""
+hints = [
+  "Two loops start at the board: one from D8 through the LED, one from +5V through R2 and the button. Both end at GND, and it has to be the board's GND. In the program, the blinking and the button are two independent questions that you ask on every pass.",
+  "D2 only listens. It belongs on the row where R2 and S1 meet, and reads LOW while S1 is pressed. The LED's anode points towards D8. In the program, keep the time of the last toggle and the time of the last change of the button in two variables.",
+  "Give D8, TP1, BTN_NODE and GND a row or rail each. If the button always reads LOW, both of its sides are in the same row: rotate it. In the sketch, compare `millis() - lastBlink` with half a period, and accept a new button state only after `millis() - lastChange >= 20`.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.1 Switches (debouncing)"
+pages = "pp. 874-878"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 10 resistor, Pullup and Pulldown Resistors"
+pages = "p. 85"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.13 Protoboards (Breadboards)"
+pages = "from p. 168"
+
+[[rules]]
+file = "l5-build-arduino-io.ino"
+forbid = ["delay(", "delayMicroseconds(", "INPUT_PULLUP"]
+why = "the sketch never waits, and R2 is the only pull-up"
+
+[test_harness]
+file = "board.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 100
+max_component_power_mw = 250
+
+[test_harness.firmware]
+sources = ["l5-build-arduino-io.ino"]
+arduino = true
+
+[test_harness.nodes]
+TP1 = ["R1", "D1"]
+BTN_NODE = ["U1.D2", "R2", "S1"]
+
+[[test_harness.inventory]]
+id = "U1"
+kind = "arduino-uno-r3"
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 220
+
+[[test_harness.inventory]]
+id = "D1"
+kind = "led"
+
+[[test_harness.inventory]]
+id = "R2"
+kind = "resistor"
+value = 10000
+between = ["VCC", "BTN_NODE"]
+
+[[test_harness.inventory]]
+id = "S1"
+kind = "pushbutton"
+
+[[test_harness.checks]]
+name = "BTN_NODE goes 5 V, 0 V, 5 V without any program"
+kind = "button_transition"
+button = "S1"
+node = "BTN_NODE"
+released_v = 5.0
+pressed_v = 0.0
+
+[[test_harness.checks]]
+name = "D1 blinks at 1 Hz after power-on"
+kind = "co_sim_check"
+run_ms = 3200
+blink = { at = "D1", hz = 1.0 }
+
+[[test_harness.checks]]
+name = "nothing is printed yet"
+kind = "co_sim_check"
+serial_equals = ""
+
+[[test_harness.checks]]
+name = "a pulse of 6 ms changes nothing"
+kind = "co_sim_check"
+press = "S1"
+run_ms = 6
+
+[[test_harness.checks]]
+name = "a pulse of 6 ms is ignored"
+kind = "co_sim_check"
+release = "S1"
+run_ms = 60
+serial_equals = ""
+
+[[test_harness.checks]]
+name = "a press that bounces switches to fast once"
+kind = "co_sim_check"
+press = "S1"
+bounces = 4
+run_ms = 60
+serial_equals = "fast\n"
+
+[[test_harness.checks]]
+name = "D1 blinks at 5 Hz while S1 is held"
+kind = "co_sim_check"
+run_ms = 1500
+blink = { at = "D1", hz = 5.0 }
+
+[[test_harness.checks]]
+name = "releasing it changes nothing"
+kind = "co_sim_check"
+release = "S1"
+bounces = 4
+run_ms = 100
+serial_equals = "fast\n"
+
+[[test_harness.checks]]
+name = "D1 still blinks at 5 Hz"
+kind = "co_sim_check"
+run_ms = 1000
+blink = { at = "D1", hz = 5.0 }
+
+[[test_harness.checks]]
+name = "the next press is slow again"
+kind = "co_sim_check"
+press = "S1"
+bounces = 3
+run_ms = 100
+serial_equals = "fast\nslow\n"
+
+[[test_harness.checks]]
+name = "D1 blinks at 1 Hz again"
+kind = "co_sim_check"
+release = "S1"
+run_ms = 3200
+blink = { at = "D1", hz = 1.0 }

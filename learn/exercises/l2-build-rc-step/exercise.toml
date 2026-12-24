@@ -1,0 +1,82 @@
+id = "l2-build-rc-step"
+title = "Build it: a step into a capacitor"
+level = 2
+order = 27
+category = "electronics"
+mode = "circuit-build"
+starter_files = ["rc.lsim"]
+problem = """
+Charge a capacitor through a resistor and read the time constant from the screen.
+
+    S1 common  ->  R1 10 kohm  ->  V_CAP  ->  C1 100 uF  ->  GND
+    S1 throw 1 = +5V        S1 throw 2 = GND
+
+Open the circuit with `lowlvl open l2-build-rc-step`. The kit lies beside the breadboard. The
+schematic is on the level's wiki page. Wire it in any layout you like: only the
+electrical result is checked, never the position of a part.
+
+S1 is a changeover switch: one way it charges C1, the other way it discharges it.
+Put the scope probe on V_CAP. Predict two numbers first: the time constant, and
+the voltage that V_CAP has reached after exactly that time. Then move the switch
+and measure both. The test does the same, and accepts 5 % error.
+"""
+hints = [
+  "Trace two loops: one for charging, from +5V through the switch, R1 and C1 to GND, and one for discharging, from C1 back through R1 and the switch to GND. Both use the same resistor.",
+  "The middle pin of the switch is the common contact. It joins one of the outer pins or the other. A real 100 uF electrolytic has a polarity: its striped lead belongs on GND. The simulator's capacitor has none, but build the habit.",
+  "Four nets are enough: +5V, GND, the switch's middle pin with one end of R1, and V_CAP with the other end of R1 and C1. If V_CAP jumps at once, R1 is bypassed. If it stays at 0 V, look for a row that you missed by one hole.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§10.5 Transients in Capacitive Networks: The Charging Phase"
+pages = "pp. 414-421"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§10.6 Transients in Capacitive Networks: The Discharging Phase"
+pages = "from p. 422"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.23.8 RC Time Constant"
+pages = "pp. 105-107"
+
+[test_harness]
+file = "rc.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 20
+max_component_power_mw = 250
+
+[test_harness.nodes]
+V_CAP = ["R1", "C1"]
+
+[[test_harness.inventory]]
+id = "PS1"
+kind = "dc-supply"
+value = 5
+
+[[test_harness.inventory]]
+id = "S1"
+kind = "slide-switch"
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 10000
+
+[[test_harness.inventory]]
+id = "C1"
+kind = "capacitor"
+value = 0.0001
+between = ["V_CAP", "GND"]
+
+[[test_harness.checks]]
+name = "V_CAP charges and discharges with a time constant of 1.0 s"
+kind = "rc_time_constant"
+node = "V_CAP"
+switch = "S1"
+tau_ms = 1000
+final_v = 5.0
+discharges = true

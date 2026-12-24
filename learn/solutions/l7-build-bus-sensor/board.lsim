@@ -1,0 +1,210 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "I2C sensor",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "arduino-uno-r3",
+   "x": 40,
+   "y": 8,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 5,
+   "part": "adafruit-bme280",
+   "x": 9,
+   "y": 25,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "address": "0x77",
+    "temp_c": "24.0"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 13,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "4700"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 19,
+   "y": 17,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "4700"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 6,
+   "a": {
+    "uid": 2,
+    "pin": "5V"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BP25"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 7,
+   "a": {
+    "uid": 2,
+    "pin": "GND2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN25"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 8,
+   "a": {
+    "uid": 1,
+    "pin": "B8"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BP5"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 9,
+   "a": {
+    "uid": 1,
+    "pin": "B9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN7"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 10,
+   "a": {
+    "uid": 1,
+    "pin": "BP24"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "TP24"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 11,
+   "a": {
+    "uid": 1,
+    "pin": "TP8"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J11"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 12,
+   "a": {
+    "uid": 1,
+    "pin": "TP14"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J17"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 13,
+   "a": {
+    "uid": 1,
+    "pin": "F15"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "E10"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 14,
+   "a": {
+    "uid": 2,
+    "pin": "SCL"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "I15"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 15,
+   "a": {
+    "uid": 1,
+    "pin": "F21"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "D11"
+   },
+   "bends": [],
+   "color": "Blue"
+  },
+  {
+   "uid": 16,
+   "a": {
+    "uid": 2,
+    "pin": "SDA"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "I21"
+   },
+   "bends": [],
+   "color": "Blue"
+  }
+ ],
+ "notes": [],
+ "next_uid": 17
+}

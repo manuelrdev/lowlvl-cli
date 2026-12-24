@@ -1,0 +1,184 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Two branches",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "dc-supply",
+   "x": 40,
+   "y": 12,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 6,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "330"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 20,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "680"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "led",
+   "x": 11,
+   "y": 17,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "color": "red"
+   }
+  },
+  {
+   "uid": 6,
+   "part": "led",
+   "x": 25,
+   "y": 17,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "color": "red"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 7,
+   "a": {
+    "uid": 2,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "TP25"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 8,
+   "a": {
+    "uid": 2,
+    "pin": "-"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN25"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 9,
+   "a": {
+    "uid": 1,
+    "pin": "TP3"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J4"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 10,
+   "a": {
+    "uid": 1,
+    "pin": "TP15"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J18"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 11,
+   "a": {
+    "uid": 1,
+    "pin": "F8"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "F10"
+   },
+   "bends": [],
+   "color": "Orange"
+  },
+  {
+   "uid": 12,
+   "a": {
+    "uid": 1,
+    "pin": "F22"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "F24"
+   },
+   "bends": [],
+   "color": "Orange"
+  },
+  {
+   "uid": 13,
+   "a": {
+    "uid": 1,
+    "pin": "G9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN8"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 14,
+   "a": {
+    "uid": 1,
+    "pin": "G23"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN19"
+   },
+   "bends": [],
+   "color": "Black"
+  }
+ ],
+ "notes": [],
+ "next_uid": 15
+}

@@ -11,6 +11,7 @@ Standard library only. The Markdown dialect is small on purpose:
   > [!NOTE] / [!TIP] / [!WARNING] / [!CAUTION]  callouts (optional title after)
   ::: tabs  /  @@ Label  /  :::                   tabbed panels (OS pickers)
   :::predict, lab …      blocks for docs/wiki/learn/, see scripts/wiki_learn.py
+  ![text](schematics/id.svg)    a drawing from docs/wiki/assets/schematics/
   [text](wiki:group/page#frag)  link to another wiki page
   [text](site:#playground)      link to the main website
   {{bench:cli-rss}}             a number from website/assets/benchmarks.json
@@ -34,6 +35,7 @@ import wiki_learn
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf8"), re.M)[1]
 SRC = ROOT / "docs" / "wiki"
+SCHEMATICS = SRC / "assets" / "schematics"
 OUT = ROOT / "website" / "wiki"
 REPO = "manuelrdev/lowlvl-cli"
 LAST_UPDATED = "2026-12-23"
@@ -63,15 +65,15 @@ NAV = [
     ("using", "Using lowlvl-cli", [
         ("Editions & Interface", [
             "guides/introduction", "features/editions", "using/home-screen", "using/keybindings",
-            "using/themes", "using/preferences"]),
+            "using/themes", "using/preferences", "using/sdk-errors"]),
         ("Boards & Hardware", [
             "hardware/boards-drivers", "guides/board-hardware-essentials", "using/serial",
             "hardware/updates", "hardware/platformio"]),
         ("Packages & Storage", [
-            "packages/modules", "packages/creating-packages", "features/storage-cleanup",
-            "installation/developer-folder", "reference/folder-structure"]),
+            "packages/modules", "packages/creating-packages", "features/storage-cleanup"]),
         ("Diagnostics & Benchmarks", [
-            "reference/doctor", "using/sdk-errors", "features/updater-benchmarks"])]),
+            "reference/doctor", "features/updater-benchmarks",
+            "installation/developer-folder", "reference/folder-structure"])]),
     ("cpp-rtos", "C/C++ & RTOS", [
         "guides/cpp-ide-guide", "guides/rtos-overview", "guides/rtos-board-catalog",
         "guides/rtos-freertos", "guides/rtos-zephyr", "guides/rtos-qnx", "guides/rtos-vxworks"]),
@@ -279,6 +281,15 @@ class Renderer:
                 png = (ROOT / f"website/assets/{folder}/{name}.png").read_bytes()
                 width, height = (int.from_bytes(png[i:i + 4], "big") for i in (16, 20))
                 out.append(f'<figure class="screen"><img src="{src}" alt="{label}" width="{width}" height="{height}"><figcaption>{label}</figcaption></figure>')
+                i += 1
+                continue
+            schematic = re.fullmatch(r"!\[([^]]+)\]\(schematics/([a-z0-9-]+)\.svg\)", st)
+            if schematic:
+                # inline, so that the lines take the colour of the theme
+                svg = (SCHEMATICS / f"{schematic[2]}.svg").read_text(encoding="utf8").strip()
+                href = rel(self.page.path, f"assets/schematics/{schematic[2]}.svg")
+                out.append(f'<figure class="schematic">{svg}<figcaption>{html.escape(schematic[1])}. '
+                           f'<a href="{href}">Open the drawing alone</a></figcaption></figure>')
                 i += 1
                 continue
             # fenced code
@@ -751,6 +762,8 @@ def build() -> dict[Path, str]:
         LESSONS, texts, wiki_learn.starters(SRC / "learn", LESSONS), VERSION)
     for name in sorted({m["sim_project"] for m in LESSONS if "sim_project" in m}):
         files[OUT / "learn/circuits" / name] = (ROOT / "learn/circuits" / name).read_text(encoding="utf-8")
+    for f in sorted(SCHEMATICS.glob("*.svg")):
+        files[OUT / "assets/schematics" / f.name] = f.read_text(encoding="utf-8")
     files[OUT / "index.html"], _ = home(pages, known)
     check_fragments(files)
     files[OUT / "search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -787,7 +800,7 @@ def main() -> int:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
     # generated pages that no longer have a source
-    for html_file in [*OUT.rglob("index.html"), *OUT.rglob("*.lsim")]:
+    for html_file in [*OUT.rglob("index.html"), *OUT.rglob("*.lsim"), *OUT.glob("assets/schematics/*.svg")]:
         if html_file not in files:
             stale.append(html_file)
             if not check:

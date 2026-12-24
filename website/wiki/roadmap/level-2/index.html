@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -344,14 +344,16 @@
 <li><strong>Trusting a crossing.</strong> No dot means no connection. When in doubt, check with the continuity test, with the power off.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Do them in this order. Level 3 opens when all twelve are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
+<p>Do them in this order. Level 3 opens when all fourteen are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#six-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l2-read-the-scope</code>: Read a waveform (bench lab)</li>
 <li><code translate="no">l2-scope-controls</code>: Choose the right scope setting (bench lab)</li>
 <li><code translate="no">l2-pwm-scope-lab</code>: Measure two signals in the simulator (bench lab)</li>
 <li><code translate="no">l2-rc-rise-time</code>: Shape an edge with an RC filter</li>
 <li><code translate="no">l2-time-constant-lab</code>: Read a time constant from the screen (bench lab)</li>
+<li><code translate="no">l2-build-rc-step</code>: Build it: a step into a capacitor (breadboard build)</li>
 <li><code translate="no">l2-schematic-to-netlist</code>: Turn a schematic into a netlist</li>
+<li><code translate="no">l2-build-pullup-btn</code>: Build it: a button that never floats (breadboard build)</li>
 <li><code translate="no">l2-datasheet-limits</code>: Find the limits in a datasheet</li>
 <li><code translate="no">l2-timing-budget</code>: Work out a timing budget</li>
 <li><code translate="no">l2-probe-loading</code>: Choose the right probe (bench lab)</li>
@@ -362,10 +364,128 @@
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l2-read-the-scope
 lowlvl check l2-read-the-scope
 lowlvl hint l2-read-the-scope</code></pre></div>
+<h3 id="breadboard-builds">Breadboard builds<a class="anchor" href="#breadboard-builds" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You get a schematic, a kit and an empty breadboard. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. These rules hold for every build:</p>
+<ul>
+<li>A <strong>dot</strong> joins lines. Lines that cross without a dot are not connected.</li>
+<li>The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.</li>
+<li>The <strong>Schematic</strong> tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.</li>
+</ul>
+<h4 id="build-a-step-into-a-capacitor">Build: a step into a capacitor<a class="anchor" href="#build-a-step-into-a-capacitor" aria-label="Link to this section" translate="no">#</a></h4>
+<p>The curve that you have read from a screen, now from a circuit of your own.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 330" width="480" role="img" aria-label="Schematic: the slide switch S1 connects its common contact C to throw 1, which is +5V, or to throw 2, which is ground. From C, R1 10 kiloohm leads to the node V_CAP. C1 100 microfarad goes from V_CAP, its plus side, to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M60 60 v-14 M47 46 h26"/>
+  <text fill="currentColor" stroke="none" x="60" y="38" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M60 60 L60 90 L91 90"/>
+  <circle cx="95" cy="90" r="4"/>
+  <circle cx="95" cy="140" r="4"/>
+  <path d="M91 140 L60 140 L60 160"/>
+  <path d="M60 160 v10 M46 170 h28 M51 176 h18 M56 182 h8"/>
+  <text fill="currentColor" stroke="none" x="104" y="82" font-size="13">1</text>
+  <text fill="currentColor" stroke="none" x="104" y="160" font-size="13">2</text>
+  <circle cx="165" cy="115" r="4"/>
+  <path d="M161 113 L99 92"/>
+  <text fill="currentColor" stroke="none" x="130" y="46" text-anchor="middle" font-weight="700">S1</text>
+  <text fill="currentColor" stroke="none" x="130" y="64" text-anchor="middle">slide switch</text>
+  <text fill="currentColor" stroke="none" x="152" y="136" font-size="13">C</text>
+  <path d="M169 115 L195 115"/>
+  <path d="M195 115 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="235" y="81" text-anchor="middle" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="235" y="98" text-anchor="middle">10 kΩ</text>
+  <path d="M275 115 L330 115 L330 160"/>
+  <circle cx="330" cy="115" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M330 115 L361 115"/>
+  <circle cx="366" cy="115" r="5"/>
+  <text fill="currentColor" stroke="none" x="378" y="120" font-weight="700" class="tp">V_CAP</text>
+  <path d="M330 160 v36 M314 196 h32 M314 208 q16 -8 32 0 M330 204 v36"/>
+  <text fill="currentColor" stroke="none" x="316" y="188" text-anchor="middle" font-size="16">+</text>
+  <text fill="currentColor" stroke="none" x="354" y="195" font-weight="700">C1</text>
+  <text fill="currentColor" stroke="none" x="354" y="214">100 µF</text>
+  <path d="M330 240 L330 265"/>
+  <path d="M330 265 v10 M316 275 h28 M321 281 h18 M326 287 h8"/>
+  </g>
+</svg><figcaption>l2-build-rc-step: S1 switches R1 and C1 between +5V and GND. <a href="../../assets/schematics/l2-build-rc-step.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>+5V, GND</td><td>DC supply, 5.0 V</td><td><code translate="no">+</code> feeds the + rail, <code translate="no">-</code> feeds the − rail</td></tr><tr><td>S1</td><td>Slide switch</td><td>The middle pin <code translate="no">C</code> is the common contact. It joins either <code translate="no">1</code> or <code translate="no">2</code></td></tr><tr><td>R1</td><td>10 kΩ (brown, black, orange)</td><td>None</td></tr><tr><td>C1</td><td>100 µF electrolytic</td><td>The stripe marks the <strong>negative</strong> lead: towards GND. The simulator's capacitor has no polarity, but a real one can burst</td></tr><tr><td>Probe</td><td>Channel 1</td><td>On V_CAP</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Set the timebase so that the whole curve fits: it takes about five time constants. Click S1 while the simulation runs. Wire it in lowlvl-sim, save with <code translate="no">Ctrl+S</code>, then check it.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l2-build-rc-step
+lowlvl open l2-build-rc-step
+lowlvl check l2-build-rc-step</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>Pins 1 and 2 of S1 go to different rails: + and −. Only the middle pin goes to R1.</li>
+<li>C1 is discharged and its stripe is on GND.</li>
+<li>Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are <strong>not</strong> joined inside the board.</li>
+<li>You have calculated τ = R × C.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>Switched to +5V, V_CAP rises: 3.16 V (63.2 %) after 1.0 s, nearly 5 V after 5 s.</li>
+<li>Switched to GND, it falls in the same way, to 1.84 V after 1.0 s.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>V_CAP jumps at once:</strong> nothing slows it down. Is R1 bypassed because both leads are in one row?</li>
+<li><strong>V_CAP stays at 0 V:</strong> does the middle pin of S1 lead to R1?</li>
+<li><strong>It charges but never discharges:</strong> the other throw of S1 hangs in the air.</li>
+</ul>
+<h4 id="build-a-button-that-never-floats">Build: a button that never floats<a class="anchor" href="#build-a-button-that-never-floats" aria-label="Link to this section" translate="no">#</a></h4>
+<p>An input with nothing connected reads noise. One resistor gives it a value while nobody presses.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 330" width="330" role="img" aria-label="Schematic: +5V, then R1 10 kiloohm, then the node BTN_NODE, then the normally open push button S1, then ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M130 50 v-14 M117 36 h26"/>
+  <text fill="currentColor" stroke="none" x="130" y="28" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M130 50 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="152" y="85" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="152" y="104">10 kΩ</text>
+  <path d="M130 130 L130 170"/>
+  <circle cx="130" cy="150" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M130 150 L159 150"/>
+  <circle cx="164" cy="150" r="5"/>
+  <text fill="currentColor" stroke="none" x="176" y="155" font-weight="700" class="tp">BTN_NODE</text>
+  <path d="M130 170 v22 M130 228 v22 M142 192 v36 M142 210 h12 M154 203 v14"/>
+  <circle cx="130" cy="196" r="4"/>
+  <circle cx="130" cy="224" r="4"/>
+  <text fill="currentColor" stroke="none" x="164" y="205" font-weight="700">S1</text>
+  <text fill="currentColor" stroke="none" x="164" y="224">push button</text>
+  <path d="M130 250 L130 280"/>
+  <path d="M130 280 v10 M116 290 h28 M121 296 h18 M126 302 h8"/>
+  </g>
+</svg><figcaption>l2-build-pullup-btn: R1 pulls BTN_NODE up, S1 pulls it down. <a href="../../assets/schematics/l2-build-pullup-btn.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>+5V, GND</td><td>DC supply, 5.0 V</td><td><code translate="no">+</code> feeds the + rail, <code translate="no">-</code> feeds the − rail</td></tr><tr><td>R1</td><td>10 kΩ (brown, black, orange)</td><td>None</td></tr><tr><td>S1</td><td>Push button with four legs</td><td><code translate="no">1a</code> and <code translate="no">1b</code> are always joined, and so are <code translate="no">2a</code> and <code translate="no">2b</code>. The contact is between a 1 and a 2. <code translate="no">R</code> rotates the part</td></tr><tr><td>Probe</td><td>Channel 1</td><td>On BTN_NODE</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire it in lowlvl-sim, save with <code translate="no">Ctrl+S</code>, then check it.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l2-build-pullup-btn
+lowlvl open l2-build-pullup-btn
+lowlvl check l2-build-pullup-btn</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>The two sides of S1 are in different rows. On a real board, check this with the continuity test, power off.</li>
+<li>S1 and + have R1 between them. Without it, a press would short the supply.</li>
+<li>Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are <strong>not</strong> joined inside the board.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>Released, BTN_NODE is at 5 V and no current flows.</li>
+<li>Pressed, it is at 0 V and 0.5 mA flow through R1.</li>
+<li>Released again, it is back at 5 V.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>Always 0 V:</strong> both sides of S1 are in the same row, or R1 does not reach +.</li>
+<li><strong>Always 5 V:</strong> does the other side of S1 reach GND?</li>
+<li><strong>High when pressed, low when released:</strong> the resistor and the button have changed places. That is a pull-down.</li>
+</ul>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592, with §7.4.6 Measuring Things with Scopes, pp. 586-590. §7.5.6 Oscilloscope Probes, pp. 600-607</li>
-<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592, with §7.4.6 Measuring Things with Scopes, pp. 586-590. §7.5.6 Oscilloscope Probes, pp. 600-607. §12.6.9 Pullup and Pulldown Resistors, p. 779</li>
+<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 10 resistor, pullup and pulldown resistors, p. 85</li>
+<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §10.6 The Discharging Phase, from p. 422. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055</li>
 <li><em>Beginner's Guide to Reading Schematics</em>, 4th ed. (Gibilisco): Chapter 3, PDF pp. 42-82</li>
 <li><em>Electronic Devices</em>, Conventional Current Version (Floyd): §2-9 The Diode Datasheet, pp. 67-70</li>
 <li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §1.6 logic levels and noise margins, pp. 21-24. §3.5 Timing of Sequential Logic, pp. 140-146</li>
@@ -374,7 +494,7 @@ lowlvl hint l2-read-the-scope</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-1/"><span>← Previous</span><b>Level 1: Electricity, Components &amp; Multimeter</b></a><a class="next" href="../../roadmap/level-3/"><span>Next →</span><b>Level 3: Binary, Logic Gates &amp; C Basics</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-an-oscilloscope-shows">What an oscilloscope shows</a></li><li class="l3"><a href="#the-front-panel-knob-by-knob">The front panel, knob by knob</a></li><li class="l3"><a href="#edges-and-the-rc-time-constant">Edges and the RC time constant</a></li><li class="l3"><a href="#the-probe-is-part-of-the-circuit">The probe is part of the circuit</a></li><li class="l3"><a href="#reading-a-schematic">Reading a schematic</a></li><li class="l3"><a href="#reading-a-datasheet">Reading a datasheet</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#what-an-oscilloscope-shows">What an oscilloscope shows</a></li><li class="l3"><a href="#the-front-panel-knob-by-knob">The front panel, knob by knob</a></li><li class="l3"><a href="#edges-and-the-rc-time-constant">Edges and the RC time constant</a></li><li class="l3"><a href="#the-probe-is-part-of-the-circuit">The probe is part of the circuit</a></li><li class="l3"><a href="#reading-a-schematic">Reading a schematic</a></li><li class="l3"><a href="#reading-a-datasheet">Reading a datasheet</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#breadboard-builds">Breadboard builds</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-2.md" rel="noopener">Edit page on GitHub</a>

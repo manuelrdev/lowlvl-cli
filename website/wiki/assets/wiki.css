@@ -284,6 +284,11 @@ html[lang="en"] .english-only { display: none; }
 
 .doc .screen { margin: 1.5rem 0; }
 .doc .screen img { display: block; width: 100%; height: auto; border: 1px solid #43506a; border-radius: 10px; }
+.doc .schematic { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); color: var(--fg); }
+.doc .schematic svg { display: block; width: 100%; max-width: 680px; max-height: 32rem; height: auto; margin: 0 auto; }
+@media (max-width: 480px) { .doc .schematic { padding: .6rem .3rem; } .doc .schematic figcaption { padding-inline: .7rem; } }
+.doc .schematic .tp { fill: var(--accent); }
+.doc .schematic figcaption { margin-top: .8rem; font-size: .92rem; }
 .doc .screen figcaption { margin-top: .55rem; font-size: .92rem; }
 @media (max-width: 600px) {
   .w-tag, .nav-divider, .theme-select-wrap > span { display: none; }

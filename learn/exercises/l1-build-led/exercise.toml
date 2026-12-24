@@ -1,0 +1,79 @@
+id = "l1-build-led"
+title = "Build it: an LED and its resistor"
+level = 1
+order = 22
+category = "electronics"
+mode = "circuit-build"
+starter_files = ["led.lsim"]
+problem = """
+Wire your first circuit on a breadboard, from the schematic alone.
+
+    +5V  ->  R1 220 ohm  ->  TP1  ->  D1 red LED  ->  GND
+
+Open the circuit with `lowlvl open l1-build-led`. The kit lies beside the breadboard. The
+schematic is on the level's wiki page. Wire it in any layout you like: only the
+electrical result is checked, never the position of a part.
+
+Before you press Run, predict three numbers: the voltage at TP1, the voltage
+across R1, and the current. Then compare them with what you measure. The LED has
+to carry between 8 mA and 20 mA.
+"""
+hints = [
+  "Put your finger on +5V in the schematic and follow the line to GND. Now do the same on the breadboard. Where does your finger have to leave a piece of metal that is not joined to the next one?",
+  "An LED conducts in one direction only. The arrow of the symbol points along the current, towards GND. The long lead is the anode, the short lead and the flat edge mark the cathode. A resistor has no direction.",
+  "The five holes of a row are one net, and the gap in the middle separates two rows. Give each point of the schematic (+5V, TP1, GND) a row or rail of its own. Both leads of one part never go into the same row.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.13 Protoboards (Breadboards)"
+pages = "from p. 168"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.3 Series Circuits"
+pages = "pp. 137-142"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§5.3.3 More on LEDs"
+pages = "from p. 502"
+
+[test_harness]
+file = "led.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 50
+max_component_power_mw = 250
+
+[test_harness.nodes]
+TP1 = ["R1", "D1"]
+
+[[test_harness.inventory]]
+id = "PS1"
+kind = "dc-supply"
+value = 5
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 220
+
+[[test_harness.inventory]]
+id = "D1"
+kind = "led"
+
+[[test_harness.checks]]
+name = "D1 carries its planned current"
+kind = "component_current"
+at = "D1"
+min_ma = 8
+max_ma = 20
+
+[[test_harness.checks]]
+name = "the resistor takes the rest of the 5 V"
+kind = "component_voltage"
+at = "R1"
+min_v = 2.8
+max_v = 3.4

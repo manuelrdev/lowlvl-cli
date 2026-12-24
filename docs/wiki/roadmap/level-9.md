@@ -107,7 +107,7 @@ If all jobs are short, a simple event loop is enough. An RTOS adds stacks, switc
 
 ## Hands-On Exercises
 
-Do them in this order. Level 10 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 10 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l9-schedule-math`: Calculate a schedule
 - `l9-linker-script`: Write a linker script

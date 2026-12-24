@@ -69,6 +69,11 @@ tempfile.workspace = true
 [lints]
 workspace = true
 
+# The tests run firmware in the simulator, which is ten times slower without
+# optimization. Overflow checks and debug assertions stay on.
+[profile.dev.package.lowlvl-sim-core]
+opt-level = 2
+
 [profile.release]
 opt-level = 3
 lto = "thin"

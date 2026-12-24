@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 430" width="500" role="img" aria-label="Schematic: U1, an ATmega328P board. Pin D8 leads through R1 220 ohm and test point TP1 to the red LED D1 and to ground. Pin D2 is on the node BTN_NODE, which R2 10 kiloohm pulls up to +5V and the push button S1 connects to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <rect x="45" y="70" width="105" height="260" rx="3"/>
+  <text fill="currentColor" stroke="none" x="97.5" y="44" text-anchor="middle" font-weight="700">U1</text>
+  <text fill="currentColor" stroke="none" x="97.5" y="62" text-anchor="middle" font-size="14">ATmega328P</text>
+  <circle cx="57" cy="82" r="3" fill="currentColor" stroke="none"/>
+  <text fill="currentColor" stroke="none" x="142" y="115" text-anchor="end" font-size="14">D8</text>
+  <path d="M150 110 L160 110"/>
+  <text fill="currentColor" stroke="none" x="142" y="285" text-anchor="end" font-size="14">D2</text>
+  <path d="M150 280 L160 280"/>
+  <path d="M82 330 L82 340"/>
+  <path d="M82 340 v10 M68 350 h28 M73 356 h18 M78 362 h8"/>
+  <text fill="currentColor" stroke="none" x="82" y="322" text-anchor="middle" font-size="14">GND</text>
+  <path d="M45 110 L23 110 L23 96"/>
+  <path d="M23 96 v-14 M10 82 h26"/>
+  <text fill="currentColor" stroke="none" x="23" y="74" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="53" y="115" font-size="14">5V</text>
+  <path d="M155 110 L165 110"/>
+  <path d="M165 110 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="205" y="76" text-anchor="middle" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="205" y="93" text-anchor="middle">220 Ω</text>
+  <path d="M245 110 L270 110 L270 130"/>
+  <circle cx="270" cy="110" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M270 110 L295 110"/>
+  <circle cx="300" cy="110" r="5"/>
+  <text fill="currentColor" stroke="none" x="312" y="115" font-weight="700" class="tp">TP1</text>
+  <path d="M270 130 v28 M256 158 h28 l-14 24 z M256 182 h28 M270 182 v28"/>
+  <path d="M250 162 l-16 -10 m0 7 v-7 h7 M250 175 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="294" y="165" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="294" y="184">Red LED</text>
+  <text fill="currentColor" stroke="none" x="278" y="148" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="278" y="202" font-size="13">K</text>
+  <path d="M270 210 v10 M256 220 h28 M261 226 h18 M266 232 h8"/>
+  <path d="M375 180 v-14 M362 166 h26"/>
+  <text fill="currentColor" stroke="none" x="375" y="158" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M375 180 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="397" y="215" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="397" y="234">10 kΩ</text>
+  <path d="M375 260 L375 300"/>
+  <path d="M155 280 L375 280"/>
+  <circle cx="375" cy="280" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M375 280 L398 280"/>
+  <circle cx="403" cy="280" r="5"/>
+  <text fill="currentColor" stroke="none" x="415" y="285" font-weight="700" class="tp">BTN_NODE</text>
+  <path d="M375 300 v22 M375 358 v22 M387 322 v36 M387 340 h12 M399 333 v14"/>
+  <circle cx="375" cy="326" r="4"/>
+  <circle cx="375" cy="354" r="4"/>
+  <text fill="currentColor" stroke="none" x="409" y="335" font-weight="700">S1</text>
+  <text fill="currentColor" stroke="none" x="409" y="354">push button</text>
+  <path d="M375 380 v10 M361 390 h28 M366 396 h18 M371 402 h8"/>
+  </g>
+</svg>

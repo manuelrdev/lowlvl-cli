@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -368,9 +368,9 @@ HAL            i2c_write(), gpio_write(), millis()      knows the chip, decides 
 <p><strong>What embedded C++ leaves out.</strong> <code translate="no">-fno-exceptions -fno-rtti</code> removes two features that need flash and unpredictable time. No <code translate="no">new</code> and no <code translate="no">std::string</code> in a loop: the heap breaks into small pieces until a request fails, perhaps after three weeks.</p>
 <div class="table"><table><thead><tr><th>Take C when</th><th>Take C++ when</th></tr></thead><tbody><tr><td>The code is a driver that others will use</td><td>There are several of the same thing: sensors, motors, channels</td></tr><tr><td>The chip has only a C compiler, or a rule such as MISRA C applies</td><td>Configuration can be checked while compiling</td></tr><tr><td>It is startup code or a very small program</td><td>Something must be released on every path</td></tr><tr><td>The team or the existing code is C</td><td>The team knows which features it does without</td></tr></tbody></table></div>
 <p>Often the answer is both: a small layer in C at the bottom, the application in C++ above it. <code translate="no">l4-c-and-cpp-driver</code> lets you write the same driver in both and compare.</p>
-<h2 id="five-kinds-of-exercises">Five kinds of exercises<a class="anchor" href="#five-kinds-of-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>The levels of the roadmap train this way of working in five ways. The list in each level names the kind:</p>
-<div class="table"><table><thead><tr><th>Kind</th><th>What you do</th><th>Levels</th></tr></thead><tbody><tr><td>Bench lab</td><td>Set up the instrument, measure in lowlvl-sim, explain the number</td><td>1, 2</td></tr><tr><td>Blank desk</td><td>Only the requirements are given. You choose parts, pins and values</td><td>2 to 10</td></tr><tr><td>Fault finding</td><td>Something failed or smoked. Find the cause from the measurements</td><td>1 to 10</td></tr><tr><td>Thought to code</td><td>Turn a requirement into tested C or C++</td><td>3 to 10</td></tr><tr><td>Mini-capstone</td><td>The last exercise of a level uses everything in it</td><td>1 to 10</td></tr></tbody></table></div>
+<h2 id="six-kinds-of-exercises">Six kinds of exercises<a class="anchor" href="#six-kinds-of-exercises" aria-label="Link to this section" translate="no">#</a></h2>
+<p>The levels of the roadmap train this way of working in six ways. The list in each level names the kind:</p>
+<div class="table"><table><thead><tr><th>Kind</th><th>What you do</th><th>Levels</th></tr></thead><tbody><tr><td>Bench lab</td><td>Set up the instrument, measure in lowlvl-sim, explain the number</td><td>1, 2</td></tr><tr><td>Breadboard build</td><td>Read a schematic, wire it in any layout, and in Levels 5 to 7 write the firmware for it</td><td>1, 2, 5, 6, 7</td></tr><tr><td>Blank desk</td><td>Only the requirements are given. You choose parts, pins and values</td><td>2 to 10</td></tr><tr><td>Fault finding</td><td>Something failed or smoked. Find the cause from the measurements</td><td>1 to 10</td></tr><tr><td>Thought to code</td><td>Turn a requirement into tested C or C++</td><td>3 to 10</td></tr><tr><td>Mini-capstone</td><td>The last exercise of a level uses everything in it</td><td>1 to 10</td></tr></tbody></table></div>
 <p>Exercises without a kind practice a single idea.</p>
 <h2 id="a-page-to-copy">A page to copy<a class="anchor" href="#a-page-to-copy" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Before the first wire of your next project, answer these on one sheet:</p>
@@ -397,7 +397,7 @@ HAL            i2c_write(), gpio_write(), millis()      knows the chip, decides 
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/start/"><span>← Previous</span><b>Learning Roadmap</b></a><a class="next" href="../../guides/circuit-simulator/"><span>Next →</span><b>Circuit Simulator</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#step-1-requirements-and-power-budget">Step 1: requirements and power budget</a></li><li class="l2"><a href="#step-2-pins-and-datasheets-before-wires">Step 2: pins and datasheets before wires</a></li><li class="l3"><a href="#what-to-look-for-in-five-chip-families">What to look for in five chip families</a></li><li class="l2"><a href="#step-3-interface-and-protection">Step 3: interface and protection</a></li><li class="l2"><a href="#step-4-from-breadboard-to-circuit-board">Step 4: from breadboard to circuit board</a></li><li class="l2"><a href="#step-5-talk-to-the-inputs-and-outputs">Step 5: talk to the inputs and outputs</a></li><li class="l2"><a href="#step-6-bring-up-one-thing-at-a-time">Step 6: bring-up, one thing at a time</a></li><li class="l2"><a href="#step-7-divide-the-firmware">Step 7: divide the firmware</a></li><li class="l3"><a href="#c-or-c">C or C++?</a></li><li class="l2"><a href="#five-kinds-of-exercises">Five kinds of exercises</a></li><li class="l2"><a href="#a-page-to-copy">A page to copy</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#step-1-requirements-and-power-budget">Step 1: requirements and power budget</a></li><li class="l2"><a href="#step-2-pins-and-datasheets-before-wires">Step 2: pins and datasheets before wires</a></li><li class="l3"><a href="#what-to-look-for-in-five-chip-families">What to look for in five chip families</a></li><li class="l2"><a href="#step-3-interface-and-protection">Step 3: interface and protection</a></li><li class="l2"><a href="#step-4-from-breadboard-to-circuit-board">Step 4: from breadboard to circuit board</a></li><li class="l2"><a href="#step-5-talk-to-the-inputs-and-outputs">Step 5: talk to the inputs and outputs</a></li><li class="l2"><a href="#step-6-bring-up-one-thing-at-a-time">Step 6: bring-up, one thing at a time</a></li><li class="l2"><a href="#step-7-divide-the-firmware">Step 7: divide the firmware</a></li><li class="l3"><a href="#c-or-c">C or C++?</a></li><li class="l2"><a href="#six-kinds-of-exercises">Six kinds of exercises</a></li><li class="l2"><a href="#a-page-to-copy">A page to copy</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/engineering-playbook.md" rel="noopener">Edit page on GitHub</a>

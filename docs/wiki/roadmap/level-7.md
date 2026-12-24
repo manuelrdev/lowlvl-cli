@@ -123,12 +123,13 @@ At 400 kHz the same transfer takes 0.26 ms.
 
 ## Hands-On Exercises
 
-Do them in this order. Level 8 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 8 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l7-bus-numbers`: Calculate bus timing
 - `l7-uart-decode`: Decode a UART signal
 - `l7-spi-bitbang`: Make SPI with four pins
 - `l7-bme280-id`: Read a chip ID over SPI and I2C
+- `l7-build-bus-sensor`: Build it: a sensor on a live I2C bus (breadboard build)
 - `l7-crc8`: Protect data with a CRC
 - `l7-sht31-driver`: Write a sensor driver from its datasheet (thought to code)
 - `l7-blank-desk`: Blank desk: plan the buses (blank desk)
@@ -141,10 +142,61 @@ lowlvl start l7-bus-numbers
 lowlvl check l7-bus-numbers
 ```
 
+### Breadboard build with firmware
+
+You get a schematic, a kit and an empty breadboard, and you also write the firmware. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. The checker measures the circuit first and then runs your program in **your** circuit. These rules hold for every build:
+
+- A **dot** joins lines. Lines that cross without a dot are not connected.
+- The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.
+- The **Schematic** tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.
+
+#### Build: a sensor on a live I2C bus
+
+Two wires, two chips and two resistors that are easy to forget.
+
+![l7-build-bus-sensor: U1 and U2 share SDA and SCL, each with a pull-up of 4.7 kΩ](schematics/l7-build-bus-sensor.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| U1 | ATmega328P on an Arduino UNO | The dot marks pin 1 of the chip. The board labels its pins: `5V`, `GND` |
+| U2 | BME280 breakout board, address `0x77` | `VIN` to +5V, `GND` to GND, `SDI` is SDA, `SCK` is SCL |
+| R1, R2 | 4.7 kΩ each (yellow, violet, red) | None. One from SDA to +5V, one from SCL to +5V |
+
+**Your task**
+
+Wire the bus, then write the driver: check the chip ID, wake the sensor, read its raw temperature, and report a missing chip. To watch your sketch run, open the exercise folder in `lowlvl-cli` and flash the simulator with `Ctrl+U`. The [Circuit Simulator guide](wiki:guides/circuit-simulator) shows how to link the two. `lowlvl check` compiles the sketch itself.
+
+```sh
+lowlvl start l7-build-bus-sensor
+lowlvl open l7-build-bus-sensor
+lowlvl check l7-build-bus-sensor
+```
+
+**Before you power on**
+
+- The − rail is joined to the `GND` pin of the board. A common ground is what makes 5 V mean the same on both sides. That includes the `GND` of U2.
+- U2 is a **breakout board** with its own regulator. A bare BME280 allows 3.6 V at most.
+- SDA and SCL are two different rows, and each has its own resistor.
+- SDA and SCL are not swapped.
+
+**Expected behavior**
+
+- Without a program, SDA and SCL rest at 5 V.
+- The serial monitor shows `id 0x60`, then a line such as `raw 516424` four times a second.
+- Raise the temperature in the inspector of U2, and the number grows.
+
+**It doesn't do that? Quick bench triage**
+
+- **Always `sensor missing`:** SDA and SCL are swapped, or the address is not 0x77.
+- **The bus works in the simulator, but the check complains about SDA or SCL:** a pull-up is missing. The weak ones inside the chip hide that on a short bus, until the cable gets longer.
+- **`raw 524288` on a real sensor:** it still sleeps. That is the value before the first conversion.
+
 ## Book References
 
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.5 serial I/O, SPI pp. 542.e14-542.e22, UART pp. 542.e23-542.e29
-- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.5.5 Serial Interfaces, pp. 884-892; §13.5.6 Level Conversion, p. 892
+- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.5.5 Serial Interfaces, pp. 884-892; §13.5.6 Level Conversion, p. 892; §12.6.9 Pullup and Pulldown Resistors, p. 779
 - *Digital Design*, 6th ed. (Mano, Ciletti): §3.8 parity, PDF pp. 224-233
 - Bosch BME280 and Sensirion SHT3x-DIS datasheets
 

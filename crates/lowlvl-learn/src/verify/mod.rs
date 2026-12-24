@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Checking an answer. Each mode reads its own `[test_harness]` table.
 
+mod build;
 mod circuit;
 mod firmware;
 mod host;
@@ -91,6 +92,8 @@ pub fn validate(e: &Exercise) -> Result<(), String> {
     match e.mode {
         Mode::Measurement | Mode::Datasheet => measurement::validate(&harness(e)?),
         Mode::CircuitSim => circuit::validate(&harness(e)?),
+        Mode::CircuitBuild => build::validate(&harness(e)?, false),
+        Mode::CoSimBuild => build::validate(&harness(e)?, true),
         Mode::HostC | Mode::HostCpp => host::validate(&harness(e)?),
         Mode::FirmwareSim => firmware::validate(&harness(e)?),
     }
@@ -131,6 +134,7 @@ pub fn run(
     checks.extend(match exercise.mode {
         Mode::Measurement | Mode::Datasheet => measurement::run(&ctx, &ctx.harness()?)?,
         Mode::CircuitSim => circuit::run(&ctx, &ctx.harness()?)?,
+        Mode::CircuitBuild | Mode::CoSimBuild => build::run(&ctx, &ctx.harness()?)?,
         Mode::HostC => host::run(&ctx, &ctx.harness()?, false)?,
         Mode::HostCpp => host::run(&ctx, &ctx.harness()?, true)?,
         Mode::FirmwareSim => firmware::run(&ctx, &ctx.harness()?)?,

@@ -135,7 +135,7 @@ If the loop runs over the whole array, a good compiler keeps a pointer instead, 
 
 ## Hands-On Exercises
 
-Do them in this order. Level 9 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 9 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l8-read-assembly`: Read a disassembled function
 - `l8-sum-array`: Sum an array in RISC-V assembly

@@ -118,7 +118,7 @@ Both languages produce the same instructions for the same register access. C giv
 
 ## Hands-On Exercises
 
-Do them in this order. Level 5 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 5 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l4-pointer-basics`: Work with pointers
 - `l4-bit-fields`: Pack fields into a register

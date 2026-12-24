@@ -1,0 +1,206 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "LED and button on an UNO",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "arduino-uno-r3",
+   "x": 40,
+   "y": 8,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 7,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "220"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "led",
+   "x": 13,
+   "y": 17,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "color": "red"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 17,
+   "y": 24,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "10000"
+   }
+  },
+  {
+   "uid": 6,
+   "part": "pushbutton",
+   "x": 25,
+   "y": 23,
+   "rot": 1,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  }
+ ],
+ "wires": [
+  {
+   "uid": 7,
+   "a": {
+    "uid": 2,
+    "pin": "5V"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BP25"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 8,
+   "a": {
+    "uid": 2,
+    "pin": "GND2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN25"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 9,
+   "a": {
+    "uid": 2,
+    "pin": "D8"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J5"
+   },
+   "bends": [],
+   "color": "Orange"
+  },
+  {
+   "uid": 10,
+   "a": {
+    "uid": 1,
+    "pin": "H9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "H12"
+   },
+   "bends": [],
+   "color": "Orange"
+  },
+  {
+   "uid": 11,
+   "a": {
+    "uid": 1,
+    "pin": "G11"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "TN9"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 12,
+   "a": {
+    "uid": 1,
+    "pin": "TN25"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN24"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 13,
+   "a": {
+    "uid": 1,
+    "pin": "A15"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BP11"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 14,
+   "a": {
+    "uid": 1,
+    "pin": "D19"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "D25"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 15,
+   "a": {
+    "uid": 2,
+    "pin": "D2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "E25"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 16,
+   "a": {
+    "uid": 1,
+    "pin": "A23"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN18"
+   },
+   "bends": [],
+   "color": "Black"
+  }
+ ],
+ "notes": [],
+ "next_uid": 17
+}

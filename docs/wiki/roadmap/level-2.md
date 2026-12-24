@@ -195,14 +195,16 @@ You can try this in lowlvl-sim: build the circuit, choose **Probe** (`P`), click
 
 ## Hands-On Exercises
 
-Do them in this order. Level 3 opens when all twelve are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 3 opens when all fourteen are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l2-read-the-scope`: Read a waveform (bench lab)
 - `l2-scope-controls`: Choose the right scope setting (bench lab)
 - `l2-pwm-scope-lab`: Measure two signals in the simulator (bench lab)
 - `l2-rc-rise-time`: Shape an edge with an RC filter
 - `l2-time-constant-lab`: Read a time constant from the screen (bench lab)
+- `l2-build-rc-step`: Build it: a step into a capacitor (breadboard build)
 - `l2-schematic-to-netlist`: Turn a schematic into a netlist
+- `l2-build-pullup-btn`: Build it: a button that never floats (breadboard build)
 - `l2-datasheet-limits`: Find the limits in a datasheet
 - `l2-timing-budget`: Work out a timing budget
 - `l2-probe-loading`: Choose the right probe (bench lab)
@@ -216,10 +218,106 @@ lowlvl check l2-read-the-scope
 lowlvl hint l2-read-the-scope
 ```
 
+### Breadboard builds
+
+You get a schematic, a kit and an empty breadboard. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. These rules hold for every build:
+
+- A **dot** joins lines. Lines that cross without a dot are not connected.
+- The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.
+- The **Schematic** tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.
+
+#### Build: a step into a capacitor
+
+The curve that you have read from a screen, now from a circuit of your own.
+
+![l2-build-rc-step: S1 switches R1 and C1 between +5V and GND](schematics/l2-build-rc-step.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| +5V, GND | DC supply, 5.0 V | `+` feeds the + rail, `-` feeds the − rail |
+| S1 | Slide switch | The middle pin `C` is the common contact. It joins either `1` or `2` |
+| R1 | 10 kΩ (brown, black, orange) | None |
+| C1 | 100 µF electrolytic | The stripe marks the **negative** lead: towards GND. The simulator's capacitor has no polarity, but a real one can burst |
+| Probe | Channel 1 | On V_CAP |
+
+**Your task**
+
+Set the timebase so that the whole curve fits: it takes about five time constants. Click S1 while the simulation runs. Wire it in lowlvl-sim, save with `Ctrl+S`, then check it.
+
+```sh
+lowlvl start l2-build-rc-step
+lowlvl open l2-build-rc-step
+lowlvl check l2-build-rc-step
+```
+
+**Before you power on**
+
+- Pins 1 and 2 of S1 go to different rails: + and −. Only the middle pin goes to R1.
+- C1 is discharged and its stripe is on GND.
+- Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are **not** joined inside the board.
+- You have calculated τ = R × C.
+
+**Expected behavior**
+
+- Switched to +5V, V_CAP rises: 3.16 V (63.2 %) after 1.0 s, nearly 5 V after 5 s.
+- Switched to GND, it falls in the same way, to 1.84 V after 1.0 s.
+
+**It doesn't do that? Quick bench triage**
+
+- **V_CAP jumps at once:** nothing slows it down. Is R1 bypassed because both leads are in one row?
+- **V_CAP stays at 0 V:** does the middle pin of S1 lead to R1?
+- **It charges but never discharges:** the other throw of S1 hangs in the air.
+
+#### Build: a button that never floats
+
+An input with nothing connected reads noise. One resistor gives it a value while nobody presses.
+
+![l2-build-pullup-btn: R1 pulls BTN_NODE up, S1 pulls it down](schematics/l2-build-pullup-btn.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| +5V, GND | DC supply, 5.0 V | `+` feeds the + rail, `-` feeds the − rail |
+| R1 | 10 kΩ (brown, black, orange) | None |
+| S1 | Push button with four legs | `1a` and `1b` are always joined, and so are `2a` and `2b`. The contact is between a 1 and a 2. `R` rotates the part |
+| Probe | Channel 1 | On BTN_NODE |
+
+**Your task**
+
+Wire it in lowlvl-sim, save with `Ctrl+S`, then check it.
+
+```sh
+lowlvl start l2-build-pullup-btn
+lowlvl open l2-build-pullup-btn
+lowlvl check l2-build-pullup-btn
+```
+
+**Before you power on**
+
+- The two sides of S1 are in different rows. On a real board, check this with the continuity test, power off.
+- S1 and + have R1 between them. Without it, a press would short the supply.
+- Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are **not** joined inside the board.
+
+**Expected behavior**
+
+- Released, BTN_NODE is at 5 V and no current flows.
+- Pressed, it is at 0 V and 0.5 mA flow through R1.
+- Released again, it is back at 5 V.
+
+**It doesn't do that? Quick bench triage**
+
+- **Always 0 V:** both sides of S1 are in the same row, or R1 does not reach +.
+- **Always 5 V:** does the other side of S1 reach GND?
+- **High when pressed, low when released:** the resistor and the button have changed places. That is a pull-down.
+
 ## Book References
 
-- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592, with §7.4.6 Measuring Things with Scopes, pp. 586-590. §7.5.6 Oscilloscope Probes, pp. 600-607
-- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055
+- *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §2.23.8 RC Time Constant, pp. 105-107. §7.2.1 Drawing a Circuit Schematic, pp. 556-558. §7.4 Oscilloscopes, pp. 575-592, with §7.4.6 Measuring Things with Scopes, pp. 586-590. §7.5.6 Oscilloscope Probes, pp. 600-607. §12.6.9 Pullup and Pulldown Resistors, p. 779
+- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 10 resistor, pullup and pulldown resistors, p. 85
+- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §10.5 The Charging Phase, pp. 414-421. §10.6 The Discharging Phase, from p. 422. §25.2 to §25.4 Pulse Waveforms, pp. 1035-1043. §25.7 Attenuator and Compensating Probe, pp. 1053-1055
 - *Beginner's Guide to Reading Schematics*, 4th ed. (Gibilisco): Chapter 3, PDF pp. 42-82
 - *Electronic Devices*, Conventional Current Version (Floyd): §2-9 The Diode Datasheet, pp. 67-70
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §1.6 logic levels and noise margins, pp. 21-24. §3.5 Timing of Sequential Logic, pp. 140-146

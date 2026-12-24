@@ -1,0 +1,74 @@
+id = "l2-build-pullup-btn"
+title = "Build it: a button that never floats"
+level = 2
+order = 35
+category = "electronics"
+mode = "circuit-build"
+starter_files = ["button.lsim"]
+problem = """
+A digital input needs a defined voltage at all times, also while nobody presses.
+
+    +5V  ->  R1 10 kohm  ->  BTN_NODE  ->  S1 button  ->  GND
+
+Open the circuit with `lowlvl open l2-build-pullup-btn`. The kit lies beside the breadboard. The
+schematic is on the level's wiki page. Wire it in any layout you like: only the
+electrical result is checked, never the position of a part.
+
+BTN_NODE has to be 5 V when S1 is released, 0 V while it is pressed, and 5 V
+again afterwards. Before you wire, answer this: how much current flows in each
+state, and which part would you have to remove to make the input float?
+"""
+hints = [
+  "Trace BTN_NODE in both states. With S1 open, what is still connected to it? With S1 closed, which path is stronger, and why does the supply survive it?",
+  "A tactile button has four legs but only two contacts. In the simulator, 1a and 1b are always joined, and so are 2a and 2b. The contact is between a 1 and a 2. On a real one, a continuity test shows it.",
+  "The two sides of the button need two different rows. Turned the wrong way, both sides end up in one row and the button is always 'pressed'. Rotate it with R, or let it straddle the gap in the middle of the board.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.6.9 Pullup and Pulldown Resistors"
+pages = "p. 779"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 10 resistor, Pullup and Pulldown Resistors"
+pages = "p. 85"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.12 Protoboards (Breadboards)"
+pages = "from p. 223"
+
+[test_harness]
+file = "button.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 20
+max_component_power_mw = 250
+
+[test_harness.nodes]
+BTN_NODE = ["R1", "S1"]
+
+[[test_harness.inventory]]
+id = "PS1"
+kind = "dc-supply"
+value = 5
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 10000
+between = ["VCC", "BTN_NODE"]
+
+[[test_harness.inventory]]
+id = "S1"
+kind = "pushbutton"
+
+[[test_harness.checks]]
+name = "BTN_NODE goes 5 V, 0 V, 5 V"
+kind = "button_transition"
+button = "S1"
+node = "BTN_NODE"
+released_v = 5.0
+pressed_v = 0.0

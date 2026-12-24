@@ -46,6 +46,10 @@ pub enum Mode {
     /// Like `measurement`; the questions are about a datasheet or schematic.
     Datasheet,
     CircuitSim,
+    /// Wire a schematic in lowlvl-sim; graded by what it does, not by layout.
+    CircuitBuild,
+    /// The same, with the student's firmware running in it.
+    CoSimBuild,
     HostC,
     HostCpp,
     FirmwareSim,

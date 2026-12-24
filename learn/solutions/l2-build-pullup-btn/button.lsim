@@ -1,0 +1,131 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Button with pull-up",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "dc-supply",
+   "x": 40,
+   "y": 12,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 7,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "10000"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "pushbutton",
+   "x": 11,
+   "y": 23,
+   "rot": 1,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 5,
+   "part": "scope-probe",
+   "x": 11,
+   "y": 14,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "channel": "1"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 6,
+   "a": {
+    "uid": 2,
+    "pin": "+"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "TP25"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 7,
+   "a": {
+    "uid": 2,
+    "pin": "-"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN25"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 8,
+   "a": {
+    "uid": 1,
+    "pin": "TP4"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J5"
+   },
+   "bends": [],
+   "color": "Red"
+  },
+  {
+   "uid": 9,
+   "a": {
+    "uid": 1,
+    "pin": "F9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "E11"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 10,
+   "a": {
+    "uid": 1,
+    "pin": "B9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN8"
+   },
+   "bends": [],
+   "color": "Black"
+  }
+ ],
+ "notes": [],
+ "next_uid": 11
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 475 430" width="475" role="img" aria-label="Schematic: U1, an ATmega328P board. Pin D10, OC1B, leads through R1 220 ohm and test point TP1 to the red LED D1 and to ground. Pin D9, OC1A, leads through R2 10 kiloohm to the node V_FILT. C1 10 microfarad goes from V_FILT, its plus side, to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <rect x="45" y="70" width="105" height="260" rx="3"/>
+  <text fill="currentColor" stroke="none" x="97.5" y="44" text-anchor="middle" font-weight="700">U1</text>
+  <text fill="currentColor" stroke="none" x="97.5" y="62" text-anchor="middle" font-size="14">ATmega328P</text>
+  <circle cx="57" cy="82" r="3" fill="currentColor" stroke="none"/>
+  <text fill="currentColor" stroke="none" x="142" y="115" text-anchor="end" font-size="14">D10</text>
+  <path d="M150 110 L160 110"/>
+  <text fill="currentColor" stroke="none" x="142" y="285" text-anchor="end" font-size="14">D9</text>
+  <path d="M150 280 L160 280"/>
+  <path d="M82 330 L82 340"/>
+  <path d="M82 340 v10 M68 350 h28 M73 356 h18 M78 362 h8"/>
+  <text fill="currentColor" stroke="none" x="82" y="322" text-anchor="middle" font-size="14">GND</text>
+  <path d="M45 110 L23 110 L23 96"/>
+  <path d="M23 96 v-14 M10 82 h26"/>
+  <text fill="currentColor" stroke="none" x="23" y="74" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="53" y="115" font-size="14">5V</text>
+  <text fill="currentColor" stroke="none" x="142" y="132" text-anchor="end" font-size="12">OC1B</text>
+  <text fill="currentColor" stroke="none" x="142" y="302" text-anchor="end" font-size="12">OC1A</text>
+  <path d="M155 110 L165 110"/>
+  <path d="M165 110 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="205" y="76" text-anchor="middle" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="205" y="93" text-anchor="middle">220 Ω</text>
+  <path d="M245 110 L270 110 L270 130"/>
+  <circle cx="270" cy="110" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M270 110 L295 110"/>
+  <circle cx="300" cy="110" r="5"/>
+  <text fill="currentColor" stroke="none" x="312" y="115" font-weight="700" class="tp">TP1</text>
+  <path d="M270 130 v28 M256 158 h28 l-14 24 z M256 182 h28 M270 182 v28"/>
+  <path d="M250 162 l-16 -10 m0 7 v-7 h7 M250 175 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="294" y="165" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="294" y="184">Red LED</text>
+  <text fill="currentColor" stroke="none" x="278" y="148" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="278" y="202" font-size="13">K</text>
+  <path d="M270 210 v10 M256 220 h28 M261 226 h18 M266 232 h8"/>
+  <path d="M155 280 L180 280"/>
+  <path d="M180 280 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="220" y="246" text-anchor="middle" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="220" y="263" text-anchor="middle">10 kΩ</text>
+  <path d="M260 280 L320 280 L320 300"/>
+  <circle cx="320" cy="280" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M320 280 L345 280"/>
+  <circle cx="350" cy="280" r="5"/>
+  <text fill="currentColor" stroke="none" x="362" y="285" font-weight="700" class="tp">V_FILT</text>
+  <path d="M320 300 v36 M304 336 h32 M304 348 q16 -8 32 0 M320 344 v36"/>
+  <text fill="currentColor" stroke="none" x="306" y="328" text-anchor="middle" font-size="16">+</text>
+  <text fill="currentColor" stroke="none" x="344" y="335" font-weight="700">C1</text>
+  <text fill="currentColor" stroke="none" x="344" y="354">10 µF</text>
+  <path d="M320 380 v10 M306 390 h28 M311 396 h18 M316 402 h8"/>
+  </g>
+</svg>

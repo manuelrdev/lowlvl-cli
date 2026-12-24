@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/" aria-current="page" class="active">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -259,7 +259,7 @@ lowlvl-cli clean --only staging,caches -y  # scripted, no prompt</code></pre></d
 <p>After every core, library or package install, lowlvl-cli runs <code translate="no">arduino-cli cache clean</code> so downloaded archives don't pile up.</p>
 <h2 id="example">Example<a class="anchor" href="#example" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Before its first cleanup, with v1.2.0, one Mac had 31.4 GB of Arduino data (11.1 GB for lowlvl-cli and 20.3 GB for the Arduino IDE). There, <code translate="no">lowlvl-cli clean --all --arduino-ide --dry-run</code> found 18.6 GB to reclaim: 6.5 GB of installer archives, 6.4 GB of older versions, 0.9 GB of unused platforms and 4.8 GB of ESP32 chip SDKs.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../packages/creating-packages/"><span>← Previous</span><b>Create a Local Package</b></a><a class="next" href="../../installation/developer-folder/"><span>Next →</span><b>Where Files Live (Developer Folder)</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../packages/creating-packages/"><span>← Previous</span><b>Create a Local Package</b></a><a class="next" href="../../reference/doctor/"><span>Next →</span><b>Interactive Environment Doctor</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#my-boards">My Boards</a></li><li class="l2"><a href="#storage-cleanup">Storage &amp; Cleanup</a></li><li class="l2"><a href="#example">Example</a></li></ul></aside>

@@ -1,0 +1,86 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Build an RC step",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "dc-supply",
+   "x": 40,
+   "y": 12,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 4,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "10000"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "capacitor",
+   "x": 13,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "farads": "0.0001"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "slide-switch",
+   "x": 20,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 6,
+   "part": "scope-probe",
+   "x": 28,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "channel": "1"
+   }
+  }
+ ],
+ "wires": [],
+ "notes": [
+  {
+   "uid": 7,
+   "x": 4,
+   "y": 1,
+   "w": 30,
+   "h": 4,
+   "text": "Build the schematic of l2-build-rc-step. Click the switch while the simulation runs."
+  }
+ ],
+ "next_uid": 8
+}

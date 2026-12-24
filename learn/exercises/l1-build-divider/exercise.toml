@@ -1,0 +1,80 @@
+id = "l1-build-divider"
+title = "Build it: a voltage divider"
+level = 1
+order = 26
+category = "electronics"
+mode = "circuit-build"
+starter_files = ["divider.lsim"]
+problem = """
+Two equal resistors split a voltage in half. Build the divider and measure it.
+
+    +5V  ->  R1 10 kohm  ->  V_OUT  ->  R2 10 kohm  ->  GND
+
+Open the circuit with `lowlvl open l1-build-divider`. The kit lies beside the breadboard. The
+schematic is on the level's wiki page. Wire it in any layout you like: only the
+electrical result is checked, never the position of a part.
+
+V_OUT has to be 2.50 V, within 5 %. Predict the current before you measure it:
+how many microamperes does the supply deliver, and why is that number the same
+in both resistors?
+"""
+hints = [
+  "Trace the loop: +5V, one resistor, a point in the middle, the other resistor, GND. V_OUT is not a part. It is the piece of metal where the two resistors meet.",
+  "Resistors have no polarity, so turning one round changes nothing. If V_OUT reads 5 V or 0 V instead of the middle, one resistor is not in the loop: point at its wires and read the net's voltage.",
+  "The two resistors share exactly one row, the one of V_OUT. If they share two rows, they are in parallel. The outer ends go to the two rails, and each rail needs its own wire to the supply.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.13 Protoboards (Breadboards)"
+pages = "from p. 168"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§5.7 Voltage Division in a Series Circuit"
+pages = "pp. 150-153"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 10 resistor, Voltage Divider"
+pages = "p. 86"
+
+[test_harness]
+file = "divider.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 20
+max_component_power_mw = 250
+
+[test_harness.nodes]
+V_OUT = ["R1", "R2"]
+
+[[test_harness.inventory]]
+id = "PS1"
+kind = "dc-supply"
+value = 5
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 10000
+
+[[test_harness.inventory]]
+id = "R2"
+kind = "resistor"
+value = 10000
+
+[[test_harness.checks]]
+name = "V_OUT is half of the supply"
+kind = "node_voltage"
+node = "V_OUT"
+min_v = 2.375
+max_v = 2.625
+
+[[test_harness.checks]]
+name = "the divider draws 0.25 mA"
+kind = "component_current"
+at = "PS1"
+min_ma = 0.23
+max_ma = 0.27

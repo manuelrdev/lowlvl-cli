@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -301,12 +301,13 @@
 <li>Calculate the CRC over exactly the bytes the datasheet names, in the order in which they arrive.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Do them in this order. Level 8 opens when all ten are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
+<p>Do them in this order. Level 8 opens when all eleven are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#six-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l7-bus-numbers</code>: Calculate bus timing</li>
 <li><code translate="no">l7-uart-decode</code>: Decode a UART signal</li>
 <li><code translate="no">l7-spi-bitbang</code>: Make SPI with four pins</li>
 <li><code translate="no">l7-bme280-id</code>: Read a chip ID over SPI and I2C</li>
+<li><code translate="no">l7-build-bus-sensor</code>: Build it: a sensor on a live I2C bus (breadboard build)</li>
 <li><code translate="no">l7-crc8</code>: Protect data with a CRC</li>
 <li><code translate="no">l7-sht31-driver</code>: Write a sensor driver from its datasheet (thought to code)</li>
 <li><code translate="no">l7-blank-desk</code>: Blank desk: plan the buses (blank desk)</li>
@@ -316,10 +317,101 @@
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l7-bus-numbers
 lowlvl check l7-bus-numbers</code></pre></div>
+<h3 id="breadboard-build-with-firmware">Breadboard build with firmware<a class="anchor" href="#breadboard-build-with-firmware" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You get a schematic, a kit and an empty breadboard, and you also write the firmware. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. The checker measures the circuit first and then runs your program in <strong>your</strong> circuit. These rules hold for every build:</p>
+<ul>
+<li>A <strong>dot</strong> joins lines. Lines that cross without a dot are not connected.</li>
+<li>The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.</li>
+<li>The <strong>Schematic</strong> tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.</li>
+</ul>
+<h4 id="build-a-sensor-on-a-live-i2c-bus">Build: a sensor on a live I2C bus<a class="anchor" href="#build-a-sensor-on-a-live-i2c-bus" aria-label="Link to this section" translate="no">#</a></h4>
+<p>Two wires, two chips and two resistors that are easy to forget.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 370" width="530" role="img" aria-label="Schematic: U1, an ATmega328P board, and U2, a BME280 board at address 0x77, share two lines. SDA joins pin A4 of U1, pin SDI of U2 and R1 4.7 kiloohm to +5V. SCL joins pin A5 of U1, pin SCK of U2 and R2 4.7 kiloohm to +5V. The line of R2 crosses SDA without a connection. U2 has VIN at +5V and its own ground connection" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <rect x="45" y="90" width="105" height="200" rx="3"/>
+  <text fill="currentColor" stroke="none" x="97.5" y="64" text-anchor="middle" font-weight="700">U1</text>
+  <text fill="currentColor" stroke="none" x="97.5" y="82" text-anchor="middle" font-size="14">ATmega328P</text>
+  <circle cx="57" cy="102" r="3" fill="currentColor" stroke="none"/>
+  <text fill="currentColor" stroke="none" x="142" y="215" text-anchor="end" font-size="14">SDA</text>
+  <path d="M150 210 L160 210"/>
+  <text fill="currentColor" stroke="none" x="142" y="255" text-anchor="end" font-size="14">SCL</text>
+  <path d="M150 250 L160 250"/>
+  <path d="M82 290 L82 300"/>
+  <path d="M82 300 v10 M68 310 h28 M73 316 h18 M78 322 h8"/>
+  <text fill="currentColor" stroke="none" x="82" y="282" text-anchor="middle" font-size="14">GND</text>
+  <path d="M45 130 L23 130 L23 116"/>
+  <path d="M23 116 v-14 M10 102 h26"/>
+  <text fill="currentColor" stroke="none" x="23" y="94" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="53" y="135" font-size="14">5V</text>
+  <text fill="currentColor" stroke="none" x="60" y="215" font-size="12">A4</text>
+  <text fill="currentColor" stroke="none" x="60" y="255" font-size="12">A5</text>
+  <path d="M260 60 v-14 M247 46 h26"/>
+  <text fill="currentColor" stroke="none" x="260" y="38" text-anchor="middle" font-weight="700">+5V</text>
+  <circle cx="260" cy="75" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M260 60 L260 75"/>
+  <path d="M230 75 L290 75"/>
+  <path d="M230 75 L230 90"/>
+  <path d="M290 75 L290 90"/>
+  <path d="M230 90 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="208" y="125" text-anchor="end" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="208" y="144" text-anchor="end">4.7 kΩ</text>
+  <path d="M290 90 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="312" y="125" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="312" y="144">4.7 kΩ</text>
+  <path d="M230 170 L230 210"/>
+  <circle cx="230" cy="210" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M290 170 L290 250"/>
+  <circle cx="290" cy="250" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M155 210 L390 210"/>
+  <path d="M155 250 L390 250"/>
+  <text fill="currentColor" stroke="none" x="380" y="202" text-anchor="end" font-weight="700" class="tp">SDA</text>
+  <text fill="currentColor" stroke="none" x="380" y="242" text-anchor="end" font-weight="700" class="tp">SCL</text>
+  <rect x="390" y="150" width="100" height="140" rx="3"/>
+  <text fill="currentColor" stroke="none" x="440.0" y="124" text-anchor="middle" font-weight="700">U2</text>
+  <text fill="currentColor" stroke="none" x="440.0" y="142" text-anchor="middle" font-size="14">BME280 board</text>
+  <text fill="currentColor" stroke="none" x="398" y="215" font-size="14">SDI</text>
+  <text fill="currentColor" stroke="none" x="398" y="255" font-size="14">SCK</text>
+  <text fill="currentColor" stroke="none" x="482" y="215" text-anchor="end" font-size="12">0x77</text>
+  <path d="M440 290 L440 300"/>
+  <path d="M440 300 v10 M426 310 h28 M431 316 h18 M436 322 h8"/>
+  <text fill="currentColor" stroke="none" x="440" y="282" text-anchor="middle" font-size="14">GND</text>
+  <path d="M490 175 L510 175 L510 140"/>
+  <path d="M510 140 v-14 M497 126 h26"/>
+  <text fill="currentColor" stroke="none" x="510" y="118" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="482" y="180" text-anchor="end" font-size="14">VIN</text>
+  </g>
+</svg><figcaption>l7-build-bus-sensor: U1 and U2 share SDA and SCL, each with a pull-up of 4.7 kΩ. <a href="../../assets/schematics/l7-build-bus-sensor.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>U1</td><td>ATmega328P on an Arduino UNO</td><td>The dot marks pin 1 of the chip. The board labels its pins: <code translate="no">5V</code>, <code translate="no">GND</code></td></tr><tr><td>U2</td><td>BME280 breakout board, address <code translate="no">0x77</code></td><td><code translate="no">VIN</code> to +5V, <code translate="no">GND</code> to GND, <code translate="no">SDI</code> is SDA, <code translate="no">SCK</code> is SCL</td></tr><tr><td>R1, R2</td><td>4.7 kΩ each (yellow, violet, red)</td><td>None. One from SDA to +5V, one from SCL to +5V</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire the bus, then write the driver: check the chip ID, wake the sensor, read its raw temperature, and report a missing chip. To watch your sketch run, open the exercise folder in <code translate="no">lowlvl-cli</code> and flash the simulator with <code translate="no">Ctrl+U</code>. The <a href="../../guides/circuit-simulator/">Circuit Simulator guide</a> shows how to link the two. <code translate="no">lowlvl check</code> compiles the sketch itself.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l7-build-bus-sensor
+lowlvl open l7-build-bus-sensor
+lowlvl check l7-build-bus-sensor</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>The − rail is joined to the <code translate="no">GND</code> pin of the board. A common ground is what makes 5 V mean the same on both sides. That includes the <code translate="no">GND</code> of U2.</li>
+<li>U2 is a <strong>breakout board</strong> with its own regulator. A bare BME280 allows 3.6 V at most.</li>
+<li>SDA and SCL are two different rows, and each has its own resistor.</li>
+<li>SDA and SCL are not swapped.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>Without a program, SDA and SCL rest at 5 V.</li>
+<li>The serial monitor shows <code translate="no">id 0x60</code>, then a line such as <code translate="no">raw 516424</code> four times a second.</li>
+<li>Raise the temperature in the inspector of U2, and the number grows.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>Always <code translate="no">sensor missing</code>:</strong> SDA and SCL are swapped, or the address is not 0x77.</li>
+<li><strong>The bus works in the simulator, but the check complains about SDA or SCL:</strong> a pull-up is missing. The weak ones inside the chip hide that on a short bus, until the cable gets longer.</li>
+<li><strong><code translate="no">raw 524288</code> on a real sensor:</strong> it still sleeps. That is the value before the first conversion.</li>
+</ul>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris), online chapter: §9.3.5 serial I/O, SPI pp. 542.e14-542.e22, UART pp. 542.e23-542.e29</li>
-<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.5.5 Serial Interfaces, pp. 884-892; §13.5.6 Level Conversion, p. 892</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.5.5 Serial Interfaces, pp. 884-892; §13.5.6 Level Conversion, p. 892; §12.6.9 Pullup and Pulldown Resistors, p. 779</li>
 <li><em>Digital Design</em>, 6th ed. (Mano, Ciletti): §3.8 parity, PDF pp. 224-233</li>
 <li>Bosch BME280 and Sensirion SHT3x-DIS datasheets</li>
 </ul>
@@ -328,7 +420,7 @@ lowlvl check l7-bus-numbers</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-6/"><span>← Previous</span><b>Level 6: Bare-Metal Microcontrollers</b></a><a class="next" href="../../roadmap/level-8/"><span>Next →</span><b>Level 8: Processor Internals &amp; RISC-V Assembly</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#three-buses">Three buses</a></li><li class="l3"><a href="#uart">UART</a></li><li class="l3"><a href="#spi">SPI</a></li><li class="l3"><a href="#i2c">I2C</a></li><li class="l3"><a href="#from-the-datasheet-to-a-driver">From the datasheet to a driver</a></li><li class="l3"><a href="#checksums">Checksums</a></li><li class="l3"><a href="#find-a-bus-fault-layer-by-layer">Find a bus fault layer by layer</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#three-buses">Three buses</a></li><li class="l3"><a href="#uart">UART</a></li><li class="l3"><a href="#spi">SPI</a></li><li class="l3"><a href="#i2c">I2C</a></li><li class="l3"><a href="#from-the-datasheet-to-a-driver">From the datasheet to a driver</a></li><li class="l3"><a href="#checksums">Checksums</a></li><li class="l3"><a href="#find-a-bus-fault-layer-by-layer">Find a bus fault layer by layer</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#breadboard-build-with-firmware">Breadboard build with firmware</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-7.md" rel="noopener">Edit page on GitHub</a>

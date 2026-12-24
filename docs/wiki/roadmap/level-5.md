@@ -118,7 +118,7 @@ void loop() {
 
 ## Hands-On Exercises
 
-Do them in this order. Level 6 opens when all nine are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 6 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 ### Warm up in the browser
 
@@ -136,6 +136,7 @@ These three labs run in the website's playground. You need no board and no insta
 - `l5-blink-millis`: Blink without delay()
 - `l5-analog-pwm`: Dim an LED with a knob
 - `l5-debounce`: Count button presses
+- `l5-build-arduino-io`: Build it: LED, button and firmware (breadboard build)
 - `l5-serial-commands`: Obey commands from the serial port (thought to code)
 - `l5-flash-table`: Keep a table in flash
 - `l5-blank-desk`: Blank desk: a plant monitor with an ESP32-S3 (blank desk)
@@ -147,7 +148,61 @@ lowlvl start l5-button-led
 lowlvl check l5-button-led
 ```
 
+### Breadboard build with firmware
+
+You get a schematic, a kit and an empty breadboard, and you also write the firmware. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. The checker measures the circuit first and then runs your program in **your** circuit. These rules hold for every build:
+
+- A **dot** joins lines. Lines that cross without a dot are not connected.
+- The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.
+- The **Schematic** tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.
+
+#### Build: LED, button and firmware
+
+One output, one input, and a program that does two things at once without waiting.
+
+![l5-build-arduino-io: D8 drives R1 and D1; R2 and S1 make BTN_NODE for D2](schematics/l5-build-arduino-io.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| U1 | ATmega328P on an Arduino UNO | The dot marks pin 1 of the chip. The board labels its pins: `5V`, `GND` |
+| R1 | 220 Ω (red, red, brown) | None |
+| D1 | Red LED | Anode `A` towards D8, cathode `K` towards GND |
+| R2 | 10 kΩ (brown, black, orange) | None. It is the pull-up of BTN_NODE |
+| S1 | Push button | The contact is between a 1 and a 2 leg |
+
+**Your task**
+
+Wire the circuit, then write the sketch: a 1 Hz blink, and every press of S1 switches between 1 Hz and 5 Hz. To watch your sketch run, open the exercise folder in `lowlvl-cli` and flash the simulator with `Ctrl+U`. The [Circuit Simulator guide](wiki:guides/circuit-simulator) shows how to link the two. `lowlvl check` compiles the sketch itself.
+
+```sh
+lowlvl start l5-build-arduino-io
+lowlvl open l5-build-arduino-io
+lowlvl check l5-build-arduino-io
+```
+
+**Before you power on**
+
+- The − rail is joined to the `GND` pin of the board. A common ground is what makes 5 V mean the same on both sides.
+- The `5V` pin feeds only R2. Nothing else drives that rail.
+- R1 is in series with D1. A pin of the chip may carry 40 mA at most, and 20 mA is a good limit.
+- The two sides of S1 are in different rows.
+
+**Expected behavior**
+
+- D1 blinks at 1 Hz, with about 12 mA while it is on.
+- One press, one change, however much the contact bounces. The serial monitor shows `fast`, then `slow`.
+- D1 keeps blinking while you hold S1.
+
+**It doesn't do that? Quick bench triage**
+
+- **The wiring passes, but D1 stays dark:** does R1 really start at D8, and is D8 an output in your sketch?
+- **One press counts two or three times:** you react to the first change instead of a stable state.
+- **The LED stops while S1 is held:** something in `loop()` waits for the button.
+
 ## Book References
 
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.4 Arduino, pp. 864-873; §13.5.1 Switches and debouncing, pp. 874-878; §13.5.2 Analog Inputs, pp. 878-879; §13.5.3 High-Power Digital Outputs, pp. 879-883; §13.5.5 Serial Interfaces, pp. 884-892
+- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 10 resistor, pullup and pulldown resistors, p. 85
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris): §3.4 state machines, pp. 121-137

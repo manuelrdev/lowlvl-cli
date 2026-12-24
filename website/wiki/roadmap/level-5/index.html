@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -311,7 +311,7 @@ void loop() {
 <li>The <code translate="no">String</code> class takes blocks from a very small heap. Prefer a <code translate="no">char</code> array of fixed size.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Do them in this order. Level 6 opens when all nine are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
+<p>Do them in this order. Level 6 opens when all ten are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#six-kinds-of-exercises">kind of exercise</a>.</p>
 <h3 id="warm-up-in-the-browser">Warm up in the browser<a class="anchor" href="#warm-up-in-the-browser" aria-label="Link to this section" translate="no">#</a></h3>
 <p>These three labs run in the website's playground. You need no board and no installation. The page tells you when it has seen the result.</p>
 <div class="table"><table><thead><tr><th>Lab</th><th>Task</th></tr></thead><tbody><tr><td><a href="../../../?example=blink&amp;lesson=5-blink&amp;return=wiki/roadmap/level-5/#playground">Blink</a></td><td>Make the LED blink faster</td></tr><tr><td><a href="../../../?example=button&amp;lesson=5-button&amp;return=wiki/roadmap/level-5/#playground">Button</a></td><td>Switch the LED with a button</td></tr><tr><td><a href="../../../?example=potentiometer&amp;lesson=5-knob&amp;return=wiki/roadmap/level-5/#playground">Analog input</a></td><td>Watch a knob in the Serial Plotter</td></tr></tbody></table></div>
@@ -321,6 +321,7 @@ void loop() {
 <li><code translate="no">l5-blink-millis</code>: Blink without delay()</li>
 <li><code translate="no">l5-analog-pwm</code>: Dim an LED with a knob</li>
 <li><code translate="no">l5-debounce</code>: Count button presses</li>
+<li><code translate="no">l5-build-arduino-io</code>: Build it: LED, button and firmware (breadboard build)</li>
 <li><code translate="no">l5-serial-commands</code>: Obey commands from the serial port (thought to code)</li>
 <li><code translate="no">l5-flash-table</code>: Keep a table in flash</li>
 <li><code translate="no">l5-blank-desk</code>: Blank desk: a plant monitor with an ESP32-S3 (blank desk)</li>
@@ -329,16 +330,105 @@ void loop() {
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l5-button-led
 lowlvl check l5-button-led</code></pre></div>
+<h3 id="breadboard-build-with-firmware">Breadboard build with firmware<a class="anchor" href="#breadboard-build-with-firmware" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You get a schematic, a kit and an empty breadboard, and you also write the firmware. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. The checker measures the circuit first and then runs your program in <strong>your</strong> circuit. These rules hold for every build:</p>
+<ul>
+<li>A <strong>dot</strong> joins lines. Lines that cross without a dot are not connected.</li>
+<li>The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.</li>
+<li>The <strong>Schematic</strong> tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.</li>
+</ul>
+<h4 id="build-led-button-and-firmware">Build: LED, button and firmware<a class="anchor" href="#build-led-button-and-firmware" aria-label="Link to this section" translate="no">#</a></h4>
+<p>One output, one input, and a program that does two things at once without waiting.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 430" width="500" role="img" aria-label="Schematic: U1, an ATmega328P board. Pin D8 leads through R1 220 ohm and test point TP1 to the red LED D1 and to ground. Pin D2 is on the node BTN_NODE, which R2 10 kiloohm pulls up to +5V and the push button S1 connects to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <rect x="45" y="70" width="105" height="260" rx="3"/>
+  <text fill="currentColor" stroke="none" x="97.5" y="44" text-anchor="middle" font-weight="700">U1</text>
+  <text fill="currentColor" stroke="none" x="97.5" y="62" text-anchor="middle" font-size="14">ATmega328P</text>
+  <circle cx="57" cy="82" r="3" fill="currentColor" stroke="none"/>
+  <text fill="currentColor" stroke="none" x="142" y="115" text-anchor="end" font-size="14">D8</text>
+  <path d="M150 110 L160 110"/>
+  <text fill="currentColor" stroke="none" x="142" y="285" text-anchor="end" font-size="14">D2</text>
+  <path d="M150 280 L160 280"/>
+  <path d="M82 330 L82 340"/>
+  <path d="M82 340 v10 M68 350 h28 M73 356 h18 M78 362 h8"/>
+  <text fill="currentColor" stroke="none" x="82" y="322" text-anchor="middle" font-size="14">GND</text>
+  <path d="M45 110 L23 110 L23 96"/>
+  <path d="M23 96 v-14 M10 82 h26"/>
+  <text fill="currentColor" stroke="none" x="23" y="74" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="53" y="115" font-size="14">5V</text>
+  <path d="M155 110 L165 110"/>
+  <path d="M165 110 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="205" y="76" text-anchor="middle" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="205" y="93" text-anchor="middle">220 Ω</text>
+  <path d="M245 110 L270 110 L270 130"/>
+  <circle cx="270" cy="110" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M270 110 L295 110"/>
+  <circle cx="300" cy="110" r="5"/>
+  <text fill="currentColor" stroke="none" x="312" y="115" font-weight="700" class="tp">TP1</text>
+  <path d="M270 130 v28 M256 158 h28 l-14 24 z M256 182 h28 M270 182 v28"/>
+  <path d="M250 162 l-16 -10 m0 7 v-7 h7 M250 175 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="294" y="165" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="294" y="184">Red LED</text>
+  <text fill="currentColor" stroke="none" x="278" y="148" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="278" y="202" font-size="13">K</text>
+  <path d="M270 210 v10 M256 220 h28 M261 226 h18 M266 232 h8"/>
+  <path d="M375 180 v-14 M362 166 h26"/>
+  <text fill="currentColor" stroke="none" x="375" y="158" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M375 180 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="397" y="215" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="397" y="234">10 kΩ</text>
+  <path d="M375 260 L375 300"/>
+  <path d="M155 280 L375 280"/>
+  <circle cx="375" cy="280" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M375 280 L398 280"/>
+  <circle cx="403" cy="280" r="5"/>
+  <text fill="currentColor" stroke="none" x="415" y="285" font-weight="700" class="tp">BTN_NODE</text>
+  <path d="M375 300 v22 M375 358 v22 M387 322 v36 M387 340 h12 M399 333 v14"/>
+  <circle cx="375" cy="326" r="4"/>
+  <circle cx="375" cy="354" r="4"/>
+  <text fill="currentColor" stroke="none" x="409" y="335" font-weight="700">S1</text>
+  <text fill="currentColor" stroke="none" x="409" y="354">push button</text>
+  <path d="M375 380 v10 M361 390 h28 M366 396 h18 M371 402 h8"/>
+  </g>
+</svg><figcaption>l5-build-arduino-io: D8 drives R1 and D1; R2 and S1 make BTN_NODE for D2. <a href="../../assets/schematics/l5-build-arduino-io.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>U1</td><td>ATmega328P on an Arduino UNO</td><td>The dot marks pin 1 of the chip. The board labels its pins: <code translate="no">5V</code>, <code translate="no">GND</code></td></tr><tr><td>R1</td><td>220 Ω (red, red, brown)</td><td>None</td></tr><tr><td>D1</td><td>Red LED</td><td>Anode <code translate="no">A</code> towards D8, cathode <code translate="no">K</code> towards GND</td></tr><tr><td>R2</td><td>10 kΩ (brown, black, orange)</td><td>None. It is the pull-up of BTN_NODE</td></tr><tr><td>S1</td><td>Push button</td><td>The contact is between a 1 and a 2 leg</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire the circuit, then write the sketch: a 1 Hz blink, and every press of S1 switches between 1 Hz and 5 Hz. To watch your sketch run, open the exercise folder in <code translate="no">lowlvl-cli</code> and flash the simulator with <code translate="no">Ctrl+U</code>. The <a href="../../guides/circuit-simulator/">Circuit Simulator guide</a> shows how to link the two. <code translate="no">lowlvl check</code> compiles the sketch itself.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l5-build-arduino-io
+lowlvl open l5-build-arduino-io
+lowlvl check l5-build-arduino-io</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>The − rail is joined to the <code translate="no">GND</code> pin of the board. A common ground is what makes 5 V mean the same on both sides.</li>
+<li>The <code translate="no">5V</code> pin feeds only R2. Nothing else drives that rail.</li>
+<li>R1 is in series with D1. A pin of the chip may carry 40 mA at most, and 20 mA is a good limit.</li>
+<li>The two sides of S1 are in different rows.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>D1 blinks at 1 Hz, with about 12 mA while it is on.</li>
+<li>One press, one change, however much the contact bounces. The serial monitor shows <code translate="no">fast</code>, then <code translate="no">slow</code>.</li>
+<li>D1 keeps blinking while you hold S1.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>The wiring passes, but D1 stays dark:</strong> does R1 really start at D8, and is D8 an output in your sketch?</li>
+<li><strong>One press counts two or three times:</strong> you react to the first change instead of a stable state.</li>
+<li><strong>The LED stops while S1 is held:</strong> something in <code translate="no">loop()</code> waits for the button.</li>
+</ul>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.4 Arduino, pp. 864-873; §13.5.1 Switches and debouncing, pp. 874-878; §13.5.2 Analog Inputs, pp. 878-879; §13.5.3 High-Power Digital Outputs, pp. 879-883; §13.5.5 Serial Interfaces, pp. 884-892</li>
+<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 10 resistor, pullup and pulldown resistors, p. 85</li>
 <li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris): §3.4 state machines, pp. 121-137</li>
 </ul>
 </div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-4/"><span>← Previous</span><b>Level 4: Pointers, Memory &amp; Bit Manipulation</b></a><a class="next" href="../../roadmap/level-6/"><span>Next →</span><b>Level 6: Bare-Metal Microcontrollers</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#setup-and-loop">setup and loop</a></li><li class="l3"><a href="#digital-pins">Digital pins</a></li><li class="l3"><a href="#analog-input-and-pwm">Analog input and PWM</a></li><li class="l3"><a href="#timing-without-waiting">Timing without waiting</a></li><li class="l3"><a href="#buttons-bounce">Buttons bounce</a></li><li class="l3"><a href="#the-serial-port">The serial port</a></li><li class="l3"><a href="#memory">Memory</a></li><li class="l3"><a href="#think-before-you-wire">Think before you wire</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#warm-up-in-the-browser">Warm up in the browser</a></li><li class="l3"><a href="#exercises">Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#setup-and-loop">setup and loop</a></li><li class="l3"><a href="#digital-pins">Digital pins</a></li><li class="l3"><a href="#analog-input-and-pwm">Analog input and PWM</a></li><li class="l3"><a href="#timing-without-waiting">Timing without waiting</a></li><li class="l3"><a href="#buttons-bounce">Buttons bounce</a></li><li class="l3"><a href="#the-serial-port">The serial port</a></li><li class="l3"><a href="#memory">Memory</a></li><li class="l3"><a href="#think-before-you-wire">Think before you wire</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#warm-up-in-the-browser">Warm up in the browser</a></li><li class="l3"><a href="#exercises">Exercises</a></li><li class="l3"><a href="#breadboard-build-with-firmware">Breadboard build with firmware</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-5.md" rel="noopener">Edit page on GitHub</a>

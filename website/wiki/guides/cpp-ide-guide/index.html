@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -274,7 +274,7 @@ target = "demo"           # an add_executable() name</code></pre></div>
 <aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>macOS</p><p>macOS asks an administrator to allow debugging the first time. Approve the Developer Tools prompt, or run <code translate="no">sudo DevToolsSecurity -enable</code> once.</p></aside>
 <h2 id="choosing-the-mode">Choosing the mode<a class="anchor" href="#choosing-the-mode" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Click the <strong>[Mode: …]</strong> badge to switch between Arduino, C / C++, RTOS (FreeRTOS, Zephyr, QNX, VxWorks) or <em>Auto-detect</em>. The choice is saved in <code translate="no">lowlvl.toml</code> (<code translate="no">[project] mode = "cpp"</code>). Folders without a <code translate="no">lowlvl.toml</code> save it in <code translate="no">.lowlvl/mode</code> instead. Auto-detect reads the files: <code translate="no">CMakeLists.txt</code> → C/C++, <code translate="no">prj.conf</code> or <code translate="no">west.yml</code> → Zephyr, <code translate="no">FreeRTOSConfig.h</code> → FreeRTOS, <code translate="no">*.ino</code> → Arduino.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../features/updater-benchmarks/"><span>← Previous</span><b>Self-Updater &amp; Benchmarks</b></a><a class="next" href="../../guides/rtos-overview/"><span>Next →</span><b>RTOS Overview &amp; Manager</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../reference/folder-structure/"><span>← Previous</span><b>Source Code Layout</b></a><a class="next" href="../../guides/rtos-overview/"><span>Next →</span><b>RTOS Overview &amp; Manager</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#install-the-toolchain">Install the toolchain</a></li><li class="l2"><a href="#single-file-programs">Single-file programs</a></li><li class="l2"><a href="#cmake-projects">CMake projects</a></li><li class="l2"><a href="#clangd-diagnostics-hover-go-to-definition-format">clangd: diagnostics, hover, Go to Definition, format</a></li><li class="l2"><a href="#integrated-debugger">Integrated debugger</a></li><li class="l2"><a href="#choosing-the-mode">Choosing the mode</a></li></ul></aside>

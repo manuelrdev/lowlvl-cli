@@ -1,0 +1,99 @@
+id = "l1-build-parallel-kcl"
+title = "Build it: two branches and one current law"
+level = 1
+order = 34
+category = "electronics"
+mode = "circuit-build"
+starter_files = ["branches.lsim"]
+problem = """
+Two LED branches share one supply. Build them and check Kirchhoff's current law
+with your own numbers.
+
+    branch 1:  +5V  ->  R1 330 ohm  ->  TP1  ->  D1 red LED  ->  GND
+    branch 2:  +5V  ->  R2 680 ohm  ->  TP2  ->  D2 red LED  ->  GND
+
+Open the circuit with `lowlvl open l1-build-parallel-kcl`. The kit lies beside the breadboard. The
+schematic is on the level's wiki page. Wire it in any layout you like: only the
+electrical result is checked, never the position of a part.
+
+Write down I1 and I2 before you press Run. Then measure I1, I2 and the current of
+the supply. The supply has to deliver exactly I1 + I2. Which LED is brighter, and
+what happens to it when you remove the other branch?
+"""
+hints = [
+  "Trace each branch on its own, from +5V to GND. Where do the two paths part, and where do they meet again? These two points are the only ones they share.",
+  "Both LEDs need the anode towards +5V. Each has its own resistor. Two LEDs behind one resistor would share its current in a way that you cannot predict.",
+  "Use the + rail as the point where the current splits and the - rail as the point where it joins. TP1 and TP2 are separate rows. A long rail can be fed anywhere, but it has to be fed.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.5 Kirchhoff's Current Law"
+pages = "from p. 205"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§6.12 Protoboards (Breadboards)"
+pages = "from p. 223"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§2.17 Kirchhoff's Laws"
+pages = "p. 69"
+
+[test_harness]
+file = "branches.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 50
+max_component_power_mw = 250
+
+[test_harness.nodes]
+TP1 = ["R1", "D1"]
+TP2 = ["R2", "D2"]
+
+[[test_harness.inventory]]
+id = "PS1"
+kind = "dc-supply"
+value = 5
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 330
+
+[[test_harness.inventory]]
+id = "D1"
+kind = "led"
+
+[[test_harness.inventory]]
+id = "R2"
+kind = "resistor"
+value = 680
+
+[[test_harness.inventory]]
+id = "D2"
+kind = "led"
+
+[[test_harness.checks]]
+name = "I1 flows through D1"
+kind = "component_current"
+at = "D1"
+min_ma = 8.5
+max_ma = 10.5
+
+[[test_harness.checks]]
+name = "I2 flows through D2"
+kind = "component_current"
+at = "D2"
+min_ma = 4.1
+max_ma = 5.2
+
+[[test_harness.checks]]
+name = "the supply delivers I1 + I2"
+kind = "component_current"
+at = "PS1"
+min_ma = 12.6
+max_ma = 15.7
+sum_of = ["R1", "R2"]

@@ -35,6 +35,21 @@ pub fn rise_time(w: &Wave) -> Option<f64> {
     Some(b - a)
 }
 
+/// Highest minus lowest voltage.
+pub fn peak_to_peak(w: &Wave) -> f64 {
+    range(w).map_or(0.0, |(lo, hi)| hi - lo)
+}
+
+/// Time from the first sample to 63.2 % of the way to the last one.
+pub fn time_constant(w: &Wave) -> Option<f64> {
+    let (first, last) = (w.first()?, w.last()?);
+    if last.1 - first.1 < 1e-3 {
+        return None;
+    }
+    let level = first.1 + (1.0 - (-1.0f64).exp()) * (last.1 - first.1);
+    Some(crossings(w, level, true).first()? - first.0)
+}
+
 /// Mean time between rising edges at half height.
 pub fn period(w: &Wave) -> Option<f64> {
     let (lo, hi) = range(w)?;
@@ -76,6 +91,9 @@ mod tests {
             .map(|t| (t, 5.0 * (1.0 - (-t).exp())))
             .collect();
         assert!((rise_time(&rc).unwrap() - 2.197).abs() < 0.01);
+        assert!((time_constant(&rc).unwrap() - 1.0).abs() < 0.01);
+        assert!((peak_to_peak(&square) - 5.0).abs() < 1e-9);
+        assert_eq!(time_constant(&[(0.0, 1.0), (1.0, 1.0)]), None);
         assert_eq!(rise_time(&[(0.0, 1.0), (1.0, 1.0)]), None);
         assert_eq!(period(&rc), None);
     }

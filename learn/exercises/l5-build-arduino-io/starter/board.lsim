@@ -1,0 +1,84 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Build LED and button on an UNO",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "arduino-uno-r3",
+   "x": 40,
+   "y": 8,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 4,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "220"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 11,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "10000"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "led",
+   "x": 18,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "color": "red"
+   }
+  },
+  {
+   "uid": 6,
+   "part": "pushbutton",
+   "x": 23,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  }
+ ],
+ "wires": [],
+ "notes": [
+  {
+   "uid": 7,
+   "x": 4,
+   "y": 1,
+   "w": 30,
+   "h": 4,
+   "text": "Build the schematic of l5-build-arduino-io. R1 is 220 Ω, R2 is 10 kΩ."
+  }
+ ],
+ "next_uid": 8
+}

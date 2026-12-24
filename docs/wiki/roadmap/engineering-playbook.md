@@ -225,13 +225,14 @@ Both compile to the same instructions and reach the same registers. The question
 
 Often the answer is both: a small layer in C at the bottom, the application in C++ above it. `l4-c-and-cpp-driver` lets you write the same driver in both and compare.
 
-## Five kinds of exercises
+## Six kinds of exercises
 
-The levels of the roadmap train this way of working in five ways. The list in each level names the kind:
+The levels of the roadmap train this way of working in six ways. The list in each level names the kind:
 
 | Kind | What you do | Levels |
 |---|---|---|
 | Bench lab | Set up the instrument, measure in lowlvl-sim, explain the number | 1, 2 |
+| Breadboard build | Read a schematic, wire it in any layout, and in Levels 5 to 7 write the firmware for it | 1, 2, 5, 6, 7 |
 | Blank desk | Only the requirements are given. You choose parts, pins and values | 2 to 10 |
 | Fault finding | Something failed or smoked. Find the cause from the measurements | 1 to 10 |
 | Thought to code | Turn a requirement into tested C or C++ | 3 to 10 |

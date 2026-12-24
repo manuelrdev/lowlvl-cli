@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -294,7 +294,7 @@ Vout = Vin x R2 / (R1 + R2)</code></pre></div>
 <h3 id="get-to-know-your-multimeter">Get to know your multimeter<a class="anchor" href="#get-to-know-your-multimeter" aria-label="Link to this section" translate="no">#</a></h3>
 <p>A multimeter is three instruments behind one dial. Most mistakes happen before the probes touch anything: wrong dial position or wrong socket. Set both, say aloud what you expect to read, and only then measure.</p>
 <p><strong>The dial</strong></p>
-<div class="table"><table><thead><tr><th>Symbol</th><th>Measures</th><th>How to connect</th><th>Circuit power</th></tr></thead><tbody><tr><td><code translate="no">V⎓</code></td><td>DC voltage: batteries, USB, logic pins</td><td>Across two points</td><td>On</td></tr><tr><td><code translate="no">V~</code></td><td>AC voltage: a transformer's output. Not the wall socket in this course</td><td>Across two points</td><td>On</td></tr><tr><td><code translate="no">Ω</code></td><td>Resistance</td><td>Across the part, one leg free</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">•)))</code></td><td>Continuity: beeps below about 30 Ω to 50 Ω</td><td>Across a wire, track or switch</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">▶│</code></td><td>Forward voltage of a diode or LED</td><td>Red on the anode</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">┤├</code> or <code translate="no">F</code></td><td>Capacitance</td><td>Across a discharged capacitor, out of the circuit</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">µA</code>, <code translate="no">mA</code>, <code translate="no">A</code></td><td>Current, with <code translate="no">⎓</code> or <code translate="no">~</code></td><td><strong>In series</strong>, into the opened circuit</td><td>On</td></tr><tr><td><code translate="no">Hz %</code></td><td>Frequency and duty cycle of a regular signal</td><td>Across two points</td><td>On</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Symbol</th><th>Measures</th><th>How to connect</th><th>Circuit power</th></tr></thead><tbody><tr><td><code translate="no">V⎓</code></td><td>DC voltage: batteries, USB, logic pins</td><td>Across two points</td><td>On</td></tr><tr><td><code translate="no">V~</code></td><td>AC voltage: a transformer's output. Not the wall socket in this course</td><td>Across two points</td><td>On</td></tr><tr><td><code translate="no">Ω</code></td><td>Resistance</td><td>Across the part, one leg free</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">•)))</code> or 🔊</td><td>Continuity: beeps below about 30 Ω to 50 Ω</td><td>Across a wire, track or switch</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">▶│</code></td><td>Forward voltage of a diode or LED</td><td>Red on the anode</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">┤├</code> or <code translate="no">F</code></td><td>Capacitance</td><td>Across a discharged capacitor, out of the circuit</td><td><strong>Off</strong></td></tr><tr><td><code translate="no">µA</code>, <code translate="no">mA</code>, <code translate="no">A</code></td><td>Current, with <code translate="no">⎓</code> or <code translate="no">~</code></td><td><strong>In series</strong>, into the opened circuit</td><td>On</td></tr><tr><td><code translate="no">Hz %</code></td><td>Frequency and duty cycle of a regular signal</td><td>Across two points</td><td>On</td></tr></tbody></table></div>
 <p>On <code translate="no">V~</code>, a cheap meter is only right for a sine wave of 50 Hz to 60 Hz. For PWM use an oscilloscope. In the diode mode, a good silicon diode shows about 0.5 V to 0.7 V one way and <code translate="no">OL</code> the other way. A red LED shows about 1.8 V and glows weakly. Many meters cannot light a blue one.</p>
 <p><code translate="no">OL</code> or <code translate="no">1</code> at the left edge means <em>over the limit</em>: the value is larger than the range, or the circuit is open. It is a result, not a fault of the meter.</p>
 <p><strong>The buttons</strong></p>
@@ -357,17 +357,20 @@ Vout = Vin x R2 / (R1 + R2)</code></pre></div>
 <li><strong>Batteries.</strong> A shorted lithium cell can catch fire. Never let the leads touch.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Do them in this order. Level 2 opens when all twelve are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
+<p>Do them in this order. Level 2 opens when all fifteen are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#six-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l1-first-circuit</code>: Light your first LED</li>
 <li><code translate="no">l1-ohms-law</code>: Ohm's law and power</li>
 <li><code translate="no">l1-series-parallel</code>: Series and parallel resistors</li>
 <li><code translate="no">l1-resistance-lab</code>: Measure resistance five times (bench lab)</li>
 <li><code translate="no">l1-led-resistor</code>: Choose an LED resistor</li>
+<li><code translate="no">l1-build-led</code>: Build it: an LED and its resistor (breadboard build)</li>
 <li><code translate="no">l1-voltage-divider</code>: Divide 5 V down to 3.3 V</li>
+<li><code translate="no">l1-build-divider</code>: Build it: a voltage divider (breadboard build)</li>
 <li><code translate="no">l1-meter-setup</code>: Set up a multimeter (bench lab)</li>
 <li><code translate="no">l1-multimeter</code>: Use a multimeter correctly (bench lab)</li>
 <li><code translate="no">l1-break-the-branch</code>: Break the circuit to measure current (bench lab)</li>
+<li><code translate="no">l1-build-parallel-kcl</code>: Build it: two branches and one current law (breadboard build)</li>
 <li><code translate="no">l1-blown-fuse</code>: Why did the meter die? (fault finding)</li>
 <li><code translate="no">l1-find-the-fault</code>: Find the broken part (fault finding)</li>
 <li><code translate="no">l1-status-panel</code>: Design a battery status panel (mini-capstone)</li>
@@ -375,11 +378,188 @@ Vout = Vin x R2 / (R1 + R2)</code></pre></div>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-first-circuit
 lowlvl check l1-first-circuit
 lowlvl hint l1-first-circuit</code></pre></div>
+<h3 id="breadboard-builds">Breadboard builds<a class="anchor" href="#breadboard-builds" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You get a schematic, a kit and an empty breadboard. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. These rules hold for every build:</p>
+<ul>
+<li>A <strong>dot</strong> joins lines. Lines that cross without a dot are not connected.</li>
+<li>The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.</li>
+<li>The <strong>Schematic</strong> tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.</li>
+</ul>
+<h4 id="build-one-led-one-resistor">Build: one LED, one resistor<a class="anchor" href="#build-one-led-one-resistor" aria-label="Link to this section" translate="no">#</a></h4>
+<p>The smallest complete circuit: a source, a load and something that limits the current.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 330" width="330" role="img" aria-label="Schematic: +5V, then R1 220 ohm, then test point TP1, then the anode of the red LED D1, whose cathode goes to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M130 50 v-14 M117 36 h26"/>
+  <text fill="currentColor" stroke="none" x="130" y="28" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M130 50 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="152" y="85" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="152" y="104">220 Ω</text>
+  <path d="M130 130 L130 170"/>
+  <circle cx="130" cy="150" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M130 150 L159 150"/>
+  <circle cx="164" cy="150" r="5"/>
+  <text fill="currentColor" stroke="none" x="176" y="155" font-weight="700" class="tp">TP1</text>
+  <path d="M130 170 v28 M116 198 h28 l-14 24 z M116 222 h28 M130 222 v28"/>
+  <path d="M110 202 l-16 -10 m0 7 v-7 h7 M110 215 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="154" y="205" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="154" y="224">Red LED</text>
+  <text fill="currentColor" stroke="none" x="138" y="188" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="138" y="242" font-size="13">K</text>
+  <path d="M130 250 L130 280"/>
+  <path d="M130 280 v10 M116 290 h28 M121 296 h18 M126 302 h8"/>
+  </g>
+</svg><figcaption>l1-build-led: +5V, R1, TP1, D1, GND. <a href="../../assets/schematics/l1-build-led.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>+5V, GND</td><td>DC supply, 5.0 V</td><td><code translate="no">+</code> feeds the + rail, <code translate="no">-</code> feeds the − rail</td></tr><tr><td>R1</td><td>220 Ω (red, red, brown)</td><td>None: it works both ways</td></tr><tr><td>D1</td><td>Red LED, about 1.8 V</td><td>Anode <code translate="no">A</code>: long lead, towards +. Cathode <code translate="no">K</code>: short lead, flat edge, towards GND</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire it in lowlvl-sim, save with <code translate="no">Ctrl+S</code>, then check it.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-build-led
+lowlvl open l1-build-led
+lowlvl check l1-build-led</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>The supply shows 5.0 V, and you have not pressed <strong>Run</strong> yet.</li>
+<li>No wire leads from + to − without a part in between.</li>
+<li>The arrow of D1 points from + to GND.</li>
+<li>Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are <strong>not</strong> joined inside the board.</li>
+<li>You have written down the current that you expect.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>D1 is lit.</li>
+<li>TP1 is at about 1.9 V, and R1 has about 3.1 V across it.</li>
+<li>About 14 mA flow, the same in every part of the loop.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>D1 is dark, TP1 is close to 5 V:</strong> no current flows. Is D1 turned round, or does its cathode never reach GND?</li>
+<li><strong>D1 is dark, TP1 is 0 V:</strong> the 5 V never arrive. Is the + rail connected, and is R1 one row off?</li>
+<li><strong>Safety fault, burned LED:</strong> nothing limits the current. Do both leads of R1 sit in the same row?</li>
+</ul>
+<h4 id="build-a-voltage-divider">Build: a voltage divider<a class="anchor" href="#build-a-voltage-divider" aria-label="Link to this section" translate="no">#</a></h4>
+<p>Two resistors share one current, so they share the voltage in proportion to their resistance.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 330" width="330" role="img" aria-label="Schematic: +5V, then R1 10 kiloohm, then the node V_OUT, then R2 10 kiloohm, then ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M130 50 v-14 M117 36 h26"/>
+  <text fill="currentColor" stroke="none" x="130" y="28" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M130 50 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="152" y="85" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="152" y="104">10 kΩ</text>
+  <path d="M130 130 L130 170"/>
+  <circle cx="130" cy="150" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M130 150 L159 150"/>
+  <circle cx="164" cy="150" r="5"/>
+  <text fill="currentColor" stroke="none" x="176" y="155" font-weight="700" class="tp">V_OUT</text>
+  <path d="M130 170 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="152" y="205" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="152" y="224">10 kΩ</text>
+  <path d="M130 250 L130 280"/>
+  <path d="M130 280 v10 M116 290 h28 M121 296 h18 M126 302 h8"/>
+  </g>
+</svg><figcaption>l1-build-divider: R1 and R2 between +5V and GND, V_OUT in the middle. <a href="../../assets/schematics/l1-build-divider.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>+5V, GND</td><td>DC supply, 5.0 V</td><td><code translate="no">+</code> feeds the + rail, <code translate="no">-</code> feeds the − rail</td></tr><tr><td>R1, R2</td><td>10 kΩ each (brown, black, orange)</td><td>None: they work both ways</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire it in lowlvl-sim, save with <code translate="no">Ctrl+S</code>, then check it.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-build-divider
+lowlvl open l1-build-divider
+lowlvl check l1-build-divider</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>No wire leads from + to − without a part in between.</li>
+<li>R1 and R2 share exactly one row. That row is V_OUT.</li>
+<li>Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are <strong>not</strong> joined inside the board.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>V_OUT is at 2.50 V, within 5 %.</li>
+<li>The supply delivers 0.25 mA.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>V_OUT is 5 V:</strong> the lower resistor carries no current. Does it reach GND?</li>
+<li><strong>V_OUT is 0 V:</strong> the upper resistor does not reach +5V.</li>
+<li><strong>The supply delivers four times the current:</strong> both resistors lie side by side between the rails. They are in parallel, not in series.</li>
+</ul>
+<h4 id="build-two-branches">Build: two branches<a class="anchor" href="#build-two-branches" aria-label="Link to this section" translate="no">#</a></h4>
+<p>The current splits at one point and joins again at another. Kirchhoff says that nothing gets lost on the way.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 390" width="440" role="img" aria-label="Schematic: two branches between +5V and ground. Branch 1: R1 330 ohm, test point TP1, red LED D1. Branch 2: R2 680 ohm, test point TP2, red LED D2. Both anodes point to +5V" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M195 50 v-14 M182 36 h26"/>
+  <text fill="currentColor" stroke="none" x="195" y="28" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M195 50 L195 80"/>
+  <circle cx="195" cy="80" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M100 80 L290 80"/>
+  <path d="M100 80 L100 100"/>
+  <path d="M290 80 L290 100"/>
+  <path d="M100 100 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="122" y="135" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="122" y="154">330 Ω</text>
+  <path d="M290 100 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="312" y="135" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="312" y="154">680 Ω</text>
+  <path d="M100 180 L100 220"/>
+  <circle cx="100" cy="200" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M100 200 L129 200"/>
+  <circle cx="134" cy="200" r="5"/>
+  <text fill="currentColor" stroke="none" x="146" y="205" font-weight="700" class="tp">TP1</text>
+  <path d="M290 180 L290 220"/>
+  <circle cx="290" cy="200" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M290 200 L319 200"/>
+  <circle cx="324" cy="200" r="5"/>
+  <text fill="currentColor" stroke="none" x="336" y="205" font-weight="700" class="tp">TP2</text>
+  <path d="M100 220 v28 M86 248 h28 l-14 24 z M86 272 h28 M100 272 v28"/>
+  <path d="M80 252 l-16 -10 m0 7 v-7 h7 M80 265 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="124" y="255" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="124" y="274">Red LED</text>
+  <text fill="currentColor" stroke="none" x="108" y="238" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="108" y="292" font-size="13">K</text>
+  <path d="M290 220 v28 M276 248 h28 l-14 24 z M276 272 h28 M290 272 v28"/>
+  <path d="M270 252 l-16 -10 m0 7 v-7 h7 M270 265 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="314" y="255" font-weight="700">D2</text>
+  <text fill="currentColor" stroke="none" x="314" y="274">Red LED</text>
+  <text fill="currentColor" stroke="none" x="298" y="238" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="298" y="292" font-size="13">K</text>
+  <path d="M100 300 L100 320 L290 320 L290 300"/>
+  <circle cx="195" cy="320" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M195 320 L195 342"/>
+  <path d="M195 342 v10 M181 352 h28 M186 358 h18 M191 364 h8"/>
+  </g>
+</svg><figcaption>l1-build-parallel-kcl: two resistor and LED branches between the same two rails. <a href="../../assets/schematics/l1-build-parallel-kcl.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>+5V, GND</td><td>DC supply, 5.0 V</td><td><code translate="no">+</code> feeds the + rail, <code translate="no">-</code> feeds the − rail</td></tr><tr><td>R1</td><td>330 Ω (orange, orange, brown)</td><td>None</td></tr><tr><td>R2</td><td>680 Ω (blue, gray, brown)</td><td>None</td></tr><tr><td>D1, D2</td><td>Red LEDs</td><td>Each anode towards its resistor, each cathode towards GND</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire both branches. Measure I1 and I2, add them, and only then look at the current of the supply. Wire it in lowlvl-sim, save with <code translate="no">Ctrl+S</code>, then check it.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l1-build-parallel-kcl
+lowlvl open l1-build-parallel-kcl
+lowlvl check l1-build-parallel-kcl</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>No wire leads from + to − without a part in between.</li>
+<li>TP1 and TP2 are two different rows.</li>
+<li>Every LED has its own resistor.</li>
+<li>Both rails that you use have a wire of their own to the supply. The rails at the top and at the bottom are <strong>not</strong> joined inside the board.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>I1 is about 9.4 mA and I2 about 4.6 mA. D1 is the brighter one.</li>
+<li>The supply delivers about 14.1 mA, which is I1 + I2.</li>
+<li>Without one branch, the other one does not change.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>Only one LED is lit:</strong> follow the dark branch alone, from + to GND.</li>
+<li><strong>Both have the same brightness:</strong> compare the color bands. Is it really 330 Ω in one branch and 680 Ω in the other?</li>
+<li><strong>The sum does not fit:</strong> is there a third path between the rails?</li>
+</ul>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
-<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §3.12 Ohmmeters, p. 90. §4.7 Fuses, from p. 122. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. Chapter 6 Parallel Circuits, pp. 187-223, with §6.11 Troubleshooting, pp. 222-223. Chapter 10 Capacitors, measuring capacitance, p. 413</li>
-<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575</li>
-<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 4 fuse, p. 21. Chapter 10 resistor, p. 75. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221</li>
+<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §2.10 Ammeters and Voltmeters, pp. 58-60. §3.9 Color Coding, pp. 84-88. §3.12 Ohmmeters, p. 90. §4.7 Fuses, from p. 122. §4.2 and §4.4 Ohm's Law and Power, pp. 107-115. Chapter 5 Series Circuits, pp. 133-159. §5.13 Protoboards, from p. 168. Chapter 6 Parallel Circuits, pp. 187-223, with §6.5 Kirchhoff's Current Law, from p. 205, §6.11 Troubleshooting, pp. 222-223, and §6.12 Protoboards, from p. 223. Chapter 10 Capacitors, measuring capacitance, p. 413</li>
+<li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §2.12 Ohm's Law and Resistors, pp. 50-61. §2.17 Kirchhoff's Laws, p. 69. §5.3.3 More on LEDs, from p. 502. §7.1 Safety, pp. 551-555. §7.3 Multimeters, pp. 571-575</li>
+<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 4 fuse, p. 21. Chapter 10 resistor, p. 75, voltage divider, p. 86. Chapter 12 capacitor, p. 97, measuring its value, p. 105. Chapter 26 diode, p. 221</li>
 <li><em>Make: Electronics</em> (Platt): Experiment 4, varying the voltage, p. 20</li>
 </ul>
 <p>The books do not explain every button of a modern meter, nor measurements in lowlvl-sim. Those parts were written for this roadmap. Your meter's manual has the last word on its sockets and fuses.</p>
@@ -387,7 +567,7 @@ lowlvl hint l1-first-circuit</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../guides/circuit-simulator/"><span>← Previous</span><b>Circuit Simulator</b></a><a class="next" href="../../roadmap/level-2/"><span>Next →</span><b>Level 2: Oscilloscopes, Schematics &amp; Datasheets</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l3"><a href="#where-to-start">Where to start</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#voltage-current-and-resistance">Voltage, current and resistance</a></li><li class="l3"><a href="#ohm-s-law-and-power">Ohm's law and power</a></li><li class="l3"><a href="#series-and-parallel">Series and parallel</a></li><li class="l3"><a href="#the-first-components">The first components</a></li><li class="l3"><a href="#get-to-know-your-multimeter">Get to know your multimeter</a></li><li class="l3"><a href="#measure-a-voltage">Measure a voltage</a></li><li class="l3"><a href="#measure-a-resistance">Measure a resistance</a></li><li class="l3"><a href="#measure-a-current">Measure a current</a></li><li class="l3"><a href="#measure-a-capacitance">Measure a capacitance</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l3"><a href="#where-to-start">Where to start</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#voltage-current-and-resistance">Voltage, current and resistance</a></li><li class="l3"><a href="#ohm-s-law-and-power">Ohm's law and power</a></li><li class="l3"><a href="#series-and-parallel">Series and parallel</a></li><li class="l3"><a href="#the-first-components">The first components</a></li><li class="l3"><a href="#get-to-know-your-multimeter">Get to know your multimeter</a></li><li class="l3"><a href="#measure-a-voltage">Measure a voltage</a></li><li class="l3"><a href="#measure-a-resistance">Measure a resistance</a></li><li class="l3"><a href="#measure-a-current">Measure a current</a></li><li class="l3"><a href="#measure-a-capacitance">Measure a capacitance</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#breadboard-builds">Breadboard builds</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-1.md" rel="noopener">Edit page on GitHub</a>

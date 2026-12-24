@@ -54,11 +54,12 @@ lowlvl check l1-led-resistor
 
 `lowlvl open` shows the circuit of an exercise in the simulator. `lowlvl watch` checks again each time you save. `lowlvl reset` brings the original files back and keeps a copy of yours.
 
-## Five kinds of exercises
+## Six kinds of exercises
 
 Copying a circuit teaches little. Many exercises therefore start with an empty desk or with a device that has failed. The list in each level names the kind:
 
 - **Bench lab:** set up a multimeter or an oscilloscope, then measure in the simulator.
+- **Breadboard build:** wire a schematic on an empty breadboard. Every layout that works passes.
 - **Blank desk:** you get only the requirements and choose parts, pins and values.
 - **Fault finding:** something failed. Find the cause from the measurements.
 - **Thought to code:** turn a requirement into tested C or C++.
@@ -76,7 +77,7 @@ Circuits and firmware run in the built-in simulator, so you need no hardware. So
 
 | Levels | Tool | Where to get it |
 |---|---|---|
-| 1, 2 | `lowlvl-sim` | [Circuit Simulator](wiki:guides/circuit-simulator) |
+| 1, 2, 5, 6, 7 | `lowlvl-sim` | [Circuit Simulator](wiki:guides/circuit-simulator) |
 | 3 to 10 | C and C++ compiler | [C/C++ setup guide](wiki:guides/cpp-ide-guide) |
 | 5, 6, 7, 9, 10 | Arduino AVR Boards | [Boards Manager](wiki:hardware/boards-drivers) |
 | 8, 9 | RISC-V compiler | The esp32 boards in the Boards Manager, or your package manager |

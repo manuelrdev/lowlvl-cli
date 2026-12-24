@@ -1,0 +1,162 @@
+id = "l7-build-bus-sensor"
+title = "Build it: a sensor on a live I2C bus"
+level = 7
+order = 35
+category = "protocols"
+mode = "co-sim-build"
+starter_files = ["board.lsim", "l7-build-bus-sensor.ino"]
+problem = """
+Connect a BME280 to an ATmega328P over I2C, with the pull-ups that the bus needs,
+and read its registers.
+
+    U1 SDA (A4)  ->  SDA  ->  U2 SDI        +5V  ->  R1 4.7 kohm  ->  SDA
+    U1 SCL (A5)  ->  SCL  ->  U2 SCK        +5V  ->  R2 4.7 kohm  ->  SCL
+    +5V  ->  U2 VIN                         U2 GND  ->  GND
+
+Open the circuit with `lowlvl open l7-build-bus-sensor` and wire it from the schematic on the level's
+wiki page. Then write the program in l7-build-bus-sensor.ino. `lowlvl check` first measures the
+circuit without a program, then compiles your sketch and runs it in **your**
+circuit. The layout does not matter.
+
+U2 is a breakout board with its own regulator and level shifter, so +5 V on VIN
+is right. The bare chip would not survive it.
+
+The program, at 115200 baud, does this every 250 ms:
+
+- Read the register 0xD0. If the chip does not answer or the value is not 0x60,
+  print `sensor missing`, but only once until the chip is back.
+- When the chip answers for the first time, or again after it was missing: write
+  0x27 to 0xF4 (it sleeps after power-on) and print `id 0x60`.
+- Otherwise read the three bytes from 0xFA on in one transfer, join them to the
+  20-bit value and print it as `raw ` and a decimal number.
+
+The test unplugs the sensor while your program runs, and plugs it in again.
+"""
+references = [
+  "Bosch BME280 datasheet: registers 0xD0 (id), 0xF4 (ctrl_meas), 0xFA to 0xFC (temp)",
+  "Arduino reference: Wire library",
+]
+hints = [
+  "Count the nets before the wires: +5V, GND, SDA and SCL. Every part here sits between two of these four. What would hold SDA high if both chips let go of it?",
+  "Nobody on an I2C bus drives a line high. That is the job of R1 and R2, one per line, each from its line to +5V. SDA goes to SDI and SCL to SCK. U2 needs VIN and GND too: a chip without ground can seem to answer, and then lies.",
+  "Give SDA and SCL a row each. Three things meet there: the pin of the board, the resistor and the pin of the sensor. In the program: beginTransmission, write(reg), endTransmission(false), requestFrom. Check both results. raw = b[0] << 12 | b[1] << 4 | b[2] >> 4, with 32-bit numbers.",
+]
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§13.5.5 Serial Interfaces (I2C)"
+pages = "pp. 884-892"
+
+[[book_refs]]
+book = "Practical Electronics for Inventors, 4th ed. (Scherz, Monk)"
+section = "§12.6.9 Pullup and Pulldown Resistors"
+pages = "p. 779"
+
+[[rules]]
+file = "l7-build-bus-sensor.ino"
+forbid = ["delay(", "Adafruit_"]
+why = "you read its registers yourself, without waiting"
+
+[test_harness]
+file = "board.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 100
+max_component_power_mw = 250
+
+[test_harness.firmware]
+sources = ["l7-build-bus-sensor.ino"]
+arduino = true
+
+[test_harness.nodes]
+SDA = ["U1.SDA", "U2.SDI", "R1"]
+SCL = ["U1.SCL", "U2.SCK", "R2"]
+
+[[test_harness.inventory]]
+id = "U1"
+kind = "arduino-uno-r3"
+
+[[test_harness.inventory]]
+id = "U2"
+kind = "adafruit-bme280"
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 4700
+between = ["VCC", "SDA"]
+
+[[test_harness.inventory]]
+id = "R2"
+kind = "resistor"
+value = 4700
+between = ["VCC", "SCL"]
+
+[[test_harness.checks]]
+name = "U1 and U2 share their ground"
+kind = "continuity"
+from = "U2.GND"
+to = "GND"
+
+[[test_harness.checks]]
+name = "U2 gets 5 V"
+kind = "node_voltage"
+node = "U2.VIN"
+min_v = 4.75
+max_v = 5.25
+
+[[test_harness.checks]]
+name = "SDA rests at 5 V"
+kind = "node_voltage"
+node = "SDA"
+min_v = 4.75
+max_v = 5.25
+
+[[test_harness.checks]]
+name = "SCL rests at 5 V"
+kind = "node_voltage"
+node = "SCL"
+min_v = 4.75
+max_v = 5.25
+
+[[test_harness.checks]]
+name = "the chip is found"
+kind = "co_sim_check"
+run_ms = 400
+serial_equals = "id 0x60\n"
+
+[[test_harness.checks]]
+name = "the chip was started: 0x27 in register 0xF4"
+kind = "co_sim_check"
+i2c_register = { address = 119, register = 244, value = 39 }
+
+[[test_harness.checks]]
+name = "the raw temperature is read"
+kind = "co_sim_check"
+run_ms = 250
+serial_equals = "id 0x60\nraw 516424\n"
+
+[[test_harness.checks]]
+name = "a warmer sensor gives another value"
+kind = "co_sim_check"
+clear = true
+set = { part = "U2", prop = "temp_c", value = "30.0" }
+run_ms = 250
+serial_equals = "raw 535584\n"
+
+[[test_harness.checks]]
+name = "an unplugged sensor is reported once"
+kind = "co_sim_check"
+clear = true
+set = { part = "U2", prop = "address", value = "0x76" }
+run_ms = 1000
+serial_equals = "sensor missing\n"
+
+[[test_harness.checks]]
+name = "it is found again and started"
+kind = "co_sim_check"
+clear = true
+set = { part = "U2", prop = "address", value = "0x77" }
+run_ms = 500
+serial_equals = "id 0x60\nraw 535584\n"

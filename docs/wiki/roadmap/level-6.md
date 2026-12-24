@@ -122,12 +122,13 @@ If the handler takes 60 clock cycles, it uses 200 x 60 = 12,000 of 16,000,000 cy
 
 ## Hands-On Exercises
 
-Do them in this order. Level 7 opens when all ten are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. Level 7 opens when all eleven are passed. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l6-register-math`: Calculate register values
 - `l6-gpio-registers`: Switch pins without Arduino
 - `l6-timer-tick`: Build your own millis() (thought to code)
 - `l6-servo-pwm`: Drive a servo with Timer 1
+- `l6-build-pwm-filter`: Build it: turn PWM into a voltage (breadboard build)
 - `l6-pin-interrupt`: Count pulses with an interrupt
 - `l6-ring-buffer`: Write a ring buffer
 - `l6-plan-the-chip`: Blank desk: share out the timers (blank desk)
@@ -140,10 +141,71 @@ lowlvl start l6-register-math
 lowlvl check l6-register-math
 ```
 
+### Breadboard build with firmware
+
+You get a schematic, a kit and an empty breadboard, and you also write the firmware. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. The checker measures the circuit first and then runs your program in **your** circuit. These rules hold for every build:
+
+- A **dot** joins lines. Lines that cross without a dot are not connected.
+- The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.
+- The **Schematic** tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.
+
+#### Build: turn PWM into a voltage
+
+An eye averages a flickering LED. A capacitor does the same with a voltage, and you can calculate it.
+
+![l6-build-pwm-filter: D10 drives R1 and D1; D9 drives the filter R2 and C1](schematics/l6-build-pwm-filter.svg)
+
+**Parts kit and orientation**
+
+| Part | Value | Orientation |
+|---|---|---|
+| U1 | ATmega328P on an Arduino UNO | The dot marks pin 1 of the chip. The board labels its pins: `5V`, `GND` |
+| R1 | 220 Ω (red, red, brown) | None |
+| D1 | Red LED | Anode `A` towards D10 |
+| R2 | 10 kΩ (brown, black, orange) | None |
+| C1 | 10 µF electrolytic | The stripe marks the negative lead: towards GND |
+| Probes | Channels 1 and 2 | On D9 and on V_FILT |
+
+**Your task**
+
+Wire the circuit, then set up Timer 1 with its registers: 10 kHz on both pins, 25 % duty for one second, then 75 %. To watch your sketch run, open the exercise folder in `lowlvl-cli` and flash the simulator with `Ctrl+U`. The [Circuit Simulator guide](wiki:guides/circuit-simulator) shows how to link the two. `lowlvl check` compiles the sketch itself.
+
+```sh
+lowlvl start l6-build-pwm-filter
+lowlvl open l6-build-pwm-filter
+lowlvl check l6-build-pwm-filter
+```
+
+**Before you power on**
+
+- The − rail is joined to the `GND` pin of the board. A common ground is what makes 5 V mean the same on both sides.
+- D9 leads only to R2, not to the LED: its current would pull the level of D9 down.
+- C1 goes from V_FILT to GND, with the stripe on GND.
+- You have calculated `ICR1`, both compare values and V_FILT.
+
+**Expected behavior**
+
+- D9 shows a 10 kHz square wave between 0 V and 5 V.
+- V_FILT settles at 1.25 V, and after one second at 3.75 V. It needs about 0.5 s each time (five time constants).
+- D1 becomes brighter when the duty cycle rises.
+
+**It doesn't do that? Quick bench triage**
+
+- **The frequency is wrong by a factor of 8 or 64:** look at the clock select bits.
+- **It is neither 10 kHz nor a simple fraction of it:** the Arduino core has already set up Timer 1. Did you write the whole register, or only add your bits to the old ones?
+- **V_FILT follows every pulse:** C1 is not between V_FILT and GND.
+
+A real filter leaves a small ripple. Here it is `5 V × D × (1 − D) / (f × R × C)`, less than 1 mV. The simulator calculates with the average of a PWM pin and shows no ripple.
+
+> [!NOTE] A motor instead of an LED
+> A pin can feed an LED, but not a motor or a relay. There the pin only controls a transistor, which switches the ground side of the load. [How an Engineer Thinks](wiki:roadmap/engineering-playbook) explains the transistor, its gate resistor and the diode. lowlvl-sim has no transistor part yet, so this build stays with what it can check.
+
 ## Book References
 
 - *Digital Design and Computer Architecture, RISC-V Edition* (Harris, Harris), online chapter: §9.3.3 digital I/O, pp. 542.e5-542.e9; UART, pp. 542.e23-542.e29; §9.3.6 timers, pp. 542.e29-542.e30; pulse-width modulation, pp. 542.e34-542.e37; §9.3.8 interrupts, pp. 542.e39-542.e43
 - *Practical Electronics for Inventors*, 4th ed. (Scherz, Monk): §13.2 microcontrollers, pp. 844-863; §13.5, pp. 874-892
+- *Introductory Circuit Analysis*, 14th ed. (Boylestad, Olivari): §22.5 R-C Low-Pass Filter, from p. 902. §25.3 Pulse Repetition Rate and Duty Cycle, from p. 1039
+- *Encyclopedia of Electronic Components*, Volume 1 (Platt): Chapter 12 capacitor, low-pass filter, p. 107
 - ATmega328P datasheet (Microchip): chapters I/O-Ports, External Interrupts, 16-bit Timer/Counter1, USART0
 
 The Harris book uses a RISC-V chip. The ideas are the same, but the registers have other names.

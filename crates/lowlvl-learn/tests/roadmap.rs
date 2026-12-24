@@ -7,6 +7,8 @@ use lowlvl_learn::progress::{Progress, Status};
 use lowlvl_learn::student::{Student, Verdict, verify_solution};
 use lowlvl_learn::tools::Toolbox;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn checkout() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -149,13 +151,41 @@ fn every_solution_passes_and_no_starter_does() {
     let cat = Catalog::from_checkout(&root).unwrap();
     assert!(!cat.exercises.is_empty());
     let tools = Toolbox::detect();
-    let mut broken = Vec::new();
+    // independent of each other, so a few threads share the list
+    let next = AtomicUsize::new(0);
+    let broken = Mutex::new(Vec::new());
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| {
+                while let Some(e) = cat.exercises.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    if let Verdict::Broken(why) =
+                        verify_solution(&cat, &tools, e, &root.join("learn/solutions"))
+                    {
+                        broken.lock().unwrap().push(format!("{}: {why}", e.id));
+                    }
+                }
+            });
+        }
+    });
+    let broken = broken.into_inner().unwrap();
+    assert!(broken.is_empty(), "{}", broken.join("\n\n"));
+}
+
+/// Without any compiler an exercise is skipped, never reported as broken.
+#[test]
+fn a_missing_compiler_is_not_a_broken_solution() {
+    let root = checkout();
+    let cat = Catalog::from_checkout(&root).unwrap();
+    let tools = Toolbox::default();
+    let solutions = root.join("learn/solutions");
+    let mut skipped = 0;
     for e in &cat.exercises {
-        if let Verdict::Broken(why) =
-            verify_solution(&cat, &tools, e, &root.join("learn/solutions"))
-        {
-            broken.push(format!("{}: {why}", e.id));
+        match verify_solution(&cat, &tools, e, &solutions) {
+            Verdict::Broken(why) => panic!("{}: {why}", e.id),
+            Verdict::Skipped(_) => skipped += 1,
+            Verdict::Ok => {}
         }
     }
-    assert!(broken.is_empty(), "{}", broken.join("\n\n"));
+    assert!(skipped > 0, "the empty toolbox still found a compiler");
 }

@@ -61,12 +61,33 @@ tests = ["test_parity.c"]
 |---|---|---|
 | `measurement`, `datasheet` | Numbers with units, or short text | `l1-ohms-law`, `l2-datasheet-limits` |
 | `circuit-sim` | A netlist (`.cir`) or a lowlvl-sim circuit (`.lsim`) | `l1-voltage-divider`, `l1-first-circuit` |
+| `circuit-build` | A schematic wired on a breadboard (`.lsim`): safety, parts, measurements. Never the layout | `l1-build-led`, `l2-build-rc-step` |
+| `co-sim-build` | The same, with the student's firmware running in that circuit | `l5-build-arduino-io` |
 | `host-c`, `host-cpp` | A test program on the computer, with sanitizers | `l3-parity`, `l6-ring-buffer` |
 | `firmware-sim` | Firmware on a simulated ATmega328P or RV32I | `l5-button-led`, `l8-sum-array` |
 
 A spelling mistake in a key is an error. All fields are in
 [`crates/lowlvl-learn/src/manifest.rs`](../crates/lowlvl-learn/src/manifest.rs)
 and `crates/lowlvl-learn/src/verify/`.
+
+### Breadboard builds
+
+`circuit-build` and `co-sim-build` grade what a circuit does. No key names a
+hole or a position. The checker matches the parts of `inventory` to the circuit
+by kind, value and connections, so equal parts are interchangeable.
+
+- `[test_harness.safety]` runs first, in every position of the switches. After a
+  short circuit nothing else is measured.
+- `[test_harness.nodes]` names a test point by the parts that meet there:
+  `V_OUT = ["R1", "R2"]`. `VCC`, `3V3` and `GND` always exist.
+- Use `between` for a part only if its place matters electrically, such as a
+  pull-up. In a series circuit the order is free.
+- Checks: `component_current`, `component_voltage`, `node_voltage`,
+  `continuity`, `button_transition`, `rc_time_constant`, `waveform_check`, and
+  `co_sim_check` for steps with the firmware running.
+
+The schematic is `docs/wiki/assets/schematics/<id>.svg`. Draw it with
+`currentColor`, so that it follows the theme, and put a dot on every joint.
 
 ## What makes a good exercise
 

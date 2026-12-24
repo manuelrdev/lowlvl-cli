@@ -1,0 +1,143 @@
+id = "l6-build-pwm-filter"
+title = "Build it: turn PWM into a voltage"
+level = 6
+order = 35
+category = "microcontrollers"
+mode = "co-sim-build"
+starter_files = ["board.lsim", "l6-build-pwm-filter.ino"]
+problem = """
+One timer drives two loads: an LED that only looks dimmed, and a filter that
+turns the same pulses into a real voltage.
+
+    D10 (OC1B)  ->  R1 220 ohm  ->  TP1  ->  D1 red LED  ->  GND
+    D9  (OC1A)  ->  R2 10 kohm  ->  V_FILT  ->  C1 10 uF  ->  GND
+
+Open the circuit with `lowlvl open l6-build-pwm-filter` and wire it from the schematic on the level's
+wiki page. Then write the program in l6-build-pwm-filter.ino. `lowlvl check` first measures the
+circuit without a program, then compiles your sketch and runs it in **your**
+circuit. The layout does not matter.
+
+The program sets up Timer 1 with its registers, without `analogWrite()`:
+
+- 10 kHz on D9 and D10, fast PWM with ICR1 as TOP (mode 14), no prescaler
+- 25 % duty for the first second, then 75 %
+
+`setup()` is given. Write `pwm_begin()` and `pwm_duty()`. Before you run it,
+calculate TOP, the two compare values, V_FILT for both duty cycles and the time
+constant of R2 and C1. The test expects V_FILT within 4 %.
+
+Put one scope probe on D9 and one on V_FILT.
+"""
+references = [
+  "ATmega328P datasheet: chapter 16-bit Timer/Counter1 with PWM",
+]
+hints = [
+  "Trace two loops, one per timer channel. They share only GND. C1 stores charge between the pulses, so V_FILT follows the average of the signal: supply voltage times duty cycle.",
+  "D9 and D10 are PB1 and PB2, and both have to be outputs. Do not put the LED on D9: its current would pull that pin's HIGH level down, and V_FILT with it. On a real board, the stripe of C1 belongs on GND. The timer counts from 0 to TOP, so one period is TOP + 1 clocks.",
+  "V_FILT is the row of R2 and C1, and nothing else but a probe belongs there. In the program: ICR1 = 16 MHz / 10 kHz - 1. TCCR1A gets COM1A1, COM1B1 and WGM11; TCCR1B gets WGM13, WGM12 and CS10. Assign them with `=`. OCR1A and OCR1B set the width.",
+]
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§25.3 Pulse Repetition Rate and Duty Cycle"
+pages = "from p. 1039"
+
+[[book_refs]]
+book = "Introductory Circuit Analysis, 14th ed. (Boylestad, Olivari)"
+section = "§22.5 R-C Low-Pass Filter"
+pages = "from p. 902"
+
+[[book_refs]]
+book = "Encyclopedia of Electronic Components, Volume 1 (Platt)"
+section = "Chapter 12 capacitor, Low-Pass Filter"
+pages = "p. 107"
+
+[[rules]]
+file = "l6-build-pwm-filter.ino"
+forbid = ["analogWrite("]
+require = ["ICR1", "TCCR1A", "TCCR1B"]
+why = "you set up Timer 1 yourself"
+
+[test_harness]
+file = "board.lsim"
+
+[test_harness.safety]
+forbid_rail_short = true
+max_supply_current_ma = 100
+max_component_power_mw = 250
+
+[test_harness.firmware]
+sources = ["l6-build-pwm-filter.ino"]
+arduino = true
+
+[test_harness.nodes]
+TP1 = ["R1", "D1"]
+V_FILT = ["R2", "C1"]
+
+[[test_harness.inventory]]
+id = "U1"
+kind = "arduino-uno-r3"
+
+[[test_harness.inventory]]
+id = "R1"
+kind = "resistor"
+value = 220
+
+[[test_harness.inventory]]
+id = "D1"
+kind = "led"
+
+[[test_harness.inventory]]
+id = "R2"
+kind = "resistor"
+value = 10000
+between = ["U1.D9", "V_FILT"]
+
+[[test_harness.inventory]]
+id = "C1"
+kind = "capacitor"
+value = 1e-05
+between = ["V_FILT", "GND"]
+
+[[test_harness.checks]]
+name = "D9 is a 10 kHz signal with 25 % duty"
+kind = "waveform_check"
+node = "U1.D9"
+run_ms = 20
+hz = 10000
+duty = 25
+vpp = 5.0
+tolerance = 0.02
+
+[[test_harness.checks]]
+name = "D1 gets a quarter of its full current"
+kind = "co_sim_check"
+current = { at = "D1", min = 2.6, max = 3.6 }
+
+[[test_harness.checks]]
+name = "V_FILT settles at a quarter of 5 V"
+kind = "co_sim_check"
+run_ms = 780
+node = { at = "V_FILT", min = 1.2, max = 1.3 }
+
+[[test_harness.checks]]
+name = "D1 gets three quarters after one second"
+kind = "co_sim_check"
+run_ms = 400
+current = { at = "D1", min = 8.4, max = 10.2 }
+
+[[test_harness.checks]]
+name = "V_FILT settles at three quarters of 5 V"
+kind = "co_sim_check"
+run_ms = 700
+node = { at = "V_FILT", min = 3.6, max = 3.9 }
+
+[[test_harness.checks]]
+name = "D9 is still at 10 kHz, now with 75 % duty"
+kind = "waveform_check"
+node = "U1.D9"
+run_ms = 20
+hz = 10000
+duty = 75
+vpp = 5.0
+tolerance = 0.02

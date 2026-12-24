@@ -184,6 +184,7 @@
 <li><a href="../../using/keybindings/">Keybindings</a></li>
 <li><a href="../../using/themes/">Themes &amp; Live Preview</a></li>
 <li><a href="../../using/preferences/">Workspace Preferences</a></li>
+<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 </ul></details>
 </li>
 <li>
@@ -200,15 +201,14 @@
 <li><a href="../../packages/modules/">Library &amp; Package Manager</a></li>
 <li><a href="../../packages/creating-packages/">Create a Local Package</a></li>
 <li><a href="../../features/storage-cleanup/">My Boards &amp; Storage Cleanup</a></li>
-<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 <li>
 <details class="group" data-group="diagnostics & benchmarks"><summary>Diagnostics &amp; Benchmarks</summary><ul>
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
-<li><a href="../../using/sdk-errors/">Editor, clangd LSP &amp; Error UI</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
+<li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
+<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -310,12 +310,13 @@ data     .   .   A   B   C   .   .   .
 <li><code translate="no">_delay_ms()</code> needs the right <code translate="no">F_CPU</code> and optimization switched on.</li>
 </ul>
 <h2 id="hands-on-exercises">Hands-On Exercises<a class="anchor" href="#hands-on-exercises" aria-label="Link to this section" translate="no">#</a></h2>
-<p>Do them in this order. Level 7 opens when all ten are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#five-kinds-of-exercises">kind of exercise</a>.</p>
+<p>Do them in this order. Level 7 opens when all eleven are passed. The words in brackets name the <a href="../../roadmap/engineering-playbook/#six-kinds-of-exercises">kind of exercise</a>.</p>
 <ul>
 <li><code translate="no">l6-register-math</code>: Calculate register values</li>
 <li><code translate="no">l6-gpio-registers</code>: Switch pins without Arduino</li>
 <li><code translate="no">l6-timer-tick</code>: Build your own millis() (thought to code)</li>
 <li><code translate="no">l6-servo-pwm</code>: Drive a servo with Timer 1</li>
+<li><code translate="no">l6-build-pwm-filter</code>: Build it: turn PWM into a voltage (breadboard build)</li>
 <li><code translate="no">l6-pin-interrupt</code>: Count pulses with an interrupt</li>
 <li><code translate="no">l6-ring-buffer</code>: Write a ring buffer</li>
 <li><code translate="no">l6-plan-the-chip</code>: Blank desk: share out the timers (blank desk)</li>
@@ -325,10 +326,101 @@ data     .   .   A   B   C   .   .   .
 </ul>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l6-register-math
 lowlvl check l6-register-math</code></pre></div>
+<h3 id="breadboard-build-with-firmware">Breadboard build with firmware<a class="anchor" href="#breadboard-build-with-firmware" aria-label="Link to this section" translate="no">#</a></h3>
+<p>You get a schematic, a kit and an empty breadboard, and you also write the firmware. Every layout that is electrically right passes: the checker reads nets, voltages and currents, never the holes. The checker measures the circuit first and then runs your program in <strong>your</strong> circuit. These rules hold for every build:</p>
+<ul>
+<li>A <strong>dot</strong> joins lines. Lines that cross without a dot are not connected.</li>
+<li>The drawing shows what is joined, not where it sits. Decide yourself which row becomes which net.</li>
+<li>The <strong>Schematic</strong> tab of lowlvl-sim draws what you have really wired. Compare it with the drawing here.</li>
+</ul>
+<h4 id="build-turn-pwm-into-a-voltage">Build: turn PWM into a voltage<a class="anchor" href="#build-turn-pwm-into-a-voltage" aria-label="Link to this section" translate="no">#</a></h4>
+<p>An eye averages a flickering LED. A capacitor does the same with a voltage, and you can calculate it.</p>
+<figure class="schematic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 475 430" width="475" role="img" aria-label="Schematic: U1, an ATmega328P board. Pin D10, OC1B, leads through R1 220 ohm and test point TP1 to the red LED D1 and to ground. Pin D9, OC1A, leads through R2 10 kiloohm to the node V_FILT. C1 10 microfarad goes from V_FILT, its plus side, to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <rect x="45" y="70" width="105" height="260" rx="3"/>
+  <text fill="currentColor" stroke="none" x="97.5" y="44" text-anchor="middle" font-weight="700">U1</text>
+  <text fill="currentColor" stroke="none" x="97.5" y="62" text-anchor="middle" font-size="14">ATmega328P</text>
+  <circle cx="57" cy="82" r="3" fill="currentColor" stroke="none"/>
+  <text fill="currentColor" stroke="none" x="142" y="115" text-anchor="end" font-size="14">D10</text>
+  <path d="M150 110 L160 110"/>
+  <text fill="currentColor" stroke="none" x="142" y="285" text-anchor="end" font-size="14">D9</text>
+  <path d="M150 280 L160 280"/>
+  <path d="M82 330 L82 340"/>
+  <path d="M82 340 v10 M68 350 h28 M73 356 h18 M78 362 h8"/>
+  <text fill="currentColor" stroke="none" x="82" y="322" text-anchor="middle" font-size="14">GND</text>
+  <path d="M45 110 L23 110 L23 96"/>
+  <path d="M23 96 v-14 M10 82 h26"/>
+  <text fill="currentColor" stroke="none" x="23" y="74" text-anchor="middle" font-weight="700">+5V</text>
+  <text fill="currentColor" stroke="none" x="53" y="115" font-size="14">5V</text>
+  <text fill="currentColor" stroke="none" x="142" y="132" text-anchor="end" font-size="12">OC1B</text>
+  <text fill="currentColor" stroke="none" x="142" y="302" text-anchor="end" font-size="12">OC1A</text>
+  <path d="M155 110 L165 110"/>
+  <path d="M165 110 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="205" y="76" text-anchor="middle" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="205" y="93" text-anchor="middle">220 Ω</text>
+  <path d="M245 110 L270 110 L270 130"/>
+  <circle cx="270" cy="110" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M270 110 L295 110"/>
+  <circle cx="300" cy="110" r="5"/>
+  <text fill="currentColor" stroke="none" x="312" y="115" font-weight="700" class="tp">TP1</text>
+  <path d="M270 130 v28 M256 158 h28 l-14 24 z M256 182 h28 M270 182 v28"/>
+  <path d="M250 162 l-16 -10 m0 7 v-7 h7 M250 175 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="294" y="165" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="294" y="184">Red LED</text>
+  <text fill="currentColor" stroke="none" x="278" y="148" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="278" y="202" font-size="13">K</text>
+  <path d="M270 210 v10 M256 220 h28 M261 226 h18 M266 232 h8"/>
+  <path d="M155 280 L180 280"/>
+  <path d="M180 280 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="220" y="246" text-anchor="middle" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="220" y="263" text-anchor="middle">10 kΩ</text>
+  <path d="M260 280 L320 280 L320 300"/>
+  <circle cx="320" cy="280" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M320 280 L345 280"/>
+  <circle cx="350" cy="280" r="5"/>
+  <text fill="currentColor" stroke="none" x="362" y="285" font-weight="700" class="tp">V_FILT</text>
+  <path d="M320 300 v36 M304 336 h32 M304 348 q16 -8 32 0 M320 344 v36"/>
+  <text fill="currentColor" stroke="none" x="306" y="328" text-anchor="middle" font-size="16">+</text>
+  <text fill="currentColor" stroke="none" x="344" y="335" font-weight="700">C1</text>
+  <text fill="currentColor" stroke="none" x="344" y="354">10 µF</text>
+  <path d="M320 380 v10 M306 390 h28 M311 396 h18 M316 402 h8"/>
+  </g>
+</svg><figcaption>l6-build-pwm-filter: D10 drives R1 and D1; D9 drives the filter R2 and C1. <a href="../../assets/schematics/l6-build-pwm-filter.svg">Open the drawing alone</a></figcaption></figure>
+<p><strong>Parts kit and orientation</strong></p>
+<div class="table"><table><thead><tr><th>Part</th><th>Value</th><th>Orientation</th></tr></thead><tbody><tr><td>U1</td><td>ATmega328P on an Arduino UNO</td><td>The dot marks pin 1 of the chip. The board labels its pins: <code translate="no">5V</code>, <code translate="no">GND</code></td></tr><tr><td>R1</td><td>220 Ω (red, red, brown)</td><td>None</td></tr><tr><td>D1</td><td>Red LED</td><td>Anode <code translate="no">A</code> towards D10</td></tr><tr><td>R2</td><td>10 kΩ (brown, black, orange)</td><td>None</td></tr><tr><td>C1</td><td>10 µF electrolytic</td><td>The stripe marks the negative lead: towards GND</td></tr><tr><td>Probes</td><td>Channels 1 and 2</td><td>On D9 and on V_FILT</td></tr></tbody></table></div>
+<p><strong>Your task</strong></p>
+<p>Wire the circuit, then set up Timer 1 with its registers: 10 kHz on both pins, 25 % duty for one second, then 75 %. To watch your sketch run, open the exercise folder in <code translate="no">lowlvl-cli</code> and flash the simulator with <code translate="no">Ctrl+U</code>. The <a href="../../guides/circuit-simulator/">Circuit Simulator guide</a> shows how to link the two. <code translate="no">lowlvl check</code> compiles the sketch itself.</p>
+<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">lowlvl start l6-build-pwm-filter
+lowlvl open l6-build-pwm-filter
+lowlvl check l6-build-pwm-filter</code></pre></div>
+<p><strong>Before you power on</strong></p>
+<ul>
+<li>The − rail is joined to the <code translate="no">GND</code> pin of the board. A common ground is what makes 5 V mean the same on both sides.</li>
+<li>D9 leads only to R2, not to the LED: its current would pull the level of D9 down.</li>
+<li>C1 goes from V_FILT to GND, with the stripe on GND.</li>
+<li>You have calculated <code translate="no">ICR1</code>, both compare values and V_FILT.</li>
+</ul>
+<p><strong>Expected behavior</strong></p>
+<ul>
+<li>D9 shows a 10 kHz square wave between 0 V and 5 V.</li>
+<li>V_FILT settles at 1.25 V, and after one second at 3.75 V. It needs about 0.5 s each time (five time constants).</li>
+<li>D1 becomes brighter when the duty cycle rises.</li>
+</ul>
+<p><strong>It doesn't do that? Quick bench triage</strong></p>
+<ul>
+<li><strong>The frequency is wrong by a factor of 8 or 64:</strong> look at the clock select bits.</li>
+<li><strong>It is neither 10 kHz nor a simple fraction of it:</strong> the Arduino core has already set up Timer 1. Did you write the whole register, or only add your bits to the old ones?</li>
+<li><strong>V_FILT follows every pulse:</strong> C1 is not between V_FILT and GND.</li>
+</ul>
+<p>A real filter leaves a small ripple. Here it is <code translate="no">5 V × D × (1 − D) / (f × R × C)</code>, less than 1 mV. The simulator calculates with the average of a PWM pin and shows no ripple.</p>
+<aside class="callout note"><p class="callout-title"><span class="ic" aria-hidden="true">i</span>A motor instead of an LED</p><p>A pin can feed an LED, but not a motor or a relay. There the pin only controls a transistor, which switches the ground side of the load. <a href="../../roadmap/engineering-playbook/">How an Engineer Thinks</a> explains the transistor, its gate resistor and the diode. lowlvl-sim has no transistor part yet, so this build stays with what it can check.</p></aside>
 <h2 id="book-references">Book References<a class="anchor" href="#book-references" aria-label="Link to this section" translate="no">#</a></h2>
 <ul>
 <li><em>Digital Design and Computer Architecture, RISC-V Edition</em> (Harris, Harris), online chapter: §9.3.3 digital I/O, pp. 542.e5-542.e9; UART, pp. 542.e23-542.e29; §9.3.6 timers, pp. 542.e29-542.e30; pulse-width modulation, pp. 542.e34-542.e37; §9.3.8 interrupts, pp. 542.e39-542.e43</li>
 <li><em>Practical Electronics for Inventors</em>, 4th ed. (Scherz, Monk): §13.2 microcontrollers, pp. 844-863; §13.5, pp. 874-892</li>
+<li><em>Introductory Circuit Analysis</em>, 14th ed. (Boylestad, Olivari): §22.5 R-C Low-Pass Filter, from p. 902. §25.3 Pulse Repetition Rate and Duty Cycle, from p. 1039</li>
+<li><em>Encyclopedia of Electronic Components</em>, Volume 1 (Platt): Chapter 12 capacitor, low-pass filter, p. 107</li>
 <li>ATmega328P datasheet (Microchip): chapters I/O-Ports, External Interrupts, 16-bit Timer/Counter1, USART0</li>
 </ul>
 <p>The Harris book uses a RISC-V chip. The ideas are the same, but the registers have other names.</p>
@@ -336,7 +428,7 @@ lowlvl check l6-register-math</code></pre></div>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../roadmap/level-5/"><span>← Previous</span><b>Level 5: Arduino &amp; Rapid Prototyping</b></a><a class="next" href="../../roadmap/level-7/"><span>Next →</span><b>Level 7: Serial Buses &amp; Sensor Drivers</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#registers-instead-of-functions">Registers instead of functions</a></li><li class="l3"><a href="#timers">Timers</a></li><li class="l3"><a href="#interrupts">Interrupts</a></li><li class="l3"><a href="#sharing-data-with-a-handler">Sharing data with a handler</a></li><li class="l3"><a href="#the-ring-buffer">The ring buffer</a></li><li class="l3"><a href="#share-out-the-hardware-first">Share out the hardware first</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul lang="en" translate="no"><li class="l2"><a href="#prerequisites-unlock-requirement">Prerequisites &amp; Unlock Requirement</a></li><li class="l2"><a href="#core-concept">Core Concept</a></li><li class="l3"><a href="#registers-instead-of-functions">Registers instead of functions</a></li><li class="l3"><a href="#timers">Timers</a></li><li class="l3"><a href="#interrupts">Interrupts</a></li><li class="l3"><a href="#sharing-data-with-a-handler">Sharing data with a handler</a></li><li class="l3"><a href="#the-ring-buffer">The ring buffer</a></li><li class="l3"><a href="#share-out-the-hardware-first">Share out the hardware first</a></li><li class="l2"><a href="#worked-example">Worked Example</a></li><li class="l2"><a href="#common-pitfalls-safety-notes">Common Pitfalls &amp; Safety Notes</a></li><li class="l2"><a href="#hands-on-exercises">Hands-On Exercises</a></li><li class="l3"><a href="#breadboard-build-with-firmware">Breadboard build with firmware</a></li><li class="l2"><a href="#book-references">Book References</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <a href="https://github.com/manuelrdev/lowlvl-cli/edit/main/docs/wiki/roadmap/level-6.md" rel="noopener">Edit page on GitHub</a>

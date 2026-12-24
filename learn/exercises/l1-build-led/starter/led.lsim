@@ -1,0 +1,64 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "Build an LED circuit",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "dc-supply",
+   "x": 40,
+   "y": 12,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "volts": "5.0"
+   }
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 4,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "220"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "led",
+   "x": 14,
+   "y": 34,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "color": "red"
+   }
+  }
+ ],
+ "wires": [],
+ "notes": [
+  {
+   "uid": 5,
+   "x": 4,
+   "y": 1,
+   "w": 30,
+   "h": 4,
+   "text": "Build the schematic of l1-build-led with these parts. Power off while you wire: press Run last."
+  }
+ ],
+ "next_uid": 6
+}

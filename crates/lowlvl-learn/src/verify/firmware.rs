@@ -225,6 +225,22 @@ pub fn run(ctx: &Context, h: &Harness) -> Result<Vec<Check>, Error> {
     }
 }
 
+/// Build a student's ATmega328P program; the .elf file.
+pub fn compile_avr(ctx: &Context, sources: &[String], arduino: bool) -> Result<Vec<u8>, Error> {
+    let h = Harness {
+        target: Target::Atmega328p,
+        arduino,
+        sources: sources.to_vec(),
+        tests: Vec::new(),
+        linker_script: None,
+        cflags: Vec::new(),
+        circuit: None,
+        bme280_spi_cs: None,
+        step: Vec::new(),
+    };
+    std::fs::read(build(ctx, &h)?).map_err(|e| Error::Exercise(e.to_string()))
+}
+
 // ------------------------------------------------------------------- build
 
 const AVR: &[&str] = &["-mmcu=atmega328p", "-DF_CPU=16000000UL"];

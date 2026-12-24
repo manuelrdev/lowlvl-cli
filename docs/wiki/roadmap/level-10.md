@@ -96,7 +96,7 @@ Do this calculation for every buffer. A buffer that is only just large enough fa
 
 ## Hands-On Exercises
 
-Do them in this order. All seven together are the end of the roadmap. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#five-kinds-of-exercises).
+Do them in this order. All seven together are the end of the roadmap. The words in brackets name the [kind of exercise](wiki:roadmap/engineering-playbook#six-kinds-of-exercises).
 
 - `l10-plan`: Plan the budget (blank desk)
 - `l10-blank-desk`: Blank desk: design the whole product (blank desk)

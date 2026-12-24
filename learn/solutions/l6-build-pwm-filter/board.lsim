@@ -1,0 +1,193 @@
+{
+ "format": "lowlvl-sim/1",
+ "name": "PWM filter",
+ "parts": [
+  {
+   "uid": 1,
+   "part": "breadboard-400",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 2,
+   "part": "arduino-uno-r3",
+   "x": 40,
+   "y": 8,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {}
+  },
+  {
+   "uid": 3,
+   "part": "resistor",
+   "x": 7,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "220"
+   }
+  },
+  {
+   "uid": 5,
+   "part": "led",
+   "x": 13,
+   "y": 17,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "color": "red"
+   }
+  },
+  {
+   "uid": 4,
+   "part": "resistor",
+   "x": 20,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "ohms": "10000"
+   }
+  },
+  {
+   "uid": 6,
+   "part": "capacitor",
+   "x": 24,
+   "y": 16,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "farads": "0.00001"
+   }
+  },
+  {
+   "uid": 7,
+   "part": "scope-probe",
+   "x": 20,
+   "y": 15,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "channel": "1"
+   }
+  },
+  {
+   "uid": 8,
+   "part": "scope-probe",
+   "x": 24,
+   "y": 15,
+   "rot": 0,
+   "flip": false,
+   "locked": false,
+   "props": {
+    "channel": "2"
+   }
+  }
+ ],
+ "wires": [
+  {
+   "uid": 9,
+   "a": {
+    "uid": 2,
+    "pin": "GND2"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN25"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 10,
+   "a": {
+    "uid": 1,
+    "pin": "TN25"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "BN24"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 11,
+   "a": {
+    "uid": 2,
+    "pin": "D10"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J5"
+   },
+   "bends": [],
+   "color": "Orange"
+  },
+  {
+   "uid": 12,
+   "a": {
+    "uid": 1,
+    "pin": "H9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "H12"
+   },
+   "bends": [],
+   "color": "Orange"
+  },
+  {
+   "uid": 13,
+   "a": {
+    "uid": 1,
+    "pin": "G11"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "TN9"
+   },
+   "bends": [],
+   "color": "Black"
+  },
+  {
+   "uid": 14,
+   "a": {
+    "uid": 2,
+    "pin": "D9"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "J18"
+   },
+   "bends": [],
+   "color": "Yellow"
+  },
+  {
+   "uid": 15,
+   "a": {
+    "uid": 1,
+    "pin": "G24"
+   },
+   "b": {
+    "uid": 1,
+    "pin": "TN20"
+   },
+   "bends": [],
+   "color": "Black"
+  }
+ ],
+ "notes": [],
+ "next_uid": 16
+}

@@ -404,8 +404,11 @@ fn terminal_text(md: &str, st: Style) -> String {
             out.push_str(&format!("    {line}\n"));
             continue;
         }
-        // a terminal shows no pictures
-        if line.starts_with("![") {
+        // a terminal shows no pictures, but a schematic should not go missing
+        if let Some(picture) = line.strip_prefix("![") {
+            if let Some((caption, _)) = picture.split_once("](schematics/") {
+                out.push_str(&format!("[Schematic on the wiki page] {caption}\n"));
+            }
             continue;
         }
         let heading = line.trim_start_matches('#');

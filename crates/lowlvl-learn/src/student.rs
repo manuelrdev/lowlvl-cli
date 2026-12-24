@@ -258,9 +258,9 @@ pub fn verify_solution(
             return Err(format!("{} has no solution files", from.display()));
         }
         match verify::run(catalog, tools, e, &dir_path) {
-            Err(Error::Student(m) | Error::Exercise(m) | Error::MissingTool(m)) => {
-                Err(format!("the solution fails: {m}"))
-            }
+            // a build is wired right before its firmware needs a compiler
+            Err(Error::MissingTool(t)) => Ok(Some(t)),
+            Err(Error::Student(m) | Error::Exercise(m)) => Err(format!("the solution fails: {m}")),
             Ok(checks) => {
                 let bad: Vec<String> = checks
                     .iter()
