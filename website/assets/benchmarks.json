@@ -249,44 +249,44 @@
   },
   "releases": {
     "macos-arm64": {
-      "name": "lowlvl-cli-1.6.0-aarch64-apple-darwin.tar.gz",
-      "version": "1.6.0",
-      "digest": "0bf623c02a0c61d1dad10ce66d1b2222d4be45b8b0cee97346dbb6a74c253353",
+      "name": "lowlvl-cli-1.6.1-aarch64-apple-darwin.tar.gz",
+      "version": "1.6.1",
+      "digest": "4bc090dea7409467e398400c5b688a0da89f4425fbe1b725474c0a53c71d2739",
       "target": "aarch64-apple-darwin",
-      "size": 5983322,
-      "binary_bytes": 12157904
+      "size": 5985325,
+      "binary_bytes": 12174480
     },
     "macos-x64": {
-      "name": "lowlvl-cli-1.6.0-x86_64-apple-darwin.tar.gz",
-      "version": "1.6.0",
-      "digest": "43161a291c806c9e6404b7c5eabf63d5c98407e89c8c60c998a6ec82bc40ae2e",
+      "name": "lowlvl-cli-1.6.1-x86_64-apple-darwin.tar.gz",
+      "version": "1.6.1",
+      "digest": "809000e5a3017f6344b9002055e0e37d61a4440070b34370cdb1aa26d2749343",
       "target": "x86_64-apple-darwin",
-      "size": 6476320,
-      "binary_bytes": 14178544
+      "size": 6479379,
+      "binary_bytes": 14186840
     },
     "linux-x64": {
-      "name": "lowlvl-cli-1.6.0-x86_64-unknown-linux-musl.tar.gz",
-      "version": "1.6.0",
-      "digest": "da0af6369c5e28ce9ed3039d3c1c8d252d2198c353f7397cd1f3c08ba7f10690",
+      "name": "lowlvl-cli-1.6.1-x86_64-unknown-linux-musl.tar.gz",
+      "version": "1.6.1",
+      "digest": "0ba1bf4091ee7646592eabfe2e1fec81f7b509dc16d8532ac5a5fb27d216a6c4",
       "target": "x86_64-unknown-linux-musl",
-      "size": 6591593,
-      "binary_bytes": 14919688
+      "size": 6595097,
+      "binary_bytes": 14927880
     },
     "linux-arm64": {
-      "name": "lowlvl-cli-1.6.0-aarch64-unknown-linux-musl.tar.gz",
-      "version": "1.6.0",
-      "digest": "998eba63c198a461d9bc64adfd3d87d98114a716a682adb394aefa73ed0480a4",
+      "name": "lowlvl-cli-1.6.1-aarch64-unknown-linux-musl.tar.gz",
+      "version": "1.6.1",
+      "digest": "5e1d3efd43308ef5b66d35ef86c558f6214d03baf97b1cff9e5cd752e081dd46",
       "target": "aarch64-unknown-linux-musl",
-      "size": 5992244,
+      "size": 5994839,
       "binary_bytes": 11810280
     },
     "windows-x64": {
-      "name": "lowlvl-cli-1.6.0-x86_64-pc-windows-msvc.zip",
-      "version": "1.6.0",
-      "digest": "95668d0753c35d3e60c818030b355dae2c477a351b44258310effdc576dbe103",
+      "name": "lowlvl-cli-1.6.1-x86_64-pc-windows-msvc.zip",
+      "version": "1.6.1",
+      "digest": "01156d97233d67a72b6264b6a2f7e4139c97833474d3a86a020c0e9c78f45208",
       "target": "x86_64-pc-windows-msvc",
-      "size": 6283216,
-      "binary_bytes": 15716864
+      "size": 6286906,
+      "binary_bytes": 15721984
     }
   },
   "arduino": {
