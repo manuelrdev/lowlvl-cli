@@ -7,6 +7,12 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Debugging with LLDB no longer ends at random on Step Over, Step Into, Step Out or Continue. `lldb-dap` could crash when the panel still asked for registers or variables while the program was already running again. lowlvl-cli now asks only while the program is paused.
+- When several threads stop together, the debugger stays with the thread that you are stepping. It used to jump to the last one.
+- If the debugger itself fails, the output now says so. On Windows it also names a missing DLL, which is usually Python's.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added

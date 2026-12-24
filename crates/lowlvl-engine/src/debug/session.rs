@@ -89,15 +89,9 @@ pub fn start(
                 .spawn_piped_all()
                 .map_err(|e| e.to_string())?;
             let d = Dap {
-                events,
-                stdin: None,
-                seq: 0,
-                pending: HashMap::new(),
                 bps,
                 watches: launch.watches,
-                thread: None,
-                frames: Vec::new(),
-                frame: 0,
+                ..Dap::new(events)
             };
             tokio::spawn(async move {
                 d.run(child, rx, &program, &cwd, &args).await;
@@ -514,7 +508,7 @@ fn mi_frame(f: &Value, fallback: u32) -> Frame {
 
 // ---- DAP (lldb-dap) ---------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 enum DPend {
     Init,
     Launch,
@@ -523,14 +517,56 @@ enum DPend {
     Scopes,
     Vars(&'static str),
     Watch(usize),
+    /// Continue or a step.
+    Resume,
     Other,
 }
 
+/// Why lldb-dap ended although nobody asked it to.
+fn failure(ready: bool, code: Option<i32>) -> String {
+    /// Windows: `STATUS_DLL_NOT_FOUND`
+    const NO_DLL: i32 = 0xC000_0135_u32 as i32;
+    if ready {
+        return "the debugger (lldb-dap) stopped unexpectedly; start debugging again".into();
+    }
+    match code {
+        Some(NO_DLL) => "lldb-dap cannot start because a DLL is missing. LLVM for Windows needs the Python version it was built with, in PATH. Install that version, or GDB.".into(),
+        Some(c) => format!("lldb-dap cannot start (exit code {c})"),
+        None => "lldb-dap cannot start".into(),
+    }
+}
+
+impl DPend {
+    /// Asks about the paused program.
+    fn inspects(&self) -> bool {
+        matches!(
+            self,
+            DPend::Stack | DPend::Scopes | DPend::Vars(_) | DPend::Watch(_)
+        )
+    }
+}
+
+/// `lldb-dap` keeps one table of variables without a lock: one thread reads it
+/// for our requests, another clears it when the program resumes. A request that
+/// arrives while the program runs can crash it. So the program is inspected
+/// only while it is `paused`, and answers from an earlier stop lead to nothing.
 struct Dap {
     events: UnboundedSender<DebugEvent>,
     stdin: Option<tokio::process::ChildStdin>,
     seq: i64,
-    pending: HashMap<i64, DPend>,
+    /// Each request with the stop it belongs to.
+    pending: HashMap<i64, (u64, DPend)>,
+    paused: bool,
+    /// Counts stops and resumes.
+    stop: u64,
+    /// A resume was sent, and nothing has confirmed it yet.
+    resuming: bool,
+    /// This version sends `continued` events (LLVM 21 and newer do).
+    confirms: bool,
+    /// The debugger has answered.
+    ready: bool,
+    /// The user has ended the session, or the program has ended.
+    ending: bool,
     bps: BTreeMap<PathBuf, Vec<u32>>,
     watches: Vec<String>,
     thread: Option<i64>,
@@ -539,6 +575,26 @@ struct Dap {
 }
 
 impl Dap {
+    fn new(events: UnboundedSender<DebugEvent>) -> Self {
+        Self {
+            events,
+            stdin: None,
+            seq: 0,
+            pending: HashMap::new(),
+            paused: false,
+            stop: 0,
+            resuming: false,
+            confirms: false,
+            ready: false,
+            ending: false,
+            bps: BTreeMap::new(),
+            watches: Vec::new(),
+            thread: None,
+            frames: Vec::new(),
+            frame: 0,
+        }
+    }
+
     fn emit(&self, e: DebugEvent) {
         let _ = self.events.send(e);
     }
@@ -550,8 +606,11 @@ impl Dap {
     }
 
     async fn write(&mut self, msg: Json, pend: DPend) {
+        if pend.inspects() && !self.paused {
+            return;
+        }
         let seq = msg["seq"].as_i64().unwrap_or(self.seq);
-        self.pending.insert(seq, pend);
+        self.pending.insert(seq, (self.stop, pend));
         if self.pending.len() > 4096 {
             self.pending.clear();
         }
@@ -560,6 +619,44 @@ impl Dap {
         {
             self.stdin = None;
         }
+    }
+
+    fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+        self.stop += 1;
+        self.frame = 0;
+        self.frames.clear();
+    }
+
+    async fn resume(&mut self, command: &str) {
+        if !self.paused {
+            return;
+        }
+        self.set_paused(false);
+        self.resuming = true;
+        let t = json!({"threadId": self.thread.unwrap_or(1)});
+        self.req(command, t, DPend::Resume).await;
+    }
+
+    async fn load_stack(&mut self) {
+        let t = self.thread.unwrap_or(1);
+        self.req(
+            "stackTrace",
+            json!({"threadId": t, "levels": 64}),
+            DPend::Stack,
+        )
+        .await;
+    }
+
+    async fn disconnect(&mut self) {
+        self.ending = true;
+        self.paused = false;
+        self.req(
+            "disconnect",
+            json!({"terminateDebuggee": true}),
+            DPend::Other,
+        )
+        .await;
     }
 
     fn frame_id(&self) -> Option<i64> {
@@ -630,7 +727,7 @@ impl Dap {
                     });
                     if cmd == Command::Stop {
                         if kill_at.is_none() {
-                            self.req("disconnect", json!({"terminateDebuggee": true}), DPend::Other).await;
+                            self.disconnect().await;
                             kill_at = Some(tokio::time::Instant::now() + std::time::Duration::from_secs(2));
                         }
                         continue;
@@ -639,23 +736,27 @@ impl Dap {
                 }
             }
         }
-        if tokio::time::timeout(std::time::Duration::from_secs(3), child.wait())
-            .await
-            .is_err()
-        {
+        let status = tokio::time::timeout(std::time::Duration::from_secs(3), child.wait()).await;
+        if status.is_err() {
             let _ = child.start_kill();
+        }
+        if !self.ending {
+            let code = status.ok().and_then(Result::ok).and_then(|s| s.code());
+            self.emit(DebugEvent::Error(failure(self.ready, code)));
         }
         self.emit(DebugEvent::Exited(exit_code));
     }
 
     async fn on_command(&mut self, cmd: Command) {
-        let t = json!({"threadId": self.thread.unwrap_or(1)});
         match cmd {
-            Command::Continue => self.req("continue", t, DPend::Other).await,
-            Command::StepOver => self.req("next", t, DPend::Other).await,
-            Command::StepInto => self.req("stepIn", t, DPend::Other).await,
-            Command::StepOut => self.req("stepOut", t, DPend::Other).await,
-            Command::Pause => self.req("pause", t, DPend::Other).await,
+            Command::Continue => self.resume("continue").await,
+            Command::StepOver => self.resume("next").await,
+            Command::StepInto => self.resume("stepIn").await,
+            Command::StepOut => self.resume("stepOut").await,
+            Command::Pause => {
+                let t = json!({"threadId": self.thread.unwrap_or(1)});
+                self.req("pause", t, DPend::Other).await;
+            }
             Command::SelectFrame(n) => {
                 self.frame = n;
                 if let Some(id) = self.frame_id() {
@@ -710,22 +811,38 @@ impl Dap {
                         self.req("configurationDone", json!({}), DPend::Other).await;
                     }
                     "stopped" => {
-                        self.thread = body["threadId"].as_i64().or(self.thread);
+                        let thread = body["threadId"].as_i64();
+                        // Left over from the stop before this step. As long as
+                        // the version is unknown, only other threads count.
+                        let late = self.resuming && (self.confirms || thread != self.thread);
+                        if self.ending || late {
+                            return None;
+                        }
                         let reason = body["reason"].as_str().unwrap_or("paused").to_string();
-                        self.frame = 0;
+                        // Every thread at a breakpoint reports the same stop.
+                        // Stay with the first one, or the one that was stepped.
+                        if self.paused
+                            && !(reason == "step" && thread.is_some() && thread != self.thread)
+                        {
+                            return None;
+                        }
+                        self.thread = thread.or(self.thread);
+                        self.resuming = false;
+                        self.set_paused(true);
                         self.emit(DebugEvent::Stopped {
                             reason,
                             frame: None,
                         });
-                        let t = self.thread.unwrap_or(1);
-                        self.req(
-                            "stackTrace",
-                            json!({"threadId": t, "levels": 64}),
-                            DPend::Stack,
-                        )
-                        .await;
+                        self.load_stack().await;
                     }
-                    "continued" => self.emit(DebugEvent::Running),
+                    "continued" => {
+                        self.confirms = true;
+                        self.resuming = false;
+                        if self.paused {
+                            self.set_paused(false);
+                        }
+                        self.emit(DebugEvent::Running);
+                    }
                     "output" => {
                         let cat = body["category"].as_str().unwrap_or("console");
                         if cat != "telemetry" {
@@ -742,21 +859,11 @@ impl Dap {
                             format!("program exited with code {}", code.unwrap_or(-1)),
                             true,
                         ));
-                        self.req(
-                            "disconnect",
-                            json!({"terminateDebuggee": true}),
-                            DPend::Other,
-                        )
-                        .await;
+                        self.disconnect().await;
                         return code;
                     }
                     "terminated" => {
-                        self.req(
-                            "disconnect",
-                            json!({"terminateDebuggee": true}),
-                            DPend::Other,
-                        )
-                        .await;
+                        self.disconnect().await;
                     }
                     _ => {}
                 }
@@ -764,7 +871,10 @@ impl Dap {
             }
             Some("response") => {
                 let seq = m["request_seq"].as_i64().unwrap_or(-1);
-                let pend = self.pending.remove(&seq).unwrap_or(DPend::Other);
+                let (stop, pend) = self.pending.remove(&seq).unwrap_or((0, DPend::Other));
+                if pend.inspects() && (stop != self.stop || !self.paused) {
+                    return None;
+                }
                 let ok = m["success"].as_bool().unwrap_or(false);
                 let body = &m["body"];
                 let msg = || {
@@ -774,16 +884,28 @@ impl Dap {
                         .unwrap_or("request failed")
                         .to_string()
                 };
+                self.ready = true;
                 match pend {
                     DPend::Init | DPend::Other if !ok => self.emit(DebugEvent::Error(clip(&msg()))),
+                    DPend::Resume if ok && !self.confirms => {
+                        // older versions confirm only with this response
+                        if stop == self.stop && !self.ending {
+                            self.resuming = false;
+                            self.emit(DebugEvent::Running);
+                        }
+                    }
+                    DPend::Resume if !ok => {
+                        self.emit(DebugEvent::Error(clip(&msg())));
+                        // still at the old stop
+                        if stop == self.stop && !self.ending {
+                            self.resuming = false;
+                            self.set_paused(true);
+                            self.load_stack().await;
+                        }
+                    }
                     DPend::Launch if !ok => {
                         self.emit(DebugEvent::Error(clip(&msg())));
-                        self.req(
-                            "disconnect",
-                            json!({"terminateDebuggee": true}),
-                            DPend::Other,
-                        )
-                        .await;
+                        self.disconnect().await;
                     }
                     DPend::Break(file, lines) => {
                         let verified: Vec<bool> = body["breakpoints"]
@@ -956,60 +1078,106 @@ pub const MACOS_DEBUG_HINT: &str = "macOS asks an administrator to allow debuggi
 mod tests {
     use super::*;
 
-    /// Debug a tiny C program end to end with whatever debugger is
-    /// installed (skipped on machines without a compiler and debugger).
-    #[tokio::test]
-    async fn breakpoint_step_and_locals_with_installed_debugger() {
-        let path = std::env::var_os("PATH");
+    fn tool(name: &str) -> Option<PathBuf> {
         let mut extra = vec![
             PathBuf::from("/Library/Developer/CommandLineTools/usr/bin"),
             PathBuf::from("/Applications/Xcode.app/Contents/Developer/usr/bin"),
         ];
         extra.retain(|p| p.is_dir());
-        let find = |n: &str| crate::toolchain::which_in(n, path.as_deref(), &extra);
-        let Some(cc) = find("cc").or_else(|| find("clang")).or_else(|| find("gcc")) else {
-            return;
-        };
-        let Some(backend) = super::super::pick_backend(
-            find("gdb"),
-            find("lldb-mi"),
-            find("lldb-dap"),
-            cfg!(target_os = "macos"),
-        ) else {
-            return;
-        };
-        if cfg!(windows) || !debugging_allowed().await {
-            return;
+        crate::toolchain::which_in(name, std::env::var_os("PATH").as_deref(), &extra)
+    }
+
+    /// Every debugger of this machine. CI names those that have to be there
+    /// in `LOWLVL_TEST_DEBUGGERS`.
+    async fn debuggers() -> Vec<Backend> {
+        let mut found = Vec::new();
+        if debugging_allowed().await {
+            // GDB cannot debug Apple Silicon programs
+            if !cfg!(target_os = "macos") {
+                found.extend(tool("gdb").map(Backend::Gdb));
+            }
+            found.extend(tool("lldb-dap").map(Backend::LldbDap));
         }
+        let required = std::env::var("LOWLVL_TEST_DEBUGGERS").unwrap_or_default();
+        for name in required.split_whitespace() {
+            assert!(
+                found
+                    .iter()
+                    .any(|b| b.program().file_stem().is_some_and(|s| s == name)),
+                "{name} is required here, found {found:?}"
+            );
+        }
+        found
+    }
+
+    /// Compile a C program for a debugger; `None` without a compiler.
+    async fn compile(
+        backend: &Backend,
+        source: &str,
+    ) -> Option<(tempfile::TempDir, PathBuf, PathBuf)> {
+        // on Windows GDB cannot read the PDB files that clang writes
+        let names: &[&str] = match backend {
+            Backend::Gdb(_) if cfg!(windows) => &["gcc"],
+            _ if cfg!(windows) => &["clang"],
+            _ => &["cc", "clang", "gcc"],
+        };
+        let cc = names.iter().copied().find_map(tool);
+        assert!(
+            cc.is_some() || std::env::var_os("LOWLVL_TEST_DEBUGGERS").is_none(),
+            "no compiler for {}",
+            backend.label()
+        );
+        let cc = cc?;
         let d = tempfile::tempdir().unwrap();
         // Like the IDE's builds: compile the canonical path (macOS temp dirs
         // live under the /var -> /private/var symlink).
         let dir = std::fs::canonicalize(d.path()).unwrap();
+        let dir = lowlvl_core::paths::strip_verbatim(&dir);
         let src = dir.join("t.c");
-        std::fs::write(&src, "#include <stdio.h>\nint twice(int v) {\n  int r = v * 2;\n  return r;\n}\nint main(void) {\n  int x = 20;\n  x = twice(x);\n  printf(\"x=%d\\n\", x);\n  return 3;\n}\n").unwrap();
-        let exe = dir.join("t");
-        let built = ToolCommand::new(&cc)
-            .args(["-g", "-O0", "-o"])
-            .arg(&exe)
-            .arg(&src)
-            .run()
-            .await
-            .unwrap();
+        std::fs::write(&src, source).unwrap();
+        let exe = dir.join(if cfg!(windows) { "t.exe" } else { "t" });
+        let mut cmd = ToolCommand::new(&cc).args(["-g", "-O0", "-o"]);
+        cmd = cmd.arg(&exe).arg(&src);
+        if !cfg!(windows) {
+            cmd = cmd.arg("-pthread");
+        }
+        let built = cmd.run().await.unwrap();
         assert!(built.success(), "{}", built.stderr_lossy());
-        let src = std::fs::canonicalize(&src).unwrap();
-        let (tx, mut rx) = mpsc::unbounded_channel();
-        let s = start(
-            &backend,
-            Launch {
-                program: &exe,
-                cwd: &dir,
-                args: &[],
-                breakpoints: &[(src.clone(), vec![8])],
-                watches: vec!["x + 1".into()],
-            },
-            tx,
-        )
-        .unwrap();
+        Some((d, src, exe))
+    }
+
+    fn debug(
+        backend: &Backend,
+        src: &Path,
+        exe: &Path,
+        lines: Vec<u32>,
+        watch: &str,
+    ) -> (DebugSession, UnboundedReceiver<DebugEvent>) {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let launch = Launch {
+            program: exe,
+            cwd: exe.parent().unwrap(),
+            args: &[],
+            breakpoints: &[(src.to_path_buf(), lines)],
+            watches: vec![watch.into()],
+        };
+        (start(backend, launch, tx).unwrap(), rx)
+    }
+
+    /// Debug a tiny C program end to end with every debugger that is
+    /// installed (skipped on machines without a compiler and debugger).
+    #[tokio::test]
+    async fn breakpoint_step_and_locals_with_installed_debugger() {
+        const SOURCE: &str = "#include <stdio.h>\nint twice(int v) {\n  int r = v * 2;\n  return r;\n}\nint main(void) {\n  int x = 20;\n  x = twice(x);\n  printf(\"x=%d\\n\", x);\n  return 3;\n}\n";
+        for backend in debuggers().await {
+            if let Some((_dir, src, exe)) = compile(&backend, SOURCE).await {
+                step_and_look(&backend, &src, &exe).await;
+            }
+        }
+    }
+
+    async fn step_and_look(backend: &Backend, src: &Path, exe: &Path) {
+        let (s, mut rx) = debug(backend, src, exe, vec![8], "x + 1");
         // Act on each stop in turn, as a user does: inspect at the breakpoint,
         // step over once, then continue after the step has stopped. (LLDB
         // ignores a Continue sent while a step is still running.)
@@ -1066,5 +1234,199 @@ mod tests {
             "Step Over should stop on the next line ({log})"
         );
         assert!(exit.is_some(), "the program never exited ({log})");
+    }
+    /// Steps as fast as the debugger answers, with requests for the stack,
+    /// locals, registers and watches still open, in a program whose threads
+    /// stop together. This used to crash lldb-dap.
+    #[tokio::test]
+    async fn fast_steps_do_not_crash_the_debugger() {
+        const STEPS: usize = 40;
+        let source = if cfg!(windows) {
+            "int main(void) {\n  int sum = 0;\n  for (int i = 0; i < 90; i++) {\n    sum += i;\n    sum ^= 1;\n  }\n  return 5;\n}\n"
+        } else {
+            "#include <pthread.h>\nstatic void *work(void *arg) {\n  int k = *(int *)arg;\n  k++;\n  return 0;\n}\nint main(void) {\n  pthread_t t[4];\n  int sum = 0;\n  for (int i = 0; i < 4; i++) pthread_create(&t[i], 0, work, &sum);\n  for (int i = 0; i < 4; i++) pthread_join(t[i], 0);\n  for (int i = 0; i < 90; i++) {\n    sum += i;\n    sum ^= 1;\n  }\n  return 5;\n}\n"
+        };
+        let lines = if cfg!(windows) { vec![4] } else { vec![4, 13] };
+        for backend in debuggers().await {
+            let Some((_dir, src, exe)) = compile(&backend, source).await else {
+                continue;
+            };
+            let (s, mut rx) = debug(&backend, &src, &exe, lines.clone(), "sum + 1");
+            let (mut stops, mut located, mut exit) = (0, 0, None);
+            let mut log = Vec::new();
+            let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(60);
+            while let Ok(Some(ev)) = tokio::time::timeout_at(deadline, rx.recv()).await {
+                // At once, with the first answers still open, or when the
+                // locals are there but the registers are not.
+                let step = match (&ev, stops % 4) {
+                    (DebugEvent::Stopped { frame, .. }, 0) => {
+                        frame.is_none() || matches!(backend, Backend::Gdb(_))
+                    }
+                    (DebugEvent::Stopped { frame, .. }, 1) => frame.is_some(),
+                    (DebugEvent::Locals(_), 2 | 3) => true,
+                    _ => false,
+                };
+                located += usize::from(matches!(ev, DebugEvent::Locals(_)));
+                if step {
+                    stops += 1;
+                    if stops == STEPS {
+                        s.send(Command::SetBreakpoints(src.clone(), Vec::new()));
+                    }
+                    s.send(if stops < STEPS {
+                        Command::StepOver
+                    } else {
+                        Command::Continue
+                    });
+                }
+                match ev {
+                    DebugEvent::Exited(code) => {
+                        exit = Some(code);
+                        break;
+                    }
+                    // GDB does not step out of a thread into system code
+                    // without line numbers; the user continues
+                    DebugEvent::Error(e) if e.contains("bounds of current function") => {
+                        s.send(Command::Continue);
+                    }
+                    other => log.push(format!("{other:?}")),
+                }
+            }
+            let log = format!("{}:\n{}", backend.label(), log.join("\n"));
+            assert!(stops >= STEPS && located > 0, "{stops} stops ({log})");
+            assert_eq!(exit, Some(Some(5)), "{log}");
+        }
+    }
+
+    // ---- the order of DAP messages, without a debugger
+
+    struct Adapter {
+        dap: Dap,
+        events: UnboundedReceiver<DebugEvent>,
+    }
+
+    impl Adapter {
+        fn new() -> Self {
+            let (tx, events) = mpsc::unbounded_channel();
+            let mut dap = Dap::new(tx);
+            dap.watches = vec!["x".into()];
+            Self { dap, events }
+        }
+        /// The open requests that inspect the program.
+        fn asked(&self) -> usize {
+            let open = self.dap.pending.values();
+            open.filter(|(_, p)| p.inspects()).count()
+        }
+        async fn event(&mut self, name: &str, body: Json) {
+            let m = json!({"type": "event", "event": name, "body": body});
+            self.dap.on_message(m).await;
+        }
+        async fn stopped(&mut self, thread: i64, reason: &str) {
+            self.event("stopped", json!({"threadId": thread, "reason": reason}))
+                .await;
+        }
+        async fn answer(&mut self, wanted: fn(&DPend) -> bool, ok: bool, body: Json) {
+            let open = self.dap.pending.iter();
+            let seq = open.filter(|(_, (_, p))| wanted(p)).map(|(s, _)| *s).max();
+            let m = json!({"type": "response", "request_seq": seq.expect("no such request"),
+                "success": ok, "body": body});
+            self.dap.on_message(m).await;
+        }
+        async fn stack(&mut self) {
+            let body = json!({"stackFrames": [{"id": 7, "name": "main", "line": 3}]});
+            self.answer(|p| matches!(p, DPend::Stack), true, body).await;
+        }
+        async fn scopes(&mut self) {
+            let body = json!({"scopes": [{"name": "Locals", "variablesReference": 1},
+                {"name": "Registers", "variablesReference": 3}]});
+            self.answer(|p| matches!(p, DPend::Scopes), true, body)
+                .await;
+        }
+        fn seen(&mut self) -> Vec<DebugEvent> {
+            std::iter::from_fn(|| self.events.try_recv().ok()).collect()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_running_program_is_never_inspected() {
+        let mut a = Adapter::new();
+        a.stopped(1, "breakpoint").await;
+        a.stack().await;
+        a.scopes().await;
+        assert_eq!(a.asked(), 3, "locals, registers and one watch");
+        a.dap.on_command(Command::StepOver).await;
+        a.seen();
+        // the answer that used to ask for the nested registers
+        let set = json!({"variables": [{"name": "General", "variablesReference": 9}]});
+        a.answer(|p| *p == DPend::Vars("registers"), true, set)
+            .await;
+        a.dap.on_command(Command::SelectFrame(0)).await;
+        a.dap
+            .on_command(Command::SetWatches(vec!["y".into()]))
+            .await;
+        assert_eq!(a.asked(), 2, "only what was open before the step");
+        assert_eq!(a.seen(), []);
+        // answers from the old stop change nothing at the next one either
+        a.event("continued", json!({"threadId": 1})).await;
+        a.stopped(1, "step").await;
+        a.seen();
+        let old = json!({"variables": [{"name": "old", "value": "1"}]});
+        a.answer(|p| *p == DPend::Vars("locals"), true, old).await;
+        assert_eq!(a.seen(), []);
+        a.stack().await;
+        a.scopes().await;
+        let new = json!({"variables": [{"name": "x", "value": "2"}]});
+        a.answer(|p| *p == DPend::Vars("locals"), true, new).await;
+        assert!(matches!(a.seen().last(), Some(DebugEvent::Locals(v)) if v[0].name == "x"));
+    }
+
+    #[tokio::test]
+    async fn threads_that_stop_together_are_one_stop() {
+        let mut a = Adapter::new();
+        a.stopped(1, "breakpoint").await;
+        a.stopped(2, "breakpoint").await;
+        assert_eq!((a.dap.thread, a.asked()), (Some(1), 1));
+        a.dap.on_command(Command::StepOver).await;
+        a.stopped(3, "breakpoint").await;
+        assert!(!a.dap.paused, "a late report, before the version is known");
+        a.event("continued", json!({"threadId": 1})).await;
+        // another thread still reports its breakpoint before the step
+        a.stopped(2, "breakpoint").await;
+        a.stopped(1, "step").await;
+        assert_eq!(a.dap.thread, Some(1), "the stepped thread keeps the focus");
+        // a late report of this stop must not count as the end of the next step
+        a.dap.on_command(Command::StepOver).await;
+        a.stopped(2, "breakpoint").await;
+        assert!(!a.dap.paused);
+        a.event("continued", json!({"threadId": 1})).await;
+        a.stopped(1, "step").await;
+        assert!(a.dap.paused);
+    }
+
+    #[test]
+    fn a_debugger_that_fails_says_why() {
+        assert!(failure(true, None).contains("stopped unexpectedly"));
+        assert!(failure(false, Some(-1_073_741_515)).contains("Python"));
+        assert!(failure(false, Some(3)).contains("exit code 3"));
+    }
+
+    #[tokio::test]
+    async fn versions_without_continued_events_and_refused_steps() {
+        let mut a = Adapter::new();
+        a.stopped(1, "breakpoint").await;
+        a.seen();
+        a.dap.on_command(Command::StepOver).await;
+        a.dap.on_command(Command::StepOver).await;
+        let steps = a.dap.pending.values();
+        assert_eq!(steps.filter(|(_, p)| *p == DPend::Resume).count(), 1);
+        a.answer(|p| *p == DPend::Resume, true, json!({})).await;
+        assert_eq!(a.seen(), [DebugEvent::Running]);
+        a.stopped(1, "step").await;
+        assert!(a.dap.paused);
+        // a refused step leaves the program where it is
+        a.dap.on_command(Command::StepInto).await;
+        a.answer(|p| *p == DPend::Resume, false, json!({})).await;
+        assert!(a.dap.paused);
+        a.stack().await;
+        assert_eq!(a.dap.frame_id(), Some(7));
     }
 }
