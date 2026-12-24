@@ -7,6 +7,8 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
 ### Added
 
 - **Learning Roadmap: eight breadboard builds, 109 exercises in total.** You get a schematic, a kit and an empty breadboard in Levels 1, 2, 5, 6 and 7, and in the last three you also write the firmware that runs in your circuit. Every layout that is electrically right passes. The checker looks for danger first, then shows expected and measured values and names likely causes such as a reversed LED, a missing ground or a floating input. If you had already finished a level, its new builds have to be passed before the next level opens again. Your earlier results stay.
@@ -615,7 +617,8 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.1...v1.4.2
