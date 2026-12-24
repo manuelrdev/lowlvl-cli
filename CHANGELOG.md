@@ -7,6 +7,8 @@ section matching the tag as the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-23
+
 ### Fixed
 
 - Debugging with LLDB no longer ends at random on Step Over, Step Into, Step Out or Continue. `lldb-dap` could crash when the panel still asked for registers or variables while the program was already running again. lowlvl-cli now asks only while the program is paused.
@@ -623,7 +625,8 @@ First public release.
 - Installers (`install.sh`, `install.ps1`), Homebrew formula, AUR and RPM
   packaging, udev rules, GitHub Pages website.
 
-[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/manuelrdev/lowlvl-cli/compare/v1.4.2...v1.5.0
