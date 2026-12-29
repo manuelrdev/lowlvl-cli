@@ -326,6 +326,10 @@ may be identifying. Keep files private unless you choose to share them.
 
 See [CHANGELOG.md](CHANGELOG.md) for every release and the [GitHub releases](https://github.com/manuelrdev/lowlvl-cli/releases) for downloads and checksums.
 
+## Help and ideas
+
+Found a problem, or want to suggest something? [Open an issue](https://github.com/manuelrdev/lowlvl-cli/issues).
+
 ## License and disclaimer
 
 `lowlvl-cli` is licensed under the [Apache License 2.0](LICENSE). The software

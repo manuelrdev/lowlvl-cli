@@ -200,68 +200,11 @@ brew install lowlvl-cli
 The formula installs the prebuilt, signed release archive (static musl build on
 Linux).
 
-## Arch Linux / CachyOS
+## Other Linux distributions
 
-`packaging/aur/PKGBUILD` builds from source; `packaging/aur-bin/PKGBUILD`
-installs the static release binary. Once they're published to the AUR:
-
-```sh
-paru -S lowlvl-cli        # or: yay -S lowlvl-cli-bin
-```
-
-Until then, build locally:
-
-```sh
-git clone https://github.com/manuelrdev/lowlvl-cli
-cd lowlvl-cli/packaging/aur-bin && makepkg -si
-```
-
-Both packages install the udev rules to `/usr/lib/udev/rules.d/`. Then add
-yourself to the `uucp` group (see [DRIVERS.md](DRIVERS.md#arch-linux--cachyos)).
-
-## Fedora
-
-`packaging/fedora/lowlvl-cli.spec` builds from source with cargo. It needs
-network access to crates.io during the build, so in COPR enable *"Enable internet
-access during builds"*. To build locally:
-
-```sh
-sudo dnf install rpm-build rpmdevtools cargo rust gcc clang systemd-rpm-macros
-rpmdev-setuptree
-spectool -g -R packaging/fedora/lowlvl-cli.spec
-rpmbuild -ba packaging/fedora/lowlvl-cli.spec
-sudo dnf install ~/rpmbuild/RPMS/*/lowlvl-cli-*.rpm
-```
-
-Or use the static binary with the install script.
-
-## Debian / Ubuntu
-
-Use the install script or the static musl archive. A `.deb` isn't provided yet.
-
-## From source with cargo
-
-Needs Rust 1.89 or newer ([rustup](https://rustup.rs)) and a C compiler
-(rustls's crypto backend, aws-lc, is compiled from C): Xcode Command Line Tools
-on macOS, `build-essential`/`base-devel`/`gcc` on Linux, or Visual Studio Build
-Tools on Windows.
-
-```sh
-cargo install --locked --git https://github.com/manuelrdev/lowlvl-cli lowlvl-cli
-```
-
-Or from a checkout:
-
-```sh
-git clone https://github.com/manuelrdev/lowlvl-cli
-cd lowlvl-cli
-cargo build --release --locked
-./target/release/lowlvl-cli --version
-```
-
-For a fully static Linux binary: `rustup target add x86_64-unknown-linux-musl`,
-install `musl-tools` (Debian/Ubuntu) or `musl` (Arch/Fedora), then run
-`cargo build --release --locked --target x86_64-unknown-linux-musl`.
+Use the install script or the static musl archive on Arch, CachyOS, Fedora, Debian and Ubuntu.
+Each release also has a `PKGBUILD-bin` for Arch and CachyOS: save it as `PKGBUILD` in an empty
+folder and run `makepkg -si`. Then set up access to your board: [DRIVERS.md](DRIVERS.md).
 
 ## Verifying a download
 
@@ -276,7 +219,6 @@ of the repository, and in every release's notes.
 ```sh
 minisign -Vm checksums.txt -x checksums.txt.minisig -p minisign.pub   # 1. signed by the release key
 sha256sum -c checksums.txt --ignore-missing     # 2. your archive matches (macOS: shasum -a 256 -c)
-gh attestation verify lowlvl-cli-*.tar.gz --repo manuelrdev/lowlvl-cli   # optional: built by this repo's CI
 ```
 
 On Windows: `Get-FileHash .\lowlvl-cli-<ver>-x86_64-pc-windows-msvc.zip`, then

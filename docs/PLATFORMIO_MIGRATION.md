@@ -101,7 +101,7 @@ import.
 | `[env:NAME]` | `[env.NAME]` (characters outside `A-Z a-z 0-9 _ -` become `_`, with a warning) |
 | `default_envs` | `project.default_env` (first one that exists) |
 | `platform = native` | `kind = "host"`, `compiler = "auto"`. `-std=` from `build_flags` becomes `std` |
-| `framework = arduino` + `board` | `fqbn` from the [board map](../crates/lowlvl-core/src/manifest/boardmap.toml). Unknown boards stay `kind = "pio"` with a warning |
+| `framework = arduino` + `board` | `fqbn` from the board map. Unknown boards stay `kind = "pio"` with a warning |
 | any other framework (ESP-IDF, STM32Cube, Zephyr, ...) | `kind = "pio"` |
 | `build_flags` | `build_flags`, split like a shell would (quotes respected, nothing executed) |
 | `lib_deps = owner/Name@^1.2.3` | `libraries = ["Name@1.2.3"]`. Ranges are pinned to the base version (warning). Git URLs and local paths are skipped (warning: install them with `arduino-cli lib install --git-url` / `--zip-path`) |

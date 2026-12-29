@@ -35,5 +35,4 @@ docs/ARCHITECTURE.md (*Security checklist*). Key points:
 `#![forbid(unsafe_code)]` everywhere; subprocesses only with argument arrays;
 HTTPS-only rustls networking; data-only themes capped at 64 KiB; and release
 checksums signed with minisign 2 using a post-quantum (SLH-DSA) key, with the
-public key compiled into the binary and published in `minisign.pub`. Release archives also carry GitHub build provenance
-attestations (`gh attestation verify`).
+public key compiled into the binary and published in `minisign.pub`.
