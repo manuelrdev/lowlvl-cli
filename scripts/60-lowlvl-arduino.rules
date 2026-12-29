@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# lowlvl-cli udev rules: serial boards, USB bootloaders and debug probes.
+#
+# Install (optional; lowlvl-cli itself never needs root):
+#   sudo install -m 644 60-lowlvl-arduino.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#
+# What it does:
+#   * TAG+="uaccess" gives the user logged in at the seat read/write access
+#     (systemd-logind; the file must sort before 73-seat-late.rules, hence 60-).
+#   * ID_MM_DEVICE_IGNORE stops ModemManager from probing boards for ~10 s
+#     after they appear, which breaks uploads and eats the first serial output.
+# Without systemd-logind, add yourself to the `dialout` group (`uucp` on Arch).
+
+ACTION!="add|change", GOTO="lowlvl_end"
+SUBSYSTEM!="tty|usb|hidraw", GOTO="lowlvl_end"
+
+# Arduino (2341, 2a03 legacy), Adafruit, SparkFun, Seeed Studio
+ATTRS{idVendor}=="2341", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="2a03", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="239a", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="1b4f", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="2886", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# Espressif native USB (ESP32-S2/S3/C3/C6 CDC + USB-JTAG)
+ATTRS{idVendor}=="303a", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# USB-serial bridges: WCH CH340/CH343/CH9102, Silicon Labs CP210x, FTDI, Prolific
+ATTRS{idVendor}=="1a86", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60|ea70|ea71", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001|6010|6011|6014|6015", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="067b", ATTRS{idProduct}=="2303|23a3", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# Raspberry Pi RP2040/RP2350 (serial, BOOTSEL/picotool, debug probe)
+ATTRS{idVendor}=="2e8a", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# PJRC Teensy (serial, HalfKay bootloader via hidraw)
+ATTRS{idVendor}=="16c0", ATTRS{idProduct}=="0476|0477|0478|0482|0483|0484|0485|0486|0487|0488|0489|048a|048b|048c|04d0|04d1|04d2|04d3|04d4|04d5|04d9", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# STMicroelectronics: ST-Link probes, DFU bootloader, Virtual COM Port
+ATTRS{idVendor}=="0483", ATTRS{idProduct}=="3748|374b|374d|374e|374f|3752|3753|3754|df11|5740", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# Microchip/Atmel programmers and debuggers (AVRISP mkII, Atmel-ICE, EDBG, PICkit, SAM-BA)
+ATTRS{idVendor}=="03eb", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# USBasp / USBtinyISP AVR programmers
+ATTRS{idVendor}=="16c0", ATTRS{idProduct}=="05dc", TAG+="uaccess"
+ATTRS{idVendor}=="1781", ATTRS{idProduct}=="0c9f", TAG+="uaccess"
+
+# SEGGER J-Link, CMSIS-DAP probes (ARM DAPLink)
+ATTRS{idVendor}=="1366", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="0d28", ATTRS{idProduct}=="0204", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+LABEL="lowlvl_end"

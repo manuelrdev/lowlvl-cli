@@ -237,7 +237,7 @@ Direct dependencies (the full transitive list with licenses is in
 
 Policy (enforced by `cargo deny` in CI): permissive licenses only, no OpenSSL,
 no wildcard versions, crates.io only. The policy lives in
-[`deny.toml`](../deny.toml).
+`deny.toml`.
 
 ## Workspace layout
 
@@ -255,7 +255,7 @@ packaging/              Homebrew, AUR and RPM templates and rendered files
 Formula/                Homebrew formula (this repository is also a tap)
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+See ARCHITECTURE.md for the design.
 
 ## Board update logs
 
