@@ -24,13 +24,6 @@ On Windows, also download `lowlvl-sim` from the
 [releases page](https://github.com/manuelrdev/lowlvl-cli/releases/latest). The
 first exercise needs it.
 
-If the installer says that the release does not contain `lowlvl-learn` yet,
-build it with [Rust](https://rustup.rs/):
-
-```sh
-cargo install --git https://github.com/manuelrdev/lowlvl-cli lowlvl-learn
-```
-
 ## 2. Set up a folder
 
 Open a new terminal:
