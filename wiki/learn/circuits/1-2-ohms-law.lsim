@@ -1,0 +1,108 @@
+{
+  "format": "lowlvl-sim/1",
+  "name": "Lesson 1.2 Ohm's Law",
+  "parts": [
+    {
+      "uid": 1,
+      "part": "breadboard-830",
+      "x": 0.0,
+      "y": 0.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 2,
+      "part": "dc-supply",
+      "x": 13.0,
+      "y": 27.0,
+      "rot": 2,
+      "flip": true,
+      "locked": false,
+      "props": {
+        "volts": "5"
+      }
+    },
+    {
+      "uid": 3,
+      "part": "led",
+      "x": 15.0,
+      "y": 8.0,
+      "rot": 2,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "color": "red"
+      }
+    },
+    {
+      "uid": 4,
+      "part": "resistor",
+      "x": 16.0,
+      "y": 13.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "ohms": "220"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "uid": 5,
+      "a": {
+        "uid": 2,
+        "pin": "+"
+      },
+      "b": {
+        "uid": 1,
+        "pin": "A13"
+      },
+      "bends": [],
+      "color": "Red"
+    },
+    {
+      "uid": 6,
+      "a": {
+        "uid": 2,
+        "pin": "-"
+      },
+      "b": {
+        "uid": 1,
+        "pin": "A14"
+      },
+      "bends": [
+        [
+          18.0,
+          25.0
+        ],
+        [
+          16.0,
+          25.0
+        ]
+      ],
+      "color": "Black"
+    }
+  ],
+  "notes": [
+    {
+      "uid": 7,
+      "x": 22.0,
+      "y": 25.0,
+      "w": 32.0,
+      "h": 6.4,
+      "text": "No resistor in the path: the LED burns at once.\nFix: delete the black wire and draw a new one from the supply's - to hole A18. Then press Reset."
+    },
+    {
+      "uid": 8,
+      "x": 22.0,
+      "y": 32.4,
+      "w": 32.0,
+      "h": 5.0,
+      "text": "R1 = 220 Ω, from column 14 to 18.\nI = (5 V - 1.8 V) / 230 Ω = 14 mA"
+    }
+  ],
+  "next_uid": 9
+}

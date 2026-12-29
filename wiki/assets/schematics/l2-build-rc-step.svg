@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 330" width="480" role="img" aria-label="Schematic: the slide switch S1 connects its common contact C to throw 1, which is +5V, or to throw 2, which is ground. From C, R1 10 kiloohm leads to the node V_CAP. C1 100 microfarad goes from V_CAP, its plus side, to ground" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M60 60 v-14 M47 46 h26"/>
+  <text fill="currentColor" stroke="none" x="60" y="38" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M60 60 L60 90 L91 90"/>
+  <circle cx="95" cy="90" r="4"/>
+  <circle cx="95" cy="140" r="4"/>
+  <path d="M91 140 L60 140 L60 160"/>
+  <path d="M60 160 v10 M46 170 h28 M51 176 h18 M56 182 h8"/>
+  <text fill="currentColor" stroke="none" x="104" y="82" font-size="13">1</text>
+  <text fill="currentColor" stroke="none" x="104" y="160" font-size="13">2</text>
+  <circle cx="165" cy="115" r="4"/>
+  <path d="M161 113 L99 92"/>
+  <text fill="currentColor" stroke="none" x="130" y="46" text-anchor="middle" font-weight="700">S1</text>
+  <text fill="currentColor" stroke="none" x="130" y="64" text-anchor="middle">slide switch</text>
+  <text fill="currentColor" stroke="none" x="152" y="136" font-size="13">C</text>
+  <path d="M169 115 L195 115"/>
+  <path d="M195 115 h16 l4 -10 l8 20 l8 -20 l8 20 l8 -20 l8 20 l4 -10 h16"/>
+  <text fill="currentColor" stroke="none" x="235" y="81" text-anchor="middle" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="235" y="98" text-anchor="middle">10 kΩ</text>
+  <path d="M275 115 L330 115 L330 160"/>
+  <circle cx="330" cy="115" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M330 115 L361 115"/>
+  <circle cx="366" cy="115" r="5"/>
+  <text fill="currentColor" stroke="none" x="378" y="120" font-weight="700" class="tp">V_CAP</text>
+  <path d="M330 160 v36 M314 196 h32 M314 208 q16 -8 32 0 M330 204 v36"/>
+  <text fill="currentColor" stroke="none" x="316" y="188" text-anchor="middle" font-size="16">+</text>
+  <text fill="currentColor" stroke="none" x="354" y="195" font-weight="700">C1</text>
+  <text fill="currentColor" stroke="none" x="354" y="214">100 µF</text>
+  <path d="M330 240 L330 265"/>
+  <path d="M330 265 v10 M316 275 h28 M321 281 h18 M326 287 h8"/>
+  </g>
+</svg>

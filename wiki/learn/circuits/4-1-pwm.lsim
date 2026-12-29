@@ -1,0 +1,161 @@
+{
+  "format": "lowlvl-sim/1",
+  "name": "Lesson 4.1 PWM",
+  "parts": [
+    {
+      "uid": 1,
+      "part": "arduino-uno-r3",
+      "x": 0.0,
+      "y": 0.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 2,
+      "part": "breadboard-830",
+      "x": 34.0,
+      "y": 1.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {}
+    },
+    {
+      "uid": 5,
+      "part": "led",
+      "x": 49.0,
+      "y": 9.0,
+      "rot": 2,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "color": "green"
+      }
+    },
+    {
+      "uid": 6,
+      "part": "resistor",
+      "x": 50.0,
+      "y": 14.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "ohms": "220"
+      }
+    },
+    {
+      "uid": 9,
+      "part": "scope-probe",
+      "x": 49.0,
+      "y": 15.0,
+      "rot": 0,
+      "flip": false,
+      "locked": false,
+      "props": {
+        "channel": "1"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "uid": 3,
+      "a": {
+        "uid": 1,
+        "pin": "GND"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "TN1"
+      },
+      "bends": [
+        [
+          11.0,
+          -1.5
+        ],
+        [
+          38.0,
+          -1.5
+        ]
+      ],
+      "color": "Black"
+    },
+    {
+      "uid": 4,
+      "a": {
+        "uid": 2,
+        "pin": "TN2"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "BN2"
+      },
+      "bends": [],
+      "color": "Black"
+    },
+    {
+      "uid": 7,
+      "a": {
+        "uid": 1,
+        "pin": "D9"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "A13"
+      },
+      "bends": [
+        [
+          16.0,
+          -0.5
+        ],
+        [
+          31.0,
+          -0.5
+        ],
+        [
+          31.0,
+          23.0
+        ],
+        [
+          49.0,
+          23.0
+        ]
+      ],
+      "color": "Yellow"
+    },
+    {
+      "uid": 8,
+      "a": {
+        "uid": 2,
+        "pin": "A18"
+      },
+      "b": {
+        "uid": 2,
+        "pin": "BN15"
+      },
+      "bends": [],
+      "color": "Black"
+    }
+  ],
+  "notes": [
+    {
+      "uid": 10,
+      "x": 0.0,
+      "y": 25.0,
+      "w": 30.0,
+      "h": 6.4,
+      "text": "analogWrite(9, 64) = 64/255 = 25 % duty at 490 Hz.\nPredict the pulse width, then read it on the Logic Analyzer (key 5)."
+    },
+    {
+      "uid": 11,
+      "x": 34.0,
+      "y": 25.0,
+      "w": 32.0,
+      "h": 5.0,
+      "text": "R1 = 220 Ω. The eye sees the average: 25 % duty looks dim.\nKeys 2 and 3 show the schematic and the PCB."
+    }
+  ],
+  "next_uid": 12
+}

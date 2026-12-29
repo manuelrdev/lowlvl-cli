@@ -1,0 +1,2707 @@
+[
+  {
+    "min_colors": "16",
+    "name": "Terminal Native",
+    "series": [
+      "ansi:9",
+      "ansi:10",
+      "ansi:12",
+      "ansi:11",
+      "ansi:13",
+      "ansi:14"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "ansi:1"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "ansi:15"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "ansi:3"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "ansi:15"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "ansi:9"
+      },
+      "diagnostics.info": {
+        "c": "ansi:12"
+      },
+      "diagnostics.inline_text": {
+        "c": "ansi:8",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "ansi:11"
+      },
+      "plotter.axis": {
+        "c": "ansi:8"
+      },
+      "plotter.label": {
+        "c": "ansi:7"
+      },
+      "syntax.arduino_builtin": {
+        "c": "ansi:6"
+      },
+      "syntax.comment": {
+        "c": "ansi:8",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "ansi:4"
+      },
+      "syntax.identifier": {
+        "c": "reset"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "ansi:5"
+      },
+      "syntax.number": {
+        "c": "ansi:13"
+      },
+      "syntax.operator": {
+        "c": "reset"
+      },
+      "syntax.preprocessor": {
+        "c": "ansi:6"
+      },
+      "syntax.punctuation": {
+        "c": "reset"
+      },
+      "syntax.string": {
+        "c": "ansi:2"
+      },
+      "syntax.type": {
+        "c": "ansi:3"
+      },
+      "ui.accent": {
+        "c": "ansi:6"
+      },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
+      "ui.bg": {
+        "c": "reset"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
+      },
+      "ui.border": {
+        "c": "ansi:8"
+      },
+      "ui.border_focused": {
+        "c": "ansi:6"
+      },
+      "ui.cursor_line_bg": {
+        "c": "reset"
+      },
+      "ui.fg": {
+        "c": "reset"
+      },
+      "ui.line_number": {
+        "c": "ansi:8"
+      },
+      "ui.line_number_active": {
+        "c": "ansi:15"
+      },
+      "ui.muted": {
+        "c": "ansi:8"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
+      },
+      "ui.selection_bg": {
+        "c": "ansi:8"
+      },
+      "ui.status_bg": {
+        "c": "reset"
+      },
+      "ui.status_fg": {
+        "c": "ansi:7"
+      },
+      "ui.tab_active_bg": {
+        "c": "ansi:4"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "ansi:15"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "ansi:7"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Lowlvl Dark",
+    "series": [
+      "#f87171",
+      "#9ece6a",
+      "#5aa9ff",
+      "#fbbf24",
+      "#c084fc",
+      "#38bdf8"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#b3263a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c9962a"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#0c0e14"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f87171"
+      },
+      "diagnostics.info": {
+        "c": "#5aa9ff"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7b88a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#fbbf24"
+      },
+      "plotter.axis": {
+        "c": "#2a3142"
+      },
+      "plotter.label": {
+        "c": "#7b88a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#4fd6be"
+      },
+      "syntax.comment": {
+        "c": "#7c889c",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#5aa9ff"
+      },
+      "syntax.identifier": {
+        "c": "#e2e8f0"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#c084fc"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#38bdf8"
+      },
+      "syntax.punctuation": {
+        "c": "#a0a8b7"
+      },
+      "syntax.string": {
+        "c": "#9ece6a"
+      },
+      "syntax.type": {
+        "c": "#fbbf24"
+      },
+      "ui.accent": {
+        "c": "#38bdf8"
+      },
+      "ui.accent2": {
+        "c": "#f59e0b"
+      },
+      "ui.bg": {
+        "c": "#0c0e14"
+      },
+      "ui.bg_alt": {
+        "c": "#131620"
+      },
+      "ui.bg_elev": {
+        "c": "#1a1e2c"
+      },
+      "ui.border": {
+        "c": "#2a3142"
+      },
+      "ui.border_focused": {
+        "c": "#38bdf8"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#141922"
+      },
+      "ui.fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.line_number": {
+        "c": "#606c85"
+      },
+      "ui.line_number_active": {
+        "c": "#e2e8f0"
+      },
+      "ui.muted": {
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
+      },
+      "ui.selection_bg": {
+        "c": "#243954"
+      },
+      "ui.status_bg": {
+        "c": "#1a1e2c"
+      },
+      "ui.status_fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.tab_active_bg": {
+        "c": "#1a1e2c"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#38bdf8"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7b88a1"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Arduino Classic Dark",
+    "series": [
+      "#00979d",
+      "#e67e22",
+      "#62aeef",
+      "#f1c40f",
+      "#c678dd",
+      "#e05561"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#a3282f"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c79a0c"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#1b2326"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#e05561"
+      },
+      "diagnostics.info": {
+        "c": "#62aeef"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7f8c8d",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#f1c40f"
+      },
+      "plotter.axis": {
+        "c": "#434f54"
+      },
+      "plotter.label": {
+        "c": "#7f8c8d"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#e67e22"
+      },
+      "syntax.comment": {
+        "c": "#7f8c8d",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#d35400"
+      },
+      "syntax.identifier": {
+        "c": "#dae3e3"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#00979d"
+      },
+      "syntax.number": {
+        "c": "#7fcbcd"
+      },
+      "syntax.operator": {
+        "c": "#dae3e3"
+      },
+      "syntax.preprocessor": {
+        "c": "#95a5a6"
+      },
+      "syntax.punctuation": {
+        "c": "#b0bec5"
+      },
+      "syntax.string": {
+        "c": "#7fcbcd"
+      },
+      "syntax.type": {
+        "c": "#00979d"
+      },
+      "ui.accent": {
+        "c": "#00979d"
+      },
+      "ui.accent2": {
+        "c": "#f1c40f"
+      },
+      "ui.bg": {
+        "c": "#132025"
+      },
+      "ui.bg_alt": {
+        "c": "#1b2c31"
+      },
+      "ui.bg_elev": {
+        "c": "#243b40"
+      },
+      "ui.border": {
+        "c": "#54757b"
+      },
+      "ui.border_focused": {
+        "c": "#00979d"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#202a2e"
+      },
+      "ui.fg": {
+        "c": "#dae3e3"
+      },
+      "ui.line_number": {
+        "c": "#434f54"
+      },
+      "ui.line_number_active": {
+        "c": "#dae3e3"
+      },
+      "ui.muted": {
+        "c": "#abc2c5"
+      },
+      "ui.ok": {
+        "c": "#7fcbcd"
+      },
+      "ui.selection_bg": {
+        "c": "#35565d"
+      },
+      "ui.status_bg": {
+        "c": "#243b40"
+      },
+      "ui.status_fg": {
+        "c": "#dae3e3"
+      },
+      "ui.tab_active_bg": {
+        "c": "#232d31"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#00979d"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#abc2c5"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Gruvbox Dark",
+    "series": [
+      "#fb4934",
+      "#b8bb26",
+      "#83a598",
+      "#fabd2f",
+      "#d3869b",
+      "#8ec07c"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#cc241d"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#fbf1c7"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#d79921"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#282828"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#fb4934"
+      },
+      "diagnostics.info": {
+        "c": "#83a598"
+      },
+      "diagnostics.inline_text": {
+        "c": "#a89984",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#fabd2f"
+      },
+      "plotter.axis": {
+        "c": "#504945"
+      },
+      "plotter.label": {
+        "c": "#a89984"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#83a598"
+      },
+      "syntax.comment": {
+        "c": "#928374",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#b8bb26"
+      },
+      "syntax.identifier": {
+        "c": "#ebdbb2"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#fb4934"
+      },
+      "syntax.number": {
+        "c": "#d3869b"
+      },
+      "syntax.operator": {
+        "c": "#ebdbb2"
+      },
+      "syntax.preprocessor": {
+        "c": "#8ec07c"
+      },
+      "syntax.punctuation": {
+        "c": "#bdae93"
+      },
+      "syntax.string": {
+        "c": "#b8bb26"
+      },
+      "syntax.type": {
+        "c": "#fabd2f"
+      },
+      "ui.accent": {
+        "c": "#fabd2f"
+      },
+      "ui.accent2": {
+        "c": "#fabd2f"
+      },
+      "ui.bg": {
+        "c": "#201f1e"
+      },
+      "ui.bg_alt": {
+        "c": "#2d2b29"
+      },
+      "ui.bg_elev": {
+        "c": "#3c3836"
+      },
+      "ui.border": {
+        "c": "#74675d"
+      },
+      "ui.border_focused": {
+        "c": "#fabd2f"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#32302f"
+      },
+      "ui.fg": {
+        "c": "#ebdbb2"
+      },
+      "ui.line_number": {
+        "c": "#504945"
+      },
+      "ui.line_number_active": {
+        "c": "#ebdbb2"
+      },
+      "ui.muted": {
+        "c": "#c2b39c"
+      },
+      "ui.ok": {
+        "c": "#b8bb26"
+      },
+      "ui.selection_bg": {
+        "c": "#564e46"
+      },
+      "ui.status_bg": {
+        "c": "#3c3836"
+      },
+      "ui.status_fg": {
+        "c": "#ebdbb2"
+      },
+      "ui.tab_active_bg": {
+        "c": "#3c3836"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#fabd2f"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#c2b39c"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Catppuccin Mocha",
+    "series": [
+      "#f38ba8",
+      "#a6e3a1",
+      "#89b4fa",
+      "#f9e2af",
+      "#cba6f7",
+      "#94e2d5"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#d20f39"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#df8e1d"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#1e1e2e"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f38ba8"
+      },
+      "diagnostics.info": {
+        "c": "#89b4fa"
+      },
+      "diagnostics.inline_text": {
+        "c": "#a6adc8",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#f9e2af"
+      },
+      "plotter.axis": {
+        "c": "#45475a"
+      },
+      "plotter.label": {
+        "c": "#a6adc8"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#94e2d5"
+      },
+      "syntax.comment": {
+        "c": "#6c7086",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#89b4fa"
+      },
+      "syntax.identifier": {
+        "c": "#cdd6f4"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#cba6f7"
+      },
+      "syntax.number": {
+        "c": "#fab387"
+      },
+      "syntax.operator": {
+        "c": "#89dceb"
+      },
+      "syntax.preprocessor": {
+        "c": "#f5c2e7"
+      },
+      "syntax.punctuation": {
+        "c": "#9399b2"
+      },
+      "syntax.string": {
+        "c": "#a6e3a1"
+      },
+      "syntax.type": {
+        "c": "#f9e2af"
+      },
+      "ui.accent": {
+        "c": "#cba6f7"
+      },
+      "ui.accent2": {
+        "c": "#f9e2af"
+      },
+      "ui.bg": {
+        "c": "#181825"
+      },
+      "ui.bg_alt": {
+        "c": "#242438"
+      },
+      "ui.bg_elev": {
+        "c": "#313244"
+      },
+      "ui.border": {
+        "c": "#626580"
+      },
+      "ui.border_focused": {
+        "c": "#cba6f7"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#181825"
+      },
+      "ui.fg": {
+        "c": "#cdd6f4"
+      },
+      "ui.line_number": {
+        "c": "#45475a"
+      },
+      "ui.line_number_active": {
+        "c": "#cdd6f4"
+      },
+      "ui.muted": {
+        "c": "#b6bdd8"
+      },
+      "ui.ok": {
+        "c": "#a6e3a1"
+      },
+      "ui.selection_bg": {
+        "c": "#45475a"
+      },
+      "ui.status_bg": {
+        "c": "#313244"
+      },
+      "ui.status_fg": {
+        "c": "#cdd6f4"
+      },
+      "ui.tab_active_bg": {
+        "c": "#313244"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#cba6f7"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#b6bdd8"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Dracula",
+    "series": [
+      "#ff5555",
+      "#50fa7b",
+      "#8be9fd",
+      "#f1fa8c",
+      "#bd93f9",
+      "#ffb86c"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#c0392b"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#f8f8f2"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#ffb86c"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#282a36"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#ff5555"
+      },
+      "diagnostics.info": {
+        "c": "#8be9fd"
+      },
+      "diagnostics.inline_text": {
+        "c": "#6272a4",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#f1fa8c"
+      },
+      "plotter.axis": {
+        "c": "#44475a"
+      },
+      "plotter.label": {
+        "c": "#6272a4"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#ffb86c"
+      },
+      "syntax.comment": {
+        "c": "#6272a4",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#50fa7b"
+      },
+      "syntax.identifier": {
+        "c": "#f8f8f2"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#ff79c6"
+      },
+      "syntax.number": {
+        "c": "#bd93f9"
+      },
+      "syntax.operator": {
+        "c": "#ff79c6"
+      },
+      "syntax.preprocessor": {
+        "c": "#ff79c6"
+      },
+      "syntax.punctuation": {
+        "c": "#f8f8f2"
+      },
+      "syntax.string": {
+        "c": "#f1fa8c"
+      },
+      "syntax.type": {
+        "c": "#8be9fd"
+      },
+      "ui.accent": {
+        "c": "#bd93f9"
+      },
+      "ui.accent2": {
+        "c": "#f1fa8c"
+      },
+      "ui.bg": {
+        "c": "#1e1f29"
+      },
+      "ui.bg_alt": {
+        "c": "#282a36"
+      },
+      "ui.bg_elev": {
+        "c": "#343746"
+      },
+      "ui.border": {
+        "c": "#69759d"
+      },
+      "ui.border_focused": {
+        "c": "#bd93f9"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#21222c"
+      },
+      "ui.fg": {
+        "c": "#f8f8f2"
+      },
+      "ui.line_number": {
+        "c": "#44475a"
+      },
+      "ui.line_number_active": {
+        "c": "#f8f8f2"
+      },
+      "ui.muted": {
+        "c": "#b0b9de"
+      },
+      "ui.ok": {
+        "c": "#f1fa8c"
+      },
+      "ui.selection_bg": {
+        "c": "#454965"
+      },
+      "ui.status_bg": {
+        "c": "#343746"
+      },
+      "ui.status_fg": {
+        "c": "#f8f8f2"
+      },
+      "ui.tab_active_bg": {
+        "c": "#343746"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#bd93f9"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#b0b9de"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Nord",
+    "series": [
+      "#bf616a",
+      "#a3be8c",
+      "#88c0d0",
+      "#ebcb8b",
+      "#b48ead",
+      "#d08770"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#bf616a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#eceff4"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#d08770"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#2e3440"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#bf616a"
+      },
+      "diagnostics.info": {
+        "c": "#81a1c1"
+      },
+      "diagnostics.inline_text": {
+        "c": "#81a1c1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ebcb8b"
+      },
+      "plotter.axis": {
+        "c": "#4c566a"
+      },
+      "plotter.label": {
+        "c": "#81a1c1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#8fbcbb"
+      },
+      "syntax.comment": {
+        "c": "#616e88",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#88c0d0"
+      },
+      "syntax.identifier": {
+        "c": "#d8dee9"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#81a1c1"
+      },
+      "syntax.number": {
+        "c": "#b48ead"
+      },
+      "syntax.operator": {
+        "c": "#81a1c1"
+      },
+      "syntax.preprocessor": {
+        "c": "#5e81ac"
+      },
+      "syntax.punctuation": {
+        "c": "#eceff4"
+      },
+      "syntax.string": {
+        "c": "#a3be8c"
+      },
+      "syntax.type": {
+        "c": "#8fbcbb"
+      },
+      "ui.accent": {
+        "c": "#88c0d0"
+      },
+      "ui.accent2": {
+        "c": "#ebcb8b"
+      },
+      "ui.bg": {
+        "c": "#2e3440"
+      },
+      "ui.bg_alt": {
+        "c": "#394252"
+      },
+      "ui.bg_elev": {
+        "c": "#434c5e"
+      },
+      "ui.border": {
+        "c": "#6d809a"
+      },
+      "ui.border_focused": {
+        "c": "#88c0d0"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#3b4252"
+      },
+      "ui.fg": {
+        "c": "#d8dee9"
+      },
+      "ui.line_number": {
+        "c": "#4c566a"
+      },
+      "ui.line_number_active": {
+        "c": "#d8dee9"
+      },
+      "ui.muted": {
+        "c": "#b6cde6"
+      },
+      "ui.ok": {
+        "c": "#a3be8c"
+      },
+      "ui.selection_bg": {
+        "c": "#505e75"
+      },
+      "ui.status_bg": {
+        "c": "#434c5e"
+      },
+      "ui.status_fg": {
+        "c": "#d8dee9"
+      },
+      "ui.tab_active_bg": {
+        "c": "#3b4252"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#88c0d0"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#b6cde6"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Solarized Light",
+    "series": [
+      "#dc322f",
+      "#859900",
+      "#268bd2",
+      "#b58900",
+      "#d33682",
+      "#2aa198"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#dc322f"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#fdf6e3"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#b58900"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#fdf6e3"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#dc322f"
+      },
+      "diagnostics.info": {
+        "c": "#268bd2"
+      },
+      "diagnostics.inline_text": {
+        "c": "#93a1a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#b58900"
+      },
+      "plotter.axis": {
+        "c": "#93a1a1"
+      },
+      "plotter.label": {
+        "c": "#93a1a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#6c71c4"
+      },
+      "syntax.comment": {
+        "c": "#93a1a1",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#268bd2"
+      },
+      "syntax.identifier": {
+        "c": "#586e75"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#859900"
+      },
+      "syntax.number": {
+        "c": "#d33682"
+      },
+      "syntax.operator": {
+        "c": "#657b83"
+      },
+      "syntax.preprocessor": {
+        "c": "#cb4b16"
+      },
+      "syntax.punctuation": {
+        "c": "#657b83"
+      },
+      "syntax.string": {
+        "c": "#2aa198"
+      },
+      "syntax.type": {
+        "c": "#b58900"
+      },
+      "ui.accent": {
+        "c": "#268bd2"
+      },
+      "ui.accent2": {
+        "c": "#b58900"
+      },
+      "ui.bg": {
+        "c": "#fdf6e3"
+      },
+      "ui.bg_alt": {
+        "c": "#eae2ca"
+      },
+      "ui.bg_elev": {
+        "c": "#fffdf5"
+      },
+      "ui.border": {
+        "c": "#778e91"
+      },
+      "ui.border_focused": {
+        "c": "#268bd2"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#eee8d5"
+      },
+      "ui.fg": {
+        "c": "#586e75"
+      },
+      "ui.line_number": {
+        "c": "#93a1a1"
+      },
+      "ui.line_number_active": {
+        "c": "#586e75"
+      },
+      "ui.muted": {
+        "c": "#536d73"
+      },
+      "ui.ok": {
+        "c": "#2aa198"
+      },
+      "ui.selection_bg": {
+        "c": "#d1e7e4"
+      },
+      "ui.status_bg": {
+        "c": "#fffdf5"
+      },
+      "ui.status_fg": {
+        "c": "#586e75"
+      },
+      "ui.tab_active_bg": {
+        "c": "#eee8d5"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#268bd2"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#536d73"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "High Contrast Mono",
+    "series": [
+      "#ffffff",
+      "#dedede"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#000000"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#dedede"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#000000"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#ffffff",
+        "u": true
+      },
+      "diagnostics.info": {
+        "c": "#ffffff"
+      },
+      "diagnostics.inline_text": {
+        "c": "#ffffff",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ffffff",
+        "u": true
+      },
+      "plotter.axis": {
+        "c": "#ffffff"
+      },
+      "plotter.label": {
+        "c": "#ffffff"
+      },
+      "syntax.arduino_builtin": {
+        "b": true,
+        "c": "#ffffff",
+        "u": true
+      },
+      "syntax.comment": {
+        "c": "#dedede",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#ffffff",
+        "u": true
+      },
+      "syntax.identifier": {
+        "c": "#ffffff"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "syntax.number": {
+        "c": "#ffffff"
+      },
+      "syntax.operator": {
+        "c": "#ffffff"
+      },
+      "syntax.preprocessor": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "syntax.punctuation": {
+        "c": "#ffffff"
+      },
+      "syntax.string": {
+        "c": "#dedede"
+      },
+      "syntax.type": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "ui.accent": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "ui.accent2": {
+        "c": "#ffffff",
+        "u": true
+      },
+      "ui.bg": {
+        "c": "#000000"
+      },
+      "ui.bg_alt": {
+        "c": "#111111"
+      },
+      "ui.bg_elev": {
+        "c": "#222222"
+      },
+      "ui.border": {
+        "c": "#adadad"
+      },
+      "ui.border_focused": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#000000"
+      },
+      "ui.fg": {
+        "c": "#ffffff"
+      },
+      "ui.line_number": {
+        "c": "#dedede"
+      },
+      "ui.line_number_active": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "ui.muted": {
+        "c": "#d8d8d8"
+      },
+      "ui.ok": {
+        "c": "#dedede"
+      },
+      "ui.selection_bg": {
+        "c": "#444444"
+      },
+      "ui.status_bg": {
+        "c": "#222222"
+      },
+      "ui.status_fg": {
+        "c": "#ffffff"
+      },
+      "ui.tab_active_bg": {
+        "c": "#ffffff"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#000000"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#d8d8d8"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Cyberpunk Neon",
+    "series": [
+      "#f87171",
+      "#33ffbf",
+      "#efbbff",
+      "#ffe354",
+      "#d98aff",
+      "#00f5ff"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#b3263a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c9962a"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#10091d"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f87171"
+      },
+      "diagnostics.info": {
+        "c": "#efbbff"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7b88a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ffe354"
+      },
+      "plotter.axis": {
+        "c": "#503063"
+      },
+      "plotter.label": {
+        "c": "#7b88a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#4fd6be"
+      },
+      "syntax.comment": {
+        "c": "#5c6676",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#efbbff"
+      },
+      "syntax.identifier": {
+        "c": "#e2e8f0"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#d98aff"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#00f5ff"
+      },
+      "syntax.punctuation": {
+        "c": "#a0a8b7"
+      },
+      "syntax.string": {
+        "c": "#33ffbf"
+      },
+      "syntax.type": {
+        "c": "#ffe354"
+      },
+      "ui.accent": {
+        "c": "#00f5ff"
+      },
+      "ui.accent2": {
+        "c": "#ff2ead"
+      },
+      "ui.bg": {
+        "c": "#10091d"
+      },
+      "ui.bg_alt": {
+        "c": "#1b1030"
+      },
+      "ui.bg_elev": {
+        "c": "#291641"
+      },
+      "ui.border": {
+        "c": "#503063"
+      },
+      "ui.border_focused": {
+        "c": "#00f5ff"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#1b1030"
+      },
+      "ui.fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.line_number": {
+        "c": "#503063"
+      },
+      "ui.line_number_active": {
+        "c": "#e2e8f0"
+      },
+      "ui.muted": {
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
+      },
+      "ui.selection_bg": {
+        "c": "#503063"
+      },
+      "ui.status_bg": {
+        "c": "#291641"
+      },
+      "ui.status_fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.tab_active_bg": {
+        "c": "#291641"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#00f5ff"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7b88a1"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Ocean Waves",
+    "series": [
+      "#f87171",
+      "#60efc1",
+      "#96dcff",
+      "#ffda92",
+      "#8badff",
+      "#50e7fc"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#b3263a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c9962a"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#061824"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f87171"
+      },
+      "diagnostics.info": {
+        "c": "#96dcff"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7b88a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ffda92"
+      },
+      "plotter.axis": {
+        "c": "#276174"
+      },
+      "plotter.label": {
+        "c": "#7b88a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#4fd6be"
+      },
+      "syntax.comment": {
+        "c": "#5c6676",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#96dcff"
+      },
+      "syntax.identifier": {
+        "c": "#e2e8f0"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#8badff"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#50e7fc"
+      },
+      "syntax.punctuation": {
+        "c": "#a0a8b7"
+      },
+      "syntax.string": {
+        "c": "#60efc1"
+      },
+      "syntax.type": {
+        "c": "#ffda92"
+      },
+      "ui.accent": {
+        "c": "#50e7fc"
+      },
+      "ui.accent2": {
+        "c": "#84f4bc"
+      },
+      "ui.bg": {
+        "c": "#061824"
+      },
+      "ui.bg_alt": {
+        "c": "#092736"
+      },
+      "ui.bg_elev": {
+        "c": "#113a49"
+      },
+      "ui.border": {
+        "c": "#276174"
+      },
+      "ui.border_focused": {
+        "c": "#50e7fc"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#092736"
+      },
+      "ui.fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.line_number": {
+        "c": "#276174"
+      },
+      "ui.line_number_active": {
+        "c": "#e2e8f0"
+      },
+      "ui.muted": {
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
+      },
+      "ui.selection_bg": {
+        "c": "#276174"
+      },
+      "ui.status_bg": {
+        "c": "#113a49"
+      },
+      "ui.status_fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.tab_active_bg": {
+        "c": "#113a49"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#50e7fc"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7b88a1"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Crimson Ember",
+    "series": [
+      "#f87171",
+      "#b8ed97",
+      "#ffa982",
+      "#ffd67b",
+      "#ff86ae",
+      "#ff7286"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#b3263a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c9962a"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#1c0c12"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f87171"
+      },
+      "diagnostics.info": {
+        "c": "#ffa982"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7b88a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ffd67b"
+      },
+      "plotter.axis": {
+        "c": "#63313b"
+      },
+      "plotter.label": {
+        "c": "#7b88a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#4fd6be"
+      },
+      "syntax.comment": {
+        "c": "#5c6676",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#ffa982"
+      },
+      "syntax.identifier": {
+        "c": "#e2e8f0"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#ff86ae"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#ff7286"
+      },
+      "syntax.punctuation": {
+        "c": "#a0a8b7"
+      },
+      "syntax.string": {
+        "c": "#b8ed97"
+      },
+      "syntax.type": {
+        "c": "#ffd67b"
+      },
+      "ui.accent": {
+        "c": "#ff7286"
+      },
+      "ui.accent2": {
+        "c": "#ffac64"
+      },
+      "ui.bg": {
+        "c": "#1c0c12"
+      },
+      "ui.bg_alt": {
+        "c": "#2a121c"
+      },
+      "ui.bg_elev": {
+        "c": "#3e1a24"
+      },
+      "ui.border": {
+        "c": "#63313b"
+      },
+      "ui.border_focused": {
+        "c": "#ff7286"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#2a121c"
+      },
+      "ui.fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.line_number": {
+        "c": "#63313b"
+      },
+      "ui.line_number_active": {
+        "c": "#e2e8f0"
+      },
+      "ui.muted": {
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
+      },
+      "ui.selection_bg": {
+        "c": "#63313b"
+      },
+      "ui.status_bg": {
+        "c": "#3e1a24"
+      },
+      "ui.status_fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.tab_active_bg": {
+        "c": "#3e1a24"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#ff7286"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7b88a1"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Emerald Matrix",
+    "series": [
+      "#f87171",
+      "#87ffcd",
+      "#67cfff",
+      "#f9e978",
+      "#81e7aa",
+      "#4dffa4"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#b3263a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c9962a"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#06140f"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f87171"
+      },
+      "diagnostics.info": {
+        "c": "#67cfff"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7b88a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#f9e978"
+      },
+      "plotter.axis": {
+        "c": "#21553d"
+      },
+      "plotter.label": {
+        "c": "#7b88a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#4fd6be"
+      },
+      "syntax.comment": {
+        "c": "#5c6676",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#67cfff"
+      },
+      "syntax.identifier": {
+        "c": "#e2e8f0"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#81e7aa"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#4dffa4"
+      },
+      "syntax.punctuation": {
+        "c": "#a0a8b7"
+      },
+      "syntax.string": {
+        "c": "#87ffcd"
+      },
+      "syntax.type": {
+        "c": "#f9e978"
+      },
+      "ui.accent": {
+        "c": "#4dffa4"
+      },
+      "ui.accent2": {
+        "c": "#b3f958"
+      },
+      "ui.bg": {
+        "c": "#06140f"
+      },
+      "ui.bg_alt": {
+        "c": "#09231b"
+      },
+      "ui.bg_elev": {
+        "c": "#0d3527"
+      },
+      "ui.border": {
+        "c": "#21553d"
+      },
+      "ui.border_focused": {
+        "c": "#4dffa4"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#09231b"
+      },
+      "ui.fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.line_number": {
+        "c": "#21553d"
+      },
+      "ui.line_number_active": {
+        "c": "#e2e8f0"
+      },
+      "ui.muted": {
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
+      },
+      "ui.selection_bg": {
+        "c": "#21553d"
+      },
+      "ui.status_bg": {
+        "c": "#0d3527"
+      },
+      "ui.status_fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.tab_active_bg": {
+        "c": "#0d3527"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#4dffa4"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7b88a1"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Sunset Vapor",
+    "series": [
+      "#f87171",
+      "#8ff1df",
+      "#7fdafa",
+      "#ffd189",
+      "#bb9eff",
+      "#ff86cb"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#b3263a"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#c9962a"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#1d1028"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f87171"
+      },
+      "diagnostics.info": {
+        "c": "#7fdafa"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7b88a1",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ffd189"
+      },
+      "plotter.axis": {
+        "c": "#703363"
+      },
+      "plotter.label": {
+        "c": "#7b88a1"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#4fd6be"
+      },
+      "syntax.comment": {
+        "c": "#5c6676",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#7fdafa"
+      },
+      "syntax.identifier": {
+        "c": "#e2e8f0"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#bb9eff"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#ff86cb"
+      },
+      "syntax.punctuation": {
+        "c": "#a0a8b7"
+      },
+      "syntax.string": {
+        "c": "#8ff1df"
+      },
+      "syntax.type": {
+        "c": "#ffd189"
+      },
+      "ui.accent": {
+        "c": "#ff86cb"
+      },
+      "ui.accent2": {
+        "c": "#ffb463"
+      },
+      "ui.bg": {
+        "c": "#1d1028"
+      },
+      "ui.bg_alt": {
+        "c": "#301936"
+      },
+      "ui.bg_elev": {
+        "c": "#42204c"
+      },
+      "ui.border": {
+        "c": "#703363"
+      },
+      "ui.border_focused": {
+        "c": "#ff86cb"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#301936"
+      },
+      "ui.fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.line_number": {
+        "c": "#703363"
+      },
+      "ui.line_number_active": {
+        "c": "#e2e8f0"
+      },
+      "ui.muted": {
+        "c": "#7b88a1"
+      },
+      "ui.ok": {
+        "c": "#4ade80"
+      },
+      "ui.selection_bg": {
+        "c": "#703363"
+      },
+      "ui.status_bg": {
+        "c": "#42204c"
+      },
+      "ui.status_fg": {
+        "c": "#e2e8f0"
+      },
+      "ui.tab_active_bg": {
+        "c": "#42204c"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#ff86cb"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7b88a1"
+      }
+    },
+    "source": "built-in"
+  },
+  {
+    "min_colors": "256",
+    "name": "Amber CRT",
+    "series": [
+      "#ffb000",
+      "#ffd966",
+      "#cc8c00",
+      "#ffe08a",
+      "#ff8c1a",
+      "#ffcc33"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#ff5f1f"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#120c00"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#ffd966"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#120c00"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#ff5f1f"
+      },
+      "diagnostics.info": {
+        "c": "#ffcc33"
+      },
+      "diagnostics.inline_text": {
+        "c": "#a67400",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#ffd966"
+      },
+      "plotter.axis": {
+        "c": "#7a5200"
+      },
+      "plotter.label": {
+        "c": "#a67400"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#ffc233"
+      },
+      "syntax.comment": {
+        "c": "#8c6200",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#ffcc33"
+      },
+      "syntax.identifier": {
+        "c": "#ffb000"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#ffd966"
+      },
+      "syntax.number": {
+        "c": "#ffbf40"
+      },
+      "syntax.operator": {
+        "c": "#ffb000"
+      },
+      "syntax.preprocessor": {
+        "c": "#ffd966"
+      },
+      "syntax.punctuation": {
+        "c": "#cc8c00"
+      },
+      "syntax.string": {
+        "c": "#ffe08a"
+      },
+      "syntax.type": {
+        "c": "#ffc233"
+      },
+      "ui.accent": {
+        "c": "#ffcc33"
+      },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
+      "ui.bg": {
+        "c": "#120c00"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
+      },
+      "ui.border": {
+        "c": "#7a5200"
+      },
+      "ui.border_focused": {
+        "c": "#ffcc33"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#1c1300"
+      },
+      "ui.fg": {
+        "c": "#ffb000"
+      },
+      "ui.line_number": {
+        "c": "#7a5200"
+      },
+      "ui.line_number_active": {
+        "c": "#ffb000"
+      },
+      "ui.muted": {
+        "c": "#a67400"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
+      },
+      "ui.selection_bg": {
+        "c": "#4d3400"
+      },
+      "ui.status_bg": {
+        "c": "#2a1c00"
+      },
+      "ui.status_fg": {
+        "c": "#ffb000"
+      },
+      "ui.tab_active_bg": {
+        "c": "#2a1c00"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#ffcc33"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#a67400"
+      }
+    },
+    "source": "community"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Everforest Dark",
+    "series": [
+      "#e67e80",
+      "#a7c080",
+      "#7fbbb3",
+      "#dbbc7f",
+      "#d699b6",
+      "#a7c080"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#e67e80"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#2d353b"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#dbbc7f"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#2d353b"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#e67e80"
+      },
+      "diagnostics.info": {
+        "c": "#7fbbb3"
+      },
+      "diagnostics.inline_text": {
+        "c": "#859289",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#dbbc7f"
+      },
+      "plotter.axis": {
+        "c": "#475258"
+      },
+      "plotter.label": {
+        "c": "#859289"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#7fbbb3"
+      },
+      "syntax.comment": {
+        "c": "#859289",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#a7c080"
+      },
+      "syntax.identifier": {
+        "c": "#d3c6aa"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#e67e80"
+      },
+      "syntax.number": {
+        "c": "#d699b6"
+      },
+      "syntax.operator": {
+        "c": "#e69875"
+      },
+      "syntax.preprocessor": {
+        "c": "#e69875"
+      },
+      "syntax.punctuation": {
+        "c": "#9da9a0"
+      },
+      "syntax.string": {
+        "c": "#83c092"
+      },
+      "syntax.type": {
+        "c": "#dbbc7f"
+      },
+      "ui.accent": {
+        "c": "#a7c080"
+      },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
+      "ui.bg": {
+        "c": "#2d353b"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
+      },
+      "ui.border": {
+        "c": "#475258"
+      },
+      "ui.border_focused": {
+        "c": "#a7c080"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#343f44"
+      },
+      "ui.fg": {
+        "c": "#d3c6aa"
+      },
+      "ui.line_number": {
+        "c": "#56635f"
+      },
+      "ui.line_number_active": {
+        "c": "#d3c6aa"
+      },
+      "ui.muted": {
+        "c": "#859289"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
+      },
+      "ui.selection_bg": {
+        "c": "#475258"
+      },
+      "ui.status_bg": {
+        "c": "#232a2e"
+      },
+      "ui.status_fg": {
+        "c": "#d3c6aa"
+      },
+      "ui.tab_active_bg": {
+        "c": "#343f44"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#a7c080"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#859289"
+      }
+    },
+    "source": "community"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "One Dark",
+    "series": [
+      "#e06c75",
+      "#98c379",
+      "#61afef",
+      "#e5c07b",
+      "#c678dd",
+      "#61afef"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#e06c75"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#282c34"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#e5c07b"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#282c34"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#e06c75"
+      },
+      "diagnostics.info": {
+        "c": "#61afef"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7f848e",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#e5c07b"
+      },
+      "plotter.axis": {
+        "c": "#3e4451"
+      },
+      "plotter.label": {
+        "c": "#7f848e"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#56b6c2"
+      },
+      "syntax.comment": {
+        "c": "#5c6370",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#61afef"
+      },
+      "syntax.identifier": {
+        "c": "#abb2bf"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#c678dd"
+      },
+      "syntax.number": {
+        "c": "#d19a66"
+      },
+      "syntax.operator": {
+        "c": "#56b6c2"
+      },
+      "syntax.preprocessor": {
+        "c": "#c678dd"
+      },
+      "syntax.punctuation": {
+        "c": "#abb2bf"
+      },
+      "syntax.string": {
+        "c": "#98c379"
+      },
+      "syntax.type": {
+        "c": "#e5c07b"
+      },
+      "ui.accent": {
+        "c": "#61afef"
+      },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
+      "ui.bg": {
+        "c": "#282c34"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
+      },
+      "ui.border": {
+        "c": "#3e4451"
+      },
+      "ui.border_focused": {
+        "c": "#61afef"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#2c313c"
+      },
+      "ui.fg": {
+        "c": "#abb2bf"
+      },
+      "ui.line_number": {
+        "c": "#4b5263"
+      },
+      "ui.line_number_active": {
+        "c": "#abb2bf"
+      },
+      "ui.muted": {
+        "c": "#7f848e"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
+      },
+      "ui.selection_bg": {
+        "c": "#3e4451"
+      },
+      "ui.status_bg": {
+        "c": "#21252b"
+      },
+      "ui.status_fg": {
+        "c": "#abb2bf"
+      },
+      "ui.tab_active_bg": {
+        "c": "#2c313a"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#61afef"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7f848e"
+      }
+    },
+    "source": "community"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Paper Light",
+    "series": [
+      "#c4342d",
+      "#3d7a2a",
+      "#2f6db5",
+      "#a86a00",
+      "#7a3e9d",
+      "#2f6db5"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#c4342d"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#a86a00"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#ffffff"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#c4342d"
+      },
+      "diagnostics.info": {
+        "c": "#2f6db5"
+      },
+      "diagnostics.inline_text": {
+        "c": "#7c776b",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#a86a00"
+      },
+      "plotter.axis": {
+        "c": "#c9c2b0"
+      },
+      "plotter.label": {
+        "c": "#7c776b"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#2c7c7c"
+      },
+      "syntax.comment": {
+        "c": "#8d887a",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#2f6db5"
+      },
+      "syntax.identifier": {
+        "c": "#2b2a27"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#7a3e9d"
+      },
+      "syntax.number": {
+        "c": "#b5531b"
+      },
+      "syntax.operator": {
+        "c": "#5a564c"
+      },
+      "syntax.preprocessor": {
+        "c": "#2c7c7c"
+      },
+      "syntax.punctuation": {
+        "c": "#5a564c"
+      },
+      "syntax.string": {
+        "c": "#3d7a2a"
+      },
+      "syntax.type": {
+        "c": "#a86a00"
+      },
+      "ui.accent": {
+        "c": "#2f6db5"
+      },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
+      "ui.bg": {
+        "c": "#f7f3e8"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
+      },
+      "ui.border": {
+        "c": "#c9c2b0"
+      },
+      "ui.border_focused": {
+        "c": "#2f6db5"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#efe9da"
+      },
+      "ui.fg": {
+        "c": "#2b2a27"
+      },
+      "ui.line_number": {
+        "c": "#b0a994"
+      },
+      "ui.line_number_active": {
+        "c": "#2b2a27"
+      },
+      "ui.muted": {
+        "c": "#7c776b"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
+      },
+      "ui.selection_bg": {
+        "c": "#d9e4f2"
+      },
+      "ui.status_bg": {
+        "c": "#e6dfcc"
+      },
+      "ui.status_fg": {
+        "c": "#2b2a27"
+      },
+      "ui.tab_active_bg": {
+        "c": "#ebe5d5"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#2f6db5"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#7c776b"
+      }
+    },
+    "source": "community"
+  },
+  {
+    "min_colors": "truecolor",
+    "name": "Tokyo Night",
+    "series": [
+      "#f7768e",
+      "#9ece6a",
+      "#7aa2f7",
+      "#e0af68",
+      "#bb9af7",
+      "#7aa2f7"
+    ],
+    "slots": {
+      "diagnostics.banner_error_bg": {
+        "c": "#f7768e"
+      },
+      "diagnostics.banner_error_fg": {
+        "b": true,
+        "c": "#1a1b26"
+      },
+      "diagnostics.banner_warning_bg": {
+        "c": "#e0af68"
+      },
+      "diagnostics.banner_warning_fg": {
+        "b": true,
+        "c": "#1a1b26"
+      },
+      "diagnostics.error": {
+        "b": true,
+        "c": "#f7768e"
+      },
+      "diagnostics.info": {
+        "c": "#7dcfff"
+      },
+      "diagnostics.inline_text": {
+        "c": "#737aa2",
+        "i": true
+      },
+      "diagnostics.warning": {
+        "c": "#e0af68"
+      },
+      "plotter.axis": {
+        "c": "#3b4261"
+      },
+      "plotter.label": {
+        "c": "#737aa2"
+      },
+      "syntax.arduino_builtin": {
+        "c": "#73daca"
+      },
+      "syntax.comment": {
+        "c": "#565f89",
+        "i": true
+      },
+      "syntax.function": {
+        "c": "#7aa2f7"
+      },
+      "syntax.identifier": {
+        "c": "#c0caf5"
+      },
+      "syntax.keyword": {
+        "b": true,
+        "c": "#bb9af7"
+      },
+      "syntax.number": {
+        "c": "#ff9e64"
+      },
+      "syntax.operator": {
+        "c": "#89ddff"
+      },
+      "syntax.preprocessor": {
+        "c": "#7dcfff"
+      },
+      "syntax.punctuation": {
+        "c": "#a9b1d6"
+      },
+      "syntax.string": {
+        "c": "#9ece6a"
+      },
+      "syntax.type": {
+        "c": "#2ac3de"
+      },
+      "ui.accent": {
+        "c": "#7aa2f7"
+      },
+      "ui.accent2": {
+        "c": "ansi:11"
+      },
+      "ui.bg": {
+        "c": "#1a1b26"
+      },
+      "ui.bg_alt": {
+        "c": "reset"
+      },
+      "ui.bg_elev": {
+        "c": "reset"
+      },
+      "ui.border": {
+        "c": "#3b4261"
+      },
+      "ui.border_focused": {
+        "c": "#7aa2f7"
+      },
+      "ui.cursor_line_bg": {
+        "c": "#1f2335"
+      },
+      "ui.fg": {
+        "c": "#c0caf5"
+      },
+      "ui.line_number": {
+        "c": "#3b4261"
+      },
+      "ui.line_number_active": {
+        "c": "#c0caf5"
+      },
+      "ui.muted": {
+        "c": "#737aa2"
+      },
+      "ui.ok": {
+        "c": "ansi:10"
+      },
+      "ui.selection_bg": {
+        "c": "#283457"
+      },
+      "ui.status_bg": {
+        "c": "#16161e"
+      },
+      "ui.status_fg": {
+        "c": "#c0caf5"
+      },
+      "ui.tab_active_bg": {
+        "c": "#24283b"
+      },
+      "ui.tab_active_fg": {
+        "b": true,
+        "c": "#7aa2f7"
+      },
+      "ui.tab_inactive_fg": {
+        "c": "#737aa2"
+      }
+    },
+    "source": "community"
+  }
+]

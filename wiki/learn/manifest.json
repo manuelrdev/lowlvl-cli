@@ -1,0 +1,857 @@
+{
+ "format": 1,
+ "track": "guided-learning",
+ "version": "1.6.1",
+ "modules": [
+  {
+   "module": 0,
+   "title": "Ready to Build",
+   "optional": false,
+   "duration_min": 19,
+   "proof": "A Doctor report with 0 failures, or your first run in the playground.",
+   "lessons": [
+    {
+     "id": "0-1-choose-your-lab",
+     "slug": "learn/0-1-choose-your-lab/",
+     "number": "0.1",
+     "title": "Choose Your Lab",
+     "step": 1,
+     "duration_min": 5,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [],
+     "objectives": [
+      "Choose where your sketches will run",
+      "Run a first sketch without installing anything"
+     ],
+     "playground_example": "blink",
+     "sim_project": null,
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "The number in the parentheses is a time in milliseconds.",
+      "Look at the last line inside `loop()`.",
+      "    delay(1000);"
+     ],
+     "checklist": [
+      "The LED blinks in the playground",
+      "It blinks slower after your change",
+      "You chose how you want to work"
+     ]
+    },
+    {
+     "id": "0-2-install-and-doctor",
+     "slug": "learn/0-2-install-and-doctor/",
+     "number": "0.2",
+     "title": "Install & Environment Doctor",
+     "step": 2,
+     "duration_min": 8,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "0-1-choose-your-lab"
+     ],
+     "objectives": [
+      "Install lowlvl-cli and, if you want it, the simulator",
+      "Read a Doctor report and act on it"
+     ],
+     "playground_example": "blink",
+     "sim_project": null,
+     "verify": {
+      "kind": "doctor"
+     },
+     "board": null,
+     "files": {},
+     "hints": [
+      "Start with `FAIL`, then `WARN`. You may ignore `INFO`.",
+      "If the command `lowlvl-cli` is not found, you are probably still in the old terminal window.",
+      "Copy the command after `↳`, run it, then run the Doctor again:\n\n    lowlvl-cli --doctor"
+     ],
+     "checklist": [
+      "The report ends with 0 failures, or you work in the browser",
+      "You can say what the `↳` line is for"
+     ]
+    },
+    {
+     "id": "0-3-navigation",
+     "slug": "learn/0-3-navigation/",
+     "number": "0.3",
+     "title": "Keyboard-First Navigation",
+     "step": 3,
+     "duration_min": 6,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "0-1-choose-your-lab"
+     ],
+     "objectives": [
+      "Move between the numbered windows without the mouse",
+      "Find any command by its name"
+     ],
+     "playground_example": "blink",
+     "sim_project": null,
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "Themes are a command too.",
+      "Press F1 and type `theme`.",
+      "F1, type `theme`, Enter. Move with ↑ and ↓ to preview, then press Enter to keep a theme or Esc to cancel."
+     ],
+     "checklist": [
+      "You reached all six windows without the mouse",
+      "You ran a command from the palette"
+     ]
+    }
+   ]
+  },
+  {
+   "module": 1,
+   "title": "First Signals (Digital I/O)",
+   "optional": false,
+   "duration_min": 35,
+   "proof": "An SOS signal that starts when you press a button on pin 2, without a circuit fault.",
+   "lessons": [
+    {
+     "id": "1-1-blink",
+     "slug": "learn/1-1-blink/",
+     "number": "1.1",
+     "title": "Blink & Digital Output",
+     "step": 1,
+     "duration_min": 7,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "0-3-navigation"
+     ],
+     "objectives": [
+      "Explain the difference between setup() and loop()",
+      "Set a digital pin as an OUTPUT and switch it HIGH and LOW",
+      "Change the timing and build without errors"
+     ],
+     "playground_example": "blink",
+     "sim_project": "1-1-blink.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "1-1-blink.ino": "const int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(500);\n}\n"
+     },
+     "hints": [
+      "Which line decides how long the LED stays in one state?",
+      "Change the number in `delay(500)`. It is a time in milliseconds.",
+      "    const int LED = LED_BUILTIN;\n    int state = LOW;\n\n    void setup() {\n      pinMode(LED, OUTPUT);\n      Serial.begin(115200);\n    }\n\n    void loop() {\n      state = !state;\n      digitalWrite(LED, state);\n      Serial.print(\"led:\");\n      Serial.println(state);\n      delay(250);\n    }"
+     ],
+     "checklist": [
+      "The LED blinks at least twice as fast",
+      "The sketch builds with 0 errors",
+      "Your heartbeat has two flashes and a pause"
+     ]
+    },
+    {
+     "id": "1-2-ohms-law",
+     "slug": "learn/1-2-ohms-law/",
+     "number": "1.2",
+     "title": "Voltage, Current & Ohm's Law",
+     "step": 2,
+     "duration_min": 9,
+     "difficulty": "beginner",
+     "modes": [
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "1-1-blink"
+     ],
+     "objectives": [
+      "Burn a virtual LED and explain why it happened",
+      "Calculate the resistor that protects an LED"
+     ],
+     "playground_example": null,
+     "sim_project": "1-2-ohms-law.lsim",
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "The current must pass through the LED and the resistor, one after the other.",
+      "The resistor R1 is in the columns 14 to 18. The black wire skips it.",
+      "1. Click the black wire and press Del.\n2. Click the `-` terminal of the supply, then hole `A18`.\n3. Press Reset. The banner goes away and the LED lights up."
+     ],
+     "checklist": [
+      "You saw the burnt LED banner",
+      "The repaired circuit shows no banner",
+      "Your own resistor gives about 9 mA"
+     ]
+    },
+    {
+     "id": "1-3-button",
+     "slug": "learn/1-3-button/",
+     "number": "1.3",
+     "title": "Inputs, INPUT_PULLUP & Debouncing",
+     "step": 3,
+     "duration_min": 9,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "1-1-blink"
+     ],
+     "objectives": [
+      "Read a button with the built-in pull-up resistor",
+      "Explain why a pressed button reads LOW",
+      "Count one press as one press"
+     ],
+     "playground_example": "button",
+     "sim_project": "1-3-button.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "1-3-button.ino": "const int BUTTON = 2;\nconst int LED = 13;\nbool ledOn = false;\nint lastReading = HIGH;\nint stableState = HIGH;\nunsigned long lastChange = 0;\n\nvoid setup() {\n  pinMode(BUTTON, INPUT_PULLUP);\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  int reading = digitalRead(BUTTON);\n  if (reading != lastReading) {\n    lastChange = millis();\n  }\n  if (millis() - lastChange > 30 && reading != stableState) {\n    stableState = reading;\n    if (stableState == LOW) {\n      ledOn = !ledOn;\n      digitalWrite(LED, ledOn);\n    }\n  }\n  lastReading = reading;\n}\n"
+     },
+     "hints": [
+      "You no longer need `ledOn`. The state of the button says it all.",
+      "Pressed is `LOW`, but the LED needs `HIGH`. Use `!`.",
+      "    if (millis() - lastChange > 30 && reading != stableState) {\n      stableState = reading;\n      digitalWrite(LED, !stableState);\n    }"
+     ],
+     "checklist": [
+      "One press toggles the LED exactly once",
+      "The LED follows the button in your changed version",
+      "You can explain why pressed means `LOW`"
+     ]
+    },
+    {
+     "id": "1-4-sos-beacon",
+     "slug": "learn/1-4-sos-beacon/",
+     "number": "1.4",
+     "title": "Mini-Project: SOS Beacon",
+     "step": 4,
+     "duration_min": 10,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "1-2-ohms-law",
+      "1-3-button"
+     ],
+     "objectives": [
+      "Combine a button and an LED in one sketch",
+      "Use a function and an array to avoid repeated code"
+     ],
+     "playground_example": "sos",
+     "sim_project": "1-4-sos-beacon.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "1-4-sos-beacon.ino": "// Morse code SOS with a helper function\nconst int LED = LED_BUILTIN;\nconst int UNIT = 150;\n\nvoid pulse(int units) {\n  digitalWrite(LED, HIGH);\n  delay(units * UNIT);\n  digitalWrite(LED, LOW);\n  delay(UNIT);\n}\n\nvoid letter(const char* code) {\n  for (int i = 0; code[i] != 0; i++) {\n    pulse(code[i] == '-' ? 3 : 1);\n  }\n  delay(2 * UNIT);\n}\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  letter(\"...\");\n  letter(\"---\");\n  letter(\"...\");\n  Serial.println(\"SOS sent\");\n  delay(7 * UNIT);\n}\n"
+     },
+     "hints": [
+      "Two things are missing: a pin mode for the button, and a condition around the signal.",
+      "Use `pinMode(2, INPUT_PULLUP)` in `setup()`. In `loop()`, test `digitalRead(2) == LOW`.",
+      "    const int BUTTON = 2;\n    const int LED = 13;\n    const int UNIT = 200;\n\n    void pulse(int units) {\n      digitalWrite(LED, HIGH);\n      delay(units * UNIT);\n      digitalWrite(LED, LOW);\n      delay(UNIT);\n    }\n\n    void letter(const char* code) {\n      for (int i = 0; code[i] != 0; i++) {\n        pulse(code[i] == '-' ? 3 : 1);\n      }\n      delay(2 * UNIT);\n    }\n\n    void setup() {\n      pinMode(BUTTON, INPUT_PULLUP);\n      pinMode(LED, OUTPUT);\n    }\n\n    void loop() {\n      if (digitalRead(BUTTON) == LOW) {\n        letter(\"...\");\n        letter(\"---\");\n        letter(\"...\");\n      }\n    }"
+     ],
+     "checklist": [
+      "The LED stays dark until you press the button",
+      "One press sends three short, three long and three short flashes",
+      "The simulator shows no fault banner, if you use it"
+     ]
+    }
+   ]
+  },
+  {
+   "module": 2,
+   "title": "Sensing & Live Telemetry",
+   "optional": false,
+   "duration_min": 25,
+   "proof": "A knob sweep in the Braille Plotter, with its peak-to-peak value measured.",
+   "lessons": [
+    {
+     "id": "2-1-potentiometer",
+     "slug": "learn/2-1-potentiometer/",
+     "number": "2.1",
+     "title": "Analog Signals & the ADC",
+     "step": 1,
+     "duration_min": 8,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "1-1-blink"
+     ],
+     "objectives": [
+      "Read a voltage with analogRead()",
+      "Convert a reading of 0 to 1023 into volts"
+     ],
+     "playground_example": "potentiometer",
+     "sim_project": "2-1-potentiometer.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "2-1-potentiometer.ino": "const int SENSOR = A0;\nfloat smooth = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int raw = analogRead(SENSOR);\n  smooth = smooth * 0.9 + raw * 0.1;\n  Serial.print(\"raw:\");\n  Serial.print(raw);\n  Serial.print(\" avg:\");\n  Serial.println(smooth);\n  delay(50);\n}\n"
+     },
+     "hints": [
+      "Divide the reading by its highest value, then multiply by the supply voltage.",
+      "Use `1023.0`, not `1023`. With two whole numbers, C drops the fraction.",
+      "      Serial.print(\" avg:\");\n      Serial.print(smooth);\n      Serial.print(\" volts:\");\n      Serial.println(raw / 1023.0 * 5.0);"
+     ],
+     "checklist": [
+      "The reading goes from about 0 to about 1023",
+      "`volts` shows about 2.5 with the knob in the middle",
+      "The LED switches near 3 V"
+     ]
+    },
+    {
+     "id": "2-2-serial",
+     "slug": "learn/2-2-serial/",
+     "number": "2.2",
+     "title": "Serial Monitor, Baud Rates & Line Endings",
+     "step": 2,
+     "duration_min": 8,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "1-1-blink"
+     ],
+     "objectives": [
+      "Send readable values from the board to the computer",
+      "Find the cause of unreadable characters",
+      "Send a command to the board"
+     ],
+     "playground_example": "blink",
+     "sim_project": "1-1-blink.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "2-2-serial.ino": "const int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(500);\n}\n"
+     },
+     "hints": [
+      "Only the text in quotes changes. The variable can stay as it is.",
+      "Look for `Serial.print(\"led:\")`.",
+      "    const int LED = LED_BUILTIN;\n    int state = LOW;\n\n    void setup() {\n      pinMode(LED, OUTPUT);\n      Serial.begin(115200);\n    }\n\n    void loop() {\n      state = !state;\n      digitalWrite(LED, state);\n      Serial.print(\"state:\");\n      Serial.println(state);\n      delay(500);\n    }"
+     ],
+     "checklist": [
+      "The monitor prints `state:1` and `state:0`",
+      "You can explain what `println` adds",
+      "The LED obeys `1` and `0`, or you work in the browser"
+     ]
+    },
+    {
+     "id": "2-3-plotter",
+     "slug": "learn/2-3-plotter/",
+     "number": "2.3",
+     "title": "Measure with the Braille Plotter",
+     "step": 3,
+     "duration_min": 9,
+     "difficulty": "beginner",
+     "modes": [
+      "playground",
+      "sim",
+      "hardware"
+     ],
+     "prereqs": [
+      "2-1-potentiometer",
+      "2-2-serial"
+     ],
+     "objectives": [
+      "Plot named values as live traces",
+      "Measure peak-to-peak, RMS and time between two points"
+     ],
+     "playground_example": "potentiometer",
+     "sim_project": "2-1-potentiometer.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "2-3-plotter.ino": "const int SENSOR = A0;\nfloat smooth = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int raw = analogRead(SENSOR);\n  smooth = smooth * 0.9 + raw * 0.1;\n  Serial.print(\"raw:\");\n  Serial.print(raw);\n  Serial.print(\" avg:\");\n  Serial.println(smooth);\n  delay(50);\n}\n"
+     },
+     "hints": [
+      "The two factors decide how much of the old value stays.",
+      "They must add up to 1. Keep more of the old value than 0.9.",
+      "    smooth = smooth * 0.95 + raw * 0.05;"
+     ],
+     "checklist": [
+      "Two named traces move when you turn the knob",
+      "You measured a peak-to-peak value near 1023",
+      "Your calmer `avg` lags behind more than before"
+     ]
+    }
+   ]
+  },
+  {
+   "module": 3,
+   "title": "Real-World Embedded Workflows",
+   "optional": false,
+   "duration_min": 31,
+   "proof": "One project that builds for two boards, and a crash traced to its source line.",
+   "lessons": [
+    {
+     "id": "3-1-multi-board",
+     "slug": "learn/3-1-multi-board/",
+     "number": "3.1",
+     "title": "Multi-Board Projects with lowlvl.toml",
+     "step": 1,
+     "duration_min": 9,
+     "difficulty": "intermediate",
+     "modes": [
+      "sim",
+      "cli"
+     ],
+     "prereqs": [
+      "1-1-blink"
+     ],
+     "objectives": [
+      "Describe two boards in one lowlvl.toml",
+      "Build the same sketch for each of them"
+     ],
+     "playground_example": null,
+     "sim_project": "1-1-blink.lsim",
+     "verify": {
+      "kind": "envs",
+      "min": 2
+     },
+     "board": null,
+     "files": {
+      "3-1-multi-board.ino": "const int LED = LED_BUILTIN;\nint state = LOW;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  state = !state;\n  digitalWrite(LED, state);\n  Serial.print(\"led:\");\n  Serial.println(state);\n  delay(500);\n}\n"
+     },
+     "hints": [
+      "Copy the block `[env.uno]` and change two things.",
+      "You need a new name after `env.` and the FQBN of the other board. The Boards Manager (Alt+B) shows it.",
+      "    [env.r4]\n    fqbn = \"arduino:renesas_uno:unor4wifi\"\n    monitor_baud = 115200"
+     ],
+     "checklist": [
+      "`lowlvl.toml` has at least two `[env.…]` blocks",
+      "The sketch builds for the first board",
+      "The same sketch builds for the second board"
+     ]
+    },
+    {
+     "id": "3-2-diagnostics",
+     "slug": "learn/3-2-diagnostics/",
+     "number": "3.2",
+     "title": "Read Compiler Errors",
+     "step": 2,
+     "duration_min": 7,
+     "difficulty": "intermediate",
+     "modes": [
+      "playground",
+      "cli"
+     ],
+     "prereqs": [
+      "1-1-blink"
+     ],
+     "objectives": [
+      "Jump from an error message to its line",
+      "Choose how errors are shown"
+     ],
+     "playground_example": "broken",
+     "sim_project": null,
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "3-2-diagnostics.ino": "// This one has a typo on purpose\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED_BUILTIN, OUTPUT)\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(250);\n}\n"
+     },
+     "hints": [
+      "Read the message aloud. It names the missing character.",
+      "Look at the end of the line with `pinMode`.",
+      "    void setup() {\n      Serial.begin(115200);\n      pinMode(LED_BUILTIN, OUTPUT);\n    }\n\n    void loop() {\n      digitalWrite(LED_BUILTIN, HIGH);\n      delay(250);\n    }"
+     ],
+     "checklist": [
+      "The repaired sketch builds with 0 errors",
+      "You tried at least two error styles",
+      "You know the message for each of your three mistakes"
+     ]
+    },
+    {
+     "id": "3-3-import-pio",
+     "slug": "learn/3-3-import-pio/",
+     "number": "3.3",
+     "title": "Migrate from PlatformIO",
+     "step": 3,
+     "duration_min": 7,
+     "difficulty": "intermediate",
+     "modes": [
+      "cli"
+     ],
+     "prereqs": [
+      "3-1-multi-board"
+     ],
+     "objectives": [
+      "Convert a platformio.ini into a lowlvl.toml",
+      "Check what the converter reports"
+     ],
+     "playground_example": null,
+     "sim_project": null,
+     "verify": {
+      "kind": "envs",
+      "min": 2
+     },
+     "board": null,
+     "files": {
+      "platformio.ini": "[platformio]\ndefault_envs = uno\n\n[env]\nframework = arduino\nmonitor_speed = 9600\n\n[env:uno]\nplatform = atmelavr\nboard = uno\n\n[env:esp32dev]\nplatform = espressif32\nboard = esp32dev\nlib_deps = bblanchon/ArduinoJson@^7.0.4\n"
+     },
+     "hints": [
+      "The setting has a different name than in PlatformIO.",
+      "`monitor_speed` became `monitor_baud`.",
+      "    [env.uno]\n    kind = \"arduino\"\n    fqbn = \"arduino:avr:uno\"\n    monitor_baud = 115200"
+     ],
+     "checklist": [
+      "`lowlvl.toml` has two environments",
+      "You read every note",
+      "`platformio.ini` is unchanged"
+     ]
+    },
+    {
+     "id": "3-4-backtrace",
+     "slug": "learn/3-4-backtrace/",
+     "number": "3.4",
+     "title": "Decode an ESP32 Crash",
+     "step": 4,
+     "duration_min": 8,
+     "difficulty": "intermediate",
+     "modes": [
+      "playground",
+      "hardware"
+     ],
+     "prereqs": [
+      "2-2-serial",
+      "3-2-diagnostics"
+     ],
+     "objectives": [
+      "Find the source line behind a Guru Meditation Error",
+      "Explain what a backtrace is"
+     ],
+     "playground_example": "xiao",
+     "sim_project": null,
+     "verify": null,
+     "board": "esp32:esp32:XIAO_ESP32S3",
+     "files": {
+      "3-4-backtrace.ino": "int* sensor = nullptr;\n\nvoid readSensor() {\n  Serial.println(*sensor);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  delay(2000);\n}\n\nvoid loop() {\n  readSensor();\n}\n"
+     },
+     "hints": [
+      "`sensor` points nowhere. A pointer needs something to point to.",
+      "Make a normal variable and store its address in the pointer.",
+      "    int value = 42;\n    int* sensor = &value;"
+     ],
+     "checklist": [
+      "You found the line that crashed",
+      "You can say who called the function that crashed",
+      "Your repaired sketch checks the pointer before it uses it"
+     ]
+    }
+   ]
+  },
+  {
+   "module": 4,
+   "title": "Signals, Memory & Hardware Design",
+   "optional": false,
+   "duration_min": 32,
+   "proof": "A PWM signal measured in the simulator, and a sketch that needs less RAM.",
+   "lessons": [
+    {
+     "id": "4-1-pwm",
+     "slug": "learn/4-1-pwm/",
+     "number": "4.1",
+     "title": "PWM & Duty Cycle",
+     "step": 1,
+     "duration_min": 9,
+     "difficulty": "intermediate",
+     "modes": [
+      "playground",
+      "sim"
+     ],
+     "prereqs": [
+      "1-2-ohms-law",
+      "2-1-potentiometer"
+     ],
+     "objectives": [
+      "Set a duty cycle with analogWrite()",
+      "Measure frequency and pulse width in the Logic Analyzer"
+     ],
+     "playground_example": "fade",
+     "sim_project": "4-1-pwm.lsim",
+     "verify": {
+      "kind": "compile"
+     },
+     "board": null,
+     "files": {
+      "4-1-pwm.ino": "// Fade an LED with PWM\nconst int LED = 9;\nint brightness = 0;\nint step = 5;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  analogWrite(LED, brightness);\n  Serial.println(brightness);\n  brightness += step;\n  if (brightness <= 0 || brightness >= 255) {\n    step = -step;\n  }\n  delay(30);\n}\n"
+     },
+     "hints": [
+      "You no longer need the variables `brightness` and `step`.",
+      "25 % of 255 is about 64.",
+      "    void setup() {\n      pinMode(9, OUTPUT);\n    }\n\n    void loop() {\n      analogWrite(9, 64);\n      delay(100);\n    }"
+     ],
+     "checklist": [
+      "The duty cycle stays at 25 %",
+      "You measured about 490 Hz and about 0.5 ms, if you use the simulator",
+      "You compared five steps of brightness"
+     ]
+    },
+    {
+     "id": "4-2-memory",
+     "slug": "learn/4-2-memory/",
+     "number": "4.2",
+     "title": "Flash & RAM Budgets",
+     "step": 2,
+     "duration_min": 10,
+     "difficulty": "intermediate",
+     "modes": [
+      "cli"
+     ],
+     "prereqs": [
+      "2-2-serial",
+      "3-2-diagnostics"
+     ],
+     "objectives": [
+      "Read the memory report of a build",
+      "Find the largest variables with the Memory Inspector",
+      "Move text from RAM to flash"
+     ],
+     "playground_example": null,
+     "sim_project": null,
+     "verify": {
+      "kind": "ram",
+      "max_bytes": 300
+     },
+     "board": null,
+     "files": {
+      "4-2-memory.ino": "char history[600];\nunsigned int used = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  Serial.println(\"Weather station starting, please wait\");\n  Serial.println(\"Commands: r = read, c = clear, h = help\");\n}\n\nvoid loop() {\n  history[used] = analogRead(A0) / 4;\n  used = (used + 1) % sizeof(history);\n  Serial.println(history[used]);\n  delay(500);\n}\n"
+     },
+     "hints": [
+      "There are two things to change: the array and the texts.",
+      "Use `history[60]`, a `byte` for the values, and `F(\"…\")` around each text.",
+      "    byte history[60];\n    byte used = 0;\n\n    void setup() {\n      Serial.begin(9600);\n      Serial.println(F(\"Weather station starting, please wait\"));\n      Serial.println(F(\"Commands: r = read, c = clear, h = help\"));\n    }\n\n    void loop() {\n      history[used] = analogRead(A0) / 4;\n      used = (used + 1) % sizeof(history);\n      Serial.println(history[used]);\n      delay(500);\n    }\n\nThe result is 249 bytes (12 %) of RAM. The flash grows a little, to 2070 bytes. That is a good trade on an UNO."
+     ],
+     "checklist": [
+      "The build reports less than 300 bytes of RAM",
+      "You found the largest variable in the inspector",
+      "You can say when `F()` helps"
+     ]
+    },
+    {
+     "id": "4-3-schematic-pcb",
+     "slug": "learn/4-3-schematic-pcb/",
+     "number": "4.3",
+     "title": "From Breadboard to Schematic & PCB",
+     "step": 3,
+     "duration_min": 8,
+     "difficulty": "intermediate",
+     "modes": [
+      "sim"
+     ],
+     "prereqs": [
+      "4-1-pwm"
+     ],
+     "objectives": [
+      "Find the same connection in three views",
+      "Arrange a small circuit board"
+     ],
+     "playground_example": null,
+     "sim_project": "4-1-pwm.lsim",
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "Put parts that belong together close to each other.",
+      "Drag a footprint to move it and press `R` to turn it. The traces follow.",
+      "Put the LED and R1 next to pin D9 of the UNO. Turn R1 until its pad for the LED faces the LED. Switch the ratsnest on to see which pads belong together."
+     ],
+     "checklist": [
+      "You found `NET_D9` in the breadboard and in the schematic",
+      "You moved a footprint and its traces followed",
+      "The second LED appears in all three views"
+     ]
+    },
+    {
+     "id": "4-4-disk-hygiene",
+     "slug": "learn/4-4-disk-hygiene/",
+     "number": "4.4",
+     "title": "Disk Hygiene",
+     "step": 4,
+     "duration_min": 5,
+     "difficulty": "beginner",
+     "modes": [
+      "cli"
+     ],
+     "prereqs": [
+      "0-2-install-and-doctor"
+     ],
+     "objectives": [
+      "See what the board packages need on your disk",
+      "Remove only what you do not need"
+     ],
+     "playground_example": null,
+     "sim_project": null,
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "The command has an option that limits it to some groups.",
+      "The option is `--only`, followed by the name of a group.",
+      "    lowlvl-cli clean --only caches --dry-run"
+     ],
+     "checklist": [
+      "You know how much space your packages use",
+      "Your boards are in My Boards",
+      "You did a dry run before the real one"
+     ]
+    }
+   ]
+  },
+  {
+   "module": 5,
+   "title": "Advanced Systems",
+   "optional": true,
+   "duration_min": 25,
+   "proof": "A variable inspected at a breakpoint, and an RTOS project from a template.",
+   "lessons": [
+    {
+     "id": "5-1-windows-7-8",
+     "slug": "learn/5-1-windows-7-8/",
+     "number": "5.1",
+     "title": "Unlock Windows 7 & 8",
+     "step": 1,
+     "duration_min": 6,
+     "difficulty": "advanced",
+     "modes": [
+      "cli"
+     ],
+     "prereqs": [
+      "0-3-navigation",
+      "4-2-memory"
+     ],
+     "objectives": [
+      "Install the two optional windows",
+      "Change single bits of a register on paper and with the tool"
+     ],
+     "playground_example": null,
+     "sim_project": null,
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "You need a mask that has ones only in the bits you keep.",
+      "Four ones are `0x0F`. The operation is `and`.",
+      "    calc 0xAB and 0x0F\n\nThe result is 11, which is `0xB`."
+     ],
+     "checklist": [
+      "Window 8 opens",
+      "`flip 0x10 3` gives the value you predicted",
+      "You looked into a file with `dump`"
+     ]
+    },
+    {
+     "id": "5-2-debugger",
+     "slug": "learn/5-2-debugger/",
+     "number": "5.2",
+     "title": "Step with the Debugger",
+     "step": 2,
+     "duration_min": 9,
+     "difficulty": "advanced",
+     "modes": [
+      "cli"
+     ],
+     "prereqs": [
+      "3-2-diagnostics"
+     ],
+     "objectives": [
+      "Stop a program at a breakpoint",
+      "Find a wrong value while the program runs"
+     ],
+     "playground_example": null,
+     "sim_project": null,
+     "verify": null,
+     "board": null,
+     "files": {
+      "average.cpp": "#include <cstdio>\n\nint main() {\n  int values[] = {2, 4, 9};\n  int sum = 0;\n  for (int i = 1; i < 3; ++i) {\n    sum += values[i];\n  }\n  std::printf(\"average %d\\n\", sum / 3);\n  return 0;\n}\n"
+     },
+     "hints": [
+      "Compare the first value of `i` with the index of the number 2.",
+      "Change the start value in the `for` line.",
+      "    for (int i = 0; i < 3; ++i) {\n\nAfter the loop, `sum` is 15 and the average is 5."
+     ],
+     "checklist": [
+      "The program stopped at your breakpoint",
+      "You saw the wrong value of `i` in Locals",
+      "The repaired program prints `average 5`"
+     ]
+    },
+    {
+     "id": "5-3-choose-rtos",
+     "slug": "learn/5-3-choose-rtos/",
+     "number": "5.3",
+     "title": "Choose an RTOS",
+     "step": 3,
+     "duration_min": 10,
+     "difficulty": "advanced",
+     "modes": [
+      "cli"
+     ],
+     "prereqs": [
+      "5-2-debugger"
+     ],
+     "objectives": [
+      "Decide if a project needs an RTOS",
+      "Create a FreeRTOS project that runs on your computer"
+     ],
+     "playground_example": null,
+     "sim_project": null,
+     "verify": null,
+     "board": null,
+     "files": {},
+     "hints": [
+      "The priority is a number in the call that creates the task.",
+      "Look for `xTaskCreate`. The fifth argument is the priority.",
+      "    xTaskCreate(sensor_task, \"sensor\", STACK_WORDS, NULL, 1, NULL);\n\nKeep the names that your template uses. Give the other two tasks a priority above 1."
+     ],
+     "checklist": [
+      "The three tasks appear in the Task Inspector",
+      "The timeline looks different after your change",
+      "You can name one project that needs an RTOS, and one that does not"
+     ]
+    }
+   ]
+  }
+ ]
+}

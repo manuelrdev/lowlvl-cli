@@ -1,0 +1,455 @@
+{
+  "measurements": {
+    "linux-x64": {
+      "arch": "x64",
+      "binary_bytes": 11105800,
+      "binary_mb": 11.1058,
+      "build_profile": "release",
+      "cold_first_frame_ms": 2.726566,
+      "cpu_logical_cores": 4,
+      "cpu_model": "AMD Ryzen 7 9800X3D",
+      "download_bytes": null,
+      "first_frame_ms": {
+        "median": 2.7248105000000002,
+        "p95": 2.929909,
+        "samples": [
+          2.5677489999999996,
+          2.610782,
+          2.694395,
+          2.755226,
+          2.767051,
+          2.929909
+        ]
+      },
+      "fresh_process_ms": {
+        "median": 2.726566,
+        "p95": 2.929909,
+        "samples": [
+          2.5677489999999996,
+          2.610782,
+          2.694395,
+          2.726566,
+          2.755226,
+          2.767051,
+          2.929909
+        ]
+      },
+      "gpu_model": "Unknown",
+      "idle_cpu_pct": {
+        "median": 0.0,
+        "p95": 0.0,
+        "samples": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lowlvl_version": "0.3.4",
+      "measured_date_utc": "2026-12-18",
+      "os_family": "linux",
+      "os_version": "Unknown",
+      "ram_home_mb": {
+        "median": 4.93568,
+        "p95": 4.939776,
+        "samples": [
+          4.93568,
+          4.93568,
+          4.93568,
+          4.93568,
+          4.93568,
+          4.939776,
+          4.939776
+        ]
+      },
+      "ram_monitor_open_mb": {
+        "median": 5.197824,
+        "p95": 5.20192,
+        "samples": [
+          5.197824,
+          5.197824,
+          5.197824,
+          5.197824,
+          5.197824,
+          5.20192,
+          5.20192
+        ]
+      },
+      "ram_total_gb": 7.522998809814453,
+      "schema": 1,
+      "storage_type": "Unknown"
+    },
+    "macos-arm64": {
+      "arch": "arm64",
+      "binary_bytes": 11959184,
+      "binary_mb": 11.959184,
+      "build_profile": "release",
+      "cold_first_frame_ms": 13.752459,
+      "cpu_logical_cores": 10,
+      "cpu_model": "Apple M2 Pro",
+      "download_bytes": 5887641,
+      "first_frame_ms": {
+        "median": 9.9657085,
+        "p95": 10.92125,
+        "samples": [
+          6.903290999999999,
+          8.617875,
+          9.11725,
+          10.814167,
+          10.864333,
+          10.92125
+        ]
+      },
+      "fresh_process_ms": {
+        "median": 10.814167,
+        "p95": 13.752459,
+        "samples": [
+          6.903290999999999,
+          8.617875,
+          9.11725,
+          10.814167,
+          10.864333,
+          10.92125,
+          13.752459
+        ]
+      },
+      "gpu_model": "Apple M2 Pro",
+      "idle_cpu_pct": {
+        "median": 0.0,
+        "p95": 0.4975692807692023,
+        "samples": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.4975692807692023
+        ]
+      },
+      "lowlvl_version": "1.4.2",
+      "measured_date_utc": "2026-12-23",
+      "os_family": "macos",
+      "os_version": "27.3",
+      "ram_home_mb": {
+        "median": 8.830976,
+        "p95": 8.880128,
+        "samples": [
+          8.798208,
+          8.798208,
+          8.798208,
+          8.830976,
+          8.863744,
+          8.863744,
+          8.880128
+        ]
+      },
+      "ram_monitor_open_mb": {
+        "median": 9.355264,
+        "p95": 9.404416,
+        "samples": [
+          9.289728,
+          9.322496,
+          9.33888,
+          9.355264,
+          9.371648,
+          9.371648,
+          9.404416
+        ]
+      },
+      "ram_total_gb": 16.0,
+      "schema": 1,
+      "storage_type": "SSD"
+    },
+    "windows-x64": {
+      "arch": "x64",
+      "binary_bytes": 10788864,
+      "binary_mb": 10.788864,
+      "build_profile": "release",
+      "cold_first_frame_ms": 8.0426,
+      "cpu_logical_cores": 16,
+      "cpu_model": "AMD Ryzen 7 9800X3D",
+      "download_bytes": null,
+      "first_frame_ms": {
+        "median": 7.35855,
+        "p95": 7.598599999999999,
+        "samples": [
+          7.2831,
+          7.2914,
+          7.3035,
+          7.413600000000001,
+          7.4975,
+          7.598599999999999
+        ]
+      },
+      "fresh_process_ms": {
+        "median": 7.413600000000001,
+        "p95": 8.0426,
+        "samples": [
+          7.2831,
+          7.2914,
+          7.3035,
+          7.413600000000001,
+          7.4975,
+          7.598599999999999,
+          8.0426
+        ]
+      },
+      "gpu_model": "AMD Radeon Graphics",
+      "idle_cpu_pct": {
+        "median": 0.0,
+        "p95": 0.0,
+        "samples": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lowlvl_version": "0.3.4",
+      "measured_date_utc": "2026-12-18",
+      "os_family": "windows",
+      "os_version": "10.0.26300",
+      "ram_home_mb": {
+        "median": 10.162176,
+        "p95": 10.182656,
+        "samples": [
+          10.149888,
+          10.153984,
+          10.162176,
+          10.162176,
+          10.174464,
+          10.182656,
+          10.182656
+        ]
+      },
+      "ram_monitor_open_mb": {
+        "median": 10.489856,
+        "p95": 10.514432,
+        "samples": [
+          10.387456,
+          10.395648,
+          10.481664,
+          10.489856,
+          10.489856,
+          10.510336,
+          10.514432
+        ]
+      },
+      "ram_total_gb": 31.17572784423828,
+      "schema": 1,
+      "storage_type": "NVMe SSD"
+    }
+  },
+  "releases": {
+    "macos-arm64": {
+      "name": "lowlvl-cli-1.6.1-aarch64-apple-darwin.tar.gz",
+      "version": "1.6.1",
+      "digest": "4bc090dea7409467e398400c5b688a0da89f4425fbe1b725474c0a53c71d2739",
+      "target": "aarch64-apple-darwin",
+      "size": 5985325,
+      "binary_bytes": 12174480
+    },
+    "macos-x64": {
+      "name": "lowlvl-cli-1.6.1-x86_64-apple-darwin.tar.gz",
+      "version": "1.6.1",
+      "digest": "809000e5a3017f6344b9002055e0e37d61a4440070b34370cdb1aa26d2749343",
+      "target": "x86_64-apple-darwin",
+      "size": 6479379,
+      "binary_bytes": 14186840
+    },
+    "linux-x64": {
+      "name": "lowlvl-cli-1.6.1-x86_64-unknown-linux-musl.tar.gz",
+      "version": "1.6.1",
+      "digest": "0ba1bf4091ee7646592eabfe2e1fec81f7b509dc16d8532ac5a5fb27d216a6c4",
+      "target": "x86_64-unknown-linux-musl",
+      "size": 6595097,
+      "binary_bytes": 14927880
+    },
+    "linux-arm64": {
+      "name": "lowlvl-cli-1.6.1-aarch64-unknown-linux-musl.tar.gz",
+      "version": "1.6.1",
+      "digest": "5e1d3efd43308ef5b66d35ef86c558f6214d03baf97b1cff9e5cd752e081dd46",
+      "target": "aarch64-unknown-linux-musl",
+      "size": 5994839,
+      "binary_bytes": 11810280
+    },
+    "windows-x64": {
+      "name": "lowlvl-cli-1.6.1-x86_64-pc-windows-msvc.zip",
+      "version": "1.6.1",
+      "digest": "01156d97233d67a72b6264b6a2f7e4139c97833474d3a86a020c0e9c78f45208",
+      "target": "x86_64-pc-windows-msvc",
+      "size": 6286906,
+      "binary_bytes": 15721984
+    }
+  },
+  "arduino": {
+    "macos": [
+      "macOS_arm64.dmg",
+      198369391
+    ],
+    "windows": [
+      "Windows_64bit.exe",
+      160327776
+    ],
+    "linux": [
+      "Linux_64bit.AppImage",
+      205407957
+    ]
+  },
+  "arduino_version": "2.3.11",
+  "editions": {
+    "schema": 1,
+    "platform": "macos-arm64",
+    "lowlvl_version": "1.4.2",
+    "measured_date": "2026-12-23",
+    "disk": {
+      "lowlvl": "6.4 GB",
+      "arduino_ide": "6.7 GB",
+      "reclaimable": "38 MB"
+    },
+    "cli": {
+      "binary_bytes": 11959184,
+      "archive_bytes": 5887641,
+      "tools_bytes": 59974336,
+      "rss_mb": {
+        "median": 11.075584,
+        "p95": 11.124736,
+        "samples": [
+          11.042816,
+          11.075584,
+          11.075584,
+          11.108352,
+          11.124736
+        ]
+      },
+      "footprint_mb": {
+        "median": 4.2602,
+        "p95": 4.309352,
+        "samples": [
+          4.227432,
+          4.2602,
+          4.2602,
+          4.292968,
+          4.309352
+        ]
+      },
+      "cpu_pct": {
+        "median": 0.302,
+        "p95": 0.322,
+        "samples": [
+          0.298,
+          0.3,
+          0.302,
+          0.303,
+          0.322
+        ]
+      }
+    },
+    "desktop": {
+      "binary_bytes": 12441808,
+      "archive_bytes": 6177970,
+      "idle": {
+        "1280x720": {
+          "pixels": [
+            2560,
+            1440
+          ],
+          "rss_mb": {
+            "median": 185.352192,
+            "p95": 185.417728,
+            "samples": [
+              185.30304,
+              185.352192,
+              185.417728
+            ]
+          },
+          "footprint_mb": {
+            "median": 121.111512,
+            "p95": 121.177072,
+            "samples": [
+              111.428592,
+              121.111512,
+              121.177072
+            ]
+          },
+          "cpu_pct": {
+            "median": 1.085,
+            "p95": 1.323,
+            "samples": [
+              0.91,
+              1.085,
+              1.323
+            ]
+          }
+        },
+        "1920x1080": {
+          "pixels": [
+            3024,
+            1654
+          ],
+          "rss_mb": {
+            "median": 212.434944,
+            "p95": 212.66432,
+            "samples": [
+              212.205568,
+              212.434944,
+              212.66432
+            ]
+          },
+          "footprint_mb": {
+            "median": 148.227032,
+            "p95": 148.423616,
+            "samples": [
+              147.981296,
+              148.227032,
+              148.423616
+            ]
+          },
+          "cpu_pct": {
+            "median": 1.539,
+            "p95": 1.79,
+            "samples": [
+              1.367,
+              1.539,
+              1.79
+            ]
+          }
+        }
+      },
+      "first_frame": {
+        "pixels": [
+          2560,
+          1600
+        ],
+        "ms": {
+          "median": 182,
+          "p95": 196,
+          "samples": [
+            165,
+            167,
+            173,
+            173,
+            178,
+            180,
+            181,
+            182,
+            182,
+            183,
+            184,
+            184,
+            185,
+            189,
+            196
+          ]
+        }
+      }
+    }
+  }
+}

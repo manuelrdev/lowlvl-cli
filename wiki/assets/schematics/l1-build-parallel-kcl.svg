@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 390" width="440" role="img" aria-label="Schematic: two branches between +5V and ground. Branch 1: R1 330 ohm, test point TP1, red LED D1. Branch 2: R2 680 ohm, test point TP2, red LED D2. Both anodes point to +5V" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 · lowlvl-cli contributors -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">
+  <path d="M195 50 v-14 M182 36 h26"/>
+  <text fill="currentColor" stroke="none" x="195" y="28" text-anchor="middle" font-weight="700">+5V</text>
+  <path d="M195 50 L195 80"/>
+  <circle cx="195" cy="80" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M100 80 L290 80"/>
+  <path d="M100 80 L100 100"/>
+  <path d="M290 80 L290 100"/>
+  <path d="M100 100 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="122" y="135" font-weight="700">R1</text>
+  <text fill="currentColor" stroke="none" x="122" y="154">330 Ω</text>
+  <path d="M290 100 v16 l10 4 l-20 8 l20 8 l-20 8 l20 8 l-20 8 l10 4 v16"/>
+  <text fill="currentColor" stroke="none" x="312" y="135" font-weight="700">R2</text>
+  <text fill="currentColor" stroke="none" x="312" y="154">680 Ω</text>
+  <path d="M100 180 L100 220"/>
+  <circle cx="100" cy="200" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M100 200 L129 200"/>
+  <circle cx="134" cy="200" r="5"/>
+  <text fill="currentColor" stroke="none" x="146" y="205" font-weight="700" class="tp">TP1</text>
+  <path d="M290 180 L290 220"/>
+  <circle cx="290" cy="200" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M290 200 L319 200"/>
+  <circle cx="324" cy="200" r="5"/>
+  <text fill="currentColor" stroke="none" x="336" y="205" font-weight="700" class="tp">TP2</text>
+  <path d="M100 220 v28 M86 248 h28 l-14 24 z M86 272 h28 M100 272 v28"/>
+  <path d="M80 252 l-16 -10 m0 7 v-7 h7 M80 265 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="124" y="255" font-weight="700">D1</text>
+  <text fill="currentColor" stroke="none" x="124" y="274">Red LED</text>
+  <text fill="currentColor" stroke="none" x="108" y="238" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="108" y="292" font-size="13">K</text>
+  <path d="M290 220 v28 M276 248 h28 l-14 24 z M276 272 h28 M290 272 v28"/>
+  <path d="M270 252 l-16 -10 m0 7 v-7 h7 M270 265 l-16 -10 m0 7 v-7 h7" stroke-width="1.5"/>
+  <text fill="currentColor" stroke="none" x="314" y="255" font-weight="700">D2</text>
+  <text fill="currentColor" stroke="none" x="314" y="274">Red LED</text>
+  <text fill="currentColor" stroke="none" x="298" y="238" font-size="13">A</text>
+  <text fill="currentColor" stroke="none" x="298" y="292" font-size="13">K</text>
+  <path d="M100 300 L100 320 L290 320 L290 300"/>
+  <circle cx="195" cy="320" r="4.5" fill="currentColor" stroke="none"/>
+  <path d="M195 320 L195 342"/>
+  <path d="M195 342 v10 M181 352 h28 M186 358 h18 M191 364 h8"/>
+  </g>
+</svg>
