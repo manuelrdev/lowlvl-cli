@@ -197,8 +197,8 @@ this.
 
 ### Raspberry Pi / low-memory boards
 
-Use the `aarch64-unknown-linux-musl` build on 64-bit Raspberry Pi OS. For
-32-bit Raspberry Pi OS, build from source on the Pi (`cargo install`). Building
+Use the `aarch64-unknown-linux-musl` build on 64-bit Raspberry Pi OS. There
+is no build for 32-bit Raspberry Pi OS. Building
 with arduino-cli is the slow part on a Pi, not lowlvl-cli. For ESP32 builds on
 a 1–2 GB Pi, add swap.
 
