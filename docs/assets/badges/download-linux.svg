@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 205 36" width="205" height="36" role="img" aria-label="Download Linux .tar.gz">
+  <rect width="205" height="36" rx="6" fill="#142232"/>
+  <g transform="translate(8 6)" fill="#fff"><path fill="#172130" stroke="#97a8b8" stroke-width=".6" d="M12 1C7 1 8 6 7 9 6 12 1 16 4 20Q12 25 20 20C23 16 18 12 17 9 16 5 17 1 12 1Z"/><ellipse fill="white" cx="12" cy="14" rx="5.2" ry="6.8"/><path fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" d="M10 6v1m4-1v1"/><path stroke="#12171e" stroke-width="1.6" stroke-linecap="round" d="M10.5 6.8v.4m3-0.4v.4"/><path fill="#ffbc33" d="M8.5 9 12 7.5 15.5 9 12 11ZM1 21l4-5 5 6-2 1zm22 0-4-5-5 6 2 1z"/></g>
+  <path fill="#2ec4b6" d="M104 0h95q6 0 6 6v24q0 6-6 6h-95z"/>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="11" text-anchor="middle">
+    <text x="67" y="22" fill="#fff">DOWNLOAD</text>
+    <text x="154" y="22" fill="#071825">Linux .tar.gz</text>
+  </g>
+</svg>

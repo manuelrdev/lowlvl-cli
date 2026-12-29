@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# Community theme registry. Every *.toml theme in this folder must be listed
+# here, and every entry must exist (checked by `cargo test`). Keep sorted by file.
+# Download one inside lowlvl-cli: Command Palette (F1) -> "Download Theme" -> type the name.
+
+[[theme]]
+file = "amber-crt.toml"
+name = "Amber CRT"
+author = "lowlvl-cli contributors"
+description = "Retro amber phosphor monitor: one hue, meaning carried by brightness and bold."
+
+[[theme]]
+file = "everforest-dark.toml"
+name = "Everforest Dark"
+author = "lowlvl-cli contributors"
+description = "Soft green forest tones that are easy on the eyes."
+
+[[theme]]
+file = "one-dark.toml"
+name = "One Dark"
+author = "lowlvl-cli contributors"
+description = "Balanced dark palette popular in code editors."
+
+[[theme]]
+file = "paper-light.toml"
+name = "Paper Light"
+author = "lowlvl-cli contributors"
+description = "Warm off-white paper with ink-like syntax colors, for bright rooms."
+
+[[theme]]
+file = "tokyo-night.toml"
+name = "Tokyo Night"
+author = "lowlvl-cli contributors"
+description = "Cool night-city blues and purples."

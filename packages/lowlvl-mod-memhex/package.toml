@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-mod-memhex"
+name = "Hex/Mem/SVD"
+category = "Inspect"
+description = "Read a file or memory snapshot, decode peripheral fields, model bit changes offline and resolve faults."
+version = "0.4.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "ARM Cortex-M, ESP32, generic"
+dependencies = ["Python 3", "addr2line for ESP32"]
+entrypoint = "tool.py"
+commands = ["word", "flip", "calc", "dump", "hexlify", "svd", "fault", "esp", "live"]
+usage = "word VALUE · flip VALUE BIT · calc A xor B · dump FILE [OFFSET] · svd FILE [REG VALUE] · fault CFSR [HFSR] · esp ELF PC · live ADDRESS [PORT]"
+sha256 = "f747f74297e4adf58672c5548fa26c76b1f5d8de0001282fc849cfb1856bfb3a"
+disk_bytes = 3765
+ram_mb = 0

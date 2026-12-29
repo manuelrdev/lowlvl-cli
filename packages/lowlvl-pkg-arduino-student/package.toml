@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-arduino-student"
+name = "Arduino Student"
+category = "Boards"
+description = "Install one Arduino core or common display and sensor libraries. Shared cores remain managed by Arduino CLI."
+version = "0.4.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "AVR, UNO R4, ESP32"
+dependencies = ["Python 3", "arduino-cli"]
+entrypoint = "tool.py"
+commands = ["list", "arduino:avr", "arduino:renesas_uno", "esp32:esp32", "libraries"]
+usage = "Choose a core or libraries. Configure third-party indexes in Arduino CLI first."
+sha256 = "8e059a6f7451e8c466b345215d1f4c13266521e797ff0376f7721f788753f12a"
+disk_bytes = 749
+ram_mb = 0

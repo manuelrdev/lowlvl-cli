@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-arm-riscv"
+name = "ARM & RISC-V"
+category = "Boards"
+description = "Inspect cross compilers and install one board core via configured vendor indexes."
+version = "0.4.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "STM32, RP2040, nRF52, ESP32-C6/S3"
+dependencies = ["Python 3", "arduino-cli, ARM/RISC-V GCC"]
+entrypoint = "tool.py"
+commands = ["list", "compilers", "STMicroelectronics:stm32", "arduino:mbed_rp2040", "arduino:mbed_nano", "esp32:esp32"]
+usage = "Choose compilers or a core. Configure third-party indexes first."
+sha256 = "0c074e9652ab836ae795461573656a2bae16d27cfa53c51094a5420fd45dc9ed"
+disk_bytes = 719
+ram_mb = 0

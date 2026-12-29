@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-static-analysis"
+name = "Static & stack analysis"
+category = "Inspect"
+description = "Check C++20, rank compiler stack reports and inspect ELF symbol sizes."
+version = "0.4.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "Host, ARM, RISC-V"
+dependencies = ["Python 3", "clang-tidy, cppcheck, llvm-nm"]
+entrypoint = "tool.py"
+commands = ["tidy", "check", "stack", "symbols"]
+usage = "tidy SOURCE · check SOURCE · stack FILE.su · symbols ELF"
+sha256 = "7e71e46fcb59b6b14fcb263aa494ca1eb2ef5e58a3625232fe2418cae5e9224d"
+disk_bytes = 618
+ram_mb = 0

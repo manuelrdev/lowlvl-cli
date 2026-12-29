@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-mod-rtos"
+name = "RTOS/GDB"
+category = "Debug"
+description = "Read task, stack and IPC snapshots. Control a local RTOS-aware debug server or run a trusted Cortex-M image in QEMU."
+version = "0.4.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "FreeRTOS, Zephyr, Cortex-M"
+dependencies = ["Python 3", "arm-none-eabi-gdb, QEMU"]
+entrypoint = "tool.py"
+commands = ["tasks", "threads", "stack", "halt", "resume", "step", "qemu"]
+usage = "tasks LOG · threads/stack/halt/resume/step ELF [PORT] · qemu ELF"
+sha256 = "14dddc678486b9fcccbcd10fe9751253186e71f4d751809d913e712adaa75028"
+disk_bytes = 1420
+ram_mb = 0

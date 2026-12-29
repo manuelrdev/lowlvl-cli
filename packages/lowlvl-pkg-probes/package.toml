@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+id = "lowlvl-pkg-probes"
+name = "Probes / RTT / SWO"
+category = "Debug"
+description = "Enumerate adapters, inspect a target, attach to an RTT stream or read ITM packets."
+version = "0.4.0"
+platforms = ["linux", "macos", "windows"]
+architectures = "SWD, JTAG, ARM, RISC-V"
+dependencies = ["Python 3", "probe-rs, OpenOCD or J-Link"]
+entrypoint = "tool.py"
+commands = ["list", "rtt", "swo", "openocd", "jlink"]
+usage = "list · rtt CHIP ELF · swo CAPTURE · openocd TARGET · jlink"
+sha256 = "44427b4bd6cd1ed66b3388bc2b815bede7ed96bec8ec960bbdcdce473d6a1607"
+disk_bytes = 1402
+ram_mb = 0

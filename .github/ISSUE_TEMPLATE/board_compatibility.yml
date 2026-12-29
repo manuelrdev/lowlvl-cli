@@ -1,0 +1,61 @@
+name: Board compatibility report
+description: Tell us whether a board worked out of the box or failed detection, upload or monitoring
+labels: ["board compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports for boards that **worked** are just as useful as failures. Omit serial numbers and private code.
+  - type: input
+    id: board
+    attributes:
+      label: Board
+      placeholder: Seeed Studio XIAO ESP32-C6
+    validations:
+      required: true
+  - type: input
+    id: fqbn
+    attributes:
+      label: FQBN shown by lowlvl-cli or Boards Manager
+      placeholder: esp32:esp32:XIAO_ESP32C6
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Worked out of the box
+        - Worked after setup (describe below)
+        - Not detected (no port or wrong name)
+        - Verify / compile failed
+        - Upload / flashing failed
+        - Serial Monitor or Plotter problem
+        - Board update failed
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of lowlvl-cli --version
+    validations:
+      required: true
+  - type: input
+    id: port
+    attributes:
+      label: Port name and USB chip, if shown
+      placeholder: /dev/cu.usbmodem1101 · native USB  ·  COM5 · CH340
+  - type: textarea
+    id: details
+    attributes:
+      label: What you tried and what happened
+      description: Cable, hub, bootloader mode, drivers, and any error text. Paste logs from `<LOWLVL_HOME>/logs/board-updates/<brand>/` if a board update failed.
+      render: text
