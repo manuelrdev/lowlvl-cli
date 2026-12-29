@@ -72,7 +72,6 @@
 <li><a href="../../getting-started/cli/">CLI Installer</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
 <li><a href="../../reference/security/">Download &amp; Verify</a></li>
-<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
 </li>
@@ -208,7 +207,6 @@
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../installation/developer-folder/" aria-current="page" class="active">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -256,7 +254,7 @@
     ├── benchmark/      reports of lowlvl-cli --bench
     └── logs/           crash reports and the background log</code></pre></div>
 <div class="table"><table><thead><tr><th>Folder</th><th>What's in it</th><th>Back it up?</th></tr></thead><tbody><tr><td><code translate="no">sketches/</code></td><td>your code</td><td><strong>yes</strong></td></tr><tr><td><code translate="no">config/</code>, <code translate="no">themes/</code></td><td>your settings and themes</td><td>yes, it's small</td></tr><tr><td><code translate="no">arduino-data/</code></td><td>board cores and their compilers; can be 1 GB or more</td><td>no, reinstall from the Boards Manager</td></tr><tr><td><code translate="no">bin/</code>, <code translate="no">tools/</code></td><td>programs</td><td>no, re-run the installer</td></tr><tr><td><code translate="no">logs/</code></td><td>logs</td><td>no</td></tr></tbody></table></div>
-<p>Some folders appear only after their first use. For the source repository, see <a href="../../reference/folder-structure/">Source Code Layout</a>.</p>
+<p>Some folders appear only after their first use.</p>
 <h2 id="where-the-folder-is">Where the folder is<a class="anchor" href="#where-the-folder-is" aria-label="Link to this section" translate="no">#</a></h2>
 <div class="table"><table><thead><tr><th>System</th><th>Default location</th></tr></thead><tbody><tr><td>macOS</td><td><code translate="no">~/Developer/lowlvl-cli</code> (in your home folder)</td></tr><tr><td>Windows</td><td><code translate="no">C:\Developer\lowlvl-cli</code>, or <code translate="no">%USERPROFILE%\Developer\lowlvl-cli</code> if you chose that</td></tr><tr><td>Linux</td><td><code translate="no">~/Developer/lowlvl-cli</code>, or <code translate="no">/Developer/lowlvl-cli</code> if you chose it</td></tr></tbody></table></div>
 <p>If a <code translate="no">/Developer</code> (or <code translate="no">C:\Developer</code>) folder already exists and you can write to it, the installer uses it without asking.</p>
@@ -289,7 +287,7 @@
     ├── build/         compiled firmware (ELF, HEX, BIN)
     ├── clangd/        data for live errors and completion
     └── logs/          Serial Monitor logs you saved</code></pre></div>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../features/updater-benchmarks/"><span>← Previous</span><b>Self-Updater &amp; Benchmarks</b></a><a class="next" href="../../reference/folder-structure/"><span>Next →</span><b>Source Code Layout</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../features/updater-benchmarks/"><span>← Previous</span><b>Self-Updater &amp; Benchmarks</b></a><a class="next" href="../../guides/cpp-ide-guide/"><span>Next →</span><b>C/C++ IDE (CMake, clangd, Debugger)</b></a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#one-folder-for-everything">One folder for everything</a></li><li class="l2"><a href="#where-the-folder-is">Where the folder is</a></li><li class="l2"><a href="#how-lowlvl-cli-finds-it">How lowlvl-cli finds it</a></li><li class="l2"><a href="#moving-the-folder">Moving the folder</a></li><li class="l2"><a href="#coming-from-an-older-version">Coming from an older version</a></li><li class="l2"><a href="#inside-each-project">Inside each project</a></li></ul></aside>

@@ -72,7 +72,6 @@
 <li><a href="../../getting-started/cli/">CLI Installer</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
 <li><a href="../../reference/security/" aria-current="page" class="active">Download &amp; Verify</a></li>
-<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
 </li>
@@ -208,7 +207,6 @@
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -264,19 +262,16 @@ SHA256     4B9F2C0E…  (64 characters)</code></pre></div>
 U0x5clqZ9iV9vIF3jprfb/PE86io0bFeRFCwfDmEUSkE5a0RWeEjqens</code></pre></div>
 <p>It's also in <code translate="no">minisign.pub</code> at the root of the repository and in every release's notes. Getting the same key from two places is a good habit.</p>
 <aside class="callout caution"><p class="callout-title"><span class="ic" aria-hidden="true">✕</span>Caution</p><p>If either check fails, <strong>don't run the file</strong>. Download it again from the <a href="https://github.com/manuelrdev/lowlvl-cli/releases" rel="noopener" class="ext">releases page</a>, and if it still fails, please report it.</p></aside>
-<h3 id="3-optional-built-by-this-repository">3. Optional: built by this repository<a class="anchor" href="#3-optional-built-by-this-repository" aria-label="Link to this section" translate="no">#</a></h3>
-<p>Releases also carry GitHub build attestations. With the GitHub CLI you can confirm an archive was built by this repository's own CI:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">gh attestation verify lowlvl-cli-*.tar.gz --repo manuelrdev/lowlvl-cli</code></pre></div>
 <h2 id="safety-with-real-hardware">Safety with real hardware<a class="anchor" href="#safety-with-real-hardware" aria-label="Link to this section" translate="no">#</a></h2>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>Warning</p><p>lowlvl-cli uses the same upload tools as the Arduino IDE, through arduino-cli. As with any tool, <strong>burning a bootloader, changing fuses or flashing the wrong board</strong> can make a chip unusable until it's recovered with a programmer. Double-check the board and programmer before using <em>Burn Bootloader</em>. lowlvl-cli is provided "as is", without warranty; see the license and disclaimer in the repository.</p></aside>
 <h2 id="reporting-a-security-problem">Reporting a security problem<a class="anchor" href="#reporting-a-security-problem" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Please don't open a public issue for security problems. Use GitHub's <strong>private vulnerability reporting</strong> on the repository (<em>Security → Report a vulnerability</em>), and include steps to reproduce.</p>
 <h2 id="license">License<a class="anchor" href="#license" aria-label="Link to this section" translate="no">#</a></h2>
 <p>lowlvl-cli is licensed under <strong>Apache-2.0</strong>. It runs arduino-cli (GPL-3.0) and arduino-fwuploader (AGPL-3.0) as separate programs and never includes or links their code. The full list of the libraries built into lowlvl-cli, with their licenses, is in <code translate="no">THIRD_PARTY_LICENSES.md</code> in every release archive.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/offline/"><span>← Previous</span><b>Local &amp; Offline Usage</b></a><a class="next" href="../../support/source/"><span>Next →</span><b>Build From Source &amp; Run Locally</b></a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/offline/"><span>← Previous</span><b>Local &amp; Offline Usage</b></a><a class="next" href="../../installation/components/"><span>Next →</span><b>Installed Components &amp; Why</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#how-lowlvl-cli-keeps-you-safe">How lowlvl-cli keeps you safe</a></li><li class="l2"><a href="#checking-a-download">Checking a download</a></li><li class="l3"><a href="#1-the-fingerprint-sha-256">1. The fingerprint (SHA-256)</a></li><li class="l3"><a href="#2-the-signature-minisign">2. The signature (minisign)</a></li><li class="l3"><a href="#3-optional-built-by-this-repository">3. Optional: built by this repository</a></li><li class="l2"><a href="#safety-with-real-hardware">Safety with real hardware</a></li><li class="l2"><a href="#reporting-a-security-problem">Reporting a security problem</a></li><li class="l2"><a href="#license">License</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#how-lowlvl-cli-keeps-you-safe">How lowlvl-cli keeps you safe</a></li><li class="l2"><a href="#checking-a-download">Checking a download</a></li><li class="l3"><a href="#1-the-fingerprint-sha-256">1. The fingerprint (SHA-256)</a></li><li class="l3"><a href="#2-the-signature-minisign">2. The signature (minisign)</a></li><li class="l2"><a href="#safety-with-real-hardware">Safety with real hardware</a></li><li class="l2"><a href="#reporting-a-security-problem">Reporting a security problem</a></li><li class="l2"><a href="#license">License</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <span>Last updated <time datetime="2026-12-23">2026-12-23</time></span>

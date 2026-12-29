@@ -72,7 +72,6 @@
 <li><a href="../../getting-started/cli/">CLI Installer</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
 <li><a href="../../reference/security/">Download &amp; Verify</a></li>
-<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
 </li>
@@ -208,7 +207,6 @@
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -244,8 +242,6 @@
 <h2 id="get-started">Get started<a class="anchor" href="#get-started" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Install <code translate="no">lowlvl</code> together with the circuit simulator:</p>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t1-macos-linux" data-tab="macos-linux" aria-selected="true" aria-controls="t1-macos-linux-p">macOS / Linux</button><button type="button" role="tab" id="t1-windows" data-tab="windows" aria-selected="false" aria-controls="t1-windows-p">Windows</button></div><div class="tab-panel" role="tabpanel" id="t1-macos-linux-p" aria-labelledby="t1-macos-linux" data-tab="macos-linux"><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">curl -fsSL $SITE/install.sh | sh -s -- --with-sim --with-learn</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t1-windows-p" aria-labelledby="t1-windows" data-tab="windows" hidden><div class="code" data-lang="powershell"><div class="code-head"><span>PowerShell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">$env:LOWLVL_WITH_LEARN = 1; irm $SITE/install.ps1 | iex</code></pre></div></div></div>
-<p>If the installer says that the release does not contain <code translate="no">lowlvl-learn</code> yet, build it with <a href="https://rustup.rs/" rel="noopener" class="ext">Rust</a>:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">cargo install --git https://github.com/manuelrdev/lowlvl-cli lowlvl-learn</code></pre></div>
 <p>Then choose a folder for your work and set it up:</p>
 <div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">mkdir embedded-course
 cd embedded-course

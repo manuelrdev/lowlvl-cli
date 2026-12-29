@@ -72,7 +72,6 @@
 <li><a href="../../getting-started/cli/">CLI Installer</a></li>
 <li><a href="../../installation/offline/">Local &amp; Offline Usage</a></li>
 <li><a href="../../reference/security/">Download &amp; Verify</a></li>
-<li><a href="../../support/source/">Build From Source &amp; Run Locally</a></li>
 <li><a href="../../installation/components/">Installed Components &amp; Why</a></li>
 </ul></details>
 </li>
@@ -208,7 +207,6 @@
 <li><a href="../../reference/doctor/">Interactive Environment Doctor</a></li>
 <li><a href="../../features/updater-benchmarks/">Self-Updater &amp; Benchmarks</a></li>
 <li><a href="../../installation/developer-folder/">Where Files Live (Developer Folder)</a></li>
-<li><a href="../../reference/folder-structure/">Source Code Layout</a></li>
 </ul></details>
 </li>
 </ul></details>
@@ -343,20 +341,15 @@ sh install.sh</code></pre></div></div></div>
 <aside class="callout warning"><p class="callout-title"><span class="ic" aria-hidden="true">!</span>macOS: "cannot be opened"</p><p>A file downloaded with a web browser is quarantined by macOS, and lowlvl-cli isn't notarized by Apple. After checking the download, clear the flag with <code translate="no">xattr -d com.apple.quarantine ./lowlvl-cli</code>. The install script and Homebrew don't have this problem.</p></aside>
 <h3 id="package-managers">Package managers<a class="anchor" href="#package-managers" aria-label="Link to this section" translate="no">#</a></h3>
 <div class="tabs"><div class="tab-list" role="tablist"><button type="button" role="tab" id="t4-macos" data-tab="macos" aria-selected="true" aria-controls="t4-macos-p">macOS</button><button type="button" role="tab" id="t4-windows" data-tab="windows" aria-selected="false" aria-controls="t4-windows-p">Windows</button><button type="button" role="tab" id="t4-linux" data-tab="linux" aria-selected="false" aria-controls="t4-linux-p">Linux</button></div><div class="tab-panel" role="tabpanel" id="t4-macos-p" aria-labelledby="t4-macos" data-tab="macos"><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">brew tap manuelrdev/lowlvl-cli https://github.com/manuelrdev/lowlvl-cli
-brew install lowlvl-cli</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t4-windows-p" aria-labelledby="t4-windows" data-tab="windows" hidden><p>Use the one-line installer or the zip. A winget package isn't available yet.</p></div><div class="tab-panel" role="tabpanel" id="t4-linux-p" aria-labelledby="t4-linux" data-tab="linux" hidden><p>On <strong>CachyOS / Arch</strong>, build the AUR package from the repository:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">git clone https://github.com/manuelrdev/lowlvl-cli
-cd lowlvl-cli/packaging/aur-bin &amp;&amp; makepkg -si</code></pre></div>
-<p>On <strong>Fedora</strong>, an RPM spec is in <code translate="no">packaging/fedora/</code>. On <strong>Ubuntu / Debian</strong>, use the installer or the static archive; a <code translate="no">.deb</code> isn't provided yet. Homebrew on Linux works too.</p></div></div>
+brew install lowlvl-cli</code></pre></div></div><div class="tab-panel" role="tabpanel" id="t4-windows-p" aria-labelledby="t4-windows" data-tab="windows" hidden><p>Use the one-line installer or the zip. A winget package isn't available yet.</p></div><div class="tab-panel" role="tabpanel" id="t4-linux-p" aria-labelledby="t4-linux" data-tab="linux" hidden><div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">brew tap manuelrdev/lowlvl-cli https://github.com/manuelrdev/lowlvl-cli
+brew install lowlvl-cli</code></pre></div></div></div>
 <p>Package-manager installs put lowlvl-cli in the usual system places instead of a Developer folder, and you install arduino-cli and the compilers with the same package manager. The Doctor tells you what's missing.</p>
-<h3 id="from-source">From source<a class="anchor" href="#from-source" aria-label="Link to this section" translate="no">#</a></h3>
-<p>With Rust 1.89 or newer and a C compiler:</p>
-<div class="code" data-lang="sh"><div class="code-head"><span>Shell</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre translate="no"><code translate="no">cargo install --locked --git https://github.com/manuelrdev/lowlvl-cli lowlvl-cli</code></pre></div>
 <h2 id="uninstalling">Uninstalling<a class="anchor" href="#uninstalling" aria-label="Link to this section" translate="no">#</a></h2>
 <p>Move your sketches out of <code translate="no">sketches/</code>, then delete the Developer folder (for example <code translate="no">~/Developer/lowlvl-cli</code>). Remove the block between <code translate="no"># &gt;&gt;&gt; lowlvl-cli &gt;&gt;&gt;</code> and <code translate="no"># &lt;&lt;&lt; lowlvl-cli &lt;&lt;&lt;</code> from your shell startup files, or on Windows the folder's entries from your user PATH. Package-manager installs are removed with the package manager.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../installation/requirements/"><span>← Previous</span><b>System Requirements</b></a><a class="next" href="../../installation/macos/"><span>Next →</span><b>macOS Guide</b></a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#one-line-install">One-line install</a></li><li class="l3"><a href="#the-extras-menu">The extras menu</a></li><li class="l3"><a href="#check-that-it-worked">Check that it worked</a></li><li class="l2"><a href="#installer-options">Installer options</a></li><li class="l2"><a href="#desktop-icon">Desktop icon</a></li><li class="l2"><a href="#read-the-script-first">Read the script first</a></li><li class="l2"><a href="#manual-install">Manual install</a></li><li class="l3"><a href="#package-managers">Package managers</a></li><li class="l3"><a href="#from-source">From source</a></li><li class="l2"><a href="#uninstalling">Uninstalling</a></li></ul></aside>
+<aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#one-line-install">One-line install</a></li><li class="l3"><a href="#the-extras-menu">The extras menu</a></li><li class="l3"><a href="#check-that-it-worked">Check that it worked</a></li><li class="l2"><a href="#installer-options">Installer options</a></li><li class="l2"><a href="#desktop-icon">Desktop icon</a></li><li class="l2"><a href="#read-the-script-first">Read the script first</a></li><li class="l2"><a href="#manual-install">Manual install</a></li><li class="l3"><a href="#package-managers">Package managers</a></li><li class="l2"><a href="#uninstalling">Uninstalling</a></li></ul></aside>
 </div>
 <footer class="w-footer" lang="en" translate="yes">
   <span>Last updated <time datetime="2026-12-23">2026-12-23</time></span>

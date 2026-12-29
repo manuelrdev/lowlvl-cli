@@ -116,12 +116,11 @@ const TARGETS = {
   windows: [["x86_64-pc-windows-msvc", "x64"]],
   linux: [["x86_64-unknown-linux-musl", "x86_64"], ["aarch64-unknown-linux-musl", "ARM64 (Pi)"]],
 };
-const OS_NAME = { macos: "macOS", windows: "Windows", linux: "Linux", cargo: "Cargo" };
+const OS_NAME = { macos: "macOS", windows: "Windows", linux: "Linux" };
 const WHERE = {
   macos: "Installs into ~/Developer/lowlvl-cli with arduino-cli and the C/C++ tools it needs. Checks every download's SHA-256 (and the minisign signature, if you have minisign).",
   windows: "Installs into C:\\Developer\\lowlvl-cli (asks before creating C:\\Developer) with arduino-cli and a portable GCC + LLVM toolchain. No admin rights.",
   linux: "Installs into ~/Developer/lowlvl-cli (or /Developer) with arduino-cli; asks before using sudo for compilers, the serial group and udev rules.",
-  cargo: "Builds from source with Rust 1.89 or newer. You install arduino-cli and a C/C++ toolchain yourself; lowlvl-cli --doctor tells you what's missing.",
 };
 const state = { os: "linux", target: "x86_64-unknown-linux-musl", detected: null, release: null };
 
@@ -137,21 +136,15 @@ function renderDownload() {
   const det = $("dl-detected");
   det.textContent = "";
   const strong = document.createElement("strong");
-  if (os === "cargo") {
-    strong.textContent = "Any platform with Rust";
-    det.append("From source: ", strong);
-  } else {
-    const cpu = (TARGETS[os].find(([t]) => t === state.target) || TARGETS[os][0])[1];
-    strong.textContent = `${OS_NAME[os]} · ${cpu}`;
-    strong.translate = false; // a product name: keeps one sentence key for every OS
-    const isDetected = d && !d.mobile && d.os === os && state.target.startsWith(d.arch);
-    det.append(isDetected ? "Detected " : d && d.mobile ? "For your computer: " : "Selected ", strong);
-  }
+  const cpu = (TARGETS[os].find(([t]) => t === state.target) || TARGETS[os][0])[1];
+  strong.textContent = `${OS_NAME[os]} · ${cpu}`;
+  strong.translate = false; // a product name: keeps one sentence key for every OS
+  const isDetected = d && !d.mobile && d.os === os && state.target.startsWith(d.arch);
+  det.append(isDetected ? "Detected " : d && d.mobile ? "For your computer: " : "Selected ", strong);
   const cmd = os === "windows" ? `irm ${SITE}install.ps1 | iex`
-    : os === "cargo" ? `cargo install --locked --git ${GH} lowlvl-cli`
     : `curl -fsSL ${SITE}install.sh | sh`;
   setCommand($("dl-cmd"), cmd);
-  $("dl-label").textContent = os === "windows" ? "Install with one PowerShell command:" : os === "cargo" ? "Build and install with Cargo:" : "Install with one terminal command:";
+  $("dl-label").textContent = os === "windows" ? "Install with one PowerShell command:" : "Install with one terminal command:";
   $("dl-where").textContent = WHERE[os];
   $("dl-wintip").hidden = os !== "windows";
 
@@ -176,12 +169,6 @@ function renderDownload() {
   const sha = $("dl-sha");
   note.textContent = "";
   sha.hidden = true;
-  if (os === "cargo") {
-    primary.href = GH;
-    primary.textContent = "Source on GitHub";
-    note.textContent = "Needs a C toolchain for the TLS library on Windows (Visual Studio Build Tools).";
-    return;
-  }
   const rel = state.release;
   const asset = rel && rel.assets.find((a) => a.target === state.target);
   if (asset) {

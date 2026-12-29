@@ -157,12 +157,12 @@ sha256_of() {
 case "$(uname -s)" in
     Linux) os=unknown-linux-musl ;;
     Darwin) os=apple-darwin ;;
-    *) die "unsupported OS $(uname -s); on Windows use install.ps1, elsewhere: cargo install --locked --git https://github.com/$REPO lowlvl-cli" ;;
+    *) die "unsupported OS $(uname -s); on Windows use install.ps1" ;;
 esac
 case "$(uname -m)" in
     x86_64 | amd64) arch=x86_64 ;;
     aarch64 | arm64) arch=aarch64 ;;
-    *) die "unsupported CPU $(uname -m); build from source: cargo install --locked --git https://github.com/$REPO lowlvl-cli" ;;
+    *) die "unsupported CPU $(uname -m); lowlvl-cli needs a 64-bit Intel, AMD or ARM processor" ;;
 esac
 # Rosetta: an x86_64 shell on Apple Silicon should still get the native build.
 if [ "$os" = apple-darwin ] && [ "$arch" = x86_64 ] &&
